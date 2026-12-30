@@ -129,7 +129,7 @@ theorem prevalidated_implies : vpContract.Implies (Spec.Dsa.verifyPrevalidatedCo
 
 /-- A state that meets `vg_dsa_verify_prevalidated`'s contract with the stack its frame record and
 the copies of its stack arguments take (`framedArgs`). -/
-theorem verifyPrevalidatedArgsSat : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 168).pre s := by
+theorem verifyPrevalidatedArgsSat : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 264).pre s := by
   have hv : Spec.Dsa.validatePublicKeyBytes 128 20
       (Spec.Rsa.bytesAt prevalidatedSatState.mem 0x1000 404) = true := by
     rw [prevalidatedSat_key]; exact VG.Proof.Dsa.validKeyWitness_valid

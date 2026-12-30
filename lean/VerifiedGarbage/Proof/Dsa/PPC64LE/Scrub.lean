@@ -17,7 +17,8 @@ public import VerifiedGarbage.Proof.Dsa.ParameterPublic
 public import VerifiedGarbage.Proof.Ffdh.PPC64LE.InitCommon
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.RelCT
@@ -561,7 +562,7 @@ end
 `vg_dsa_derive_key`, `vg_dsa_generate_key`, `vg_dsa_sign_random_prevalidated`,
 `vg_dsa_validate_public_key`, `vg_dsa_validate_private_key`,
 `vg_dsa_verify_prevalidated` and `vg_dsa_parameter_search`, each followed by
-`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the
+`Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`), which clears the
 volatile registers and the stack their frames used, which they do not wipe
 themselves. Their postconditions read the memory on return only within
 their outputs, as x86-64's (`Proof/Dsa/X86_64/Scrub.lean`): the validations
@@ -688,27 +689,24 @@ theorem parameterSearchOut (cs : List (String × List (BitVec 64))) (stack : Nat
 /-- What the cleanups need of the code, in one declaration, so that the kernel walks what the functions
 share once. -/
 theorem sides :
-    scrubSide (Impl.Dsa.PPC64LE.Derive.derive) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
-    scrubSide (Impl.Dsa.PPC64LE.RandomSign.code) 304 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
-    scrubSide (Impl.Dsa.PPC64LE.Generate.code) 304 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
-    scrubSide (Impl.Dsa.PPC64LE.Prevalidated.validate) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
-    scrubSide (Impl.Dsa.PPC64LE.PrevalidatedSign.validate) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true ∧
-    scrubSide (Impl.Dsa.PPC64LE.Prevalidated.verify) 0 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true := by
+    sharedSide Impl.Dsa.PPC64LE.Derive.derive 96 32 = true ∧
+    sharedSide Impl.Dsa.PPC64LE.RandomSign.code 352 32 = true ∧
+    sharedSide Impl.Dsa.PPC64LE.Generate.code 352 32 = true ∧
+    sharedSide Impl.Dsa.PPC64LE.Prevalidated.validate 96 32 = true ∧
+    sharedSide Impl.Dsa.PPC64LE.PrevalidatedSign.validate 96 32 = true ∧
+    sharedSide Impl.Dsa.PPC64LE.Prevalidated.verify 96 32 = true := by
   lit_decide
 
 /-- `vg_dsa_derive_key` as emitted (`Impl.Dsa.PPC64LE.Fn.deriveKey`) meets its
 contract in constant time and returns without secret residue. -/
 theorem deriveKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.deriveKey
-      (Spec.Dsa.deriveKeyContract PPC64LE.abi 168) 32 :=
-  framedArgsScrubbedAll (ts := []) (Proof.Dsa.deriveKey_local PPC64LE.abi)
-    (verifiedScrubbedAll (api := Spec.Dsa.deriveKeyApi) {
+      (Spec.Dsa.deriveKeyContract PPC64LE.abi 264) 32 :=
+  sharedArgsScrubbedAll (api := Spec.Dsa.deriveKeyApi) {
         code := Impl.Dsa.PPC64LE.Derive.derive
         verified := Proof.Dsa.PPC64LE.deriveKey_verified }
-      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-      (deriveKeyOut _)
-      (by exact sides.1))
+    (Proof.Dsa.deriveKey_local PPC64LE.abi) 96
+    (deriveKeyOut _)
     (by exact sides.1) Proof.Dsa.PPC64LE.deriveKeyArgsSat
 
 /-- `vg_dsa_sign_random_prevalidated` as emitted
@@ -716,30 +714,24 @@ theorem deriveKey_scrubbed :
 time and returns without secret residue. -/
 theorem randomSignPrevalidated_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.randomSignPrevalidated
-      (Spec.Dsa.randomSignPrevalidatedContract PPC64LE.abi 504) 32 :=
-  framedArgsScrubbedAll (ts := []) (Proof.Dsa.randomSignPrevalidated_local PPC64LE.abi)
-    (verifiedScrubbedAll (api := Spec.Dsa.randomSignPrevalidatedApi) {
+      (Spec.Dsa.randomSignPrevalidatedContract PPC64LE.abi 584) 32 :=
+  sharedArgsScrubbedAll (api := Spec.Dsa.randomSignPrevalidatedApi) {
         code := Impl.Dsa.PPC64LE.RandomSign.code
         verified := Proof.Dsa.PPC64LE.randomSign_verified }
-      304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-      (randomSignPrevalidatedOut _)
-      (by exact sides.2.1))
+    (Proof.Dsa.randomSignPrevalidated_local PPC64LE.abi) 352
+    (randomSignPrevalidatedOut _)
     (by exact sides.2.1) Proof.Dsa.PPC64LE.randomSignPrevalidatedArgsSat
 
 /-- `vg_dsa_generate_key` as emitted (`Impl.Dsa.PPC64LE.Fn.generateKey`) meets its
 contract in constant time and returns without secret residue. -/
 theorem generateKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.generateKey
-      (Spec.Dsa.generateKeyContract PPC64LE.abi 488) 32 :=
-  framedArgsScrubbedAll (ts := []) (Proof.Dsa.generateKey_local PPC64LE.abi)
-    (verifiedScrubbedAll (api := Spec.Dsa.generateKeyApi) {
+      (Spec.Dsa.generateKeyContract PPC64LE.abi 568) 32 :=
+  sharedArgsScrubbedAll (api := Spec.Dsa.generateKeyApi) {
         code := Impl.Dsa.PPC64LE.Generate.code
         verified := Proof.Dsa.PPC64LE.generate_verified }
-      304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-      (generateKeyOut _)
-      (by exact sides.2.2.1))
+    (Proof.Dsa.generateKey_local PPC64LE.abi) 352
+    (generateKeyOut _)
     (by exact sides.2.2.1) Proof.Dsa.PPC64LE.generateKeyArgsSat
 
 /-- `vg_dsa_validate_public_key` as emitted
@@ -747,12 +739,11 @@ theorem generateKey_scrubbed :
 and returns without secret residue. -/
 theorem validatePublicKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.validatePublicKey
-      (Spec.Dsa.validatePublicKeyContract PPC64LE.abi 56) 32 :=
-  framedScrubbedAll (api := Spec.Dsa.validatePublicKeyApi) {
+      (Spec.Dsa.validatePublicKeyContract PPC64LE.abi (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Dsa.validatePublicKeyApi) {
       code := Impl.Dsa.PPC64LE.Prevalidated.validate
       verified := Proof.Dsa.PPC64LE.validate_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    96
     (validatePublicKeyOut _)
     (by exact sides.2.2.2.1)
     (hsat := by ppc_frame_sat [0, 404, 128, 20, 0, 2048])
@@ -762,12 +753,11 @@ theorem validatePublicKey_scrubbed :
 and returns without secret residue. -/
 theorem validatePrivateKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.validatePrivateKey
-      (Spec.Dsa.validatePrivateKeyContract PPC64LE.abi 56) 32 :=
-  framedScrubbedAll (api := Spec.Dsa.validatePrivateKeyApi) {
+      (Spec.Dsa.validatePrivateKeyContract PPC64LE.abi (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Dsa.validatePrivateKeyApi) {
       code := Impl.Dsa.PPC64LE.PrevalidatedSign.validate
       verified := Proof.Dsa.PPC64LE.validatePrivate_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    96
     (validatePrivateKeyOut _)
     (by exact sides.2.2.2.2.1)
     (hsat := by ppc_frame_sat [0, 424, 128, 20, 0, 2048])
@@ -777,26 +767,23 @@ theorem validatePrivateKey_scrubbed :
 and returns without secret residue. -/
 theorem verifyPrevalidated_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.verifyPrevalidated
-      (Spec.Dsa.verifyPrevalidatedContract PPC64LE.abi 168) 32 :=
-  framedArgsScrubbedAll (ts := []) (Proof.Dsa.verifyPrevalidated_local PPC64LE.abi)
-    (verifiedScrubbedAll (api := Spec.Dsa.verifyPrevalidatedApi) {
+      (Spec.Dsa.verifyPrevalidatedContract PPC64LE.abi 264) 32 :=
+  sharedArgsScrubbedAll (api := Spec.Dsa.verifyPrevalidatedApi) {
         code := Impl.Dsa.PPC64LE.Prevalidated.verify
         verified := Proof.Dsa.PPC64LE.prevalidated_verified }
-      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-      (verifyPrevalidatedOut _)
-      (by exact sides.2.2.2.2.2))
+    (Proof.Dsa.verifyPrevalidated_local PPC64LE.abi) 96
+    (verifyPrevalidatedOut _)
     (by exact sides.2.2.2.2.2) Proof.Dsa.PPC64LE.verifyPrevalidatedArgsSat
 
-/-- What `verifiedScrubbedAll` needs of the parameter search with each Miller-Rabin
+/-- What `sharedScrubbedAll` needs of the parameter search with each Miller-Rabin
 round: evaluated here. -/
 theorem parameterSearchSide (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
-    scrubSide (Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v)) 176
-      (Spec.Dsa.parameterSearchSig.retBits 64) Impl.Scrub.PPC64LE.Clear.all = true := by
+    sharedSide (Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v)) 224
+      (Spec.Dsa.parameterSearchSig.retBits 64) = true := by
   have h : (Proof.Variants.MillerRabin.PPC64LE.variants.all fun v =>
-      scrubSide (Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v)) 176
-        (Spec.Dsa.parameterSearchSig.retBits 64) Impl.Scrub.PPC64LE.Clear.all) = true := by lit_decide
+      sharedSide (Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v)) 224
+        (Spec.Dsa.parameterSearchSig.retBits 64)) = true := by lit_decide
   exact List.all_eq_true.mp h v hv
 
 /-- `vg_dsa_parameter_search` as emitted (`Impl.Dsa.PPC64LE.Fn.parameterSearch`),
@@ -805,11 +792,11 @@ returns without secret residue. -/
 theorem parameterSearch_asked (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     VerifiedScrubbed PPC64LE.target (Impl.Dsa.PPC64LE.Fn.parameterSearch v.suffix v.code)
-      (Proof.Dsa.parameterSearchAskedContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (176 + 56)) 32 :=
-  framedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi) {
+      (Proof.Dsa.parameterSearchAskedContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (224 + 56)) 32 :=
+  sharedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi) {
       code := Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v)
       verified := Gen.search_params v }
-    176 Impl.Scrub.PPC64LE.Clear.all
+    224
     (parameterSearchOut Impl.RsaKeyGen.TrialTable32.consts 176)
     (parameterSearchSide v hv)
     (hsat := Gen.search_satisfiable56)
@@ -817,13 +804,13 @@ theorem parameterSearch_asked (v : Proof.MillerRabin.PPC64LE.RoundImpl)
 theorem parameterSearch_scrubbed (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     VerifiedScrubbed PPC64LE.target (Impl.Dsa.PPC64LE.Fn.parameterSearch v.suffix v.code)
-      (Spec.Dsa.parameterSearchContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (176 + 56)) 32 :=
+      (Spec.Dsa.parameterSearchContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (224 + 56)) 32 :=
   Proof.Dsa.parameterSearch_imp (parameterSearch_asked v hv) id
 
 theorem parameterSearch_public (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     Spec.Dsa.parameterSearchOut.Of PPC64LE.abi (Impl.Dsa.PPC64LE.Fn.parameterSearch v.suffix v.code)
-      (Spec.Dsa.parameterSearchContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (176 + 56)) :=
+      (Spec.Dsa.parameterSearchContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (224 + 56)) :=
   Proof.Dsa.parameterSearch_public (parameterSearch_asked v hv)
 
 /-- `vg_dsa_parameter_init` needs no cleanup: it reads no memory, so what it leaves is a function of its

@@ -2,7 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.PPC64LE.Table
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.PPC64LE.Fn
@@ -51,14 +52,14 @@ import VerifiedGarbage.Proof.Framework.Lit
 For every curve, `vg_ecdsa_<curve>_sign` as emitted
 (`Impl.Ecdsa.Rfc6979.PPC64LE.Fn.<curve>`), generic over the HMAC
 implementations its table holds, which it calls indirectly: its code, then
-`Impl.Scrub.PPC64LE.scrubAll` (`PPC64LE.Scrub.verifiedScrubbedAll`). It calls
+`Impl.Scrub.PPC64LE.scrubAllShared` (`PPC64LE.Scrub.sharedScrubbedAll`). It calls
 indirectly only the functions of its table (`PPC64LE.Scrub.tablesCall`), and
 returns with the volatile registers cleared and the 784 bytes of stack its
 frames and its callees' use zeroed. Its postcondition reads the memory on return only within
 `out` (`signOut`), as on RISC-V (`Proof/Ecdsa/Rfc6979/RISCV64/Scrub.lean`).
 Each theorem takes the curve's group law (`Weierstrass.Law`), which its
 registration file gives; the code does not depend on the law, and the side
-condition of `verifiedScrubbedAll` is proved of the code written without it.
+condition of `sharedScrubbedAll` is proved of the code written without it.
 -/
 
 @[expose] public section
@@ -109,11 +110,11 @@ time and returns without secret residue. -/
 theorem p192Sign_scrubbed (hL : Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) (hv : OK vars ∧ "VG_P192_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.p192 (fnsOf vars))
       (specK56 Spec.Ecdsa.Rfc6979.Curves.p192 (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192) vars) 32 :=
-  framedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p192SignApi) {
+  sharedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p192SignApi) {
       tables := [("hmac", tables vars)]
       code := signCodeT (p192R hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vars
       verified := p192T_verified hL hI vars hv }
-    784 .all
+    800
     (signOut Spec.Ecdsa.Rfc6979.Curves.p192 (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192) vars)
     (by dsimp only [signCodeT, cfgT, p192R, p192Core, RfcCurve.Q]; lit_decide)
     (p192T_sat56 vars hv)
@@ -125,11 +126,11 @@ theorem p224Sign_scrubbed (hL : Law Spec.P224.curve) (hI : Weierstrass.PPC64LE.I
     "VG_P224_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.p224 (fnsOf vars))
       (specK56 Spec.Ecdsa.Rfc6979.Curves.p224 Proof.Ecdsa.PPC64LE.P224.sK vars) 32 :=
-  framedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p224SignApi) {
+  sharedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p224SignApi) {
       tables := [("hmac", tables vars)]
       code := signCodeT (p224R hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vars
       verified := p224T_verified hL hI vars hv }
-    784 .all
+    800
     (signOut Spec.Ecdsa.Rfc6979.Curves.p224 Proof.Ecdsa.PPC64LE.P224.sK vars)
     (by dsimp only [signCodeT, cfgT, p224R, p224Core, RfcCurve.Q]; lit_decide)
     (p224T_sat56 vars hv)
@@ -141,11 +142,11 @@ theorem p256Sign_scrubbed (hL : Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.I
     "VG_P256_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.p256 (fnsOf vars))
       (specK56 Spec.Ecdsa.Rfc6979.Curves.p256 Proof.Ecdsa.PPC64LE.sK vars) 32 :=
-  framedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p256SignApi) {
+  sharedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p256SignApi) {
       tables := [("hmac", tables vars)]
       code := signCodeT (p256R hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vars
       verified := p256T_verified hL hI vars hv }
-    784 .all
+    800
     (signOut Spec.Ecdsa.Rfc6979.Curves.p256 Proof.Ecdsa.PPC64LE.sK vars)
     (by dsimp only [signCodeT, cfgT, p256R, p256Core, RfcCurve.Q]; lit_decide)
     (p256T_sat56 vars hv)
@@ -157,11 +158,11 @@ theorem p384Sign_scrubbed (hL : Law Spec.P384.curve) (hI : Weierstrass.PPC64LE.I
     "VG_P384_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.p384 (fnsOf vars))
       (specK56 Spec.Ecdsa.Rfc6979.Curves.p384 Proof.Ecdsa.PPC64LE.P384.sK vars) 32 :=
-  framedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p384SignApi) {
+  sharedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p384SignApi) {
       tables := [("hmac", tables vars)]
       code := signCodeT (p384R hL hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vars
       verified := p384T_verified hL hI vars hv }
-    784 .all
+    800
     (signOut Spec.Ecdsa.Rfc6979.Curves.p384 Proof.Ecdsa.PPC64LE.P384.sK vars)
     (by dsimp only [signCodeT, cfgT, p384R, p384Core, RfcCurve.Q]; lit_decide)
     (p384T_sat56 vars hv)
@@ -173,11 +174,11 @@ theorem p521Sign_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.I
     "VG_P521_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.p521 (fnsOf vars))
       (specK56 Spec.Ecdsa.Rfc6979.Curves.p521 Proof.Ecdsa.PPC64LE.P521.sK vars) 32 :=
-  framedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p521SignApi) {
+  sharedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p521SignApi) {
       tables := [("hmac", tables vars)]
       code := signCodeT (p521R hL hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries vars
       verified := p521T_verified hL hI vars hv }
-    784 .all
+    800
     (signOut Spec.Ecdsa.Rfc6979.Curves.p521 Proof.Ecdsa.PPC64LE.P521.sK vars)
     (by dsimp only [signCodeT, cfgT, p521R, p521Core, RfcCurve.Q]; lit_decide)
     (p521T_sat56 vars hv)
@@ -189,11 +190,11 @@ theorem secp256k1Sign_scrubbed (hL : Law Spec.Secp256k1.curve) (hI : Weierstrass
     "VG_SECP256K1_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.secp256k1 (fnsOf vars))
       (specK56 Spec.Ecdsa.Rfc6979.Curves.secp256k1 Proof.Ecdsa.PPC64LE.Secp256k1.sK vars) 32 :=
-  framedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.secp256k1SignApi) {
+  sharedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.secp256k1SignApi) {
       tables := [("hmac", tables vars)]
       code := signCodeT (secp256k1R hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vars
       verified := secp256k1T_verified hL hI vars hv }
-    784 .all
+    800
     (signOut Spec.Ecdsa.Rfc6979.Curves.secp256k1 Proof.Ecdsa.PPC64LE.Secp256k1.sK vars)
     (by dsimp only [signCodeT, cfgT, secp256k1R, secp256k1Core, RfcCurve.Q]; lit_decide)
     (secp256k1T_sat56 vars hv)
@@ -205,11 +206,11 @@ theorem brainpoolp224r1Sign_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) (hI :
     "VG_BRAINPOOLP224R1_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.brainpoolp224r1 (fnsOf vars))
       (specK56 Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Proof.Ecdsa.PPC64LE.BrainpoolP224r1.sK vars) 32 :=
-  framedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1SignApi) {
+  sharedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1SignApi) {
       tables := [("hmac", tables vars)]
       code := signCodeT (brainpoolp224r1R hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1.tries vars
       verified := brainpoolp224r1T_verified hL hI vars hv }
-    784 .all
+    800
     (signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Proof.Ecdsa.PPC64LE.BrainpoolP224r1.sK vars)
     (by dsimp only [signCodeT, cfgT, brainpoolp224r1R, brainpoolp224r1Core, RfcCurve.Q]; lit_decide)
     (brainpoolp224r1T_sat56 vars hv)
@@ -221,11 +222,11 @@ theorem brainpoolp256r1Sign_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) (hI :
     "VG_BRAINPOOLP256R1_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.brainpoolp256r1 (fnsOf vars))
       (specK56 Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1 Proof.Ecdsa.PPC64LE.BrainpoolP256r1.sK vars) 32 :=
-  framedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1SignApi) {
+  sharedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1SignApi) {
       tables := [("hmac", tables vars)]
       code := signCodeT (brainpoolp256r1R hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1.tries vars
       verified := brainpoolp256r1T_verified hL hI vars hv }
-    784 .all
+    800
     (signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1 Proof.Ecdsa.PPC64LE.BrainpoolP256r1.sK vars)
     (by dsimp only [signCodeT, cfgT, brainpoolp256r1R, brainpoolp256r1Core, RfcCurve.Q]; lit_decide)
     (brainpoolp256r1T_sat56 vars hv)
@@ -237,11 +238,11 @@ theorem brainpoolp320r1Sign_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) (hI :
     "VG_BRAINPOOLP320R1_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.brainpoolp320r1 (fnsOf vars))
       (specK56 Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 Proof.Ecdsa.PPC64LE.BrainpoolP320r1.sK vars) 32 :=
-  framedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1SignApi) {
+  sharedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1SignApi) {
       tables := [("hmac", tables vars)]
       code := signCodeT (brainpoolp320r1R hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries vars
       verified := brainpoolp320r1T_verified hL hI vars hv }
-    784 .all
+    800
     (signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 Proof.Ecdsa.PPC64LE.BrainpoolP320r1.sK vars)
     (by dsimp only [signCodeT, cfgT, brainpoolp320r1R, brainpoolp320r1Core, RfcCurve.Q]; lit_decide)
     (brainpoolp320r1T_sat56 vars hv)
@@ -253,11 +254,11 @@ theorem brainpoolp384r1Sign_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI :
     "VG_BRAINPOOLP384R1_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.brainpoolp384r1 (fnsOf vars))
       (specK56 Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1 Proof.Ecdsa.PPC64LE.BrainpoolP384r1.sK vars) 32 :=
-  framedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1SignApi) {
+  sharedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1SignApi) {
       tables := [("hmac", tables vars)]
       code := signCodeT (brainpoolp384r1R hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1.tries vars
       verified := brainpoolp384r1T_verified hL hI vars hv }
-    784 .all
+    800
     (signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1 Proof.Ecdsa.PPC64LE.BrainpoolP384r1.sK vars)
     (by dsimp only [signCodeT, cfgT, brainpoolp384r1R, brainpoolp384r1Core, RfcCurve.Q]; lit_decide)
     (brainpoolp384r1T_sat56 vars hv)
@@ -269,11 +270,11 @@ theorem brainpoolp512r1Sign_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hI :
     "VG_BRAINPOOLP512R1_FRAME_CONSTS" ∉ names vars) :
     VerifiedScrubbed PPC64LE.target (Impl.Ecdsa.Rfc6979.PPC64LE.Fn.brainpoolp512r1 (fnsOf vars))
       (specK56 Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1 Proof.Ecdsa.PPC64LE.BrainpoolP512r1.sK vars) 32 :=
-  framedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1SignApi) {
+  sharedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1SignApi) {
       tables := [("hmac", tables vars)]
       code := signCodeT (brainpoolp512r1R hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1.tries vars
       verified := brainpoolp512r1T_verified hL hI vars hv }
-    784 .all
+    800
     (signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1 Proof.Ecdsa.PPC64LE.BrainpoolP512r1.sK vars)
     (by dsimp only [signCodeT, cfgT, brainpoolp512r1R, brainpoolp512r1Core, RfcCurve.Q]; lit_decide)
     (brainpoolp512r1T_sat56 vars hv)

@@ -15,7 +15,7 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 184 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 216 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_cbc_encrypt_chained(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
@@ -27,8 +27,11 @@ bl {vg_blowfish_encrypt_block}
 .base64 "LAWQfAQAkDksBax8CAAQOv//MTp4M8V8AADG6QgA5ukQAAbqGAAm6iAABYFIAAWRJAAFgUwABZEgAAWBAAAfkSQABYEEAB+RCAD/O///3jsAAD4o"
 bne %cr0, 21b
 20:
-.base64 "eOu/f0gABYEAAB+RTAAFgQQAH5EoAKXrMADF6zgA5etAAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4gAAhOAAAADgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRIgACE4IACATg==""#,
+.base64 "eOu/f0gABYEAAB+RTAAFgQQAH5EoAKXrMADF6zgA5etAAAXopgMIfIAAITimAoh8Yf8h+IAAoDg="
+bl {vg_clear_all}
+.base64 "oAAhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 
@@ -44,7 +47,7 @@ bne %cr0, 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 184 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 216 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_cbc_decrypt_chained(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
@@ -56,7 +59,10 @@ bl {vg_blowfish_decrypt_block}
 .base64 "LAWQfAQAkDksBax8CAAQOv//MTp4M8V8AADG6QgA5ukQAAbqGAAm6iAABYFIACWBeEoIfSAABZEkAAWBTAAlgXhKCH0kAAWRAAAfgUgABZEEAB+BTAAFkSAABYEAAB+RJAAFgQQAH5EIAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "eOu/f0gABYEAAB+RTAAFgQQAH5EoAKXrMADF6zgA5etAAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4gAAhOAAAADgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRIgACE4IACATg==""#,
+.base64 "eOu/f0gABYEAAB+RTAAFgQQAH5EoAKXrMADF6zgA5etAAAXopgMIfIAAITimAoh8Yf8h+IAAoDg="
+bl {vg_clear_all}
+.base64 "oAAhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_blowfish_decrypt_block = sym super::blowfish::vg_blowfish_decrypt_block::vg_blowfish_decrypt_block,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }

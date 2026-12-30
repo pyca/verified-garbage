@@ -3,7 +3,8 @@ module
 public import VerifiedGarbage.Impl.RsaKeyGen.PPC64LE.Fn
 public import VerifiedGarbage.Impl.RsaKeyGen.TrialTable32
 public import VerifiedGarbage.Proof.Divstep.TcSBounds
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.MillerRabin.PPC64LE.Backend
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.IbInverse
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.Scrub
@@ -42,11 +43,10 @@ end
 /-!
 # RSA key generation on PPC64LE, without secret residue
 
-`vg_rsa_generate_init` and `vg_rsa_generate`, each followed by
-`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`): `init` has no
-frame, so the tail only clears the volatile registers it may write;
-`vg_rsa_generate` keeps the candidates, the Miller–Rabin state and its
-callers' state in frames it does not wipe themselves, which the tail zeroes.
+`vg_rsa_generate_init`, which uses no stack, followed by the clearing of the
+volatile registers it may write (`PPC64LE.Scrub.verifiedScrubbedAll`), and
+`vg_rsa_generate`, followed by the shared cleanup (`sharedScrubbedAll`): it keeps the candidates, the Miller–Rabin state and its
+callers' state in frames it does not wipe itself, which the cleanup zeroes.
 Their postconditions read the memory on return only within the state, and
 the key's buffer and `used` (`keyInitOut`, `keySearchOut`), as on x86-64
 (`Proof/RsaKeyGen/X86_64/KeyInitScrub.lean`, `Proof/Rsa/X86_64/Scrub.lean`).
@@ -133,7 +133,7 @@ theorem keyInit_asked :
   verifiedScrubbedAll (api := Proof.RsaKeyGen.keyInitAskedApi) {
       code := Impl.RsaKeyGen.PPC64LE.KeyInit.init
       verified := Proof.RsaKeyGen.PPC64LE.KeyInit.init_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     keyInitOut
     (by dsimp only; lit_decide)
 
@@ -147,17 +147,13 @@ theorem keyInit_public :
       (Spec.RsaKeyGen.keyInitContract PPC64LE.abi) :=
   Proof.RsaKeyGen.keyInit_public keyInit_asked
 
-/-- What `verifiedScrubbedAll` needs of the search with each Miller–Rabin round:
+/-- What `sharedScrubbedAll` needs of the search with each Miller–Rabin round:
 evaluated here. -/
 theorem keySearchSide (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
-    scrubSide (Proof.RsaKeyGen.PPC64LE.Generate.genCode v) 1088 (Spec.RsaKeyGen.keySearchSig.retBits 64)
-      ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩ = true := by
+    sharedSide (Proof.RsaKeyGen.PPC64LE.Generate.genCode v) 1120 (Spec.RsaKeyGen.keySearchSig.retBits 64) = true := by
   have h : (Proof.Variants.MillerRabin.PPC64LE.variants.all fun v =>
-      scrubSide (Proof.RsaKeyGen.PPC64LE.Generate.genCode v) 1088 (Spec.RsaKeyGen.keySearchSig.retBits 64)
-        ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-          [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩) = true := by lit_decide
+      sharedSide (Proof.RsaKeyGen.PPC64LE.Generate.genCode v) 1120 (Spec.RsaKeyGen.keySearchSig.retBits 64)) = true := by lit_decide
   exact List.all_eq_true.mp h v hv
 
 /-- `vg_rsa_generate_search` as emitted (`Impl.RsaKeyGen.PPC64LE.Fn.keySearch`),
@@ -167,12 +163,11 @@ theorem keySearch_asked (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     VerifiedScrubbed PPC64LE.target (Impl.RsaKeyGen.PPC64LE.Fn.keySearch v.suffix v.code)
       (Proof.RsaKeyGen.keySearchAskedContract (PPC64LE.abi.withConsts Proof.RsaKeyGen.PPC64LE.Generate.tables)
-        (Proof.RsaKeyGen.PPC64LE.Generate.stackUse + 56)) 32 :=
-  framedScrubbedAll (api := Proof.RsaKeyGen.keySearchAskedApi) {
+        (1120 + 56)) 32 :=
+  sharedScrubbedAll (api := Proof.RsaKeyGen.keySearchAskedApi) {
       code := Proof.RsaKeyGen.PPC64LE.Generate.genCode v
       verified := Proof.RsaKeyGen.PPC64LE.Generate.gen_verified v }
-    1088 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    1120
     (keySearchOut Proof.RsaKeyGen.PPC64LE.Generate.tables Proof.RsaKeyGen.PPC64LE.Generate.stackUse)
     (keySearchSide v hv)
     (hsat := ⟨_, Proof.RsaKeyGen.PPC64LE.Generate.sat56⟩)
@@ -181,14 +176,14 @@ theorem keySearch_scrubbed (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     VerifiedScrubbed PPC64LE.target (Impl.RsaKeyGen.PPC64LE.Fn.keySearch v.suffix v.code)
       (Spec.RsaKeyGen.keySearchContract (PPC64LE.abi.withConsts Proof.RsaKeyGen.PPC64LE.Generate.tables)
-        (Proof.RsaKeyGen.PPC64LE.Generate.stackUse + 56)) 32 :=
+        (1120 + 56)) 32 :=
   keySearch_imp (keySearch_asked v hv) id
 
 theorem keySearch_public (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     Spec.RsaKeyGen.keySearchOut.Of PPC64LE.abi (Impl.RsaKeyGen.PPC64LE.Fn.keySearch v.suffix v.code)
       (Spec.RsaKeyGen.keySearchContract (PPC64LE.abi.withConsts Proof.RsaKeyGen.PPC64LE.Generate.tables)
-        (Proof.RsaKeyGen.PPC64LE.Generate.stackUse + 56)) :=
+        (1120 + 56)) :=
   Proof.RsaKeyGen.keySearch_public (keySearch_asked v hv)
 
 end VG.Proof.RsaKeyGen.PPC64LE.Scrub

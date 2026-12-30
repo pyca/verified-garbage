@@ -191,7 +191,7 @@ theorem verifyMessageCached_sat : ∃ s, (msgVK p .encoded PPC64LE.abi 240).pre 
     | decide
     | exact Region.disjoint_of_sep (by decide)
 
-/-- `verifyMessageCached_sat` with the 56 more bytes of a frame record (`framedScrubbedAll`). -/
+/-- `verifyMessageCached_sat` with the 56 more bytes of a frame record (`sharedScrubbedAll`). -/
 theorem verifyMessageCached_sat56 : ∃ s, (msgVK p .encoded PPC64LE.abi (240 + 56)).pre s := by
   refine ⟨mcSat p, ?_⟩
   simp only [msgVK]
@@ -292,7 +292,7 @@ theorem matrixVerifyMessage_sat : ∃ s, (msgVK p .matrix PPC64LE.abi 240).pre s
       | decide
       | exact Region.disjoint_of_sep (by decide)
 
-/-- `matrixVerifyMessage_sat` with the 56 more bytes of a frame record (`framedScrubbedAll`). -/
+/-- `matrixVerifyMessage_sat` with the 56 more bytes of a frame record (`sharedScrubbedAll`). -/
 theorem matrixVerifyMessage_sat56 : ∃ s, (msgVK p .matrix PPC64LE.abi (240 + 56)).pre s := by
   obtain ⟨hk, ht⟩ := pmcMem_holds hp3
   refine ⟨pmcSat p (publicMem p (mcSatMem p) 0x200000), ?_⟩

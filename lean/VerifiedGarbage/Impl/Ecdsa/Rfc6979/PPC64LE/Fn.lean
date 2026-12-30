@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.PPC64LE
-public import VerifiedGarbage.Impl.Scrub.PPC64LE
+public import VerifiedGarbage.Impl.Scrub.PPC64LE.ClearAll
 public import VerifiedGarbage.Impl.Ecdsa.P192.PPC64LE
 public import VerifiedGarbage.Impl.Ecdsa.P224.PPC64LEComb
 public import VerifiedGarbage.Impl.Ecdsa.P256.PPC64LEComb
@@ -31,7 +31,7 @@ public import VerifiedGarbage.Spec.BrainpoolP512r1
 `vg_ecdsa_<curve>_sign`: its code (`Impl.Ecdsa.Rfc6979.PPC64LE.Cfg.sign`),
 which calls HMAC through its table (the functions `f` an indirect call of the
 table's may reach) and the curve's `vg_ecdsa_<curve>_sign_k`, then its
-cleanup (`Impl.Scrub.PPC64LE.scrubAll`): the volatile registers cleared but
+cleanup (`Impl.Scrub.PPC64LE.scrubAllShared`): the volatile registers cleared but
 the 32 bits of its result, and the 784 bytes of stack its frames (640) and
 the functions it calls (144: HMAC's `init` for a key of any length, its
 table's word 0, for a key longer than a block) use zeroed.
@@ -42,12 +42,12 @@ Each curve's configuration (`<curve>Cfg`) gives the code's parameters. -/
 namespace VG.Impl.Ecdsa.Rfc6979.PPC64LE.Fn
 
 open VG VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAllShared)
 open VG.Impl.Frame.PPC64LE (framed)
 open VG.Impl.RsaOaep.PPC64LE (Fns)
 
 /-- `vg_ecdsa_<curve>_sign` as emitted, with the configuration `c`. -/
-def sign (c : Cfg) : Prog isa := framed (scrubAll 32 784 .all c.sign)
+def sign (c : Cfg) : Prog isa := framed (scrubAllShared 32 800 c.sign)
 
 /-- P-192's configuration, with the functions `f` its table's may be. -/
 def p192Cfg (f : Fns) : Cfg where

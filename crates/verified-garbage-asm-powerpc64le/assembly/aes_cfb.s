@@ -56,26 +56,14 @@ vg_aes_cfb128_encrypt:
 	ld %r18, 2096(%r19)
 	ld %r19, 2104(%r19)
 	mtlr %r0
-	li %r0, 0
-	li %r3, 0
+	mflr %r4
+	stdu %r1, -96(%r1)
+	li %r5, 64
+	bl {vg_clear_all}
+	addi %r1, %r1, 96
+	mtlr %r4
 	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v19, %v19, %v19
+	li %r3, 0
 	addi %r1, %r1, 32
 	blr
 
@@ -254,26 +242,14 @@ vg_aes_cfb128_decrypt:
 	ld %r18, 2096(%r19)
 	ld %r19, 2104(%r19)
 	mtlr %r0
-	li %r0, 0
-	li %r3, 0
+	mflr %r4
+	stdu %r1, -96(%r1)
+	li %r5, 64
+	bl {vg_clear_all}
+	addi %r1, %r1, 96
+	mtlr %r4
 	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v19, %v19, %v19
+	li %r3, 0
 	addi %r1, %r1, 32
 	blr
 
@@ -332,38 +308,15 @@ vg_aes_cfb128_encrypt_final:
 	ld %r31, 48(%r20)
 	ld %r20, 56(%r20)
 	mtlr %r0
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
 	addi %r1, %r1, 96
-	li %r0, 0
-	li %r3, 0
+	mflr %r4
+	stdu %r1, -96(%r1)
+	li %r5, 64
+	bl {vg_clear_all}
+	addi %r1, %r1, 96
+	mtlr %r4
 	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v19, %v19, %v19
+	li %r3, 0
 	addi %r1, %r1, 32
 	blr
 
@@ -422,37 +375,14 @@ vg_aes_cfb128_decrypt_final:
 	ld %r31, 48(%r20)
 	ld %r20, 56(%r20)
 	mtlr %r0
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
 	addi %r1, %r1, 96
-	li %r0, 0
-	li %r3, 0
+	mflr %r4
+	stdu %r1, -96(%r1)
+	li %r5, 64
+	bl {vg_clear_all}
+	addi %r1, %r1, 96
+	mtlr %r4
 	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v19, %v19, %v19
+	li %r3, 0
 	addi %r1, %r1, 32
 	blr

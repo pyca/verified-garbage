@@ -2,7 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.Argon2.PPC64LE.Fn
 public import VerifiedGarbage.Spec.Argon2.Contract
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Argon2.PPC64LE.Derive.Verified
 public import VerifiedGarbage.Proof.Framework.EntryLocal
@@ -16,12 +17,12 @@ import VerifiedGarbage.Proof.Framework.ForallLength
 /-!
 # Argon2 on PPC64LE, without secret residue
 
-`vg_argon2`, followed by `Impl.Scrub.PPC64LE.scrubTail`
-(`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the volatile registers and the 384
-bytes of stack its frames use. Its postcondition reads the memory on return
+`vg_argon2`, followed by the shared cleanup
+(`PPC64LE.Scrub.sharedScrubbedAll`), which clears the volatile registers and
+the stack its frames use. Its postcondition reads the memory on return
 only within `out` (`PPC64LE.Scrub.PostOut`), by RISC-V's proof
-(`Proof/Argon2/RISCV64/Scrub.lean`). `verifiedScrubbedAll`'s side condition
-(`scrubSide`) is proved at the theorem, by the kernel's evaluation of
+(`Proof/Argon2/RISCV64/Scrub.lean`). `sharedScrubbedAll`'s side condition
+(`sharedSide`) is proved at the theorem, by the kernel's evaluation of
 it when this module is built.
 -/
 
@@ -57,7 +58,7 @@ theorem derive_local {M : ISA} (A : Abi M) :
 
 open Proof.Argon2.PPC64LE.Derive in
 /-- A state meeting the contract with the stack of the function in its frame (`framedArgsWiped 10`). -/
-theorem sat616 : ∃ s, (Spec.Argon2.deriveContract PPC64LE.abi 616).pre s := by
+theorem sat648 : ∃ s, (Spec.Argon2.deriveContract PPC64LE.abi 648).pre s := by
   sig_implies_sat [Spec.Argon2.deriveContract, Spec.Argon2.deriveSig, deriveFlat, derivePPC, arg, arg32, prm, pwB,
     saltB, secB, adB, pwR, saltR, secR, adR, pwP, pwL, saltP, saltL, secP, secL, adP, adL, kindV, itersN, mcostN,
     lanesN, outL, outP, below, PPC64LE.abi, PPC64LE.argRegs, List.getD, List.range, List.range.loop]
@@ -71,14 +72,12 @@ theorem sat616 : ∃ s, (Spec.Argon2.deriveContract PPC64LE.abi 616).pre s := by
 contract in constant time and returns without secret residue. -/
 theorem derive_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Argon2.PPC64LE.Fn.derive
-      (Spec.Argon2.deriveContract PPC64LE.abi 616) 0 :=
-  (fun hs => framedArgsWipedScrubbedAll (ts := []) (derive_local _)
-    (verifiedScrubbedAll (api := Spec.Argon2.deriveApi) {
-        code := Impl.Argon2.PPC64LE.Derive.derive
-        verified := Proof.Argon2.PPC64LE.Derive.deriveShared_verified }
-      384 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-      (deriveOut _) hs)
-    hs sat616)
-    (by dsimp only; lit_decide)
+      (Spec.Argon2.deriveContract PPC64LE.abi 648) 0 :=
+  sharedArgsWipedScrubbedAll (api := Spec.Argon2.deriveApi) {
+      code := Impl.Argon2.PPC64LE.Derive.derive
+      verified := Proof.Argon2.PPC64LE.Derive.deriveShared_verified }
+    (derive_local _) 416
+    (deriveOut _)
+    (by dsimp only; lit_decide) sat648
 
 end VG.Proof.Argon2.PPC64LE.Scrub

@@ -24,6 +24,9 @@ vg_poly1305_init:
 	blr
 
 vg_poly1305_update:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -160(%r1)
 	addi %r7, %r1, 32
 	std %r14, 0(%r7)
@@ -443,38 +446,21 @@ vg_poly1305_update:
 	ld %r20, 48(%r21)
 	ld %r21, 56(%r21)
 	addi %r1, %r1, 160
-	li %r0, 0
+	mflr %r4
 	stdu %r1, -160(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
+	li %r5, 128
+	bl {vg_clear_all}
 	addi %r1, %r1, 160
+	mtlr %r4
 	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
+	li %r3, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_poly1305_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -160(%r1)
 	addi %r6, %r1, 32
 	std %r14, 0(%r6)
@@ -765,33 +751,13 @@ vg_poly1305_finalize:
 	ld %r20, 48(%r21)
 	ld %r21, 56(%r21)
 	addi %r1, %r1, 160
-	li %r0, 0
+	mflr %r4
 	stdu %r1, -160(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
+	li %r5, 128
+	bl {vg_clear_all}
 	addi %r1, %r1, 160
+	mtlr %r4
 	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
+	li %r3, 0
+	addi %r1, %r1, 32
 	blr

@@ -20,7 +20,7 @@
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule` or `i` (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_xts_encrypt_unit(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
@@ -37,8 +37,11 @@ bne %cr0, 21b
 .base64 "FFLRfPD/xjh4c8N9eHvkfYAIszgBAOA4eJtofg=="
 bl {vg_aes_xts_encrypt}
 20:
-.base64 "0AgT6KAI0+moCPPpsAgT6rgIM+rACFPqyAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIAAhOCAAgE4=""#,
+.base64 "0AgT6KAI0+moCPPpsAgT6rgIM+rACFPqyAhz6qYDCHymAoh8of8h+EAAoDg="
+bl {vg_clear_all}
+.base64 "YAAhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 
@@ -59,7 +62,7 @@ bl {vg_aes_xts_encrypt}
 /// * `len` must be at least 16 and at most `16 << 20` (2²⁰ blocks).
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule`, `tweak_schedule` or `i` (distinct Rust objects never do).
-/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `tweak_schedule`, `i`, `data` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_xts_decrypt_unit(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
@@ -82,9 +85,12 @@ b 21f
 .base64 "eHPDfXh75H2ACLM4eIsmfgLhR3p4m2h+"
 bl {vg_aes_xts_decrypt}
 21:
-.base64 "0AgT6KAI0+moCPPpsAgT6rgIM+rACFPqyAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIAAhOCAAgE4=""#,
+.base64 "0AgT6KAI0+moCPPpsAgT6rgIM+rACFPqyAhz6qYDCHymAoh8of8h+EAAoDg="
+bl {vg_clear_all}
+.base64 "YAAhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_aes_xts_encrypt = sym super::aes_xts::vg_aes_xts_encrypt::vg_aes_xts_encrypt,
         vg_aes_xts_decrypt = sym super::aes_xts::vg_aes_xts_decrypt::vg_aes_xts_decrypt,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 

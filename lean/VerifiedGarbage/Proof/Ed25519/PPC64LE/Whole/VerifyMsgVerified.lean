@@ -1275,8 +1275,8 @@ theorem verFrameSat_pre : ∃ s, (Spec.Ed25519.verifyContract (PPC64LE.abi.withC
        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
        rcases hr with rfl <;> exact Region.disjoint_of_sep (by decide))
 
-/-- `verFrameSat_pre` with the 56 more bytes of a frame record (`framedScrubbedAll`). -/
-theorem verFrameSat_pre56 : ∃ s, (Spec.Ed25519.verifyContract (PPC64LE.abi.withConsts bConsts) (48 + 224 + 56)).pre s := by
+/-- `verFrameSat_pre` with the stack of the function as emitted. -/
+theorem verFrameSat_pre56 : ∃ s, (Spec.Ed25519.verifyContract (PPC64LE.abi.withConsts bConsts) (288 + 56)).pre s := by
   refine ⟨verFrameSat, ?_⟩
   have hl := bWords_length
   have held := bMem_held

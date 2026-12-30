@@ -2,7 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesGcmSiv.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.AesGcmSiv.PPC64LE.Verified
 import VerifiedGarbage.Proof.Aes.ScrubLocal
@@ -14,7 +15,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 # AES-GCM-SIV on PPC64LE, without secret residue
 
 `vg_aes_gcm_siv_seal` and `vg_aes_gcm_siv_open`, each followed by
-`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the
+`Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`), which clears the
 volatile registers they may write and the whole 1632-byte frame
 (`withStackScratchArgs`) that holds their working space, the derived keys
 among it, which they do not wipe themselves (the functions they call need
@@ -75,12 +76,10 @@ contract in constant time and returns without secret residue. -/
 theorem seal_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] (hti : TagInputEq) :
     VerifiedScrubbed PPC64LE.target Impl.AesGcmSiv.PPC64LE.Fn.seal
       (Spec.GcmSiv.sealContract PPC64LE.abi (1632 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.GcmSiv.sealApi) {
+  sharedScrubbedAll (api := Spec.GcmSiv.sealApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchArgs 1632 0 Impl.AesGcmSiv.PPC64LE.«seal»
       verified := Proof.AesGcmSiv.seal_keyed (seal_framed hti) }
-    1632 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17,
-        .v18, .v19], []⟩
+    1632
     (sealOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -90,12 +89,10 @@ contract in constant time and returns without secret residue. -/
 theorem open_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] (hti : TagInputEq) :
     VerifiedScrubbed PPC64LE.target Impl.AesGcmSiv.PPC64LE.Fn.open
       (Spec.GcmSiv.openContract PPC64LE.abi (1632 + 56)) 32 :=
-  framedScrubbedAll (api := Spec.GcmSiv.openApi) {
+  sharedScrubbedAll (api := Spec.GcmSiv.openApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchArgs 1632 0 Impl.AesGcmSiv.PPC64LE.«open»
       verified := Proof.AesGcmSiv.open_keyed (open_framed hti) }
-    1632 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17,
-        .v18, .v19], []⟩
+    1632
     (@openOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])

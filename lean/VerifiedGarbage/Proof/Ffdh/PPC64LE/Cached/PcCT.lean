@@ -336,9 +336,9 @@ private theorem pcSatAux (words : List (BitVec 64)) (size : words.length = 2218)
 theorem precompute_sat : ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts)).pre s :=
   pcSatAux VG.Impl.Ffdh.VettedGroups.tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length
 
-/-- `pcSat_pre`, with the 56 more bytes of stack of a frame record. -/
-private theorem pcSat_pre56 (words : List (BitVec 64)) :
-    (Spec.Ffdh.generationPrecomputeContract abi 56).pre (stripConsts [(tableSym, words)] (pcSatState words)) := by
+/-- `pcSat_pre`, with the stack of the function as emitted. -/
+private theorem pcSat_preEmitted (words : List (BitVec 64)) :
+    (Spec.Ffdh.generationPrecomputeContract abi 152).pre (stripConsts [(tableSym, words)] (pcSatState words)) := by
   sig_pre [Spec.Ffdh.generationPrecomputeContract, Spec.Ffdh.generationPrecomputeSig, abi, argRegs,
     List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid, Spec.Rsa.scratchWords]
   have hdv : Spec.Ffdh.domainValid (BitVec.toNat (64 : BitVec 64))
@@ -354,9 +354,9 @@ private theorem pcSat_pre56 (words : List (BitVec 64)) :
     | decide
     | rfl
 
-/-- `pcSat_consts`, with the 56 bytes of stack of a frame record. -/
-private theorem pcSat_consts56 (words : List (BitVec 64)) (size : words.length = 2218) :
-    ConstsOk [(tableSym, words)] 56 (pcSatState words) := by
+/-- `pcSat_consts`, with the stack of the function as emitted. -/
+private theorem pcSat_constsEmitted (words : List (BitVec 64)) (size : words.length = 2218) :
+    ConstsOk [(tableSym, words)] 152 (pcSatState words) := by
   refine ⟨(pcSat_consts words size).1, (pcSat_consts words size).2.1, ?_, (pcSat_consts words size).2.2.2⟩
   intro r hr
   simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
@@ -368,19 +368,19 @@ private theorem pcSat_consts56 (words : List (BitVec 64)) (size : words.length =
     rcases hq with rfl | rfl
     · exact pcGeometry.2.1
     · exact pcGeometry.2.2
-  · change q ∈ ([⟨(0x8000 : Addr) - BitVec.ofNat 64 56, 56⟩, ⟨(0x8000 : Addr) + 16, 8⟩] : List Region) at hq
+  · change q ∈ ([⟨(0x8000 : Addr) - BitVec.ofNat 64 152, 152⟩, ⟨(0x8000 : Addr) + 16, 8⟩] : List Region) at hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with rfl | rfl
     · exact (Region.disjoint_of_sep (by decide) :
-        (⟨0x100000, 8 * 2218⟩ : Region).Disjoint ⟨(0x8000 : Addr) - BitVec.ofNat 64 56, 56⟩)
+        (⟨0x100000, 8 * 2218⟩ : Region).Disjoint ⟨(0x8000 : Addr) - BitVec.ofNat 64 152, 152⟩)
     · exact (Region.disjoint_of_sep (by decide) :
         (⟨0x100000, 8 * 2218⟩ : Region).Disjoint ⟨(0x8000 : Addr) + 16, 8⟩)
 
-/-- `precompute_sat`, with the 56 more bytes of stack of a frame record. -/
+/-- `precompute_sat`, with the stack of the function as emitted. -/
 theorem precompute_sat56 :
-    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 56).pre s :=
-  ⟨pcSatState _, pre_consts.mpr ⟨pcSat_pre56 _,
-    pcSat_consts56 _ VG.Proof.Ffdh.VettedTableFacts.tableWords_length⟩⟩
+    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 152).pre s :=
+  ⟨pcSatState _, pre_consts.mpr ⟨pcSat_preEmitted _,
+    pcSat_constsEmitted _ VG.Proof.Ffdh.VettedTableFacts.tableWords_length⟩⟩
 
 theorem pc_implies : pcContract.Implies (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts)) where
   pre s h := by

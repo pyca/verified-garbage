@@ -16,7 +16,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p192_compress_public_key(out: *mut [u8; 25], public: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -33,9 +33,12 @@ bne %cr0, 20b
 .base64 "AACAOP//hDhgBIP4AABgPQEAa2HoA2ORAABgPQAAa2HsA2ORAABgPQIAa2HwA2ORAABgPQAAa2H0A2ORAABgPQEAa2H4A2ORAABgPQAAa2H8A2OR46ZgPZg6a2EABGOR2WJgPQbka2EEBGORBxlgPeJqa2EIBGORgXJgPbLNa2EMBGORwFdgPTGxa2EQBGORyHNgPcXua2EUBGORAQDMOBAAIDkoTAZ9WAMD+QgAIDkoTAZ9YAMD+QAAIDkoTAZ9aAMD+RgAxjgQACA5KEwGfaADA/kIACA5KEwGfagDA/kAACA5KEwGfbADA/kAAIyI"
 bl {vg_ec3_check_peer}
 bl {vg_p192_validate}
-.base64 "YARD6aADg+gBAKA4OCiEfAIAhDg4UIR8AACOmFgDg+g4UIR8EQDAOCg1jnxgA4PoOFCEfAkAwDgoNY58aAOD6DhQhHwBAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3wAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8IAAhOCAAgE4=""#,
+.base64 "YARD6aADg+gBAKA4OCiEfAIAhDg4UIR8AACOmFgDg+g4UIR8EQDAOCg1jnxgA4PoOFCEfAkAwDgoNY58aAOD6DhQhHwBAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3ymAoh8of8h+EAAoDg="
+bl {vg_clear_all}
+.base64 "YAAhOKYDiHwAAIA4xgdjeCIAY3ggACE4IACATg==""#,
         vg_ec3_check_peer = sym super::ec_p192_compressed::vg_ec3_check_peer::vg_ec3_check_peer,
         vg_p192_validate = sym super::ec_p192_compressed::vg_p192_validate::vg_p192_validate,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
     )
 }
@@ -53,7 +56,7 @@ bl {vg_p192_validate}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p192_decompress_public_key(out: *mut [u8; 49], public: *const [u8; 25], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -101,10 +104,13 @@ bl {vg_p192_mul_mod_p}
 bl {vg_p192_mul_mod_p}
 .base64 "0AOAOBgEoDgwBMA4"
 bl {vg_p192_sub_mod_p}
-.base64 "0AOj6NgDg+h4I6V84AOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHwAAIA4UCClfP//pThgBIPoOCiEfGAEg/igA4PoQAOj6HgipXwBAIA4OCClfAAAgDhQIEV9AQCqOAAAgDhQIKV8YASD6DgohHxgBIP4YARD6QQAgDg4UIR8AACOmFgDg+g4UIR8EQDAOCg1jnxgA4PoOFCEfAkAwDgoNY58aAOD6DhQhHwBAMA4KDWOfKADg+g4UIR8KQDAOCg1jnyoA4PoOFCEfCEAwDgoNY58sAOD6DhQhHwZAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3wAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8IAAhOCAAgE4=""#,
+.base64 "0AOj6NgDg+h4I6V84AOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHwAAIA4UCClfP//pThgBIPoOCiEfGAEg/igA4PoQAOj6HgipXwBAIA4OCClfAAAgDhQIEV9AQCqOAAAgDhQIKV8YASD6DgohHxgBIP4YARD6QQAgDg4UIR8AACOmFgDg+g4UIR8EQDAOCg1jnxgA4PoOFCEfAkAwDgoNY58aAOD6DhQhHwBAMA4KDWOfKADg+g4UIR8KQDAOCg1jnyoA4PoOFCEfCEAwDgoNY58sAOD6DhQhHwZAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3ymAoh8of8h+EAAoDg="
+bl {vg_clear_all}
+.base64 "YAAhOKYDiHwAAIA4xgdjeCIAY3ggACE4IACATg==""#,
         vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
         vg_p192_add_mod_p = sym super::ec_p192::vg_p192_add_mod_p::vg_p192_add_mod_p,
         vg_p192_sub_mod_p = sym super::ec_p192::vg_p192_sub_mod_p::vg_p192_sub_mod_p,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
     )
 }

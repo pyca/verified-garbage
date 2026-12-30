@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Spec.Scrypt.Contract
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Impl.Scrypt.PPC64LE.Fn
 public import VerifiedGarbage.Proof.Scrypt.PPC64LE.Whole.Verified
 import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
@@ -15,7 +16,7 @@ import VerifiedGarbage.Proof.Scrypt.PPC64LE.Lit
 # scrypt on PPC64LE, without secret residue
 
 `vg_scrypt` as emitted (`Impl/Scrypt/PPC64LE/Fn.lean`), followed by its
-cleanup (`Impl.Scrub.PPC64LE.scrubAll`, `PPC64LE.Scrub.verifiedScrubbedAll`), which
+cleanup (`Impl.Scrub.PPC64LE.scrubAllShared`, `PPC64LE.Scrub.sharedScrubbedAll`), which
 clears the volatile registers, the vector registers it writes and the 1120
 bytes of stack its frames use. Its
 postcondition reads the memory on return only within `out`
@@ -82,7 +83,7 @@ theorem scryptOut (stack : Nat) :
 
 /-- A state that meets `vg_scrypt`'s contract with the stack its frame record and the copies of its
 stack arguments take (`framedArgs`). -/
-theorem scryptArgsSat : ∃ s, (Spec.Scrypt.scryptContract PPC64LE.abi 1320).pre s := by
+theorem scryptArgsSat : ∃ s, (Spec.Scrypt.scryptContract PPC64LE.abi 1832).pre s := by
   sig_implies_sat [Spec.Scrypt.scryptContract, Spec.Scrypt.scryptSig, PPC64LE.abi, PPC64LE.argRegs,
     _root_.List.range, _root_.List.range.loop, List.append_eq, Proof.Scrypt.PPC64LE.Whole.satState]
     [Proof.Scrypt.PPC64LE.Whole.satState] using Proof.Scrypt.PPC64LE.Whole.satState
@@ -93,16 +94,13 @@ without secret residue. -/
 theorem scrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target
       (Impl.Scrypt.PPC64LE.Fn.scrypt Proof.Scrypt.PPC64LE.Whole.pbkName Proof.Scrypt.PPC64LE.Whole.pbkCode)
-      (Spec.Scrypt.scryptContract PPC64LE.abi 1320) 0 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Scrypt.scrypt_local PPC64LE.abi)
-    (verifiedScrubbedAll (api := Spec.Scrypt.scryptApi) {
+      (Spec.Scrypt.scryptContract PPC64LE.abi 1832) 0 :=
+  sharedArgsScrubbedAll (api := Spec.Scrypt.scryptApi) {
         code := Impl.Scrypt.PPC64LE.Whole.scrypt Proof.Scrypt.PPC64LE.Whole.pbkName
           Proof.Scrypt.PPC64LE.Whole.pbkCode
         verified := Proof.Scrypt.PPC64LE.Whole.scrypt_verified }
-      1120 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-          .v17, .v18, .v19], []⟩
-      (scryptOut _) hs) hs scryptArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.Scrypt.scrypt_local PPC64LE.abi) 1120
+    (scryptOut _)
+    (by dsimp only; lit_decide) scryptArgsSat
 
 end VG.Proof.Scrypt.PPC64LE.Scrub

@@ -17,7 +17,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
-/// * None of `out`, `d`, `peer` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `peer` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdh_brainpoolp224r1(out: *mut [u8; 28], d: *const [u8; 28], peer: *const [u8; 57], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -45,13 +45,16 @@ bl {vg_brainpoolp224r1_mul_mod_p}
 .base64 "oASAOIAEoDjAAMA4"
 bl {vg_brainpoolp224r1_mul_mod_p}
 bl {vg_ec4_check_d}
-.base64 "QAKj6EgCg+h4I6V8UAKD6HgjpXxYAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+MAFQ+mgBIPoOFCEfBQAwDgoNY58qASD6DhQhHwMAMA4KDWOfLAEg+g4UIR8BADAOCg1jny4BIPoOFCEfAJGhXgAAK6YAoSFeAEArpgCwoV4AgCumAMAjpgBAIA4OCBEfRAAA+imAwh8AADD6QgA4+t4I4N8AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMSUUhLEnHMSIAAhOCAAgE4=""#,
+.base64 "QAKj6EgCg+h4I6V8UAKD6HgjpXxYAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+MAFQ+mgBIPoOFCEfBQAwDgoNY58qASD6DhQhHwMAMA4KDWOfLAEg+g4UIR8BADAOCg1jny4BIPoOFCEfAJGhXgAAK6YAoSFeAEArpgCwoV4AgCumAMAjpgBAIA4OCBEfRAAA+imAwh8AADD6QgA4+t4I4N8pgKIfKH/IfhAAKA4"
+bl {vg_clear_all}
+.base64 "YAAhOKYDiHwAAIA4xgdjeCIAY3ggACE4IACATg==""#,
         vg_ec4_check_peer = sym super::ec_brainpoolp224r1_compressed::vg_ec4_check_peer::vg_ec4_check_peer,
         vg_brainpoolp224r1_validate = sym super::ec_brainpoolp224r1_compressed::vg_brainpoolp224r1_validate::vg_brainpoolp224r1_validate,
         vg_brainpoolp224r1_windows = sym super::ecdh_brainpoolp224r1::vg_brainpoolp224r1_windows::vg_brainpoolp224r1_windows,
         vg_brainpoolp224r1_inv_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_p::vg_brainpoolp224r1_inv_mod_p,
         vg_brainpoolp224r1_mul_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p::vg_brainpoolp224r1_mul_mod_p,
         vg_ec4_check_d = sym super::ec_brainpoolp224r1::vg_ec4_check_d::vg_ec4_check_d,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
         VG_BRAINPOOLP224R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP224R1_FRAME_CONSTS,
     )
 }

@@ -55,11 +55,11 @@ theorem sdepth_eq : ∀ c : Prog isa, sdepth c = c.ppc64leDepth
     cases i <;> rfl
   | .icall _ _ b n => by simp only [sdepth, Code.ppc64leDepth, sdepth_eq b, sdepth_eq n]
 
-/-- The cleanup's side condition states the code's depth. -/
-theorem depth_of_scrubSide {c : Prog isa} {d rb : Nat} {cl : Impl.Scrub.PPC64LE.Clear} {ts : List (String × List FnTable)}
-    (h : Scrub.scrubSide c d rb cl ts = true) : c.ppc64leDepth = d := by
+/-- The cleanup's side condition: the code uses no stack. -/
+theorem depth_of_scrubSide {c : Prog isa} {rb : Nat} {cl : Impl.Scrub.PPC64LE.Clear} {ts : List (String × List FnTable)}
+    (h : Scrub.scrubSide c rb cl ts = true) : c.ppc64leDepth = 0 := by
   simp only [Scrub.scrubSide, Bool.and_eq_true, Nat.beq_eq] at h
-  rw [← Scrub.depthK_eq]; exact h.1.1.1.1.1.1
+  rw [← Scrub.depthK_eq]; exact h.1.1.1.1
 
 /-- Code whose frames use at most `stack` bytes changes memory only within
 its writable regions and the stack `abi` reserves for it. -/

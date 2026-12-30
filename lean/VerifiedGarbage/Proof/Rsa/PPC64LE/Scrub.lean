@@ -6,7 +6,8 @@ public import VerifiedGarbage.Proof.Bignum.PPC64LE.PreVerified
 public import VerifiedGarbage.Proof.Bignum.PPC64LE.PrivPreVerified
 public import VerifiedGarbage.Proof.Divstep.TcSBounds
 public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.CvVerified
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.IbInverse
@@ -161,11 +162,11 @@ end
 /-!
 # RSA's key functions on PPC64LE, without secret residue
 
-`vg_rsa_public_precompute`, `vg_rsa_private_precompute`,
-`vg_rsa_crt_values`, `vg_rsa_check_key` and `vg_rsa_recover_primes_det`,
-each followed by `Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`).
-None has a frame, so the tail only clears the volatile registers each may
-write. Their postconditions read the memory on return only within their
+`vg_rsa_public_precompute`, which uses no stack, followed by the clearing of
+the volatile registers it may write (`PPC64LE.Scrub.verifiedScrubbedAll`), and
+`vg_rsa_private_precompute`, `vg_rsa_crt_values`, `vg_rsa_check_key` and
+`vg_rsa_recover_primes_det`, followed by the shared cleanup
+(`sharedScrubbedAll`). Their postconditions read the memory on return only within their
 outputs (`PPC64LE.Scrub.PostOut`), as on x86-64
 (`Proof/Rsa/X86_64/Scrub.lean`) and AArch64 (`Proof/Rsa/AArch64/Scrub.lean`):
 the key check not at all, the others the words at `pre`, or the octets at
@@ -363,7 +364,7 @@ theorem publicPrecompute_scrubbed :
   verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi) {
       code := Impl.Bignum.PPC64LE.Precompute.precompute
       verified := Proof.Bignum.PPC64LE.Pre.precompute_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (publicPrecomputeOut _)
     (by dsimp only; lit_decide)
 
@@ -372,58 +373,49 @@ theorem publicPrecompute_scrubbed :
 and returns without secret residue. -/
 theorem privatePrecompute_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Rsa.PPC64LE.Fn.privatePrecompute
-      (Spec.Rsa.privatePrecomputeContract PPC64LE.abi 168) 32 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Rsa.privatePrecompute_local PPC64LE.abi)
-    (verifiedScrubbedAll (api := Spec.Rsa.privatePrecomputeApi) {
+      (Spec.Rsa.privatePrecomputeContract PPC64LE.abi 264) 32 :=
+  sharedArgsScrubbedAll (api := Spec.Rsa.privatePrecomputeApi) {
         code := Impl.Bignum.PPC64LE.PrivPre.code
         verified := Proof.Bignum.PPC64LE.PrivPre.pp_verified }
-      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-      (privatePrecomputeOut _) hs)
-    hs Proof.Bignum.PPC64LE.PrivPre.privatePrecomputeArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.Rsa.privatePrecompute_local PPC64LE.abi) 96
+    (privatePrecomputeOut _)
+    (by dsimp only; lit_decide) Proof.Bignum.PPC64LE.PrivPre.privatePrecomputeArgsSat
 
 /-- `vg_rsa_crt_values` as emitted (`Impl.Rsa.PPC64LE.Fn.crtValues`) meets its
 contract in constant time and returns without secret residue. -/
 theorem crtValues_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Rsa.PPC64LE.Fn.crtValues
-      (Spec.Rsa.crtValuesContract PPC64LE.abi 216) 32 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Rsa.crtValues_local PPC64LE.abi)
-    (verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi) {
+      (Spec.Rsa.crtValuesContract PPC64LE.abi 312) 32 :=
+  sharedArgsScrubbedAll (api := Spec.Rsa.crtValuesApi) {
         code := Impl.Rsa.PPC64LE.CrtValues.code
         verified := Proof.Rsa.PPC64LE.CrtValues.cv_verified }
-      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-      (crtValuesOut _) hs)
-    hs Proof.Rsa.PPC64LE.CrtValues.crtValuesArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.Rsa.crtValues_local PPC64LE.abi) 96
+    (crtValuesOut _)
+    (by dsimp only; lit_decide) Proof.Rsa.PPC64LE.CrtValues.crtValuesArgsSat
 
 /-- `vg_rsa_check_key` as emitted (`Impl.Rsa.PPC64LE.Fn.checkKey`) meets its
 contract in constant time and returns without secret residue. -/
 theorem checkKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Rsa.PPC64LE.Fn.checkKey
-      (Spec.Rsa.checkKeyContract PPC64LE.abi 232) 32 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Rsa.checkKey_local PPC64LE.abi)
-    (verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi) {
+      (Spec.Rsa.checkKeyContract PPC64LE.abi 328) 32 :=
+  sharedArgsScrubbedAll (api := Spec.Rsa.checkKeyApi) {
         code := Impl.Rsa.PPC64LE.CheckKey.code
         verified := Proof.Rsa.PPC64LE.KeyCheck.ck_verified }
-      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-      (checkKeyOut _) hs)
-    hs Proof.Rsa.PPC64LE.KeyCheck.checkKeyArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.Rsa.checkKey_local PPC64LE.abi) 96
+    (checkKeyOut _)
+    (by dsimp only; lit_decide) Proof.Rsa.PPC64LE.KeyCheck.checkKeyArgsSat
 
 /-- `vg_rsa_recover_primes_det` as emitted
 (`Impl.Rsa.PPC64LE.Fn.recoverPrimesDet`) meets its contract in constant time
 and returns without secret residue. -/
 theorem recoverPrimesDet_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Rsa.PPC64LE.Fn.recoverPrimesDet
-      (Spec.Rsa.recoverPrimesDetContract PPC64LE.abi 184) 32 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Rsa.recoverPrimesDet_local PPC64LE.abi)
-    (verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi) {
+      (Spec.Rsa.recoverPrimesDetContract PPC64LE.abi 280) 32 :=
+  sharedArgsScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi) {
         code := Impl.Rsa.PPC64LE.RecoverDet.code
         verified := Proof.Rsa.PPC64LE.RecDet.rd_verified }
-      0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-      (recoverPrimesDetOut _) hs)
-    hs Proof.Rsa.PPC64LE.Recover.recoverPrimesDetArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.Rsa.recoverPrimesDet_local PPC64LE.abi) 96
+    (recoverPrimesDetOut _)
+    (by dsimp only; lit_decide) Proof.Rsa.PPC64LE.Recover.recoverPrimesDetArgsSat
 
 end VG.Proof.Rsa.PPC64LE.Scrub

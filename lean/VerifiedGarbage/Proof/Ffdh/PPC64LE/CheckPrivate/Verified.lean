@@ -1066,7 +1066,7 @@ theorem kp_implies : kpContract.Implies (Spec.Ffdh.checkPrivateContract abi) whe
 
 /-- A state that meets `vg_ffdh_check_private`'s contract with the stack its frame record and the copies of its
 stack arguments take (`framedArgs`). -/
-theorem checkPrivateArgsSat : ∃ s, (Spec.Ffdh.checkPrivateContract abi 168).pre s := by
+theorem checkPrivateArgsSat : ∃ s, (Spec.Ffdh.checkPrivateContract abi 264).pre s := by
   sig_implies_sat [Spec.Ffdh.checkPrivateContract, Spec.Ffdh.checkPrivateSig, abi, argRegs, kpContract,
     kpStackArgs_one, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
     List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,

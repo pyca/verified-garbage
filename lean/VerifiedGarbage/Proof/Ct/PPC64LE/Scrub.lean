@@ -9,9 +9,8 @@ import VerifiedGarbage.Proof.Framework.Lit
 /-!
 # Constant-time comparison on PPC64LE, without secret residue
 
-`vg_ct_eq`, followed by `Impl.Scrub.PPC64LE.scrubTail`
-(`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the volatile registers it writes.
-It has no frames, so there is no stack to wipe. Its postcondition reads no
+`vg_ct_eq`, which uses no stack, followed by the clearing of the volatile
+registers it writes (`PPC64LE.Scrub.verifiedScrubbedAll`). Its postcondition reads no
 memory on return: it writes none (`PPC64LE.Scrub.PostOut`), as RISC-V's
 (`Proof/Ct/RISCV64Scrub.lean`). `verifiedScrubbedAll`'s side condition (`scrubSide`) is
 proved at the theorem, by the kernel's evaluation of it when this
@@ -48,7 +47,7 @@ theorem eq_scrubbed :
   verifiedScrubbedAll (api := Spec.Ct.eqApi) {
       code := Impl.Ct.PPC64LE.eq
       verified := Proof.Ct.PPC64LE.verified }
-    0 ⟨false, true, [.r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    ⟨false, true, [.r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     eqOut
     (by dsimp only; lit_decide)
 

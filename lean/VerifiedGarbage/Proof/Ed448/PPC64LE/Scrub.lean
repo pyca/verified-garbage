@@ -3,7 +3,8 @@ module
 public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Ed448.PPC64LE.Fn
 public import VerifiedGarbage.Spec.Ed448.Contract
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Ed448.PPC64LE.Whole.PublicKeyVerified
 public import VerifiedGarbage.Proof.Ed448.PPC64LE.Whole.SignVerified
@@ -19,13 +20,13 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 # Ed448 on PPC64LE, without secret residue
 
 `vg_ed448_public_key`, `vg_ed448_sign_cached` and `vg_ed448_verify`, each
-followed by `Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which
+followed by `Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`), which
 clears the volatile registers and the stack their frames use (240, 624 and
 352 bytes). The postconditions of `public_key` and `sign_cached` read the
 memory on return only within their outputs, and that of `verify` not at
 all (`PPC64LE.Scrub.PostOut`), by RISC-V's proofs
-(`Proof/Ed448/RISCV64/Scrub.lean`). `verifiedScrubbedAll`'s side condition
-(`scrubSide`) is proved at each theorem, by the kernel's evaluation of
+(`Proof/Ed448/RISCV64/Scrub.lean`). `sharedScrubbedAll`'s side condition
+(`sharedSide`) is proved at each theorem, by the kernel's evaluation of
 it when this module is built.
 -/
 
@@ -76,20 +77,21 @@ theorem verifyOut :
 /-- What the cleanups need of the code, in one declaration, so that the kernel walks what the functions
 share once. -/
 theorem sides :
-    scrubSide (Impl.Ed448.PPC64LE.Whole.publicKeyCode) 240 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩ = true ∧
-    scrubSide (Impl.Ed448.PPC64LE.Whole.signCachedCode) 624 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩ = true ∧
-    scrubSide (Impl.Ed448.PPC64LE.Whole.verifyCode) 352 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩ = true := by
+    (decide (32 < 192) && decide (192 < 4096) && decide (8 * 15 ≤ 192 - 32) &&
+      sharedSide (Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 Impl.Ed448.PPC64LE.Whole.publicKey) 288 0) = true ∧
+    sharedSide Impl.Ed448.PPC64LE.Whole.signCachedCode 672 0 = true ∧
+    sharedSide Impl.Ed448.PPC64LE.Whole.verifyCode 352 32 = true := by
   lit_decide
 
 /-- `vg_ed448_public_key` as emitted (`Impl.Ed448.PPC64LE.Fn.publicKey`) meets its
 contract in constant time and returns without secret residue. -/
 theorem publicKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ed448.PPC64LE.Fn.publicKey
-      (Spec.Ed448.publicKeyContract PPC64LE.abi (48 + 192 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Ed448.publicKeyApi) {
+      (Spec.Ed448.publicKeyContract PPC64LE.abi (288 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Ed448.publicKeyApi) {
       code := Impl.Ed448.PPC64LE.Whole.publicKeyCode
       verified := Proof.Ed448.PPC64LE.Whole.publicKey_framed Proof.Ed448.baseLadder2_ok }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    288 192 .r6 15 Impl.Ed448.PPC64LE.Whole.publicKey rfl
     (publicKeyOut [] _)
     (by exact sides.1)
     (hsat := by ppc_frame_sat)
@@ -98,11 +100,11 @@ theorem publicKey_scrubbed :
 its contract in constant time and returns without secret residue. -/
 theorem signCached_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ed448.PPC64LE.Fn.signCached
-      (Spec.Ed448.signCachedContract PPC64LE.abi (48 + 576 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Ed448.signCachedApi) {
+      (Spec.Ed448.signCachedContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Ed448.signCachedApi) {
       code := Impl.Ed448.PPC64LE.Whole.signCachedCode
       verified := Proof.Ed448.PPC64LE.Whole.signCached_framed Proof.Ed448.baseLadder2_ok }
-    624 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    672
     (signCachedOut [] _)
     (by exact sides.2.1)
     (hsat := Proof.Ed448.PPC64LE.Whole.signFrameSat_pre56)
@@ -112,10 +114,10 @@ contract in constant time and returns without secret residue. -/
 theorem verify_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ed448.PPC64LE.Fn.verify
       (Spec.Ed448.verifyContract PPC64LE.abi (48 + 304 + 56)) 32 :=
-  framedScrubbedAll (api := Spec.Ed448.verifyApi) {
+  sharedScrubbedAll (api := Spec.Ed448.verifyApi) {
       code := Impl.Ed448.PPC64LE.Whole.verifyCode
       verified := Proof.Ed448.PPC64LE.Whole.verify_framed Proof.Ed448.recover_ok }
-    352 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    352
     (verifyOut [] _)
     (by exact sides.2.2)
     (hsat := by ppc_frame_sat)

@@ -15,17 +15,17 @@ import VerifiedGarbage.Proof.Framework.Semantics
 /-!
 # Returning without secret residue (64-bit little-endian PowerPC)
 
-`Verified.scrubAll`: code verified against a contract that `Sig.contract`
-derives, whose frames use at most the contract's `stack` bytes
-(`Code.ppc64leDepth`), followed by `Impl.Scrub.PPC64LE.scrubTail`
-(`scrubAll`), is verified against the same contract and returns without secret
-residue (`NoResidue`), as on RISC-V (`Proof/Framework/RISCV64/Scrub.lean`).
-The proof of the code is used as it is: what `scrubAll` adds is checked once,
-here, for all code. The clearing clears only the volatile registers the code
-may write (`Clear.of`, `Proof/Framework/PPC64LE/Writes.lean`): one it never
-writes holds on return what it held on entry, on which the two runs of
-`NoResidue` agree (`Clear.Keeps`). The code must use no more stack than its contract
-reserves, call indirectly only functions of its tables, whose addresses
+`Verified.scrubOfRun`: code verified against a contract that `Sig.contract`
+derives, followed by code that clears stack and registers, is verified
+against the same contract and returns without secret residue (`NoResidue`),
+as on RISC-V (`Proof/Framework/RISCV64/Scrub.lean`). The clearing is the
+shared one (`ScrubShared.lean`), or, for code that leaves nothing on the
+stack, of registers alone (`Verified.scrubOf`, of
+`Impl.Scrub.PPC64LE.scrubTail`). The proof of the code is used as it is: what
+the clearing adds is checked once for all code. A register it does not clear
+is one the code never writes, which holds on return what it held on entry, on
+which the two runs of `NoResidue` agree (`Clear.Keeps`). The code must use no
+more stack than its contract reserves (`Code.ppc64leDepth`), call indirectly only functions of its tables, whose addresses
 two runs agree on (`tablesCall`), and its postcondition read the memory on
 return only within the buffers (`PostOut`).
 
@@ -39,8 +39,7 @@ but in the stack its frames' regions may cover (`InZ`), `Exec.agree`.
 Their writes outside that are the same in both: the back chain each frame's
 push stores is the stack pointer, the same in both runs, and a released
 frame's bytes are `lose`'s, the same function of the same bytes and the
-same unknowns. The clearing then zeroes that stack (`wipeM_agree`), and
-leaves what it does not zero as a function of what agrees.
+same unknowns. The clearing then zeroes that stack, and leaves what it does not zero as a function of what agrees.
 -/
 
 @[expose] public section
@@ -532,209 +531,7 @@ theorem Exec.agree {R : List Region} {L T : Addr} {c : Prog isa} {s₁ s₁' : S
   fun hic _ _ _ r₁ r₂ e₂ => Exec.agreeS e₁ r₁ r₂ e₂ (by simp [inames_of_icallFree hic])
 
 
-/-- What `wipeFrame b` leaves in memory from `r1 = p`, the unknowns `U` and
-the memory `m`: the back chain `p` at `p - b`, the region above the header
-zeroed, then the frame released. -/
-def frameM (b : Nat) (p : Addr) (U : Nat → BitVec 64) (m : Mem) : Mem :=
-  lose (zeroOn (p - BitVec.ofNat 64 b + 32) 0 (b - 32) (m.write (p - BitVec.ofNat 64 b) 8 p))
-    (p - BitVec.ofNat 64 b) b U
-
-/-- The trace of `wipeFrame b` from `r1 = p`. -/
-def frameTr (b : Nat) (p : Addr) : List Leak :=
-  [.addr (p - BitVec.ofNat 64 b)] ++ ([] ++ zeroTr (p - BitVec.ofNat 64 b + 32) (b - 32)) ++ []
-
-/-- A valid frame of the wipe. -/
-def FrameOk (b : Nat) : Prop := 32 < b ∧ b < 4096 ∧ b % 16 = 0
-
-theorem frame_push {b : Nat} (hb : FrameOk b) (u : State) (hs : b ≤ u.sp.toNat) :
-    isa.push (.alloc b) u = some { u with
-      sp := u.sp - BitVec.ofNat 64 b,
-      mem := u.mem.write (u.sp - BitVec.ofNat 64 b) 8 u.sp,
-      wr := ⟨u.sp - BitVec.ofNat 64 b + 32, b - 32⟩ :: u.wr } := by
-  obtain ⟨h1, h2, h3⟩ := hb
-  simp only [isa, push, h1, (show b ≤ frameMax by unfold frameMax; omega), h3, hs, and_self, ite_true,
-    chainStores_page (b := b) (by omega) (by omega)]
-
-theorem frame_pop {b : Nat} (hb : FrameOk b) {s₁ s₃ : State} (hsp : s₃.sp = s₁.sp) (hw : s₃.wr = s₁.wr)
-    (hh : s₁.wr.head? = some ⟨s₁.sp + 32, b - 32⟩) :
-    isa.pop (.free b) s₁ s₃ = some { s₃ with
-      sp := s₃.sp + BitVec.ofNat 64 b, wr := s₃.wr.tail,
-      mem := lose s₃.mem s₃.sp b s₃.unknowns, unknowns := fun n => s₃.unknowns (n + b / 4) } := by
-  obtain ⟨h1, h2, h3⟩ := hb
-  simp only [isa, pop, h1, (show b ≤ frameMax by unfold frameMax; omega), h3, hsp, hw, hh, and_self,
-    ite_true]
-
-/-- `wipeFrame b` from `r1 = p`: it leaves `frameM` in memory, uses `b / 4`
-unknowns, and changes no register but `r12`. -/
-theorem wipeFrame_run {b : Nat} (hb : FrameOk b) (u : State) (hs : b ≤ u.sp.toNat) (h0 : u.gpr .r0 = 0) :
-    Exec isa (wipeFrame b) u (frameTr b u.sp)
-      { u.write .r12 (zeroEnd (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) with
-          mem := frameM b u.sp u.unknowns u.mem, unknowns := fun n => u.unknowns (n + b / 4) } := by
-  have hp := u.sp.isLt
-  obtain ⟨hb1, hb2, hb3⟩ := hb
-  have hq : (u.sp - BitVec.ofNat 64 b).toNat = u.sp.toNat - b := toNat_sub_ofNat _ _ hs
-  have hq32 : (u.sp - BitVec.ofNat 64 b + 32).toNat = u.sp.toNat - b + 32 := by
-    rw [show (32 : Addr) = BitVec.ofNat 64 32 from rfl, toNat_add_ofNat _ _ (by omega_using [hq, hb1, hs, hp]), hq]
-  generalize hs₁ : ({ u with
-      sp := u.sp - BitVec.ofNat 64 b,
-      mem := u.mem.write (u.sp - BitVec.ofNat 64 b) 8 u.sp,
-      wr := ⟨u.sp - BitVec.ofNat 64 b + 32, b - 32⟩ :: u.wr } : State) = s₁
-  have hpush := frame_push ⟨hb1, hb2, hb3⟩ u hs
-  rw [hs₁] at hpush
-  have hs₁sp : s₁.sp = u.sp - BitVec.ofNat 64 b := by rw [← hs₁]
-  have hs₁wr : s₁.wr = ⟨u.sp - BitVec.ofNat 64 b + 32, b - 32⟩ :: u.wr := by rw [← hs₁]
-  have hs₁g : s₁.gpr = u.gpr := by rw [← hs₁]
-  have hst := zeroRegion_run (u.sp - BitVec.ofNat 64 b + 32) (b - 32) (by omega_using [hb2])
-    (by omega_using [hb3, hb1]) (by omega_using [hq32, hs, hp]) (s₁.write .r12 (s₁.sp + BitVec.ofNat 64 32))
-    (by rw [RegUpd.gpr_write_of_ne _ _ (by decide), hs₁g, h0])
-    (by rw [RegUpd.gpr_write_self, hs₁sp]; rfl)
-    (by rw [RegUpd.wr_write, hs₁wr]; exact List.mem_cons_self)
-  have hblk : execBlock isa (.addSp .r12 32 :: zeroRegion (b - 32)) s₁ =
-      some ({ s₁.write .r12 (zeroEnd (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) with
-        mem := zeroOn (u.sp - BitVec.ofNat 64 b + 32) 0 (b - 32) s₁.mem },
-        [] ++ zeroTr (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) := by
-    simp only [execBlock, isa, exec, show 32 < 2 ^ 15 by decide, ite_true, hst, Option.map_some, addrs,
-      List.map_nil, RegUpd.mem_write, write_write12]
-  generalize hs₃ : ({ s₁.write .r12 (zeroEnd (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) with
-    mem := zeroOn (u.sp - BitVec.ofNat 64 b + 32) 0 (b - 32) s₁.mem } : State) = s₃
-    at hblk
-  have hpop := frame_pop (s₁ := s₁) (s₃ := s₃) ⟨hb1, hb2, hb3⟩ (by rw [← hs₃]; rfl) (by rw [← hs₃]; rfl)
-    (by rw [hs₁wr, hs₁sp]; rfl)
-  have ef := Exec.frame (M := isa) (i := Instr.alloc b) (j := Instr.free b) hpush (.block hblk) hpop
-  have et : (List.map Leak.addr (isa.addrs (.alloc b) u) ++
-      ([] ++ zeroTr (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) ++
-      List.map Leak.addr (isa.addrs (.free b) s₃)) = frameTr b u.sp := by
-    simp only [addrs, List.map_cons, List.map_nil, frameTr]
-  rw [et] at ef
-  have es : ({ s₃ with
-      sp := s₃.sp + BitVec.ofNat 64 b, wr := s₃.wr.tail,
-      mem := lose s₃.mem s₃.sp b s₃.unknowns, unknowns := fun n => s₃.unknowns (n + b / 4) } : State) =
-      { u.write .r12 (zeroEnd (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) with
-          mem := frameM b u.sp u.unknowns u.mem, unknowns := fun n => u.unknowns (n + b / 4) } := by
-    subst hs₃ hs₁
-    cases u
-    simp only [State.write, List.tail_cons, BitVec.sub_add_cancel, frameM]
-  rw [es] at ef
-  exact ef
-
-/-- The levels of the wipe are valid: each frame is (with the frame of 32
-bytes more that zeroes it, but the last), and each but the first is at least
-64 bytes, so that its region covers the header of the frame above. -/
-def ChunksOk (cs : List Nat) : Prop :=
-  (∀ b ∈ cs, 32 < b ∧ b ≤ 4048 ∧ b % 16 = 0) ∧ ∀ b ∈ cs.tail, 64 ≤ b
-
-theorem ChunksOk.tail {c : Nat} {cs : List Nat} (h : ChunksOk (c :: cs)) : ChunksOk cs := by
-  refine ⟨fun b hb => h.1 b (List.mem_cons_of_mem _ hb), fun b hb => h.2 b ?_⟩
-  cases cs with
-  | nil => simp at hb
-  | cons c' cs => exact List.mem_cons_of_mem _ hb
-
-theorem ChunksOk.frame {c : Nat} {cs : List Nat} (h : ChunksOk (c :: cs)) : FrameOk c := by
-  obtain ⟨h1, h2, h3⟩ := h.1 c List.mem_cons_self
-  exact ⟨h1, by omega_using [h2], h3⟩
-
-theorem ChunksOk.frame32 {c : Nat} {cs : List Nat} (h : ChunksOk (c :: cs)) : FrameOk (c + 32) := by
-  obtain ⟨h1, h2, h3⟩ := h.1 c List.mem_cons_self
-  exact ⟨by omega_using [h1], by omega_using [h2], by omega_using [h3]⟩
-
-/-- The trace of `wipe cs` from `r1 = p`. -/
-def wipeTr : List Nat → Addr → List Leak
-  | [], _ => []
-  | [c], p => frameTr c p
-  | c :: c' :: cs, p =>
-    frameTr (c + 32) p ++ ([.addr (p - BitVec.ofNat 64 c)] ++ wipeTr (c' :: cs) (p - BitVec.ofNat 64 c) ++ [])
-
-/-- How many unknowns the frames of `wipe cs` use when they are released. -/
-def wipeK : List Nat → Nat
-  | [] => 0
-  | [c] => c / 4
-  | c :: c' :: cs => (c + 32) / 4 + wipeK (c' :: cs) + c / 4
-
-/-- What `wipe cs` leaves in memory from `r1 = p`, the unknowns `U` and the
-memory `m`. -/
-def wipeM : List Nat → Addr → (Nat → BitVec 64) → Mem → Mem
-  | [], _, _, m => m
-  | [c], p, U, m => frameM c p U m
-  | c :: c' :: cs, p, U, m =>
-    lose (wipeM (c' :: cs) (p - BitVec.ofNat 64 c) (fun n => U (n + (c + 32) / 4))
-        ((frameM (c + 32) p U m).write (p - BitVec.ofNat 64 c) 8 p))
-      (p - BitVec.ofNat 64 c) c (fun n => U (n + (c + 32) / 4 + wipeK (c' :: cs)))
-
-/-- `wipe cs` leaves `wipeM` in memory, uses `wipeK cs` unknowns, and
-changes no register but `r12`, and none without levels. -/
-theorem wipe_run : ∀ (cs : List Nat) (u : State), ChunksOk cs → cs.sum ≤ u.sp.toNat → cs = [] ∨ u.gpr .r0 = 0 →
-    ∃ g : Reg → BitVec 64, (∀ r, r ≠ .r12 ∨ cs = [] → g r = u.gpr r) ∧
-      Exec isa (wipe cs) u (wipeTr cs u.sp)
-        { u with
-          gpr := g, mem := wipeM cs u.sp u.unknowns u.mem,
-          unknowns := fun n => u.unknowns (n + wipeK cs) }
-  | [], u, _, _, _ => by
-    refine ⟨u.gpr, fun _ _ => rfl, ?_⟩
-    have : ({ u with
-        gpr := u.gpr, mem := wipeM [] u.sp u.unknowns u.mem,
-        unknowns := fun n => u.unknowns (n + wipeK []) } : State) = u := by
-      cases u; rfl
-    simp only [wipe, wipeTr]
-    rw [this]; exact .block rfl
-  | [c], u, hv, hs, h0 => by
-    simp only [List.sum_cons, List.sum_nil, Nat.add_zero] at hs
-    exact ⟨_, fun r hr => RegUpd.gpr_write_of_ne _ _ (hr.resolve_right (by simp)),
-      wipeFrame_run hv.frame u hs (h0.resolve_left (by simp))⟩
-  | c :: c' :: cs, u, hv, hs, h0 => by
-    replace h0 := h0.resolve_left (by simp)
-    have hp := u.sp.isLt
-    have hfc := hv.frame
-    have hf32 := hv.frame32
-    have hc' := (hv.1 c' (by simp)).1
-    simp only [List.sum_cons] at hs
-    have e₁ := wipeFrame_run hf32 u (by omega_using [hs, hc']) h0
-    generalize hu₁ : ({ u.write .r12 (zeroEnd (u.sp - BitVec.ofNat 64 (c + 32) + 32) (c + 32 - 32)) with
-        mem := frameM (c + 32) u.sp u.unknowns u.mem,
-        unknowns := fun n => u.unknowns (n + (c + 32) / 4) } : State) = u₁ at e₁
-    have hu₁sp : u₁.sp = u.sp := by rw [← hu₁]; rfl
-    have hu₁wr : u₁.wr = u.wr := by rw [← hu₁]; rfl
-    have hu₁r0 : u₁.gpr .r0 = 0 := by rw [← hu₁]; exact (RegUpd.gpr_write_of_ne u (zeroEnd (u.sp - BitVec.ofNat 64 (c + 32) + 32) (c + 32 - 32))
-      (show ¬ Reg.r0 = .r12 by decide)).trans h0
-    have hpush := frame_push hfc u₁ (by rw [hu₁sp]; omega_using [hs, hc'])
-    generalize hs₁ : ({ u₁ with
-        sp := u₁.sp - BitVec.ofNat 64 c,
-        mem := u₁.mem.write (u₁.sp - BitVec.ofNat 64 c) 8 u₁.sp,
-        wr := ⟨u₁.sp - BitVec.ofNat 64 c + 32, c - 32⟩ :: u₁.wr } : State) = s₁ at hpush
-    have hs₁sp : s₁.sp = u.sp - BitVec.ofNat 64 c := by rw [← hs₁, hu₁sp]
-    have hq : (u.sp - BitVec.ofNat 64 c).toNat = u.sp.toNat - c := toNat_sub_ofNat _ _ (by omega_using [hs, hc'])
-    obtain ⟨g, hg, e₂⟩ := wipe_run (c' :: cs) s₁ hv.tail
-      (by rw [hs₁sp, hq, List.sum_cons]; omega_using [hs, hc']) (.inr (by rw [← hs₁]; exact hu₁r0))
-    generalize hs₃ : ({ s₁ with
-        gpr := g, mem := wipeM (c' :: cs) s₁.sp s₁.unknowns s₁.mem,
-        unknowns := fun n => s₁.unknowns (n + wipeK (c' :: cs)) } : State) = s₃ at e₂
-    have hpop := frame_pop (s₁ := s₁) (s₃ := s₃) hfc (by rw [← hs₃]) (by rw [← hs₃])
-      (by rw [← hs₁]; rfl)
-    have ef := Exec.seq e₁ (Exec.frame (M := isa) (i := Instr.alloc c) (j := Instr.free c) hpush e₂ hpop)
-    refine ⟨g, fun r hr => ?_, ?_⟩
-    · replace hr := hr.resolve_right (by simp)
-      rw [hg r (.inl hr), ← hs₁, ← hu₁]; exact RegUpd.gpr_write_of_ne _ _ hr
-    · have et : frameTr (c + 32) u.sp ++ (List.map Leak.addr (isa.addrs (.alloc c) u₁) ++
-          wipeTr (c' :: cs) s₁.sp ++ List.map Leak.addr (isa.addrs (.free c) s₃)) =
-          wipeTr (c :: c' :: cs) u.sp := by
-        simp only [addrs, List.map_cons, List.map_nil, wipeTr, hs₁sp, hu₁sp]
-      rw [et] at ef
-      have es : ({ s₃ with
-          sp := s₃.sp + BitVec.ofNat 64 c, wr := s₃.wr.tail,
-          mem := lose s₃.mem s₃.sp c s₃.unknowns, unknowns := fun n => s₃.unknowns (n + c / 4) } : State) =
-          { u with
-            gpr := g, mem := wipeM (c :: c' :: cs) u.sp u.unknowns u.mem,
-            unknowns := fun n => u.unknowns (n + wipeK (c :: c' :: cs)) } := by
-        subst hs₃ hs₁ hu₁
-        cases u
-        simp only [State.write, List.tail_cons, BitVec.sub_add_cancel, State.mk.injEq, true_and, and_true,
-          wipeM, wipeK]
-        constructor
-        · congr 1; funext n; congr 1; omega
-        · funext n; congr 1; omega
-      rw [es] at ef
-      exact ef
-
-/-! ### What the wipe leaves -/
+/-! ## What the clearing leaves -/
 
 theorem lose_out {m : Mem} {a x : Addr} {n : Nat} (u : Nat → BitVec 64) (h : ¬ (x - a).toNat < n) :
     lose m a n u x = m x := by
@@ -754,95 +551,6 @@ theorem write_congr {m₁ m₂ : Mem} {a x : Addr} {n : Nat} (v : BitVec (8 * n)
   simp only [Mem.write]; split
   · rfl
   · exact h
-
-/-- A byte of the region `frameM b p` zeroes is the same whatever the memory
-was; any other byte is a function of the byte. -/
-theorem frameM_congr {b : Nat} (hb : 32 < b) {p x : Addr} (hs : b ≤ p.toNat) (U : Nat → BitVec 64)
-    {m₁ m₂ : Mem} (h : (p.toNat - b + 32 ≤ x.toNat ∧ x.toNat < p.toNat) ∨ m₁ x = m₂ x) :
-    frameM b p U m₁ x = frameM b p U m₂ x := by
-  unfold frameM
-  rcases h with h | h
-  · have hp := p.isLt
-    have hq : (p - BitVec.ofNat 64 b + 32).toNat = p.toNat - b + 32 := by
-      rw [show (32 : Addr) = BitVec.ofNat 64 32 from rfl,
-        toNat_add_ofNat _ _ (by rw [toNat_sub_ofNat _ _ hs]; omega_using [hp, hb, hs]), toNat_sub_ofNat _ _ hs]
-    have hz : (x - (p - BitVec.ofNat 64 b + 32)).toNat < b - 32 :=
-      (sub_lt_iff (by omega_using [hq, hs, hp, hb])).mpr (by rw [hq]; omega_using [h.1, h.2, hb, hs])
-    simp only [lose, zeroOn, Nat.zero_le, true_and, hz, ite_true]
-  · exact lose_congr _ (by simp only [zeroOn]; split
-                           · rfl
-                           · exact write_congr _ h)
-
-/-- `frameM b p` changes no byte outside the `b` bytes below `p`. -/
-theorem frameM_out {b : Nat} (hb : 32 < b) {p x : Addr} (hs : b ≤ p.toNat) (U : Nat → BitVec 64) (m : Mem)
-    (h : ¬ (p.toNat - b ≤ x.toNat ∧ x.toNat < p.toNat)) : frameM b p U m x = m x := by
-  have hp := p.isLt
-  have hq := toNat_sub_ofNat p b hs
-  have h₁ : ¬ (x - (p - BitVec.ofNat 64 b)).toNat < b := by
-    rw [sub_lt_iff (by omega_using [hq, hs, hp])]; rw [hq]; omega_using [h, hs]
-  have h₂ : ¬ (x - (p - BitVec.ofNat 64 b)).toNat < 8 := fun h' => h₁ (by omega_using [h', hb])
-  have h₃ : ¬ (0 ≤ (x - (p - BitVec.ofNat 64 b + 32)).toNat ∧ (x - (p - BitVec.ofNat 64 b + 32)).toNat < b - 32) := by
-    rintro ⟨-, h'⟩
-    have e := (off_lt x (p - BitVec.ofNat 64 b) 32 (b - 32) (by omega_using [hb, hp, hs])).mp
-    rw [show (32 : Addr) = BitVec.ofNat 64 32 from rfl] at h'
-    have := e h'
-    exact h₁ (by omega_using [this, hb])
-  simp only [frameM, lose_out _ h₁, zeroOn, h₃, ite_false, Mem.write_apply h₂]
-
-/-- A byte `x` the wipe of `cs` from `p` zeroes: from 32 bytes above the
-bottom of its `cs.sum` bytes, up to `p`. -/
-def Cover (cs : List Nat) (p x : Addr) : Prop := p.toNat - cs.sum + 32 ≤ x.toNat ∧ x.toNat < p.toNat
-
-/-- What the wipe leaves in a byte it zeroes is the same whatever the memory
-was; in any other byte, it is a function of the byte. -/
-theorem wipeM_congr : ∀ (cs : List Nat) (p : Addr) (U : Nat → BitVec 64) (m₁ m₂ : Mem) (x : Addr),
-    ChunksOk cs → cs.sum ≤ p.toNat → (Cover cs p x ∨ m₁ x = m₂ x) →
-      wipeM cs p U m₁ x = wipeM cs p U m₂ x
-  | [], _, _, _, _, x, _, _, h => by
-    rcases h with h | h
-    · simp only [Cover, List.sum_nil, Nat.sub_zero] at h; omega_using [h.1, h.2]
-    · exact h
-  | [c], p, U, m₁, m₂, x, hv, hs, h => by
-    simp only [List.sum_cons, List.sum_nil, Nat.add_zero] at hs
-    exact frameM_congr hv.frame.1 hs U (by simpa [Cover] using h)
-  | c :: c' :: cs, p, U, m₁, m₂, x, hv, hs, h => by
-    have hfc := hv.frame
-    have hc' := (hv.1 c' (by simp)).1
-    simp only [List.sum_cons] at hs
-    have hq : (p - BitVec.ofNat 64 c).toNat = p.toNat - c := toNat_sub_ofNat _ _ (by omega_using [hs, hc'])
-    simp only [wipeM]
-    refine lose_congr _ (wipeM_congr (c' :: cs) _ _ _ _ x hv.tail (by rw [hq, List.sum_cons]; omega_using [hs, hc']) ?_)
-    by_cases hx : p.toNat - c ≤ x.toNat ∧ x.toNat < p.toNat
-    · exact .inr (write_congr _ (frameM_congr (b := c + 32) (by omega_using [hfc.1]) (by omega_using [hs, hc']) U
-        (.inl (by omega_using [hx.1, hx.2, hs, hc']))))
-    · rcases h with h | h
-      · refine .inl ?_
-        simp only [Cover, List.sum_cons] at h ⊢
-        rw [hq]; omega_using [h.1, h.2, hx, hs, hc']
-      · exact .inr (write_congr _ (frameM_congr (b := c + 32) (by omega_using [hfc.1]) (by omega_using [hs, hc']) U (.inr h)))
-
-/-- The wipe changes no byte outside the `cs.sum` bytes below `p`. -/
-theorem wipeM_out : ∀ (cs : List Nat) (p : Addr) (U : Nat → BitVec 64) (m : Mem) (x : Addr),
-    ChunksOk cs → cs.sum ≤ p.toNat → ¬ (p.toNat - cs.sum ≤ x.toNat ∧ x.toNat < p.toNat) →
-      wipeM cs p U m x = m x
-  | [], _, _, _, _, _, _, _ => rfl
-  | [c], p, U, m, x, hv, hs, h => by
-    simp only [List.sum_cons, List.sum_nil, Nat.add_zero] at hs h
-    exact frameM_out hv.frame.1 hs U m h
-  | c :: c' :: cs, p, U, m, x, hv, hs, h => by
-    have hfc := hv.frame
-    have hc' := (hv.1 c' (by simp)).1
-    have hp := p.isLt
-    simp only [List.sum_cons] at hs h
-    have hq : (p - BitVec.ofNat 64 c).toNat = p.toNat - c := toNat_sub_ofNat _ _ (by omega_using [hs, hc'])
-    have h₁ : ¬ (x - (p - BitVec.ofNat 64 c)).toNat < c := by
-      rw [sub_lt_iff (by omega_using [hq, hs, hp])]; rw [hq]; omega_using [h, hs, hc']
-    have h₂ : ¬ (x - (p - BitVec.ofNat 64 c)).toNat < 8 := fun h' => h₁ (by omega_using [h', hfc.1])
-    simp only [wipeM, lose_out _ h₁]
-    rw [wipeM_out (c' :: cs) _ _ _ x hv.tail (by rw [hq, List.sum_cons]; omega_using [hs, hc'])
-      (by rw [hq, List.sum_cons]; omega_using [h, hs, hc']), Mem.write_apply h₂]
-    exact frameM_out (b := c + 32) (by omega_using [hfc.1]) (by omega_using [hs, hc']) U m
-      (by omega_using [h, hs, hc'])
 
 /-! ### The registers -/
 
@@ -977,17 +685,11 @@ theorem last_run (u : State) (ca : Bool) (vs : List VReg) (h0 : ca = true → u.
     · next h => subst h; simpa using h0.symm
     · rfl
 
-/-- The state after the clearing `cl` of the levels `cs` below `p`, from
-`u`. -/
-def finState (rb : Nat) (cs : List Nat) (cl : Clear) (p : Addr) (u : State) : State :=
+/-- The state after the clearing `cl`, from `u`. -/
+def finState (rb : Nat) (cl : Clear) (u : State) : State :=
   { u with
     gpr := finG rb cl u.gpr, vpr := fun v => if v ∈ cl.vs then 0 else u.vpr v,
-    ca := if cl.ca then false else u.ca, fsr := fun f => if f ∈ cl.fs then 0 else u.fsr f,
-    mem := wipeM cs p u.unknowns u.mem,
-    unknowns := fun n => u.unknowns (n + wipeK cs) }
-
-/-- The trace of `scrubTail rb cs cl` from `r1 = p`: a function of `p`. -/
-def tailTr (cs : List Nat) (p : Addr) : List Leak := [] ++ (wipeTr cs p ++ ([] ++ ([] ++ ([] ++ []))))
+    ca := if cl.ca then false else u.ca, fsr := fun f => if f ∈ cl.fs then 0 else u.fsr f }
 
 theorem zeroR0_run (u : State) (b : Bool) :
     execBlock isa (if b then [zeroR .r0] else []) u =
@@ -1006,52 +708,36 @@ theorem retFixIf_run {rb : Nat} (u : State) (b : Bool) :
   | false => cases u; simp only [Bool.false_eq_true, ite_false, and_false, execBlock]
   | true => simp only [ite_true, and_true]; exact retFix_run u
 
-/-- The clearing's run, from a state with `cs.sum` bytes below `r1`. -/
-theorem tail_run {rb : Nat} {cs : List Nat} {cl : Clear} (hv : ChunksOk cs) (hwf : cl.WF cs) (u : State)
-    (hs : cs.sum ≤ u.sp.toNat) :
-    Exec isa (scrubTail rb cs cl) u (tailTr cs u.sp) (finState rb cs cl u.sp u) := by
+/-- The clearing's run. -/
+theorem tail_run {rb : Nat} {cl : Clear} (hwf : cl.WF) (u : State) :
+    Exec isa (scrubTail rb cl) u [] (finState rb cl u) := by
   have h₀ := zeroR0_run u cl.r0
-  generalize hu₁ : ({ u with gpr := fun r => if r = .r0 ∧ cl.r0 = true then 0 else u.gpr r } : State) = u₁
-    at h₀
-  have hsp : u₁.sp = u.sp := by rw [← hu₁]
-  have hg₁ : ∀ r, r ≠ .r0 → u₁.gpr r = u.gpr r := fun r hr => by rw [← hu₁]; simp [hr]
-  have h0₁ : cl.r0 = true → u₁.gpr .r0 = 0 := fun h => by rw [← hu₁]; simp [h]
-  have hcs : cs = [] ∨ u₁.gpr .r0 = 0 := by
-    by_cases hc : cs = []
-    · exact .inl hc
-    · exact .inr (h0₁ (hwf.r0 (.inl hc)))
-  obtain ⟨g, hg, hw⟩ := wipe_run cs u₁ hv (hsp ▸ hs) hcs
-  generalize hu₂ : ({ u₁ with
-      gpr := g, mem := wipeM cs u₁.sp u₁.unknowns u₁.mem,
-      unknowns := fun n => u₁.unknowns (n + wipeK cs) } : State) = u₂ at hw
-  obtain ⟨u₃, hu₃⟩ : ∃ u₃ : State, u₃ = { u₂ with
-      gpr := fun (r : Reg) => if r = Reg.r3 ∧ cl.r3 = true then fixA rb (u₂.gpr .r3) else u₂.gpr r } :=
+  obtain ⟨u₁, hu₁⟩ : ∃ u₁ : State, u₁ = { u with gpr := fun r => if r = .r0 ∧ cl.r0 = true then 0 else u.gpr r } :=
     ⟨_, rfl⟩
-  have h₃ : execBlock isa (if cl.r3 then retFix rb else []) u₂ = some (u₃, []) := by
-    rw [hu₃]; exact retFixIf_run u₂ cl.r3
+  rw [← hu₁] at h₀
+  obtain ⟨u₃, hu₃⟩ : ∃ u₃ : State, u₃ = { u₁ with
+      gpr := fun (r : Reg) => if r = Reg.r3 ∧ cl.r3 = true then fixA rb (u₁.gpr .r3) else u₁.gpr r } :=
+    ⟨_, rfl⟩
+  have h₃ : execBlock isa (if cl.r3 then retFix rb else []) u₁ = some (u₃, []) := by
+    rw [hu₃]; exact retFixIf_run u₁ cl.r3
   obtain ⟨u₄, hu₄⟩ : ∃ u₄ : State, u₄ = { u₃ with
       gpr := fun (r : Reg) => if r ∈ cl.gs then 0 else u₃.gpr r } := ⟨_, rfl⟩
   have h₄ : execBlock isa (cl.gs.map zeroR) u₃ = some (u₄, []) := by rw [hu₄]; exact zeroRs_run _ u₃
   have hr0gs : Reg.r0 ∉ cl.gs := fun h => absurd (hwf.gs _ h) (by decide)
-  have hr3gs : Reg.r3 ∉ cl.gs := fun h => absurd (hwf.gs _ h) (by decide)
   have h40 : cl.ca = true → u₄.gpr .r0 = 0 := by
     intro hc
-    rw [hu₄, hu₃, ← hu₂]
-    simp only [hr0gs, ite_false, show Reg.r0 ≠ .r3 by decide, false_and]
-    exact (hg .r0 (.inl (by decide))).trans (h0₁ (hwf.r0 (.inr hc)))
+    rw [hu₄, hu₃, hu₁]
+    simp [hr0gs, hwf.r0 hc]
   have h₅ := last_run u₄ cl.ca cl.vs h40
   have h₆ := zeroFs_run cl.fs { u₄ with
       vpr := fun v => if v ∈ cl.vs then 0 else u₄.vpr v
       ca := if cl.ca then false else u₄.ca }
-  have e := Exec.seq (.block h₀) (.seq hw (.seq (.block h₃) (.seq (.block h₄) (.seq (.block h₅) (.block h₆)))))
-  have et : ([] ++ (wipeTr cs u₁.sp ++ ([] ++ ([] ++ ([] ++ []))))) = tailTr cs u.sp := by
-    simp only [hsp, tailTr]
-  rw [et] at e
+  have e := Exec.seq (.block h₀) (.seq (.block h₃) (.seq (.block h₄) (.seq (.block h₅) (.block h₆))))
   have es : ({ u₄ with
       vpr := fun v => if v ∈ cl.vs then 0 else u₄.vpr v
       ca := if cl.ca then false else u₄.ca
-      fsr := fun f => if f ∈ cl.fs then 0 else u₄.fsr f } : State) = finState rb cs cl u.sp u := by
-    subst hu₄ hu₃ hu₂ hu₁
+      fsr := fun f => if f ∈ cl.fs then 0 else u₄.fsr f } : State) = finState rb cl u := by
+    subst hu₄ hu₃ hu₁
     simp only [finState]
     congr 1
     funext r
@@ -1059,58 +745,10 @@ theorem tail_run {rb : Nat} {cs : List Nat} {cl : Clear} (hv : ChunksOk cs) (hwf
     by_cases h : r ∈ cl.gs
     · simp [h]
     · by_cases h0 : r = .r0
-      · subst h0
-        by_cases hb : cl.r0 = true
-        · simp [hb, hg .r0 (.inl (by decide))]
-        · simp [hb, hg .r0 (.inl (by decide))]
-      · have hgr : g r = u.gpr r ∧ g .r3 = u.gpr .r3 := by
-          refine ⟨?_, ?_⟩
-          · by_cases h12 : r = .r12
-            · subst h12
-              have hc : cs = [] := by
-                by_contra hc; exact h (hwf.r12 hc)
-              rw [hg _ (.inr hc)]; simp [h0]
-            · rw [hg r (.inl h12)]; simp [h0]
-          · rw [hg .r3 (.inl (by decide))]; simp
-        simp [h, h0, hgr.1, hgr.2]
+      · subst h0; by_cases hb : cl.r0 = true <;> simp [hb]
+      · simp [h, h0]
   rw [es] at e
   exact e
-
-/-! ### The levels -/
-
-theorem chunksAux_spec : ∀ f n, n / 3968 < f → n % 16 = 0 →
-    (chunksAux f n).sum = n ∧ (∀ b ∈ chunksAux f n, min n 64 ≤ b ∧ b ≤ 4048 ∧ b % 16 = 0) ∧
-      ∀ b ∈ (chunksAux f n).tail, 64 ≤ b
-  | 0, _, h, _ => absurd h (Nat.not_lt_zero _)
-  | _ + 1, 0, _, _ => ⟨rfl, fun _ h => by simp [chunksAux] at h, fun _ h => by simp [chunksAux] at h⟩
-  | f + 1, n + 1, h, h16 => by
-    simp only [chunksAux]
-    split
-    · exact ⟨by simp, fun b hb => by simp at hb; subst hb; omega_arith, fun _ hb => by simp at hb⟩
-    · split
-      · obtain ⟨hs, hv, -⟩ := chunksAux_spec f (n + 1 - 4032) (by omega_arith) (by omega_arith)
-        refine ⟨by rw [List.sum_cons, hs]; omega_arith, fun b hb => ?_, fun b hb => ?_⟩
-        · rcases List.mem_cons.mp hb with rfl | hb
-          · omega_arith
-          · have := hv b hb; omega_arith
-        · simp only [List.tail_cons] at hb; have := hv b hb; omega_arith
-      · obtain ⟨hs, hv, -⟩ := chunksAux_spec f (n + 1 - 3968) (by omega_arith) (by omega_arith)
-        refine ⟨by rw [List.sum_cons, hs]; omega_arith, fun b hb => ?_, fun b hb => ?_⟩
-        · rcases List.mem_cons.mp hb with rfl | hb
-          · omega_arith
-          · have := hv b hb; omega_arith
-        · simp only [List.tail_cons] at hb; have := hv b hb; omega_arith
-
-theorem chunks_sum {n : Nat} (h16 : n % 16 = 0) : (chunks n).sum = n :=
-  (chunksAux_spec (n / 3968 + 1) n (by omega_using []) h16).1
-
-theorem chunks_ok {n : Nat} (h16 : n % 16 = 0) (h48 : n = 0 ∨ 48 ≤ n) : ChunksOk (chunks n) := by
-  obtain ⟨-, hv, ht⟩ := chunksAux_spec (n / 3968 + 1) n (by omega_using []) h16
-  refine ⟨fun b hb => ?_, ht⟩
-  have := hv b hb
-  rcases h48 with rfl | h48
-  · simp [chunks, chunksAux] at hb
-  · omega_using [this, h48]
 
 /-! ## What `Sig.contract` gives -/
 
@@ -1244,13 +882,12 @@ theorem last_r3 {u u' : State} {t : List Leak} {ca : Bool} {vs : List VReg}
     rw [← h.1]
     simp [State.writeCarry, State.write]
 
-/-- What `scrubTail rb cs cl` leaves in `r3`, with `cl.r3` set and `r3` none of the
+/-- What `scrubTail rb cl` leaves in `r3`, with `cl.r3` set and `r3` none of the
 registers it zeroes: `retFix rb` of what was there. -/
-theorem scrubTail_r3 {rb : Nat} {cs : List Nat} {cl : Clear} (hcl : cl.r3 = true)
+theorem scrubTail_r3 {rb : Nat} {cl : Clear} (hcl : cl.r3 = true)
     (hgs : Reg.r3 ∉ cl.gs) {u u' : State} {t : List Leak}
-    (he : Exec isa (scrubTail rb cs cl) u t u') : ∃ x, u'.gpr .r3 = fixA rb x := by
-  cases he with | seq _ h₂ =>
-  cases h₂ with | seq _ h₃ =>
+    (he : Exec isa (scrubTail rb cl) u t u') : ∃ x, u'.gpr .r3 = fixA rb x := by
+  cases he with | seq _ h₃ =>
   cases h₃ with | seq h₄ h₅ =>
   cases h₅ with | seq h₆ h₇ =>
   cases h₄ with | block b₄ =>
@@ -1424,7 +1061,7 @@ theorem postOut_of_local {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
 theorem not_scratch_preserved : ∀ r ∈ preserved, ¬ (r = .r0 ∨ r ∈ scratchRegs) ∧ r ≠ .r3 := by decide
 
 /-- A clearing zeroes no register the contract preserves, nor `r3`. -/
-theorem Clear.not_zeroes {cl : Clear} {cs : List Nat} (hwf : cl.WF cs) {r : Reg}
+theorem Clear.not_zeroes {cl : Clear} (hwf : cl.WF) {r : Reg}
     (h : r ∈ preserved ∨ r = .r3) : ¬ cl.Zeroes r := by
   rintro (⟨rfl, -⟩ | hg)
   · rcases h with h | h
@@ -1455,34 +1092,43 @@ theorem out_below {sp x : Addr} {stack d : Nat} (hd : d ≤ stack) (hs : stack �
   omega_using [this]
 
 /-- Code `c` verified against a contract that `Sig.contract` derives,
-followed by the clearing of the volatile registers and of the stack below
-`r1` in the levels `cs` (`scrubTail`), within the contract's stack: verified
+followed by code `T` that clears the registers `cl` and the `D` bytes of stack
+below `r1`, and leaves in memory `M p U m`, from `r1 = p`, the unknowns `U`
+and the memory `m` (`hT`), within the contract's stack: verified
 against the same contract, and without secret residue, if the postcondition
 reads the memory on return only within the buffers (`hpost`) and two runs
 of `c` that may differ only in what the contract keeps secret leave the same
-unknowns and memories that agree outside the buffers and the stack the
-clearing zeroes (`hag`). `Verified.scrubAll` gives `hag` for code whose frames
-the clearing wipes whole (`Exec.agree`); code that clears its own frames
-needs none wiped (`cs = []`). -/
-theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+unknowns and memories that agree outside the buffers and the stack `T`
+zeroes (`hag`). `M` changes nothing outside the `D` bytes (`hMo`), and leaves
+in them, but for the bottom 32, what does not depend on the memory before
+(`hMc`). -/
+theorem Verified.scrubOfRun {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
-    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa} {cs : List Nat}
-    {cl : Clear}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa} {D : Nat}
+    {cl : Clear} {T : Prog isa} {tr : Addr → List Leak} {k : Nat}
+    {M : Addr → (Nat → BitVec 64) → Mem → Mem}
+    (hT : ∀ u : State, D ≤ u.sp.toNat → Exec isa T u (tr u.sp)
+      { finState (sig.retBits A.ptrBits) cl u with
+        mem := M u.sp u.unknowns u.mem, unknowns := fun n => u.unknowns (n + k) })
+    (hMc : ∀ (p : Addr) U m₁ m₂ (x : Addr), D ≤ p.toNat →
+      (p.toNat - D + 32 ≤ x.toNat ∧ x.toNat < p.toNat) ∨ m₁ x = m₂ x → M p U m₁ x = M p U m₂ x)
+    (hMo : ∀ (p : Addr) U m (x : Addr), D ≤ p.toNat →
+      ¬ (p.toNat - D ≤ x.toNat ∧ x.toNat < p.toNat) → M p U m x = m x)
     (hA : ScrubAbi A) (h : Verified target c (sig.contract A pre post wa stack leak))
-    (hv : ChunksOk cs) (hcs : cs.sum ≤ stack) (hwf : cl.WF cs) (hk : cl.Keeps c)
+    (hcs : D ≤ stack) (hwf : cl.WF) (hk : cl.Keeps c)
     (hrb : sig.retBits A.ptrBits ≤ 64)
     (hpost : PostOut (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits))
     (hag : ∀ s₁ s₂ t₁ t₂ u₁ u₂, (sig.contract A pre post wa stack leak).pre s₁ →
       (sig.contract A pre post wa stack leak).pre s₂ → (sig.contract A pre post wa stack leak).pub s₁ s₂ →
       Outside 0 s₁ s₂ → s₁.unknowns = s₂.unknowns → Exec isa c s₁ t₁ u₁ → Exec isa c s₂ t₂ u₂ →
       u₁.unknowns = u₂.unknowns ∧
-        ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → ¬ Cover cs s₁.sp x → u₁.mem x = u₂.mem x) :
-    Verified target (.seq c (scrubTail (sig.retBits A.ptrBits) cs cl)) (sig.contract A pre post wa stack leak) ∧
-      NoResidue (.seq c (scrubTail (sig.retBits A.ptrBits) cs cl))
+        ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → ¬ (s₁.sp.toNat - D + 32 ≤ x.toNat ∧ x.toNat < s₁.sp.toNat) → u₁.mem x = u₂.mem x) :
+    Verified target (.seq c T) (sig.contract A pre post wa stack leak) ∧
+      NoResidue (.seq c T)
         (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) := by
   obtain ⟨hcor, hct, hsat⟩ := h
   -- The stack the clearing wipes does not wrap around.
-  have hD : ∀ s, (sig.contract A pre post wa stack leak).pre s → cs.sum ≤ s.sp.toNat := by
+  have hD : ∀ s, (sig.contract A pre post wa stack leak).pre s → D ≤ s.sp.toNat := by
     intro s hs
     rcases (contract_pre_scrub hA hs).1 with h0 | h0
     · omega_using [h0, hcs]
@@ -1496,17 +1142,17 @@ theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
     exact ⟨ha, hp, ha.2.1⟩
   -- The clearing's run after it.
   have tail : ∀ s t u, (sig.contract A pre post wa stack leak).pre s → Exec isa c s t u →
-      Exec isa (scrubTail (sig.retBits A.ptrBits) cs cl) u (tailTr cs s.sp)
-        (finState (sig.retBits A.ptrBits) cs cl s.sp u) := by
+      Exec isa T u (tr s.sp)
+        { finState (sig.retBits A.ptrBits) cl u with
+          mem := M s.sp u.unknowns u.mem, unknowns := fun n => u.unknowns (n + k) } := by
     intro s t u hs he
     obtain ⟨-, -, hsp⟩ := run s t u hs he
-    have e := tail_run (rb := sig.retBits A.ptrBits) hv hwf u (by rw [hsp]; exact hD s hs)
-    rw [hsp] at e
-    exact e
+    rw [← hsp]
+    exact hT u (by rw [hsp]; exact hD s hs)
   -- The buffers are apart from the stack the clearing wipes.
   have outB : ∀ s, (sig.contract A pre post wa stack leak).pre s → ∀ x,
       (∃ r ∈ s.rd ++ s.wr, r.Contains x 1) →
-        ¬ (s.sp.toNat - cs.sum ≤ x.toNat ∧ x.toNat < s.sp.toNat) := by
+        ¬ (s.sp.toNat - D ≤ x.toNat ∧ x.toNat < s.sp.toNat) := by
     intro s hs x ⟨r, hr, hx⟩
     obtain ⟨hst, hdis⟩ := contract_pre_scrub hA hs
     by_cases h0 : stack = 0
@@ -1522,8 +1168,8 @@ theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
         (not_scratch_preserved r hr).2, false_and]
       exact ha.1 r hr
     · refine hpost s u _ hs hq (fun x hx => ?_) ?_
-      · show wipeM cs s.sp u.unknowns u.mem x = u.mem x
-        exact wipeM_out _ _ _ _ _ hv (hD s hs) (outB s hs x hx)
+      · show M s.sp u.unknowns u.mem x = u.mem x
+        exact hMo _ _ _ _ (hD s hs) (outB s hs x hx)
       · show (finG (sig.retBits A.ptrBits) cl u.gpr .r3).setWidth _ = _
         simp only [finG, Clear.not_zeroes hwf (.inr rfl), ite_false, true_and]
         split
@@ -1585,54 +1231,57 @@ theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
       split
       · rfl
       · next hc => rw [hc₁ (by simpa using hc), hc₂ (by simpa using hc), hca]
-    · show wipeM cs s₁.sp u₁.unknowns u₁.mem x = wipeM cs s₂.sp u₂.unknowns u₂.mem x
+    · show M s₁.sp u₁.unknowns u₁.mem x = M s₂.sp u₂.unknowns u₂.mem x
       rw [← hsp, hU]
       have hx' : ∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1 := by
         have := hx; simp only [finState, rd₁, wr₁] at this; exact this
-      refine wipeM_congr _ _ _ _ _ x hv (hD s₁ h₁) ?_
-      by_cases hz : Cover cs s₁.sp x
+      refine hMc _ _ _ _ x (hD s₁ h₁) ?_
+      by_cases hz : s₁.sp.toNat - D + 32 ≤ x.toNat ∧ x.toNat < s₁.sp.toNat
       · exact .inl hz
       · exact .inr (hA' x hx' hz)
 
-/-- Code verified against a contract that `Sig.contract` derives, whose
-frames use at most `stack` bytes, run by `scrubAll`, which clears the stack its
-frames may have written and the volatile registers: verified against the
-same contract, and without secret residue, if the postcondition reads the
-memory on return only within the buffers (`hpost`). -/
-theorem Verified.scrubAll {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+/-- `Verified.scrubOfRun` of `scrubTail`, which clears registers alone: of
+code whose two runs leave memories that agree outside the buffers. -/
+theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+    {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa} {cl : Clear}
+    (hA : ScrubAbi A) (h : Verified target c (sig.contract A pre post wa stack leak))
+    (hwf : cl.WF) (hk : cl.Keeps c) (hrb : sig.retBits A.ptrBits ≤ 64)
+    (hpost : PostOut (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits))
+    (hag : ∀ s₁ s₂ t₁ t₂ u₁ u₂, (sig.contract A pre post wa stack leak).pre s₁ →
+      (sig.contract A pre post wa stack leak).pre s₂ → (sig.contract A pre post wa stack leak).pub s₁ s₂ →
+      Outside 0 s₁ s₂ → s₁.unknowns = s₂.unknowns → Exec isa c s₁ t₁ u₁ → Exec isa c s₂ t₂ u₂ →
+      u₁.unknowns = u₂.unknowns ∧ ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → u₁.mem x = u₂.mem x) :
+    Verified target (.seq c (scrubTail (sig.retBits A.ptrBits) cl)) (sig.contract A pre post wa stack leak) ∧
+      NoResidue (.seq c (scrubTail (sig.retBits A.ptrBits) cl))
+        (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) :=
+  Verified.scrubOfRun (D := 0) (tr := fun _ => []) (k := 0) (M := fun _ _ m => m)
+    (fun u _ => tail_run hwf u)
+    (fun p U m₁ m₂ x _ h => h.elim (fun h => by omega_using [h.1, h.2]) id) (fun _ _ _ _ _ _ => rfl)
+    hA h (Nat.zero_le _) hwf hk hrb hpost fun s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp ho hun a₁ a₂ =>
+      (hag s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp ho hun a₁ a₂).imp id fun h x hx _ => h x hx
+
+/-- Two runs of verified code without frames, from states that agree outside
+the buffers, leave memories that agree outside them, as `Verified.scrubOf`
+asks. -/
+theorem Verified.agreeFrameless {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
     {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa}
-    (hA : ScrubAbi A) (h : Verified target c (sig.contract A pre post wa stack leak))
-    (hd : c.ppc64leDepth ≤ stack) (h16 : c.ppc64leDepth % 16 = 0)
-    (h48 : c.ppc64leDepth = 0 ∨ 48 ≤ c.ppc64leDepth)
+    (h : Verified target c (sig.contract A pre post wa stack leak)) (hd : c.ppc64leDepth = 0)
     (hsy : ∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ →
-      ∀ n ∈ inames c, s₁.syms n = s₂.syms n) (hrb : sig.retBits A.ptrBits ≤ 64)
-    (hpost : PostOut (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) :
-    Verified target (Impl.Scrub.PPC64LE.scrubAll (sig.retBits A.ptrBits) c.ppc64leDepth
-          (Clear.of c (chunks c.ppc64leDepth)) c)
-        (sig.contract A pre post wa stack leak) ∧
-      NoResidue (Impl.Scrub.PPC64LE.scrubAll (sig.retBits A.ptrBits) c.ppc64leDepth
-          (Clear.of c (chunks c.ppc64leDepth)) c)
-        (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) := by
-  have hsum := chunks_sum h16
-  refine Verified.scrubOf hA h (chunks_ok h16 h48) (by rw [hsum]; exact hd) (Clear.of_wf _ _)
-    (Clear.of_keep _ _) hrb hpost ?_
-  -- The two runs of `c` have the same trace, end with the same unknowns, and
-  -- leave memories that agree but in the stack their frames may write.
+      ∀ n ∈ inames c, s₁.syms n = s₂.syms n) :
+    ∀ s₁ s₂ t₁ t₂ u₁ u₂, (sig.contract A pre post wa stack leak).pre s₁ →
+      (sig.contract A pre post wa stack leak).pre s₂ → (sig.contract A pre post wa stack leak).pub s₁ s₂ →
+      Outside 0 s₁ s₂ → s₁.unknowns = s₂.unknowns → Exec isa c s₁ t₁ u₁ → Exec isa c s₂ t₂ u₂ →
+      u₁.unknowns = u₂.unknowns ∧ ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → u₁.mem x = u₂.mem x := by
   intro s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp ho hun a₁ a₂
-  have hD₁ : c.ppc64leDepth ≤ s₁.sp.toNat := by
-    rcases (contract_pre_scrub hA h₁).1 with h0 | h0
-    · omega_using [h0, hd]
-    · omega_using [h0, hd]
-  have hL : (s₁.sp - BitVec.ofNat 64 c.ppc64leDepth).toNat = s₁.sp.toNat - c.ppc64leDepth :=
-    toNat_sub_ofNat _ _ hD₁
   obtain ⟨-, hwr, -, -, -, -, -, hsp, -, hm⟩ := ho
-  obtain ⟨-, hU, hA'⟩ := Exec.agreeS (R := s₁.rd ++ s₁.wr) (L := s₁.sp - BitVec.ofNat 64 c.ppc64leDepth)
+  obtain ⟨-, hU, hA'⟩ := Exec.agreeS (R := s₁.rd ++ s₁.wr) (L := s₁.sp)
     (T := s₁.sp) a₁ [] [] a₂ (hsy _ _ hp) hsp hwr hun (fun r hr => .inl (List.mem_append_right _ hr))
-    (by rw [hL]; omega_using [hD₁]) (Nat.le_refl _) (fun x hx _ => hm x hx)
+    (by rw [hd]; exact Nat.le_refl _) (Nat.le_refl _) (fun x hx _ => hm x hx)
     (by rw [List.append_nil, List.append_nil]; exact (h.2.1) _ _ _ _ _ _ h₁ h₂ hp a₁ a₂)
-  refine ⟨hU, fun x hx hc => hA' x hx fun hz => hc ?_⟩
-  simp only [Cover, hsum]; simp only [InZ, hL] at hz; exact hz
+  refine ⟨hU, fun x hx => hA' x hx fun hz => ?_⟩
+  simp only [InZ] at hz; omega_using [hz.1, hz.2]
 
 /-! ## What the cleanup's theorems need of a registration -/
 

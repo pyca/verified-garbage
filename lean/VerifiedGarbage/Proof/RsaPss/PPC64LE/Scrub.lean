@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.RsaPss.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.Scrub
 public import VerifiedGarbage.Proof.Rsa.PreKey
 public import VerifiedGarbage.Proof.RsaPss.PPC64LE.Verified
@@ -308,56 +309,56 @@ theorem signP_sat {vs : List MVar} {gs : List MVar} {w : MVar} (hw : w ∈ vs) {
 theorem signP_sat_framed {vs : List MVar} {gs : List MVar} {w : MVar} (hw : w ∈ vs) {w' : MVar} (hw' : w' ∈ gs)
     (hl : (allNames vs gs).length < 2 ^ 32) :
     ∃ s, (Spec.RsaPss.signPrecomputedMdTableContract (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig
-      [("hash", MdHashTable.PPC64LE.tables vs), ("mgf1", MdHashTable.PPC64LE.tables gs)]) 4088).pre s := by
+      [("hash", MdHashTable.PPC64LE.tables vs), ("mgf1", MdHashTable.PPC64LE.tables gs)]) 5784).pre s := by
   have hm := w.l.lens_mem
   rw [← w.l.len] at hm
   simp only [Impl.RsaOaep.PPC64LE.lens, List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with e | e | e | e | e | e
-  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b16) ⟨by decide, show 4088 ≤ (signPSatBase 16).sp.toNat by decide⟩
-      (show ((signPSatBase 16).rd ++ (signPSatBase 16).wr).all (Region.sep ⟨(signPSatBase 16).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b16) ⟨by decide, show 5784 ≤ (signPSatBase 16).sp.toNat by decide⟩
+      (show ((signPSatBase 16).rd ++ (signPSatBase 16).wr).all (Region.sep ⟨(signPSatBase 16).sp - BitVec.ofNat 64 5784, 5784⟩) = true by decide)
       (show ((signPSatBase 16).rd ++ (signPSatBase 16).wr).all (Region.sep ⟨(signPSatBase 16).sp + 16, 8⟩) = true by decide)⟩
-  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b20) ⟨by decide, show 4088 ≤ (signPSatBase 20).sp.toNat by decide⟩
-      (show ((signPSatBase 20).rd ++ (signPSatBase 20).wr).all (Region.sep ⟨(signPSatBase 20).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b20) ⟨by decide, show 5784 ≤ (signPSatBase 20).sp.toNat by decide⟩
+      (show ((signPSatBase 20).rd ++ (signPSatBase 20).wr).all (Region.sep ⟨(signPSatBase 20).sp - BitVec.ofNat 64 5784, 5784⟩) = true by decide)
       (show ((signPSatBase 20).rd ++ (signPSatBase 20).wr).all (Region.sep ⟨(signPSatBase 20).sp + 16, 8⟩) = true by decide)⟩
-  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b28) ⟨by decide, show 4088 ≤ (signPSatBase 28).sp.toNat by decide⟩
-      (show ((signPSatBase 28).rd ++ (signPSatBase 28).wr).all (Region.sep ⟨(signPSatBase 28).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b28) ⟨by decide, show 5784 ≤ (signPSatBase 28).sp.toNat by decide⟩
+      (show ((signPSatBase 28).rd ++ (signPSatBase 28).wr).all (Region.sep ⟨(signPSatBase 28).sp - BitVec.ofNat 64 5784, 5784⟩) = true by decide)
       (show ((signPSatBase 28).rd ++ (signPSatBase 28).wr).all (Region.sep ⟨(signPSatBase 28).sp + 16, 8⟩) = true by decide)⟩
-  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b32) ⟨by decide, show 4088 ≤ (signPSatBase 32).sp.toNat by decide⟩
-      (show ((signPSatBase 32).rd ++ (signPSatBase 32).wr).all (Region.sep ⟨(signPSatBase 32).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b32) ⟨by decide, show 5784 ≤ (signPSatBase 32).sp.toNat by decide⟩
+      (show ((signPSatBase 32).rd ++ (signPSatBase 32).wr).all (Region.sep ⟨(signPSatBase 32).sp - BitVec.ofNat 64 5784, 5784⟩) = true by decide)
       (show ((signPSatBase 32).rd ++ (signPSatBase 32).wr).all (Region.sep ⟨(signPSatBase 32).sp + 16, 8⟩) = true by decide)⟩
-  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b48) ⟨by decide, show 4088 ≤ (signPSatBase 48).sp.toNat by decide⟩
-      (show ((signPSatBase 48).rd ++ (signPSatBase 48).wr).all (Region.sep ⟨(signPSatBase 48).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b48) ⟨by decide, show 5784 ≤ (signPSatBase 48).sp.toNat by decide⟩
+      (show ((signPSatBase 48).rd ++ (signPSatBase 48).wr).all (Region.sep ⟨(signPSatBase 48).sp - BitVec.ofNat 64 5784, 5784⟩) = true by decide)
       (show ((signPSatBase 48).rd ++ (signPSatBase 48).wr).all (Region.sep ⟨(signPSatBase 48).sp + 16, 8⟩) = true by decide)⟩
-  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b64) ⟨by decide, show 4088 ≤ (signPSatBase 64).sp.toNat by decide⟩
-      (show ((signPSatBase 64).rd ++ (signPSatBase 64).wr).all (Region.sep ⟨(signPSatBase 64).sp - BitVec.ofNat 64 4088, 4088⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (signP_sat_of hw hw' hl (by decide) e signPSat_b64) ⟨by decide, show 5784 ≤ (signPSatBase 64).sp.toNat by decide⟩
+      (show ((signPSatBase 64).rd ++ (signPSatBase 64).wr).all (Region.sep ⟨(signPSatBase 64).sp - BitVec.ofNat 64 5784, 5784⟩) = true by decide)
       (show ((signPSatBase 64).rd ++ (signPSatBase 64).wr).all (Region.sep ⟨(signPSatBase 64).sp + 16, 8⟩) = true by decide)⟩
 
 /-- A state meeting verification's contract with the stack of the function in its frame (`framedArgs`). -/
 theorem verify_sat_framed {vs : List MVar} {gs : List MVar} {w : MVar} (hw : w ∈ vs) {w' : MVar} (hw' : w' ∈ gs)
     (hl : (allNames vs gs).length < 2 ^ 32) :
     ∃ s, (Spec.RsaPss.verifyPrecomputedMdTableContract (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig
-      [("hash", MdHashTable.PPC64LE.tables vs), ("mgf1", MdHashTable.PPC64LE.tables gs)]) 520).pre s := by
+      [("hash", MdHashTable.PPC64LE.tables vs), ("mgf1", MdHashTable.PPC64LE.tables gs)]) 568).pre s := by
   have hm := w.l.lens_mem
   rw [← w.l.len] at hm
   simp only [Impl.RsaOaep.PPC64LE.lens, List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with e | e | e | e | e | e
-  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b16) ⟨by decide, show 520 ≤ (verifySatBase 16).sp.toNat by decide⟩
-      (show ((verifySatBase 16).rd ++ (verifySatBase 16).wr).all (Region.sep ⟨(verifySatBase 16).sp - BitVec.ofNat 64 520, 520⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b16) ⟨by decide, show 568 ≤ (verifySatBase 16).sp.toNat by decide⟩
+      (show ((verifySatBase 16).rd ++ (verifySatBase 16).wr).all (Region.sep ⟨(verifySatBase 16).sp - BitVec.ofNat 64 568, 568⟩) = true by decide)
       (show ((verifySatBase 16).rd ++ (verifySatBase 16).wr).all (Region.sep ⟨(verifySatBase 16).sp + 16, 8⟩) = true by decide)⟩
-  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b20) ⟨by decide, show 520 ≤ (verifySatBase 20).sp.toNat by decide⟩
-      (show ((verifySatBase 20).rd ++ (verifySatBase 20).wr).all (Region.sep ⟨(verifySatBase 20).sp - BitVec.ofNat 64 520, 520⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b20) ⟨by decide, show 568 ≤ (verifySatBase 20).sp.toNat by decide⟩
+      (show ((verifySatBase 20).rd ++ (verifySatBase 20).wr).all (Region.sep ⟨(verifySatBase 20).sp - BitVec.ofNat 64 568, 568⟩) = true by decide)
       (show ((verifySatBase 20).rd ++ (verifySatBase 20).wr).all (Region.sep ⟨(verifySatBase 20).sp + 16, 8⟩) = true by decide)⟩
-  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b28) ⟨by decide, show 520 ≤ (verifySatBase 28).sp.toNat by decide⟩
-      (show ((verifySatBase 28).rd ++ (verifySatBase 28).wr).all (Region.sep ⟨(verifySatBase 28).sp - BitVec.ofNat 64 520, 520⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b28) ⟨by decide, show 568 ≤ (verifySatBase 28).sp.toNat by decide⟩
+      (show ((verifySatBase 28).rd ++ (verifySatBase 28).wr).all (Region.sep ⟨(verifySatBase 28).sp - BitVec.ofNat 64 568, 568⟩) = true by decide)
       (show ((verifySatBase 28).rd ++ (verifySatBase 28).wr).all (Region.sep ⟨(verifySatBase 28).sp + 16, 8⟩) = true by decide)⟩
-  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b32) ⟨by decide, show 520 ≤ (verifySatBase 32).sp.toNat by decide⟩
-      (show ((verifySatBase 32).rd ++ (verifySatBase 32).wr).all (Region.sep ⟨(verifySatBase 32).sp - BitVec.ofNat 64 520, 520⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b32) ⟨by decide, show 568 ≤ (verifySatBase 32).sp.toNat by decide⟩
+      (show ((verifySatBase 32).rd ++ (verifySatBase 32).wr).all (Region.sep ⟨(verifySatBase 32).sp - BitVec.ofNat 64 568, 568⟩) = true by decide)
       (show ((verifySatBase 32).rd ++ (verifySatBase 32).wr).all (Region.sep ⟨(verifySatBase 32).sp + 16, 8⟩) = true by decide)⟩
-  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b48) ⟨by decide, show 520 ≤ (verifySatBase 48).sp.toNat by decide⟩
-      (show ((verifySatBase 48).rd ++ (verifySatBase 48).wr).all (Region.sep ⟨(verifySatBase 48).sp - BitVec.ofNat 64 520, 520⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b48) ⟨by decide, show 568 ≤ (verifySatBase 48).sp.toNat by decide⟩
+      (show ((verifySatBase 48).rd ++ (verifySatBase 48).wr).all (Region.sep ⟨(verifySatBase 48).sp - BitVec.ofNat 64 568, 568⟩) = true by decide)
       (show ((verifySatBase 48).rd ++ (verifySatBase 48).wr).all (Region.sep ⟨(verifySatBase 48).sp + 16, 8⟩) = true by decide)⟩
-  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b64) ⟨by decide, show 520 ≤ (verifySatBase 64).sp.toNat by decide⟩
-      (show ((verifySatBase 64).rd ++ (verifySatBase 64).wr).all (Region.sep ⟨(verifySatBase 64).sp - BitVec.ofNat 64 520, 520⟩) = true by decide)
+  · exact ⟨_, pre_stack_grow (verify_sat_of hw hw' hl (by decide) e verifySat_b64) ⟨by decide, show 568 ≤ (verifySatBase 64).sp.toNat by decide⟩
+      (show ((verifySatBase 64).rd ++ (verifySatBase 64).wr).all (Region.sep ⟨(verifySatBase 64).sp - BitVec.ofNat 64 568, 568⟩) = true by decide)
       (show ((verifySatBase 64).rd ++ (verifySatBase 64).wr).all (Region.sep ⟨(verifySatBase 64).sp + 16, 8⟩) = true by decide)⟩
 
 /-- `vg_rsa_pss_sign_precomputed`, with the tables of `vs` and `gs`. -/
@@ -378,7 +379,7 @@ end
 
 `vg_rsa_pss_verify_precomputed` and `vg_rsa_pss_sign_precomputed`, each
 as emitted (`Impl/RsaPss/PPC64LE/Fn.lean`), followed by its cleanup
-(`Impl.Scrub.PPC64LE.scrubAll`, `PPC64LE.Scrub.verifiedScrubbedAll`), which clears the volatile registers each may write and zeroes the stack
+(`Impl.Scrub.PPC64LE.scrubAllShared` or `scrubAll`, `PPC64LE.Scrub.sharedScrubbedAll`, `verifiedScrubbedAll`), which clears the volatile registers each may write and zeroes the stack
 their frames used. Each is generic over the hash functions its tables hold,
 which it calls indirectly: those are the tables' functions, whose addresses
 two runs agree on (`PPC64LE.Scrub.tablesCall`). Their postconditions read
@@ -461,17 +462,15 @@ theorem verifyPrecomputed_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.RsaPss.PPC64LE.Fn.verifyPrecomputed (fnsOf mvars) (fns3 mvars))
       (Spec.RsaPss.verifyPrecomputedMdTableContract
         (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", tables mvars), ("mgf1", tables mvars)])
-        520) 32 :=
-  (fun hs => framedArgsWipedScrubbedAll (Proof.RsaPss.verifyPrecomputedMdTable_local _)
-    (verifiedScrubbedAll (api := Spec.RsaPss.verifyPrecomputedMdTableApi) {
+        568) 32 :=
+  sharedArgsWipedScrubbedAll (api := Spec.RsaPss.verifyPrecomputedMdTableApi) {
         tables := [("hash", tables mvars), ("mgf1", tables mvars)]
         code := Impl.RsaPss.PPC64LE.verifyPrecomputed (fnsOf mvars) (fns3 mvars)
         verified := verify_ok' mvars_ok }
-      304 .all
-      (verifyOut _ _ _) hs)
-    hs (let ⟨_, hw, _, hw'⟩ := Proof.RsaPss.PPC64LE.ok_mem mvars_ok
-        Proof.RsaPss.PPC64LE.verify_sat_framed hw hw' mvars_ok.2.2.2.2) (ht := by lit_decide))
-    (by dsimp only; lit_decide)
+    (Proof.RsaPss.verifyPrecomputedMdTable_local _) 352
+    (verifyOut _ _ _)
+    (by dsimp only; lit_decide) (let ⟨_, hw, _, hw'⟩ := Proof.RsaPss.PPC64LE.ok_mem mvars_ok
+        Proof.RsaPss.PPC64LE.verify_sat_framed hw hw' mvars_ok.2.2.2.2) (ht := by lit_decide)
 
 /-- `vg_rsa_pss_sign_precomputed` as emitted (`Impl.RsaPss.PPC64LE.Fn.signP`),
 with the tables of every hash function, meets its contract in constant time
@@ -480,16 +479,14 @@ theorem signP_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.RsaPss.PPC64LE.Fn.signP (fnsOf mvars) (fns3 mvars))
       (Spec.RsaPss.signPrecomputedMdTableContract
         (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", tables mvars), ("mgf1", tables mvars)])
-        4088) 32 :=
-  (fun hs => framedArgsScrubbedAll (Proof.RsaPss.signPrecomputedMdTable_local _)
-    (verifiedScrubbedAll (api := Spec.RsaPss.signPrecomputedMdTableApi) {
+        5784) 32 :=
+  sharedArgsScrubbedAll (api := Spec.RsaPss.signPrecomputedMdTableApi) {
         tables := [("hash", tables mvars), ("mgf1", tables mvars)]
         code := Impl.RsaPss.PPC64LE.Sign.signP (fnsOf mvars) (fns3 mvars)
         verified := signP_ok' mvars_ok }
-      3792 .all
-      (signOut _ _ _) hs)
-    hs (let ⟨_, hw, _, hw'⟩ := Proof.RsaPss.PPC64LE.ok_mem mvars_ok
-        Proof.RsaPss.PPC64LE.signP_sat_framed hw hw' mvars_ok.2.2.2.2) (ht := by lit_decide))
-    (by dsimp only; lit_decide)
+    (Proof.RsaPss.signPrecomputedMdTable_local _) 3808
+    (signOut _ _ _)
+    (by dsimp only; lit_decide) (let ⟨_, hw, _, hw'⟩ := Proof.RsaPss.PPC64LE.ok_mem mvars_ok
+        Proof.RsaPss.PPC64LE.signP_sat_framed hw hw' mvars_ok.2.2.2.2)
 
 end VG.Proof.RsaPss.PPC64LE.Scrub

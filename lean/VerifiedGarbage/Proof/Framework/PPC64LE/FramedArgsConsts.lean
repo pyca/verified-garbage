@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
@@ -337,27 +338,29 @@ end
 
 /-! ## The theorem a function's proof uses -/
 
-/-- `framedArgsScrubbedAll`, for code that reads the tables of constants `c :: cs` (`Abi.withConsts`) and is
-passed no tables of functions. -/
-theorem framedArgsConstsScrubbedAll {sig : Sig} {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
-    {K : Nat → Contract isa} {code : Prog isa} {cl : Impl.Scrub.PPC64LE.Clear} {d W rb N k : Nat}
-    (hl : LocalContract (abi.withConsts (c :: cs)) sig K)
-    (h : VerifiedScrubbed target (Impl.Scrub.PPC64LE.scrubAll rb d cl code) (K W) rb)
-    (hs : scrubSide code d rb cl = true) (hsat : ∃ s, (K N).pre s) (hN : N = W + argDrop k := by decide)
-    (hd : d ≤ W := by decide)
-    (hk : k = (sig.words abi.ptrBits).length - 8 := by decide) (h0 : 0 < k := by decide)
-    (hk' : k < 120 := by decide) (hpub : stackPub sig = true := by decide) :
-    VerifiedScrubbed target (framedArgs k (Impl.Scrub.PPC64LE.scrubAll rb d cl code)) (K N) rb := by
-  subst hN
-  have hdep := depth_of_scrubSide hs
-  have hkb : keepsB code cl (tableFns []) = true := by
-    simp only [scrubSide, Bool.and_eq_true] at hs; exact hs.1.2
+/-- `sharedArgsScrubbedAll` for a function that reads tables of constants. -/
+theorem sharedArgsConstsScrubbedAll {api : Api} {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
+    {K : Nat → Contract isa} {code : Prog isa} (hl : LocalContract (abi.withConsts (c :: cs)) api.sig K)
+    (m : Nat) {W rb N k : Nat} (hv : Verified target code (K W))
+    (hpost : PostOut (K W) rb) (hs : sharedSide code m rb = true) (hsat : ∃ s, (K N).pre s)
+    (hW : W + argDrop k ≤ N := by decide) (hm : m + argDrop k ≤ N := by decide)
+    (hb : api.sig.retBits 64 = rb := by rfl)
+    (hk : k = (api.sig.words abi.ptrBits).length - 8 := by decide) (h0 : 0 < k := by decide)
+    (hk' : k < 120 := by decide) (hpub : stackPub api.sig = true := by decide) :
+    VerifiedScrubbed target (framedArgs k (Impl.Scrub.PPC64LE.scrubAllShared rb m code)) (K N) rb := by
+  obtain ⟨M, rfl⟩ : ∃ M, N = M + argDrop k := ⟨N - argDrop k, by omega_using [hW]⟩
+  have hW := Nat.le_of_add_le_add_right hW
+  have hm := Nat.le_of_add_le_add_right hm
   obtain ⟨pre, post, wa, leak, hK, hloc⟩ := hl
-  have e : K = fun n => sig.contract (abi.withConsts (c :: cs)) pre post wa n leak := funext hK
-  subst e
+  have e : K = fun n => api.sig.contract (abi.withConsts (c :: cs)) pre post wa n leak := funext hK
+  subst e hb
+  have hA := ScrubAbi.consts (c :: cs)
+  have hM := StackMono.abi.consts (c :: cs)
+  obtain ⟨h, hd, hsy⟩ := VerifiedScrubbed.sharedAll hA hM (ts := []) hv
+    (hsat.elim fun s h => ⟨s, hM.contractPre (Nat.le_add_right _ _) h⟩) hW hm (by rw [hA.ptrBits]; exact hs)
+    (by rw [hA.ptrBits]; exact hpost) (fun _ _ _ _ hf => absurd hf List.not_mem_nil)
+  rw [hA.ptrBits] at h hd hsy
   exact framedArgs_keptK h (argK_consts hloc hk h0 hk') (argPub_consts hk h0 hpub)
-    (ghostOkC hloc (by show W + (argBytes k + 32) ≤ W + (argBytes k + 56); omega_using []) hsat)
-    (fun _ _ _ n hn => absurd (inames_of_keepsB hkb n (by rwa [inames_scrubAll] at hn)) List.not_mem_nil)
-    (Nat.le_trans hdep hd)
+    (ghostOkC hloc (by show M + (argBytes k + 32) ≤ M + (argBytes k + 56); omega_using []) hsat) hsy hd
 
 end VG.PPC64LE

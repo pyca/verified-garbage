@@ -5,7 +5,8 @@ public import VerifiedGarbage.Impl.Ed25519.PPC64LE.Fn
 public import VerifiedGarbage.Spec.Ed25519.Contract
 public import VerifiedGarbage.Spec.Ed25519.ExpandedSign
 public import VerifiedGarbage.Spec.Ed25519.KeyPair
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Ed25519.PPC64LE.KeyPair
 public import VerifiedGarbage.Proof.Ed25519.PPC64LE.Whole.SignVerified
@@ -18,14 +19,14 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 # Ed25519 on PPC64LE, without secret residue
 
 `vg_ed25519_key_pair`, `vg_ed25519_sign_expanded` and `vg_ed25519_verify`,
-each followed by `Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`),
+each followed by `Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`),
 which clears the volatile registers, the vector registers and the stack
 their frames use (720, 320 and 224 bytes). The postconditions of
 `key_pair` and `sign_expanded` read the memory on return only within
 their outputs, and that of `verify` not at all (`PPC64LE.Scrub.PostOut`),
 whatever tables of constants their code takes, by RISC-V's proofs
-(`Proof/Ed25519/RISCV64/Scrub.lean`). `verifiedScrubbedAll`'s side condition
-(`scrubSide`) is proved at each theorem, by the kernel's evaluation of
+(`Proof/Ed25519/RISCV64/Scrub.lean`). `sharedScrubbedAll`'s side condition
+(`sharedSide`) is proved at each theorem, by the kernel's evaluation of
 it when this module is built.
 -/
 
@@ -76,15 +77,13 @@ theorem verifyOut :
 /-- `vg_ed25519_key_pair` as emitted (`Impl.Ed25519.PPC64LE.Fn.keyPair`) meets
 its contract in constant time and returns without secret residue. -/
 theorem keyPair_scrubbed :
-    VerifiedScrubbed PPC64LE.target Impl.Ed25519.PPC64LE.Fn.keyPair (Spec.Ed25519.keyPairContract (PPC64LE.abi.withConsts Impl.Ed25519.PPC64LE.combConsts) (768 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Ed25519.keyPairApi) {
+    VerifiedScrubbed PPC64LE.target Impl.Ed25519.PPC64LE.Fn.keyPair (Spec.Ed25519.keyPairContract (PPC64LE.abi.withConsts Impl.Ed25519.PPC64LE.combConsts) (800 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Ed25519.keyPairApi) {
       code := Impl.Ed25519.PPC64LE.KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core")
         Proof.Ed25519.PPC64LE.KeyPair.dgCode "vg_ed25519_public_key_expanded"
         Impl.Ed25519.PPC64LE.Whole.publicKeyExpandedCode
       verified := Proof.Ed25519.PPC64LE.KeyPair.verified }
-    768 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-        .v17, .v18, .v19], []⟩
+    800
     (keyPairOut Impl.Ed25519.PPC64LE.combConsts _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -93,13 +92,11 @@ theorem keyPair_scrubbed :
 meets its contract in constant time and returns without secret residue. -/
 theorem signExpanded_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ed25519.PPC64LE.Fn.signExpanded
-      (Spec.Ed25519.signExpandedContract (PPC64LE.abi.withConsts Impl.Ed25519.PPC64LE.combConsts) (48 + 320 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Ed25519.signExpandedApi) {
+      (Spec.Ed25519.signExpandedContract (PPC64LE.abi.withConsts Impl.Ed25519.PPC64LE.combConsts) (416 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Ed25519.signExpandedApi) {
       code := Impl.Ed25519.PPC64LE.Whole.signExpandedCode
       verified := Proof.Ed25519.PPC64LE.Whole.signExpanded_framed }
-    368 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-        .v17, .v18, .v19], []⟩
+    416 320 .r9 28 Impl.Ed25519.PPC64LE.Whole.signExpanded rfl
     (signExpandedOut Impl.Ed25519.PPC64LE.combConsts _)
     (by dsimp only; lit_decide)
     (hsat := Proof.Ed25519.PPC64LE.Whole.signFrameSatE_pre56)
@@ -108,13 +105,11 @@ theorem signExpanded_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem verify_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ed25519.PPC64LE.Fn.verify
-      (Spec.Ed25519.verifyContract (PPC64LE.abi.withConsts Impl.Ed25519.PPC64LE.bConsts) (48 + 224 + 56)) 32 :=
-  framedScrubbedAll (api := Spec.Ed25519.verifyApi) {
+      (Spec.Ed25519.verifyContract (PPC64LE.abi.withConsts Impl.Ed25519.PPC64LE.bConsts) (288 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ed25519.verifyApi) {
       code := Impl.Ed25519.PPC64LE.Whole.verifyCode
       verified := Proof.Ed25519.PPC64LE.Whole.verify_framed }
-    272 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
-        .v17, .v18, .v19], []⟩
+    288
     (verifyOut Impl.Ed25519.PPC64LE.bConsts _)
     (by dsimp only; lit_decide)
     (hsat := Proof.Ed25519.PPC64LE.Whole.verFrameSat_pre56)

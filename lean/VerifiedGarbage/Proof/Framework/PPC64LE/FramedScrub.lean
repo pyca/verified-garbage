@@ -12,14 +12,12 @@ public meta import Lean.Elab.Tactic.ElabTerm
 /-!
 # Top-level functions with their cleanup, in a frame with a frame record (PowerPC)
 
-`framedScrubbedAll` and `framedScrubbedWiped` are `verifiedScrubbedAll` and
-`verifiedScrubbedWiped` for the code in `Impl.Frame.PPC64LE.framed`: with the
-same arguments, and a state that meets the contract with 56 more bytes of
-stack, they give the theorem a registration binds, of the function with its
-frame record and of its contract with that stack. The record takes 32 bytes
-below the stack pointer and the LR save doubleword in the caller's frame; the
-other 24 keep that doubleword from wrapping around to addresses the inner
-code's frames reach (`framed_run`).
+What the theorems about functions in `Impl.Frame.PPC64LE.framed` with their
+cleanup (`sharedScrubbedAll`, `ScrubShared.lean`) share: the tactics that
+prove their side conditions, and states that meet a contract with 56 more
+bytes of stack. The record takes 32 bytes below the stack pointer and the LR
+save doubleword in the caller's frame; the other 24 keep that doubleword from
+wrapping around to addresses the inner code's frames reach (`framed_run`).
 -/
 
 /-- Proves `∃ pre post leak, k = sig.contract A pre post wa n leak ∧
@@ -147,106 +145,6 @@ theorem frameAbiOf {api : Api} (r : Unscrubbed api target) (hk : (api.sig.words 
 theorem words_rabi {api : Api} (r : Unscrubbed api target) (hk : (api.sig.words 64).length ≤ 8) :
     (api.sig.words (rabi r).ptrBits).length ≤ 8 := by
   rwa [Abi.ptrBits_withTables, Abi.ptrBits_withConsts]
-
-theorem inames_wipe : ∀ cs : List Nat, inames (wipe cs : Prog isa) = []
-  | [] => rfl
-  | [_] => rfl
-  | _ :: c' :: cs => by
-    simp only [wipe, wipeFrame, inames, inames_wipe (c' :: cs), List.append_nil]
-
-/-- The cleanup calls nothing indirectly. -/
-theorem inames_scrubAll {rb d : Nat} {cl : Clear} {c : Prog isa} :
-    inames (scrubAll rb d cl c) = inames c := by
-  simp only [scrubAll, scrubTail, inames, inames_wipe, List.append_nil]
-
-/-- Code that calls indirectly only the functions of its tables. -/
-theorem syms_of_keepsB {api : Api} {r : Unscrubbed api target} {c : Prog isa} {cl : Clear} {rb d : Nat}
-    (hk : keepsB c cl (tableFns r.tables) = true) {pre post wa stack leak} :
-    ∀ s₁ s₂, (api.sig.contract (rabi r) pre post wa stack leak).pub s₁ s₂ →
-      ∀ n ∈ inames (scrubAll rb d cl c), s₁.syms n = s₂.syms n := by
-  intro _ _ hp n hn
-  rw [inames_scrubAll] at hn
-  exact tables_pub_syms (contract_pub hp) n (inames_of_keepsB hk n hn)
-
-/-- The stack the code with its cleanup uses: what `scrubSide` states. -/
-theorem depth_of_scrubSide {c : Prog isa} {d rb : Nat} {cl : Clear} {ts : List (String × List FnTable)}
-    (hs : scrubSide c d rb cl ts = true) : (scrubAll rb d cl c).ppc64leDepth ≤ d := by
-  simp only [scrubSide, Bool.and_eq_true, beq_iff_eq, depthK_eq, Nat.beq_eq] at hs
-  obtain ⟨⟨⟨⟨⟨⟨hde, h16⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hs
-  have := depth_scrubAll (rb := rb) (cl := cl) (c := c) h16
-  omega_using [this, hde]
-
-/-- The stack code that wipes its own frame uses, with its cleanup: the
-frame's. -/
-theorem depth_of_wipedSide {bytes words rb : Nat} {reg : Reg} {body : Prog isa} {cl : Clear}
-    (hs : wipedSide (Impl.StackScratch.PPC64LE.withStackScratchWiped bytes reg words body) body bytes words rb cl = true) :
-    (scrubAll rb 0 cl (Impl.StackScratch.PPC64LE.withStackScratchWiped bytes reg words body)).ppc64leDepth ≤ bytes := by
-  simp only [wipedSide, Bool.and_eq_true, beq_iff_eq, depthK_eq, Nat.beq_eq] at hs
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, -⟩, hd⟩, -⟩, -⟩, -⟩, -⟩ := hs
-  have := depth_scrubAll (rb := rb) (cl := cl)
-    (c := Impl.StackScratch.PPC64LE.withStackScratchWiped bytes reg words body) (d := 0) rfl
-  have e : (Impl.StackScratch.PPC64LE.withStackScratchWiped bytes reg words body).ppc64leDepth = bytes := by
-    simp only [Impl.StackScratch.PPC64LE.withStackScratchWiped, Impl.StackScratch.PPC64LE.withStackScratch,
-      Code.ppc64leDepth, frameBytes, hd]
-    omega_using []
-  rw [e] at this
-  omega_using [this]
-
-/-- `verifiedScrubbedAll` of the function in its frame (`framed`), whose
-contract `k'` is the registration's with 56 more bytes of stack: from the
-same arguments, and a state that meets `k'`. -/
-theorem framedScrubbedAll {api : Api} (r : Unscrubbed api target) (d : Nat) (cl : Clear) {W rb : Nat}
-    {k' : Contract isa}
-    (hpost : PostOut r.contract rb) (hs : scrubSide r.code d rb cl r.tables = true)
-    (hsat : ∃ s, k'.pre s)
-    (hk' : ∃ pre post leak, r.contract = api.sig.contract (rabi r) pre post api.writeArgs W leak ∧
-      k' = api.sig.contract (rabi r) pre post api.writeArgs (W + 56) leak := by ppc_framed_sig)
-    (hd : d ≤ r.stack := by first | decide | (dsimp only; decide))
-    (hW : r.stack = W := by rfl) (hb : retBitsOf r = rb := by rfl)
-    (hk : (api.sig.words 64).length ≤ 8 := by decide) :
-    VerifiedScrubbed target (Impl.Frame.PPC64LE.framed (scrubAll rb d cl r.code)) k' rb := by
-  obtain ⟨pre, post, leak, e, rfl⟩ := hk'
-  have h := verifiedScrubbedAll r d cl hpost hs hd hb
-  have hdep := depth_of_scrubSide hs
-  have hkb : keepsB r.code cl (tableFns r.tables) = true := by
-    simp only [scrubSide, Bool.and_eq_true] at hs; exact hs.1.2
-  have hA := frameAbiOf r hk
-  replace hk := words_rabi r hk
-  rw [e] at h hpost
-  have hdW : d ≤ W := hW ▸ hd
-  exact framed_keptS hA h (syms_of_keepsB hkb) hk (by omega_using [hdep, hdW])
-    (hA.kept_of_scrubPost hk hpost) hsat
-
-/-- `verifiedScrubbedWiped` of the function in its frame (`framed`), whose
-contract `k'` is the registration's with 56 more bytes of stack: from the
-same arguments, and a state that meets `k'`. -/
-theorem framedScrubbedWiped {api : Api} (r : Unscrubbed api target) (bytes : Nat) (reg : Reg)
-    (words : Nat) (body : Prog isa) (cl : Clear) {W rb : Nat} {k' : Contract isa}
-    (hc : r.code = Impl.StackScratch.PPC64LE.withStackScratchWiped bytes reg words body)
-    (hpost : PostOut r.contract rb)
-    (hs : wipedSide r.code body bytes words rb cl = true)
-    (hsat : ∃ s, k'.pre s)
-    (hk' : ∃ pre post leak, r.contract = api.sig.contract (rabi r) pre post api.writeArgs W leak ∧
-      k' = api.sig.contract (rabi r) pre post api.writeArgs (W + 56) leak := by ppc_framed_sig)
-    (hst : bytes ≤ r.stack := by first | decide | (dsimp only; decide))
-    (hW : r.stack = W := by rfl) (hb : retBitsOf r = rb := by rfl)
-    (hk : (api.sig.words 64).length ≤ 8 := by decide) :
-    VerifiedScrubbed target (Impl.Frame.PPC64LE.framed (scrubAll rb 0 cl r.code)) k' rb := by
-  obtain ⟨pre, post, leak, e, rfl⟩ := hk'
-  have h := verifiedScrubbedWiped r bytes reg words body cl hc hpost hs hst hb
-  have hkb : keepsB r.code cl [] = true := by
-    simp only [wipedSide, Bool.and_eq_true] at hs; exact hs.1.2
-  rw [hc] at hs
-  have hdep := depth_of_wipedSide hs
-  rw [← hc] at hdep
-  have hA := frameAbiOf r hk
-  replace hk := words_rabi r hk
-  rw [e] at h hpost
-  have hbW : bytes ≤ W := hW ▸ hst
-  refine framed_keptS hA h (fun _ _ _ n hn => ?_) hk (by omega_using [hdep, hbW])
-    (hA.kept_of_scrubPost hk hpost) hsat
-  rw [inames_scrubAll] at hn
-  exact absurd (inames_of_keepsB hkb n hn) (List.not_mem_nil)
 
 /-- `satArg` with the values `ints` for the integers. -/
 def satArgOf (sig : Sig) (ints : List Nat) (i : Nat) : BitVec 64 :=

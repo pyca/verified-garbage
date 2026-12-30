@@ -3,7 +3,8 @@ module
 public import VerifiedGarbage.Impl.Md5.PPC64LE.Fn
 public import VerifiedGarbage.Impl.Md5.PPC64LE.Stream
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Md5.Contract
 public import VerifiedGarbage.Proof.Md5.PPC64LE.Stream.Init
@@ -85,7 +86,7 @@ end
 # MD5 on PPC64LE, without secret residue
 
 The streaming functions with frames, followed by
-`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the
+`Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`), which clears the
 volatile registers and the stack their frames used. Their postconditions
 read the memory on return only within their buffers. HMAC, PBKDF2 and the
 other functions built on the hash call their code as internal functions of
@@ -103,11 +104,11 @@ open VG.PPC64LE VG.PPC64LE.Scrub
 in constant time and returns without secret residue. -/
 theorem update_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Md5.PPC64LE.Fn.update
-      (Spec.Md5.updateContract PPC64LE.abi (48 + 144 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Md5.updateApi) {
+      (Spec.Md5.updateContract PPC64LE.abi (224 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Md5.updateApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 144 .r7 Impl.Md5.PPC64LE.Stream.update
       verified := Shared.update }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    224
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Md5.updatePostOut_local 64))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -116,11 +117,11 @@ theorem update_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Md5.PPC64LE.Fn.finalize
-      (Spec.Md5.finalizeContract PPC64LE.abi (48 + 144 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Md5.finalizeApi) {
+      (Spec.Md5.finalizeContract PPC64LE.abi (224 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Md5.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 144 .r6 Impl.Md5.PPC64LE.Stream.finalize
       verified := Shared.finalize }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    224
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Md5.finalizePostOut_local 64))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)

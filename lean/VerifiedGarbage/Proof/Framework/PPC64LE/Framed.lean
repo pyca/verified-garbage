@@ -447,31 +447,6 @@ theorem framed_keptS {c : Prog isa} {rb : Nat} (hA : FrameAbi A)
     have := hret ty f h₁ h₂ _ _ _ (hA.contractPre hk hs).2.2 x
     exact this
 
-/-! ### Code with the cleanup `scrubAll` -/
-
-theorem depth_wipe : ∀ cs : List Nat, (∀ b ∈ cs.tail, 64 ≤ b) →
-    (Impl.Scrub.PPC64LE.wipe cs : Prog isa).ppc64leDepth ≤ cs.sum
-  | [], _ => Nat.le_refl _
-  | [c], _ => by
-    simp only [Impl.Scrub.PPC64LE.wipe, Impl.Scrub.PPC64LE.wipeFrame, Code.ppc64leDepth, frameBytes,
-      List.sum_cons, List.sum_nil]
-    omega_using []
-  | c :: c' :: cs, h => by
-    have ih := depth_wipe (c' :: cs) fun b hb => h b (List.mem_cons_of_mem _ hb)
-    have hc' := h c' (List.mem_cons_self ..)
-    simp only [Impl.Scrub.PPC64LE.wipe, Impl.Scrub.PPC64LE.wipeFrame, Code.ppc64leDepth, frameBytes,
-      List.sum_cons] at ih ⊢
-    omega_using [ih, hc']
-
-/-- The cleanup's frames use the stack it wipes. -/
-theorem depth_scrubAll {rb d : Nat} {cl : Impl.Scrub.PPC64LE.Clear} {c : Prog isa} (h16 : d % 16 = 0) :
-    (Impl.Scrub.PPC64LE.scrubAll rb d cl c).ppc64leDepth ≤ max c.ppc64leDepth d := by
-  obtain ⟨hs, -, ht⟩ := chunksAux_spec (d / 3968 + 1) d (by omega_using []) h16
-  have := depth_wipe (Impl.Scrub.PPC64LE.chunks d) ht
-  rw [show (Impl.Scrub.PPC64LE.chunks d).sum = d from hs] at this
-  simp only [Impl.Scrub.PPC64LE.scrubAll, Impl.Scrub.PPC64LE.scrubTail, Code.ppc64leDepth]
-  omega_using [this]
-
 /-- Code that takes no tables of functions calls nothing indirectly. -/
 theorem syms_of_tablesCall_nil {c : Prog isa} (hc : tablesCall c [] = true) (s₁ s₂ : State) :
     ∀ n ∈ inames c, s₁.syms n = s₂.syms n := by

@@ -323,7 +323,7 @@ theorem pp_verified : Verified target VG.Impl.Bignum.PPC64LE.PrivPre.code (Spec.
 
 /-- A state that meets `vg_rsa_private_precompute`'s contract with the stack its frame record and the copies of its
 stack arguments take (`framedArgs`). -/
-theorem privatePrecomputeArgsSat : ∃ s, (Spec.Rsa.privatePrecomputeContract abi 168).pre s := by
+theorem privatePrecomputeArgsSat : ∃ s, (Spec.Rsa.privatePrecomputeContract abi 264).pre s := by
   sig_implies_sat [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs, fnContract, stackArgs_two,
     List.append_eq] [satState, stackArg, stackArgAddr, Mem.readW, Mem.read] using satState
 end VG.Proof.Bignum.PPC64LE.PrivPre

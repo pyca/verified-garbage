@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 `zeroRegion_run`: `Impl.Scrub.PPC64LE.zeroRegion n`, from `r12 = q` with `r0`
 zero, zeroes the `n` bytes at `q`, within a writable region `⟨q, B⟩`, and
 nothing else, with a trace of the addresses alone. The clearing of
-`scrubTail` zeroes its frames' regions with it
+a frame's wipe zeroes its region with it
 (`Proof/Framework/PPC64LE/Scrub.lean`), and `withStackScratchWiped` its buffer
 (`Proof/Framework/PPC64LE/StackScratchWipe.lean`).
 -/
@@ -88,7 +88,7 @@ def storesTr (q : Addr) : Nat → Nat → List Leak
 
 /-- `stores k n` zeroes the doublewords at offsets `8k` to `8(k + n) - 1`
 from `r12 = q + o`, within a writable region `⟨q, B⟩`. -/
-theorem storesAt_run (q : Addr) (o B : Nat) (hB : B < 4096) (hqB : q.toNat + B ≤ 2 ^ 64) :
+theorem storesAt_run (q : Addr) (o B : Nat) (hB : B < 2 ^ 15) (hqB : q.toNat + B ≤ 2 ^ 64) :
     ∀ (n k : Nat) (u : State), o + 8 * (k + n) ≤ B → u.gpr .r0 = 0 →
       u.gpr .r12 = q + BitVec.ofNat 64 o → ⟨q, B⟩ ∈ u.wr →
       execBlock isa (stores k n) u = some ({ u with
@@ -200,7 +200,7 @@ def zeroBlocksTr (q : Addr) (j : Nat) : Nat → List Leak
 
 /-- `zeroBlocks k` from `r12 = q + 128 j` zeroes its `k` blocks, within a
 writable region `⟨q, n⟩` that ends past the last of them. -/
-theorem zeroBlocks_run (q : Addr) (n : Nat) (hqn : q.toNat + n ≤ 2 ^ 64) (hn : n < 4096) :
+theorem zeroBlocks_run (q : Addr) (n : Nat) (hqn : q.toNat + n ≤ 2 ^ 64) (hn : n < 2 ^ 15) :
     ∀ (k j : Nat) (u : State), 128 * (j + k) + 128 ≤ n → u.gpr .r0 = 0 →
       u.gpr .r12 = q + BitVec.ofNat 64 (128 * j) → ⟨q, n⟩ ∈ u.wr →
       execBlock isa (zeroBlocks k) u = some ({ u.write .r12 (q + BitVec.ofNat 64 (128 * (j + k))) with
@@ -289,7 +289,7 @@ theorem zeroRegion_runIn (q : Addr) (n B : Nat) (hnB : n ≤ B) (hB : B < 4096) 
   have h12' : u.gpr .r12 = q + BitVec.ofNat 64 0 := by rw [hq0]; exact h12
   by_cases hs : n < 512
   · simp only [zeroRegion, zeroEnd, zeroTr, hs, ite_true]
-    rw [storesAt_run q 0 B hB hqB (n / 8) 0 u (by omega) h0 h12' hw, hq0,
+    rw [storesAt_run q 0 B (by omega_using [hB]) hqB (n / 8) 0 u (by omega) h0 h12' hw, hq0,
       show 8 * (0 + n / 8) = n by omega, show 8 * 0 = 0 from rfl, ← h12, write_self12]
   · simp only [zeroRegion, zeroEnd, zeroTr, hs, ite_false]
     generalize hK : (n - 128) / 128 = K
@@ -312,15 +312,15 @@ theorem zeroRegion_runIn (q : Addr) (n B : Nat) (hnB : n ≤ B) (hB : B < 4096) 
         simp only [h1, h2, h3, h4, ite_false] <;>
         first | (exfalso; omega) | rfl
     rw [execBlock_append, execBlock_append,
-      storesAt_run q 0 B hB hqB 16 0 u (by omega) h0 h12' hw]
+      storesAt_run q 0 B (by omega_using [hB]) hqB 16 0 u (by omega) h0 h12' hw]
     simp only [Option.bind_some]
     generalize hu₁ : ({ u with mem := zeroOn (q + BitVec.ofNat 64 0) (8 * 0) (8 * (0 + 16)) u.mem } : State) = u₁
-    rw [zeroBlocks_run q B hqB hB K 0 u₁ (by omega) (by rw [← hu₁]; exact h0)
+    rw [zeroBlocks_run q B hqB (by omega_using [hB]) K 0 u₁ (by omega) (by rw [← hu₁]; exact h0)
       (by rw [← hu₁, Nat.mul_zero]; exact h12') (by rw [← hu₁]; exact hw)]
     simp only [Option.map_some, Option.bind_some]
     generalize hu₂ : ({ u₁.write .r12 (q + BitVec.ofNat 64 (128 * (0 + K))) with
       mem := zeroOn q (blockOff q 1 + 128 * 0) (blockOff q 1 + 128 * (0 + K)) u₁.mem } : State) = u₂
-    rw [storesAt_run q (128 * K) B hB hqB ((n - 128 * K) / 8) 0 u₂ (by omega)
+    rw [storesAt_run q (128 * K) B (by omega_using [hB]) hqB ((n - 128 * K) / 8) 0 u₂ (by omega)
       (by rw [← hu₂, RegUpd.gpr_write_of_ne _ _ (by decide), ← hu₁]; exact h0)
       (by rw [← hu₂, RegUpd.gpr_write_self, Nat.zero_add])
       (by rw [← hu₂, ← hu₁]; exact hw)]

@@ -85,95 +85,15 @@ vg_sm4_ofb:
 	ld %r31, 400(%r5)
 	ld %r0, 408(%r5)
 	mtlr %r0
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	std %r0, 160(%r12)
-	std %r0, 168(%r12)
-	std %r0, 176(%r12)
-	std %r0, 184(%r12)
-	std %r0, 192(%r12)
-	std %r0, 200(%r12)
-	std %r0, 208(%r12)
-	std %r0, 216(%r12)
-	std %r0, 224(%r12)
-	std %r0, 232(%r12)
-	std %r0, 240(%r12)
-	std %r0, 248(%r12)
-	std %r0, 256(%r12)
-	std %r0, 264(%r12)
-	std %r0, 272(%r12)
-	std %r0, 280(%r12)
-	std %r0, 288(%r12)
-	std %r0, 296(%r12)
-	std %r0, 304(%r12)
-	std %r0, 312(%r12)
-	std %r0, 320(%r12)
-	std %r0, 328(%r12)
-	std %r0, 336(%r12)
-	std %r0, 344(%r12)
-	std %r0, 352(%r12)
-	std %r0, 360(%r12)
-	std %r0, 368(%r12)
-	std %r0, 376(%r12)
-	std %r0, 384(%r12)
-	std %r0, 392(%r12)
-	std %r0, 400(%r12)
-	std %r0, 408(%r12)
-	std %r0, 416(%r12)
-	std %r0, 424(%r12)
 	addi %r1, %r1, 464
-	li %r0, 0
+	mflr %r4
+	stdu %r1, -480(%r1)
+	li %r5, 448
+	bl {vg_clear_all}
+	addi %r1, %r1, 480
+	mtlr %r4
+	li %r4, 0
 	li %r3, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
 	addi %r1, %r1, 32
 	blr
 
@@ -283,94 +203,14 @@ vg_sm4_ofb_final:
 	ld %r31, 400(%r5)
 	ld %r0, 408(%r5)
 	mtlr %r0
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	std %r0, 160(%r12)
-	std %r0, 168(%r12)
-	std %r0, 176(%r12)
-	std %r0, 184(%r12)
-	std %r0, 192(%r12)
-	std %r0, 200(%r12)
-	std %r0, 208(%r12)
-	std %r0, 216(%r12)
-	std %r0, 224(%r12)
-	std %r0, 232(%r12)
-	std %r0, 240(%r12)
-	std %r0, 248(%r12)
-	std %r0, 256(%r12)
-	std %r0, 264(%r12)
-	std %r0, 272(%r12)
-	std %r0, 280(%r12)
-	std %r0, 288(%r12)
-	std %r0, 296(%r12)
-	std %r0, 304(%r12)
-	std %r0, 312(%r12)
-	std %r0, 320(%r12)
-	std %r0, 328(%r12)
-	std %r0, 336(%r12)
-	std %r0, 344(%r12)
-	std %r0, 352(%r12)
-	std %r0, 360(%r12)
-	std %r0, 368(%r12)
-	std %r0, 376(%r12)
-	std %r0, 384(%r12)
-	std %r0, 392(%r12)
-	std %r0, 400(%r12)
-	std %r0, 408(%r12)
-	std %r0, 416(%r12)
-	std %r0, 424(%r12)
 	addi %r1, %r1, 464
-	li %r0, 0
+	mflr %r4
+	stdu %r1, -480(%r1)
+	li %r5, 448
+	bl {vg_clear_all}
+	addi %r1, %r1, 480
+	mtlr %r4
+	li %r4, 0
 	li %r3, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
 	addi %r1, %r1, 32
 	blr

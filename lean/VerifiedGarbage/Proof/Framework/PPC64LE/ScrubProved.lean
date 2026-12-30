@@ -10,17 +10,18 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 /-!
 # The cleanup's theorems (PPC64LE)
 
-The theorems a registration binds (`verified := …`), about a
-function's code as emitted: its body, then its cleanup
-(`Impl.Scrub.PPC64LE.scrubAll rb d cl`).
+The theorems a registration binds (`verified := …`), about a function's code
+as emitted, where its cleanup clears registers alone
+(`Impl.Scrub.PPC64LE.scrubAll rb cl`):
 
-* `verifiedScrubbedAll` covers code whose frames use `d` bytes of stack.
-* `verifiedScrubbedWiped` covers code that wipes its own frame (`d = 0`).
+* `verifiedScrubbedAll` covers code that uses no stack;
+* `verifiedScrubbedWiped` covers code that wipes its own frame.
 
-The bytes of stack the cleanup wipes and the registers it clears are
-literals in `Impl/`. What the cleanup needs of the code is one Boolean
-(`scrubSide`, `wipedSide`), which the proof module gives by `lit_decide`, so
-the kernel checks it when that module is built.
+`sharedScrubbedAll` (`ScrubShared.lean`) covers code that uses the stack.
+
+The registers the cleanup clears are literals in `Impl/`. What it needs of
+the code is one Boolean (`scrubSide`, `wipedSide`), which the proof module
+gives by `lit_decide`, so the kernel checks it when that module is built.
 -/
 
 @[expose] public section
@@ -36,23 +37,12 @@ instance : RegIdx FReg := ⟨FReg.ctorIdx, fun {a b} h => by
   rw [← FReg.ofNat_ctorIdx a, h, FReg.ofNat_ctorIdx]⟩
 
 /-- `Clear.WF`, as a Boolean. -/
-def wfB (cl : Clear) (cs : List Nat) : Bool :=
-  ((cs.isEmpty && !cl.ca) || cl.r0) && (cs.isEmpty || cl.gs.contains .r12) &&
-    cl.gs.all scratchRegs.contains
+def wfB (cl : Clear) : Bool := (!cl.ca || cl.r0) && cl.gs.all scratchRegs.contains
 
-theorem wf_of_wfB {cl : Clear} {cs : List Nat} (h : wfB cl cs = true) : cl.WF cs := by
-  simp only [wfB, Bool.and_eq_true, Bool.or_eq_true, List.isEmpty_iff, Bool.not_eq_true',
-    List.all_eq_true, List.contains_iff_mem] at h
-  obtain ⟨⟨h0, h12⟩, hg⟩ := h
-  refine ⟨fun hc => ?_, fun hc => ?_, hg⟩
-  · rcases h0 with ⟨he, hca⟩ | h0
-    · rcases hc with hc | hc
-      · exact absurd he hc
-      · rw [hca] at hc; cases hc
-    · exact h0
-  · rcases h12 with he | h12
-    · exact absurd he hc
-    · exact h12
+theorem wf_of_wfB {cl : Clear} (h : wfB cl = true) : cl.WF := by
+  simp only [wfB, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', List.all_eq_true,
+    List.contains_iff_mem] at h
+  exact ⟨fun hc => h.1.resolve_left (by rw [hc]; decide), h.2⟩
 
 /-- The general-purpose registers the tail leaves as the code left them: the
 volatile ones `cl` does not zero, and `r3` unless `cl.r3`. -/
@@ -249,82 +239,44 @@ theorem inames_of_keepsB {c : Prog isa} {cl : Clear} {N : List String} (h : keep
   simp only [keepsB_eq, Bool.and_eq_true] at h
   exact fun n hn => of_decide_eq_true (List.all_eq_true.mp h.1.2 n hn)
 
-/-- `Verified.scrubAll`, with the registers the tail clears given: any `cl`
-that is well-formed for the levels and that the code keeps. The functions
-the code calls indirectly have the same addresses in two runs that agree on
-what is public (`hsy`). -/
-theorem Verified.scrubWith {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
-    {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
-    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa} {cl : Clear}
-    (hA : ScrubAbi A) (h : Verified target c (sig.contract A pre post wa stack leak))
-    (hd : c.ppc64leDepth ≤ stack) (h16 : c.ppc64leDepth % 16 = 0)
-    (h48 : c.ppc64leDepth = 0 ∨ 48 ≤ c.ppc64leDepth)
-    (hsy : ∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ →
-      ∀ n ∈ inames c, s₁.syms n = s₂.syms n) (hrb : sig.retBits A.ptrBits ≤ 64)
-    (hpost : PostOut (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits))
-    (hwf : cl.WF (chunks c.ppc64leDepth)) (hk : cl.Keeps c) :
-    Verified target (Impl.Scrub.PPC64LE.scrubAll (sig.retBits A.ptrBits) c.ppc64leDepth cl c)
-        (sig.contract A pre post wa stack leak) ∧
-      NoResidue (Impl.Scrub.PPC64LE.scrubAll (sig.retBits A.ptrBits) c.ppc64leDepth cl c)
-        (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) := by
-  have hsum := chunks_sum h16
-  refine Verified.scrubOf hA h (chunks_ok h16 h48) (by rw [hsum]; exact hd) hwf hk hrb hpost ?_
-  intro s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp ho hun a₁ a₂
-  have hD₁ : c.ppc64leDepth ≤ s₁.sp.toNat := by
-    rcases (contract_pre_scrub hA h₁).1 with h0 | h0
-    · omega_using [h0, hd]
-    · omega_using [h0, hd]
-  have hL : (s₁.sp - BitVec.ofNat 64 c.ppc64leDepth).toNat = s₁.sp.toNat - c.ppc64leDepth :=
-    toNat_sub_ofNat _ _ hD₁
-  obtain ⟨-, hwr, -, -, -, -, -, hsp, -, hm⟩ := ho
-  obtain ⟨-, hU, hA'⟩ := Exec.agreeS (R := s₁.rd ++ s₁.wr) (L := s₁.sp - BitVec.ofNat 64 c.ppc64leDepth)
-    (T := s₁.sp) a₁ [] [] a₂ (hsy _ _ hp) hsp hwr hun (fun r hr => .inl (List.mem_append_right _ hr))
-    (by rw [hL]; omega_using [hD₁]) (Nat.le_refl _) (fun x hx _ => hm x hx)
-    (by rw [List.append_nil, List.append_nil]; exact (h.2.1) _ _ _ _ _ _ h₁ h₂ hp a₁ a₂)
-  refine ⟨hU, fun x hx hc => hA' x hx fun hz => hc ?_⟩
-  simp only [Cover, hsum]; simp only [InZ, hL] at hz; exact hz
-
-/-- What `verifiedScrubbedAll` needs of code `c` run by `scrubAll rb d cl`,
-with the tables `ts` (none by default): conditions on its frames (which use
-`d` bytes) and its calls (indirectly, only of functions of `ts`:
-`tableFns`, which with no table is that it makes no indirect call), that
-the result has at most 64 bits, and that `cl` is a `Clear` the tail can run
-that has every volatile register `c` may write. -/
-noncomputable def scrubSide (c : Prog isa) (d rb : Nat) (cl : Clear)
+/-- What `verifiedScrubbedAll` needs of code `c` run by `scrubAll rb cl`,
+with the tables `ts` (none by default): that it has no frames and calls
+indirectly only functions of `ts` (`tableFns`, which with no table is that it
+makes no indirect call), that the result has at most 64 bits, and that `cl`
+is a `Clear` the tail can run that has every volatile register `c` may
+write. -/
+noncomputable def scrubSide (c : Prog isa) (rb : Nat) (cl : Clear)
     (ts : List (String × List FnTable) := []) : Bool :=
-  Nat.beq (depthK c) d && d % 16 == 0 && (d == 0 || decide (48 ≤ d)) &&
-    decide (rb ≤ 64) && wfB cl (chunks d) && keepsB c cl (tableFns ts) && (cl.r3 || rb != 32)
+  Nat.beq (depthK c) 0 && decide (rb ≤ 64) && wfB cl && keepsB c cl (tableFns ts) && (cl.r3 || rb != 32)
 
-/-- `r`'s code, scrubbed with the stack and the registers stated, is
-verified against `r`'s contract and returns without secret residue. -/
-private theorem scrubAll_ok {api : Api} (r : Unscrubbed api target) {d : Nat} {cl : Clear}
-    (hs : scrubSide r.code d (retBitsOf r) cl r.tables = true) (hd : d ≤ r.stack)
-    (hpost : PostOut r.contract (retBitsOf r)) :
-    Verified target (scrubAll (retBitsOf r) d cl r.code) r.contract ∧
-      NoResidue (scrubAll (retBitsOf r) d cl r.code) r.contract (retBitsOf r) := by
-  simp only [scrubSide, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq, depthK_eq, Nat.beq_eq] at hs
-  obtain ⟨⟨⟨⟨⟨⟨hde, h16⟩, h48⟩, hrb⟩, hwf⟩, hk⟩, -⟩ := hs
-  subst hde
+/-- `r`'s code, scrubbed of the registers stated, is verified against `r`'s
+contract and returns without secret residue. The functions it calls
+indirectly have the same addresses in two runs that agree on what is
+public. -/
+private theorem scrubAll_ok {api : Api} (r : Unscrubbed api target) {cl : Clear}
+    (hs : scrubSide r.code (retBitsOf r) cl r.tables = true) (hpost : PostOut r.contract (retBitsOf r)) :
+    Verified target (scrubAll (retBitsOf r) cl r.code) r.contract ∧
+      NoResidue (scrubAll (retBitsOf r) cl r.code) r.contract (retBitsOf r) := by
+  simp only [scrubSide, Bool.and_eq_true, decide_eq_true_eq, depthK_eq, Nat.beq_eq] at hs
+  obtain ⟨⟨⟨⟨hd, hrb⟩, hwf⟩, hk⟩, -⟩ := hs
   obtain ⟨pre, post, leak, e⟩ := r.ofSig
   have hv := r.verified
   have hp := hpost
   unfold retBitsOf at hrb hp ⊢
   rw [e] at hv hp ⊢
   have hrb' := hrb
-  refine Verified.scrubWith (ScrubAbi.of r.consts api.sig r.tables) hv hd h16 h48
-    (fun s₁ s₂ hp n hn => tables_pub_syms (contract_pub hp) n ?_) hrb' hp
-    (wf_of_wfB hwf) (keeps_of_keepsB hk)
-  exact inames_of_keepsB hk n hn
+  exact Verified.scrubOf (ScrubAbi.of r.consts api.sig r.tables) hv (wf_of_wfB hwf) (keeps_of_keepsB hk) hrb' hp
+    (Verified.agreeFrameless hv hd fun s₁ s₂ hp n hn => tables_pub_syms (contract_pub hp) n (inames_of_keepsB hk n hn))
 
 /-- What `verifiedScrubbedWiped` needs of code `c` that is
 `withStackScratchWiped bytes reg words body`: that the frame is one
 `withStackScratchWiped` can push, that its wipe covers the frame's region
 and the body has no frames and makes no indirect call, that the result has at most 64 bits,
-and that `cl` is a `Clear` the tail can run, with no stack to wipe, that has
+and that `cl` is a `Clear` the tail can run that has
 every volatile register `c` may write. -/
 noncomputable def wipedSide (c body : Prog isa) (bytes words rb : Nat) (cl : Clear) : Bool :=
   decide (32 < bytes) && decide (bytes < 4096) && bytes % 16 == 0 && 8 * words == bytes - 32 &&
-    CodeWalk.namesIn [] body && Nat.beq (depthK body) 0 && decide (rb ≤ 64) && wfB cl [] && keepsB c cl [] &&
+    CodeWalk.namesIn [] body && Nat.beq (depthK body) 0 && decide (rb ≤ 64) && wfB cl && keepsB c cl [] &&
     (cl.r3 || rb != 32)
 
 /-- `r`'s code, followed by the clearing of the registers stated alone, is
@@ -333,8 +285,8 @@ private theorem scrubWiped_ok {api : Api} (r : Unscrubbed api target) {bytes : N
     {body : Prog isa} {cl : Clear} (hc : r.code = withStackScratchWiped bytes reg words body)
     (hs : wipedSide r.code body bytes words (retBitsOf r) cl = true) (hst : bytes ≤ r.stack)
     (hpost : PostOut r.contract (retBitsOf r)) :
-    Verified target (.seq r.code (scrubTail (retBitsOf r) [] cl)) r.contract ∧
-      NoResidue (.seq r.code (scrubTail (retBitsOf r) [] cl)) r.contract (retBitsOf r) := by
+    Verified target (.seq r.code (scrubTail (retBitsOf r) cl)) r.contract ∧
+      NoResidue (.seq r.code (scrubTail (retBitsOf r) cl)) r.contract (retBitsOf r) := by
   simp only [wipedSide, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, depthK_eq, Nat.beq_eq] at hs
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hB1, hB2⟩, hB3⟩, hw⟩, hic⟩, hd⟩, hrb⟩, hwf⟩, hk⟩, -⟩ := hs
   have hic := icallFree_of_namesIn hic
@@ -346,14 +298,13 @@ private theorem scrubWiped_ok {api : Api} (r : Unscrubbed api target) {bytes : N
   rw [e] at hv hp ⊢
   have hrb' := hrb
   have hA := ScrubAbi.of r.consts api.sig r.tables
-  exact Verified.scrubOf hA hv ⟨fun _ h => by simp at h, fun _ h => by simp at h⟩ (Nat.zero_le _)
-    (wf_of_wfB hwf) (keeps_of_keepsB hk) hrb' hp (WipedShape.agree hA hv sh)
+  exact Verified.scrubOf hA hv (wf_of_wfB hwf) (keeps_of_keepsB hk) hrb' hp (WipedShape.agree hA hv sh)
 
-/-- `r`'s code, then the clearing of `cs` and of the registers `cl`, which fixes `r3`
+/-- `r`'s code, then the clearing of the registers `cl`, which fixes `r3`
 wherever the result has 32 bits, returns its result as ELFv2 requires. -/
-private theorem retAbi_scrub {api : Api} (r : Unscrubbed api target) {cs : List Nat} {cl : Clear}
+private theorem retAbi_scrub {api : Api} (r : Unscrubbed api target) {cl : Clear}
     (hcl : (cl.r3 || retBitsOf r != 32) = true) (hgs : ∀ g ∈ cl.gs, g ∈ scratchRegs) :
-    RetAbi target (.seq r.code (scrubTail (retBitsOf r) cs cl)) r.contract := by
+    RetAbi target (.seq r.code (scrubTail (retBitsOf r) cl)) r.contract := by
   refine retAbi_of_fixA (rb := retBitsOf r) (fun f hf => ?_) (fun h32 s t s' _ he => ?_)
   · obtain ⟨pre, post, leak, e⟩ := r.ofSig
     rw [e] at hf
@@ -367,28 +318,26 @@ private theorem retAbi_scrub {api : Api} (r : Unscrubbed api target) {cs : List 
 `rb` is an argument, so that the hypotheses are stated with it and not with
 a projection of `r`; `hb` ties it to `r`'s result. -/
 
-/-- `r`'s code with its cleanup (`scrubAll rb d cl`) meets `r`'s contract in
-constant time and returns without secret residue. -/
-theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) (d : Nat) (cl : Clear) {rb : Nat}
-    (hpost : PostOut r.contract rb) (hs : scrubSide r.code d rb cl r.tables = true)
-    (hd : d ≤ r.stack := by first | decide | (dsimp only; decide)) (hb : retBitsOf r = rb := by rfl) :
-    VerifiedScrubbed target (scrubAll rb d cl r.code) r.contract rb := by
+/-- `r`'s code, which has no frames, with its cleanup (`scrubAll rb cl`)
+meets `r`'s contract in constant time and returns without secret residue. -/
+theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) (cl : Clear) {rb : Nat}
+    (hpost : PostOut r.contract rb) (hs : scrubSide r.code rb cl r.tables = true)
+    (hb : retBitsOf r = rb := by rfl) :
+    VerifiedScrubbed target (scrubAll rb cl r.code) r.contract rb := by
   subst hb
-  have h := scrubAll_ok r hs hd hpost
+  have h := scrubAll_ok r hs hpost
   simp only [scrubSide, Bool.and_eq_true] at hs
   exact ⟨h.1, h.2, retAbi_scrub r hs.2 (wf_of_wfB hs.1.1.2).gs,
     Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 /-- `verifiedScrubbedAll`, of code that wipes its own frame
-(`withStackScratchWiped bytes reg words body`, with no frame inside it): its
-cleanup clears the registers `cl` alone, `scrubAll rb 0 cl`, which wipes no
-stack. -/
+(`withStackScratchWiped bytes reg words body`, with no frame inside it). -/
 theorem verifiedScrubbedWiped {api : Api} (r : Unscrubbed api target) (bytes : Nat) (reg : Reg)
     (words : Nat) (body : Prog isa) (cl : Clear) {rb : Nat}
     (hc : r.code = withStackScratchWiped bytes reg words body) (hpost : PostOut r.contract rb)
     (hs : wipedSide r.code body bytes words rb cl = true)
     (hst : bytes ≤ r.stack := by first | decide | (dsimp only; decide)) (hb : retBitsOf r = rb := by rfl) :
-    VerifiedScrubbed target (scrubAll rb 0 cl r.code) r.contract rb := by
+    VerifiedScrubbed target (scrubAll rb cl r.code) r.contract rb := by
   subst hb
   have h := scrubWiped_ok r hc hs hst hpost
   simp only [wipedSide, Bool.and_eq_true] at hs
