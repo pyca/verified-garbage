@@ -244,13 +244,12 @@ structure Data (s : State) (D : Addr) (n : Nat) : Prop where
   sep : (⟨D, 8 * n⟩ : Region).Disjoint (frameR s)
   key : (⟨D, 8 * n⟩ : Region).Disjoint ⟨s.gpr .r7, 384⟩
 
-/-- What a batch needs: the buffer, the schedule, all ones, the masks, a
+/-- What a batch needs: the buffer, the schedule, all ones, a
 block left, and the data. -/
 structure BatchPre (s : State) : Prop where
   room : Room s
   sched : Sched s
   ones : Ones s
-  masks : MasksAt s
   pos : 1 ≤ (s.gpr .r8).toNat
   data : Data s (s.gpr .r4) (s.gpr .r8).toNat
 
@@ -274,18 +273,18 @@ theorem frame_in {rs : List Region} {m m' : Mem} {r : Region} (h : Frame [r] m m
     Frame rs m m' :=
   h.mono fun r' h' => by simp only [List.mem_singleton] at h'; subst h'; exact hr
 
+/-- The registers the call of the transposition leaves alone. -/
+def transKept : List Reg := [.r3, .r4, .r5, .r7, .r8, .r9, .r11]
+
 /-- The call of the transposition: the words transposed, and all ones in `r11` again. -/
-theorem transposeCall_ok {s : State} (h : Room s) (hm : MasksAt s) (ho : Ones s) :
+theorem transposeCall_ok {s : State} (h : Room s) (ho : Ones s) :
     WP isa transposeCall s fun s' => (∀ j < 64, words s' j = transposeW (words s) j) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.gpr .r10 = s.gpr .r10 ∧
       (∀ r ∈ transKept, s'.gpr r = s.gpr r) ∧ Frame [stR s] s.mem s'.mem := by
   refine WP.callOf ?_
   obtain g : ∀ r, r ∉ linkRegs → s.callEntry.gpr r = s.gpr r := fun r a => State.callEntry_gpr _ a
   obtain hR : Room s.callEntry := h.congr (g _ (by decide)) rfl
-  obtain hM : MasksAt s.callEntry := masksAt_frame (g _ (by decide)) (Frame.refl _ _) hm
-  obtain ⟨s₃, run₃, w₃, rd₃, wr₃, sp₃, lr₃, s10₃, k₃, f₃⟩ := transpose_ok hR hM
-  rw [WP.block_append_iff]
-  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
+  refine WP.seq (WP.mono (transpose_ok hR) fun s₃ ⟨w₃, rd₃, wr₃, sp₃, lr₃, s10₃, k₃, f₃⟩ => ?_)
   let t := (s₃.write .r11 (((0xFFFF : BitVec 16) ++ (0 : BitVec 16)).signExtend 64)).write .r11
     ((s₃.write .r11 (((0xFFFF : BitVec 16) ++ (0 : BitVec 16)).signExtend 64)).gpr .r11 ||| (0xFFFF : BitVec 16).setWidth 64)
   refine WP.of_runBlock ⟨t, by
@@ -302,7 +301,7 @@ theorem transposeCall_ok {s : State} (h : Room s) (hm : MasksAt s) (ho : Ones s)
   · by_cases e : r = .r11
     · subst e; show t.gpr .r11 = _
       simp only [t, gpr_write_self]; rw [ones_eq]; exact ho.symm
-    · rw [gt r e, k₃ r hr, g r (by revert hr e; decide +revert)]
+    · rw [gt r e, k₃ r (by revert hr e; decide +revert), g r (by revert hr e; decide +revert)]
   · rw [stR_congr (g _ (by decide))] at f₃; exact f₃
 
 theorem batch_ok (d : Direction) {s : State} (h : BatchPre s) : WP isa (batch d) s (BatchPost d s) := by
@@ -358,7 +357,7 @@ theorem batch_ok (d : Direction) {s : State} (h : BatchPre s) : WP isa (batch d)
   -- the transposition
   obtain ho₂ : Ones s₂ := by rw [Ones, k₂ _ (by decide) (by decide)]; exact h.ones
   apply WP.seq
-  refine WP.mono (transposeCall_ok h₂ (masksAt_frame s10₂ fs₂ h.masks) ho₂)
+  refine WP.mono (transposeCall_ok h₂ ho₂)
     fun s₃ ⟨w₃, rd₃, wr₃, _, s10₃, k₃, f₃⟩ => ?_
   obtain s10₃ : s₃.gpr .r10 = B := s10₃.trans s10₂
   obtain hc₃ : ∀ r ∈ [Reg.r4, .r7, .r8, .r11], s₃.gpr r = s.gpr r := fun r hr => by
@@ -386,7 +385,7 @@ theorem batch_ok (d : Direction) {s : State} (h : BatchPre s) : WP isa (batch d)
   -- the transposition back
   obtain ho₄ : Ones s₄ := by rw [Ones, k₄ _ (by decide)]; exact ho₃
   apply WP.seq
-  refine WP.mono (transposeCall_ok h₄ (masksAt_frame s10₄ fs₄ h.masks) ho₄)
+  refine WP.mono (transposeCall_ok h₄ ho₄)
     fun s₅ ⟨w₅, rd₅, wr₅, _, s10₅, k₅, f₅⟩ => ?_
   obtain s10₅ : s₅.gpr .r10 = B := s10₅.trans s10₄
   obtain wr₅' : s₅.wr = s.wr := wr₅.trans wr₄'
@@ -462,72 +461,6 @@ theorem batch_ok (d : Direction) {s : State} (h : BatchPre s) : WP isa (batch d)
 open VG.PPC64LE.Straight (wordAddr)
 open VG.Proof.TripleDes.Bitslice (wAt_wAt blockAt_frame)
 
-/-! ## The masks -/
-
-def maskCode (k : Nat) : List Instr :=
-  movImm64 .r12 (swapMask (maskShifts.getD k 1)) ++ ([.store .d .r12 base (maskOff + 8 * k)] : List Instr)
-
-theorem storeMasks_eq : storeMasks = (List.range 6).flatMap maskCode := rfl
-
-theorem movImm64_ok (d : Reg) (v : BitVec 64) (s : State) :
-    ∃ s', runBlock isa (movImm64 d v) s = some s' ∧ s'.gpr d = v ∧ (∀ r, r ≠ d → s'.gpr r = s.gpr r) ∧
-      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.lr = s.lr := by
-  rw [movImm64, runBlock_cons, exec_lis, runStep_some, runBlock_cons, exec_ori, runStep_some,
-    runBlock_cons, exec_lsl (by decide), runStep_some, runBlock_cons, exec_oris, runStep_some,
-    runBlock_cons, exec_ori, runStep_some, runBlock_nil]
-  refine ⟨_, rfl, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl, rfl⟩
-  · simp only [gpr_write_self]
-    exact movImm64_eq v
-  · simp [gpr_write, hr]
-
-theorem maskCode_ok {s : State} (h : Room s) {k : Nat} (hk : k < 6) :
-    WP isa (.block (maskCode k)) s fun s' =>
-      s'.mem = s.mem.writeW (wordAddr (s.gpr .r10) (64 + k)) (swapMask (maskShifts.getD k 1)) ∧
-      (∀ r, r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.wr = s.wr ∧ s'.rd = s.rd ∧ s'.lr = s.lr := by
-  unfold maskCode
-  obtain ⟨s₁, run₁, d₁, o₁, m₁, rd₁, wr₁, -, lr₁⟩ := movImm64_ok .r12 (swapMask (maskShifts.getD k 1)) s
-  rw [WP.block_append_iff]
-  refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  obtain b₁ : s₁.gpr .r10 = s.gpr .r10 := o₁ _ (by decide)
-  obtain ea : s₁.gpr base + BitVec.ofNat 64 (maskOff + 8 * k) = wordAddr (s.gpr .r10) (64 + k) := by
-    rw [show base = .r10 from rfl, b₁, wordAddr, show maskOff + 8 * k = 8 * (64 + k) by unfold maskOff; omega_using []]
-  obtain e := exec_store_d (s := s₁) (t := .r12) (n := base) (off := maskOff + 8 * k) (by decide)
-    ⟨by unfold maskOff; omega_using [hk], by unfold maskOff; omega_using []⟩ (by rw [ea, wr₁]; exact slot_in h (by omega_using [hk]))
-  let s₂ : State :=
-    { s₁ with mem := s₁.mem.writeW (s₁.gpr base + BitVec.ofNat 64 (maskOff + 8 * k)) (s₁.gpr .r12) }
-  refine WP.of_runBlock ⟨s₂, by rw [runBlock_cons, e, runStep_some, runBlock_nil], ?_, fun r hr => ?_,
-    wr₁, rd₁, lr₁⟩
-  · show s₁.mem.writeW (s₁.gpr base + BitVec.ofNat 64 (maskOff + 8 * k)) (s₁.gpr .r12) = _
-    rw [ea, d₁, m₁]
-  · exact o₁ r hr
-
-theorem masks_ok {s : State} (h : Room s) : ∀ n ≤ 6,
-    WP isa (.block ((List.range n).flatMap maskCode)) s fun s' =>
-      (∀ k < n, s'.mem.readW (wordAddr (s.gpr .r10) (64 + k)) 64 = swapMask (maskShifts.getD k 1)) ∧
-      (∀ r, r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.wr = s.wr ∧ s'.rd = s.rd ∧ s'.lr = s.lr ∧
-      Frame [maskR s] s.mem s'.mem
-  | 0, _ => WP.block_nil ⟨fun k hk => absurd hk (by omega_using []), fun _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _⟩
-  | n + 1, hn => by
-    rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-      WP.block_append_iff]
-    refine WP.mono (masks_ok h n (by omega_using [hn])) fun s₁ ⟨m₁, g₁, w₁, rd₁, lr₁, f₁⟩ => ?_
-    obtain b₁ : s₁.gpr .r10 = s.gpr .r10 := g₁ _ (by decide)
-    obtain h₁ : Room s₁ := h.congr b₁ w₁
-    refine WP.mono (maskCode_ok h₁ (k := n) (by omega_using [hn])) fun s₂ ⟨m₂, g₂, w₂, rd₂, lr₂⟩ =>
-      ⟨fun k hk => ?_, fun r a => (g₂ r a).trans (g₁ r a), w₂.trans w₁, rd₂.trans rd₁, lr₂.trans lr₁, ?_⟩
-    · rw [m₂, b₁]
-      by_cases e : k = n
-      · subst e; exact Mem.readW_writeW_self64 _ _ _
-      · rw [Mem.readW_writeW_sep (by
-          simp only [wordAddr]
-          exact Offset.sep _ (by omega_using [e]) (by omega_using [hn, hk]) (by omega_using [hn])) (by decide)]
-        exact m₁ k (by omega_using [hk, e])
-    · rw [m₂, b₁]
-      exact f₁.writeW (List.mem_singleton_self _) _ (by
-        simp only [maskR, wordAddr]
-        rw [show 8 * (64 + n) = 8 * 64 + 8 * n by omega_using [], ← Offset.add_add]
-        exact Offset.contains_base _ (by omega_using [hn]) (by omega_using [hn]))
-
 /-! ## The setup -/
 
 /-- The saved registers' slots, from the scratch buffer's base. -/
@@ -550,7 +483,6 @@ structure SetupPost (u v : State) : Prop where
   r8 : v.gpr .r8 = u.gpr .r5
   r4 : v.gpr .r4 = u.gpr .r4
   ones : Ones v
-  masks : MasksAt v
   saved : Spill.Saved (u.gpr .r6) u.gpr savedL v.mem
   rd : v.rd = u.rd
   wr : v.wr = u.wr
@@ -560,8 +492,7 @@ structure SetupPost (u v : State) : Prop where
 theorem setupRegs_ok {u : State} (h : SetupPre u) : WP isa (.block setupRegs) u (SetupPost u) := by
   obtain hb : setupRegs = Spill.saveCode .r6 savedL ++
       ([Impl.TripleDes.PPC64LE.rr base .r6, Impl.TripleDes.PPC64LE.rr sched .r3,
-        Impl.TripleDes.PPC64LE.rr left .r5, .lis ones 0xFFFF, .ori ones ones 0xFFFF] ++ storeMasks) := by
-    rw [setupRegs, List.append_assoc]; rfl
+        Impl.TripleDes.PPC64LE.rr left .r5, .lis ones 0xFFFF, .ori ones ones 0xFFFF]) := rfl
   rw [hb]
   refine Spill.save_ok (by decide) savedL_fits.1 (fun p hp =>
     covers_of_in h.buf _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _
@@ -572,7 +503,6 @@ theorem setupRegs_ok {u : State} (h : SetupPre u) : WP isa (.block setupRegs) u 
   let u₄ := u₃.write .r8 (u₃.gpr .r5 ||| u₃.gpr .r5)
   let u₅ := u₄.write .r11 (((0xFFFF : BitVec 16) ++ (0 : BitVec 16)).signExtend 64)
   let u₆ := u₅.write .r11 (u₅.gpr .r11 ||| (0xFFFF : BitVec 16).setWidth 64)
-  rw [WP.block_append_iff]
   refine WP.of_runBlock ⟨u₆, by
     rw [Impl.TripleDes.PPC64LE.rr, Impl.TripleDes.PPC64LE.rr, Impl.TripleDes.PPC64LE.rr,
       show base = .r10 from rfl, show sched = .r7 from rfl, show left = .r8 from rfl, show ones = .r11 from rfl,
@@ -591,27 +521,8 @@ theorem setupRegs_ok {u : State} (h : SetupPre u) : WP isa (.block setupRegs) u 
     rw [m₆]
     exact Spill.saveMem_frame_base (fun p hp => by have := (savedL_le p hp).2; omega_using [this]) (by decide) _ _ _
   obtain h₆ : Room u₆ := ⟨by rw [r10₆]; exact h.buf⟩
-  -- the masks
-  rw [storeMasks_eq]
-  refine WP.mono (masks_ok h₆ 6 (Nat.le_refl _)) fun v ⟨m₇, g₇, w₇, rd₇, lr₇, f₇⟩ => ?_
-  obtain hm₇ : maskR u₆ = ⟨u.gpr .r6 + BitVec.ofNat 64 512, 48⟩ := by
-    simp only [maskR, r10₆, wordAddr]
-  rw [hm₇] at f₇
-  obtain r10₇ : v.gpr .r10 = u.gpr .r6 := (g₇ _ (by decide)).trans r10₆
-  refine ⟨h₆.congr (g₇ _ (by decide)) w₇, r10₇, (g₇ _ (by decide)).trans r7₆, (g₇ _ (by decide)).trans r8₆,
-    (g₇ _ (by decide)).trans (g₆ _ (by decide) (by decide) (by decide) (by decide)),
-    by rw [Ones, g₇ _ (by decide)]; exact r11₆, fun k hk => by rw [r10₇, ← r10₆]; exact m₇ k hk, ?_,
-    rd₇, w₇, lr₇, ?_⟩
-  · -- the saved registers
-    obtain sv₆ : Spill.Saved (u.gpr .r6) u.gpr savedL u₆.mem := by
-      rw [m₆]; exact Spill.saveMem_saved savedL_fits u.mem (u.gpr .r6) u.gpr
-    exact sv₆.frame_in (lo := 560) (n := 152) (fun p hp => ⟨(savedL_le p hp).1, by
-      have := (savedL_le p hp).2; omega_using [this]⟩) f₇ fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact Offset.disjoint _ (.inr (by omega_using [])) (by omega_using []) (by omega_using [])
-  · exact f₆.trans (f₇.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact Offset.sub_base _ (by omega_using [])⟩)
+  refine ⟨h₆, r10₆, r7₆, r8₆, g₆ _ (by decide) (by decide) (by decide) (by decide), r11₆, ?_, rfl, rfl, rfl, f₆⟩
+  rw [m₆]; exact Spill.saveMem_saved savedL_fits u.mem (u.gpr .r6) u.gpr
 
 /-- The setup, then the link register saved at `lrOff`. -/
 theorem setup_ok {u : State} (h : SetupPre u) : WP isa (.block setup) u fun w =>
@@ -631,15 +542,9 @@ theorem setup_ok {u : State} (h : SetupPre u) : WP isa (.block setup) u fun w =>
     simp only [w, v₁, gpr_write, reduceCtorEq, ite_false, ite_true, B]; rfl
   obtain fw : Frame [⟨u.gpr .r6 + BitVec.ofNat 64 lrOff, 8⟩] v.mem w.mem := by
     rw [hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-  obtain sep : ∀ {e : Nat}, e + 8 ≤ lrOff →
-      Mem.Sep (u.gpr .r6 + BitVec.ofNat 64 e) (64 / 8) (u.gpr .r6 + BitVec.ofNat 64 lrOff) (64 / 8) :=
-    fun he => Offset.sep _ (.inl he) (by unfold lrOff at he; omega_using [he]) (by decide)
   refine ⟨⟨q.room.congr (g _ (by decide)) rfl, (g _ (by decide)).trans q.r10, (g _ (by decide)).trans q.r7,
     (g _ (by decide)).trans q.r8, (g _ (by decide)).trans q.r4, by rw [Ones, g _ (by decide)]; exact q.ones,
-    fun k hk => ?_, ?_, q.rd, q.wr, q.lr, ?_⟩, ?_⟩
-  · rw [g _ (by decide), hm, B]
-    show (v.mem.writeW _ v.lr).readW (u.gpr .r6 + BitVec.ofNat 64 (8 * (64 + k))) 64 = _
-    rw [Mem.readW_writeW_sep (sep (by unfold lrOff; omega_using [hk])) (by decide), ← q.masks k hk, B]
+    ?_, q.rd, q.wr, q.lr, ?_⟩, ?_⟩
   · exact q.saved.frame_in (lo := 560) (n := 152) (fun p hp => ⟨(savedL_le p hp).1, by
       have := (savedL_le p hp).2; omega_using [this]⟩) fw fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
@@ -667,7 +572,6 @@ structure LoopInv (d : Direction) (s : State) (B D S : Addr) (n : Nat) (K : Sche
   r10 : v.gpr .r10 = B
   r7 : v.gpr .r7 = S
   ones : Ones v
-  masks : MasksAt v
   sched : scheduleAt v.mem S = K
   r4 : v.gpr .r4 = wAt D p
   r8 : v.gpr .r8 = BitVec.ofNat 64 (n - p)
@@ -701,7 +605,7 @@ theorem batch_step {d : Direction} {s : State} {B D S : Addr} {n : Nat} {K : Sch
   obtain dataSubN : Region.Sub ⟨wAt D p, 8 * (n - p)⟩ ⟨D, 8 * n⟩ := Offset.sub_base _ (by omega_using [hp])
   obtain pre : BatchPre v := by
     refine ⟨I.room, ⟨by rw [I.r7, I.rd, I.wr]; exact E.schedRd, by
-        simp only [frameR, I.r7, I.r10]; exact E.schedSep⟩, I.ones, I.masks, by omega_using [hp, hrem],
+        simp only [frameR, I.r7, I.r10]; exact E.schedSep⟩, I.ones, by omega_using [hp, hrem],
       ⟨?_, by rw [hrem, I.r4, hDp]; omega_using [hp, fit], ?_, ?_⟩⟩
     · rw [I.wr, I.r4, hrem]
       exact Proof.Gather.PPC64LE.covers_off E.data (by omega_using [hp]) hlt
@@ -743,18 +647,11 @@ theorem batch_step {d : Direction} {s : State} {B D S : Addr} {n : Nat} {K : Sch
       exact Offset.disjoint _ (by omega_using [hb]) (by omega_using [fit, hbn]) (by omega_using [hp, fit, hk])
   obtain r10' : v'.gpr .r10 = B := (qk .r10 (by decide)).trans I.r10
   obtain r7' : v'.gpr .r7 = S := (qk .r7 (by decide)).trans I.r7
-  refine ⟨by omega_using [hp, hk], r10', r7', by rw [Ones, qk .r11 (by decide)]; exact I.ones, ?_, ?_,
+  refine ⟨by omega_using [hp, hk], r10', r7', by rw [Ones, qk .r11 (by decide)]; exact I.ones, ?_,
     by rw [q4, wAt_wAt], ?_, qrd.trans I.rd, qwr.trans I.wr,
     (qframe.readW (Region.contains_self _ 8) (offB lrOff 8 (by decide) (by decide)) (by decide)).trans I.lrs,
     I.room.congr (qk .r10 (by decide)) qwr,
     I.frame.trans (qframe.sub fun r hr => ?_), fun b hb => ?_, fun b hb hbn => ?_, ?_⟩
-  · -- the masks
-    intro j hj
-    rw [r10', ← I.r10, ← I.masks j hj, I.r10]
-    exact qframe.readW (Region.contains_self _ 8) (by
-      intro r hr
-      have := offB (512 + 8 * j) 8 (by omega_using []) (by omega_using [hj]) r hr
-      simp only [wordAddr]; rw [show 8 * (64 + j) = 512 + 8 * j by omega_using []]; exact this) (by decide)
   · -- the schedule
     rw [← I.sched]
     exact VG.Proof.TripleDes.scheduleAt_eq_of_frame _ qframe keyD
@@ -884,7 +781,7 @@ theorem ecb_wp (d : Direction) {s : State} (h : EcbPre s) :
   obtain E : LoopEnv (s.gpr .r6) D (s.gpr .r3) n s.rd s.wr :=
     ⟨h.data, h.fit, h.dataBuf, h.keyData.symm, h.key, h.keyBuf⟩
   obtain I0 : LoopInv d s (s.gpr .r6) D (s.gpr .r3) n K s.gpr s.rd s.wr s.lr 0 v :=
-    ⟨Nat.zero_le _, q.r10, q.r7, q.ones, q.masks,
+    ⟨Nat.zero_le _, q.r10, q.r7, q.ones,
       by rw [VG.Proof.TripleDes.scheduleAt_eq_of_frame _ q.frame fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact h.keyBuf],
       by rw [q.r4]; exact (BitVec.add_zero _).symm,

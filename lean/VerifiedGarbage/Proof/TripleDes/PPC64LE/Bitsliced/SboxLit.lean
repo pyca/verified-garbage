@@ -28,8 +28,9 @@ open VG.PPC64LE
 materialize_table sboxCode 8
 materialize_table outReg 8 4
 
--- The transposition, once.
-materialize_value transposeBody
+-- The transposition's groups, once.
+materialize_value columnCode
+materialize_value rowCode
 
 -- The exchange of the halves, once.
 materialize_value swapHalves
@@ -59,8 +60,10 @@ materialize_code sbox7
 -- Two rounds, once: the functions' literals (`Lit`, `ModesLit`) read them.
 materialize_value roundPair
 
-def transposeProg : Prog isa := .block transposeBody
+def columnProg : Prog isa := .block columnCode
+def rowProg : Prog isa := .block rowCode
 
-materialize_code transposeProg
+materialize_code columnProg
+materialize_code rowProg
 
 end VG.Impl.TripleDes.PPC64LE.Bitslice

@@ -15,8 +15,8 @@ meta import VerifiedGarbage.Impl.TripleDes.BitsliceLayout
 Constant-time Triple DES on 64 blocks at a time, bitsliced in 64-bit words
 (Biham's bitslicing; the S-box circuits are Rusakov's, `BitsliceCircuit`),
 as on RISC-V (`Impl/TripleDes/RISCV64/Bitsliced.lean`). The scratch buffer
-holds the 64 state words (`stOff`), the transposition's masks
-(`maskOff`) and the callee-saved registers the code uses (`savedOff`).
+holds the 64 state words (`stOff`) and the callee-saved registers the code
+uses (`savedOff`).
 
 * The scratch buffer moves to `r10`, the schedule to `r7` and the count of
   blocks left to `r8`; `r11` holds all ones, as the circuits' NOT and the
@@ -39,10 +39,12 @@ holds the 64 state words (`stOff`), the transposition's masks
 * Each of the three passes sets the key pointer to its first key in the
   schedule and the step to 8 (`li`) or −8 (all ones less 7) by its key
   direction, and calls the pass (`vg_triple_des_pass`), which serves both
-  directions; both transpositions call `vg_triple_des_transpose`: a
-  call does not keep `r11`, so these set it to all ones again, and the
-  link register waits in the scratch buffer (`lrOff`) from the setup to the
-  end.
+  directions; both transpositions call `vg_triple_des_transpose`, which
+  calls one function for each group of eight words of its first three stages
+  and another for each of its last three: a
+  call does not keep `r11`, so the pass and the transposition set it to all
+  ones again, and the link register waits in the scratch buffer (`lrOff`)
+  from the setup to the end, and in `r26` during a transposition.
 * The state is transposed back and the blocks copied out; the data pointer
   `r4` and the blocks left `r8` advance.
 
@@ -79,8 +81,6 @@ def stepR : Reg := .r30
 
 /-- State word `j`. -/
 def stOff (j : Nat) : Nat := 8 * j
-/-- The transposition's six masks. -/
-def maskOff : Nat := 512
 /-- The saved registers. -/
 def savedOff : Nat := 560
 
@@ -343,23 +343,18 @@ def passes : Direction → Prog isa
 
 /-! ## Transposition -/
 
-/-- The bits `p` with `p &&& s = 0`. -/
-def swapMask (s : Nat) : BitVec 64 :=
-  BitVec.ofNat 64 ((List.range 64).foldl (fun m p => if p &&& s = 0 then m ||| 2 ^ p else m) 0)
+/-- The stages' masks, the bits `p` with `p &&& s = 0` for the shifts `s` =
+32, 16, 8, 4, 2, 1. -/
+def maskRegs : List (Reg × BitVec 64) :=
+  [(.r21, 0x00000000FFFFFFFF), (.r22, 0x0000FFFF0000FFFF), (.r23, 0x00FF00FF00FF00FF),
+   (.r27, 0x0F0F0F0F0F0F0F0F), (.r28, 0x3333333333333333), (.r29, 0x5555555555555555)]
 
-/-- The masks' shifts, in the order of their words. -/
-def maskShifts : List Nat := [32, 16, 8, 4, 2, 1]
-
-/-- `d := v` for a 64-bit constant: the high word with `lis` and `ori`,
-shifted up by `sldi`, then the low word with `oris` and `ori`. -/
-def movImm64 (d : Reg) (v : BitVec 64) : List Instr :=
-  [.lis d (v.extractLsb' 48 16), .ori d d (v.extractLsb' 32 16), .lsl d d 32,
-   .oris d d (v.extractLsb' 16 16), .ori d d (v.extractLsb' 0 16)]
-
-/-- The masks to their words, through `r12`. -/
-def storeMasks : List Instr :=
-  (List.range 6).flatMap fun k =>
-    movImm64 .r12 (swapMask (maskShifts.getD k 1)) ++ ([.store .d .r12 base (maskOff + 8 * k)] : List Instr)
+/-- The masks: the low half, then each from the one before, `m ⊕ (m <<< s)`. -/
+def masks : List Instr :=
+  [.lis .r21 0xFFFF, .ori .r21 .r21 0xFFFF, .lsr .d .r21 .r21 32,
+   .lsl .r22 .r21 16, .logic .xor .r22 .r22 .r21, .lsl .r23 .r22 8, .logic .xor .r23 .r23 .r22,
+   .lsl .r27 .r23 4, .logic .xor .r27 .r27 .r23, .lsl .r28 .r27 2, .logic .xor .r28 .r28 .r27,
+   .lsl .r29 .r28 1, .logic .xor .r29 .r29 .r28]
 
 /-- Exchange the bits `p + s` of `a` and `p` of `b` (`p &&& s = 0`), masked
 by `m`: the bits moved up are rotated, since those at the top are zero. -/
@@ -370,32 +365,40 @@ def swapBits (a b t m : Reg) (s : Nat) : List Instr :=
 def groupRegs : List Reg := [.r12, .r14, .r15, .r16, .r17, .r18, .r19, .r20]
 def groupReg (k : Nat) : Reg := groupRegs.getD k .r12
 
-/-- Three stages on eight words, the state words `word k`: the stage of
-shift `unit * d` pairs the words `k` and `k + d`, for `d` = 4, 2, 1, with
-the masks in `r21`, `r22` and `r23`. -/
-def group (word : Nat → Nat) (unit : Nat) : List Instr :=
-  (List.range 8).map (fun k => .load .d (groupReg k) base (stOff (word k))) ++
-  ([(4, Reg.r21), (2, .r22), (1, .r23)].flatMap fun (d, m) =>
+/-- Three stages on the eight words `8 stride k` bytes from `r25`: the stage
+of shift `stride * d` pairs the words `k` and `k + d`, for `d` = 4, 2, 1. -/
+def group (stride : Nat) (m₄ m₂ m₁ : Reg) : List Instr :=
+  (List.range 8).map (fun k => .load .d (groupReg k) .r25 (stOff (stride * k))) ++
+  ([(4, m₄), (2, m₂), (1, m₁)].flatMap fun (d, m) =>
     ((List.range 8).filter (fun k => k &&& d = 0)).flatMap fun k =>
-      swapBits (groupReg k) (groupReg (k + d)) .r24 m (unit * d)) ++
-  (List.range 8).map (fun k => .store .d (groupReg k) base (stOff (word k)))
+      swapBits (groupReg k) (groupReg (k + d)) .r24 m (stride * d)) ++
+  (List.range 8).map (fun k => .store .d (groupReg k) .r25 (stOff (stride * k)))
 
-/-- The masks of words `3 h`–`3 h + 2` into `r21`–`r23`, from `r25`. -/
-def masks (h : Nat) : List Instr :=
-  [.load .d .r21 .r25 (24 * h), .load .d .r22 .r25 (24 * h + 8), .load .d .r23 .r25 (24 * h + 16)]
+/-- Stages 32, 16, 8 on every eighth word from `r25`. -/
+def columnCode : List Instr := group 8 .r21 .r22 .r23
 
-/-- Transpose the 64 state words in place, with `r25` at the masks: stages
-32, 16, 8 on the words `i + 8 k` of each `i`, then 4, 2, 1 on the words
-`8 g + k` of each `g`. -/
-def transposeBody : List Instr :=
-  masks 0 ++ (List.range 8).flatMap (fun i => group (fun k => i + 8 * k) 8) ++
-  masks 1 ++ (List.range 8).flatMap (fun g => group (fun k => 8 * g + k) 1)
+/-- Stages 4, 2, 1 on the eight words from `r25`. -/
+def rowCode : List Instr := group 1 .r27 .r28 .r29
 
-/-- `r25` at the masks, and the transposition. -/
-def transpose : List Instr := .addi .r25 base maskOff :: transposeBody
+/-- The first three stages on the words `i + 8 k`. -/
+def column (i : Nat) : Prog isa :=
+  .seq (.block [.addi .r25 base (stOff i)]) (.call "vg_triple_des_transpose_column" (.block columnCode))
+
+/-- The last three stages on the words `8 i + k`. -/
+def row (i : Nat) : Prog isa :=
+  .seq (.block [.addi .r25 base (stOff (8 * i))]) (.call "vg_triple_des_transpose_row" (.block rowCode))
+
+/-- `f 0`, …, `f (n - 1)`. -/
+def upTo (f : Nat → Prog isa) : Nat → Prog isa
+  | 0 => .block []
+  | n + 1 => .seq (upTo f n) (f n)
+
+/-- Transpose the 64 state words in place, with the link register in `r26`. -/
+def transpose : Prog isa :=
+  .seq (.block (.mflr .r26 :: masks)) (.seq (upTo column 8) (.seq (upTo row 8) (.block [.mtlr .r26])))
 
 /-- The call of the transposition, which then sets `r11` to all ones again. -/
-def transposeCall : Prog isa := .call "vg_triple_des_transpose" (.block (transpose ++ onesCode))
+def transposeCall : Prog isa := .call "vg_triple_des_transpose" (.seq transpose (.block onesCode))
 
 /-! ## Batches -/
 
@@ -427,11 +430,11 @@ def lrSave : List Instr := [.mflr tmp, .store .d tmp base lrOff]
 /-- The link register back. -/
 def lrRestore : List Instr := [.load .d tmp base lrOff, .mtlr tmp]
 
-/-- The registers saved in the scratch buffer, the arguments moved, all ones
-and the masks stored; then the link register saved. -/
+/-- The registers saved in the scratch buffer, the arguments moved and
+all ones; then the link register saved. -/
 def setupRegs : List Instr :=
   saved.map (fun (r, o) => .store .d r .r6 (savedOff + o)) ++
-    [rr base .r6, rr sched .r3, rr left .r5, .lis ones 0xFFFF, .ori ones ones 0xFFFF] ++ storeMasks
+    [rr base .r6, rr sched .r3, rr left .r5, .lis ones 0xFFFF, .ori ones ones 0xFFFF]
 
 def setup : List Instr := setupRegs ++ lrSave
 

@@ -585,42 +585,6 @@ vg_triple_des_ecb_encrypt:
 	or %r8, %r5, %r5
 	lis %r11, -1
 	ori %r11, %r11, 65535
-	lis %r12, 0
-	ori %r12, %r12, 0
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 65535
-	ori %r12, %r12, 65535
-	std %r12, 512(%r10)
-	lis %r12, 0
-	ori %r12, %r12, 65535
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 0
-	ori %r12, %r12, 65535
-	std %r12, 520(%r10)
-	lis %r12, 255
-	ori %r12, %r12, 255
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 255
-	ori %r12, %r12, 255
-	std %r12, 528(%r10)
-	lis %r12, 3855
-	ori %r12, %r12, 3855
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 3855
-	ori %r12, %r12, 3855
-	std %r12, 536(%r10)
-	lis %r12, 13107
-	ori %r12, %r12, 13107
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 13107
-	ori %r12, %r12, 13107
-	std %r12, 544(%r10)
-	lis %r12, 21845
-	ori %r12, %r12, 21845
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 21845
-	ori %r12, %r12, 21845
-	std %r12, 552(%r10)
 	mflr %r0
 	std %r0, 712(%r10)
 21:
@@ -794,42 +758,6 @@ vg_triple_des_ecb_decrypt:
 	or %r8, %r5, %r5
 	lis %r11, -1
 	ori %r11, %r11, 65535
-	lis %r12, 0
-	ori %r12, %r12, 0
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 65535
-	ori %r12, %r12, 65535
-	std %r12, 512(%r10)
-	lis %r12, 0
-	ori %r12, %r12, 65535
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 0
-	ori %r12, %r12, 65535
-	std %r12, 520(%r10)
-	lis %r12, 255
-	ori %r12, %r12, 255
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 255
-	ori %r12, %r12, 255
-	std %r12, 528(%r10)
-	lis %r12, 3855
-	ori %r12, %r12, 3855
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 3855
-	ori %r12, %r12, 3855
-	std %r12, 536(%r10)
-	lis %r12, 13107
-	ori %r12, %r12, 13107
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 13107
-	ori %r12, %r12, 13107
-	std %r12, 544(%r10)
-	lis %r12, 21845
-	ori %r12, %r12, 21845
-	rldicr %r12, %r12, 32, 31
-	oris %r12, %r12, 21845
-	ori %r12, %r12, 21845
-	std %r12, 552(%r10)
 	mflr %r0
 	std %r0, 712(%r10)
 21:

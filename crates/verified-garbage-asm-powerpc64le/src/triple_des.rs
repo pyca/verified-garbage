@@ -73,7 +73,7 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH44fsh+CAAwTgAACUo"
 beq %cr0, 20f
-.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4G2d8eCuofP//YD3//2thAACAPQAAjGHGB4x5//+MZf//jGEAAor5AACAPf//jGHGB4x5AACMZf//jGEIAor5/wCAPf8AjGHGB4x5/wCMZf8AjGEQAor5Dw+APQ8PjGHGB4x5Dw+MZQ8PjGEYAor5MzOAPTMzjGHGB4x5MzOMZTMzjGEgAor5VVWAPVVVjGHGB4x5VVWMZVVVjGEoAor5pgIIfMgCCvg="
+.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4G2d8eCuofP//YD3//2thpgIIfMgCCvg="
 21:
 .base64 "gtEMeQAALCg="
 beq %cr0, 22f
@@ -132,7 +132,7 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH44fsh+CAAwTgAACUo"
 beq %cr0, 20f
-.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4G2d8eCuofP//YD3//2thAACAPQAAjGHGB4x5//+MZf//jGEAAor5AACAPf//jGHGB4x5AACMZf//jGEIAor5/wCAPf8AjGHGB4x5/wCMZf8AjGEQAor5Dw+APQ8PjGHGB4x5Dw+MZQ8PjGEYAor5MzOAPTMzjGHGB4x5MzOMZTMzjGEgAor5VVWAPVVVjGHGB4x5VVWMZVVVjGEoAor5pgIIfMgCCvg="
+.base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4G2d8eCuofP//YD3//2thpgIIfMgCCvg="
 21:
 .base64 "gtEMeQAALCg="
 beq %cr0, 22f
@@ -193,3 +193,11 @@ pub(crate) mod vg_triple_des_pass;
 #[rustfmt::skip]
 #[path = "internal/vg_triple_des_transpose.rs"]
 pub(crate) mod vg_triple_des_transpose;
+
+#[rustfmt::skip]
+#[path = "internal/vg_triple_des_transpose_column.rs"]
+pub(crate) mod vg_triple_des_transpose_column;
+
+#[rustfmt::skip]
+#[path = "internal/vg_triple_des_transpose_row.rs"]
+pub(crate) mod vg_triple_des_transpose_row;

@@ -154,7 +154,7 @@ theorem ecb64_wp (d : Direction) {s : State} (h : Ecb64Pre s) :
   obtain h₁ : Room s₁ := q.room.congr (g₁ _ (by decide)) wr₁
   obtain ho₁ : Ones s₁ := by rw [Ones, g₁ _ (by decide)]; exact q.ones
   apply WP.seq
-  refine WP.mono (transposeCall_ok h₁ (masksAt_frame (g₁ _ (by decide)) fs₁ q.masks) ho₁)
+  refine WP.mono (transposeCall_ok h₁ ho₁)
     fun s₂ ⟨w₂, rd₂, wr₂, _, s10₂, k₂, f₂⟩ => ?_
   obtain s10₂' : s₂.gpr .r10 = B := s10₂.trans s10₁
   obtain hc₂ : ∀ r ∈ transKept, s₂.gpr r = v.gpr r := fun r hr => by
@@ -200,7 +200,7 @@ theorem ecb64_wp (d : Direction) {s : State} (h : Ecb64Pre s) :
   obtain q10 : s₃.gpr .r10 = v.gpr .r10 := s10₃.trans q.r10.symm
   obtain ho₃ : Ones s₃ := by rw [Ones, k₃ _ (by decide)]; exact ho₂
   apply WP.seq
-  refine WP.mono (transposeCall_ok h₃ (masksAt_frame q10 (by rw [stv]; exact fs₃) q.masks) ho₃)
+  refine WP.mono (transposeCall_ok h₃ ho₃)
     fun s₄ ⟨w₄, rd₄, wr₄, _, s10₄, k₄, f₄⟩ => ?_
   obtain s10₄' : s₄.gpr .r10 = B := s10₄.trans s10₃
   obtain hc₄ : ∀ r ∈ [Reg.r4, .r7], s₄.gpr r = v.gpr r := fun r hr => by
