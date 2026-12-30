@@ -237,7 +237,7 @@ def vSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := vSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 25344⟩, ⟨0x200000, 8 * (17 * 9)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 16704⟩, ⟨0x200000, 8 * (17 * 9)⟩]
   wr := satState.wr
   syms := vSyms
 
@@ -284,7 +284,7 @@ theorem verify_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass
 /-- A state satisfying `verifyHashContract`'s precondition with the tables, with an empty hash. -/
 def hSatC : State :=
   let h := Hash.hashSatState 66
-  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 25344⟩, ⟨0x200000, 8 * (17 * 9)⟩], syms := vSyms }
+  { h with mem := vSatMem2, rd := h.rd ++ [⟨0x100000, 8 * 16704⟩, ⟨0x200000, 8 * (17 * 9)⟩], syms := vSyms }
 
 theorem verifyHash_sat :
     ∃ s, (Spec.Ecdsa.P521.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112).pre s := by

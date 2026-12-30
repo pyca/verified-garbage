@@ -643,7 +643,7 @@ theorem hGenZGS_ok (hc : CfgOk c) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C
     {src : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45)
     (hWs : ∀ w ∈ ladWx K.L, ∀ i ∈ [src, ONEP], c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i)
     (hNn : K.w * st * K.J ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ K.w * st * K.J)
-    (hlenN : 8 * c.C.len ≤ K.w * st * K.J)
+    (hNC : c.C.n ≤ 2 ^ (K.w * st * K.J))
     {fix : List (Nat × Nat × Nat)}
     (hfix : ∀ f ∈ fix, 0 < f.1 ∧ f.1 < 2 ^ (64 * c.n) ∧ mul f.1 (G c.C) = ptN c.C (f.2.1, f.2.2))
     {kB : Nat}
@@ -666,8 +666,6 @@ theorem hGenZGS_ok (hc : CfgOk c) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C
     fun {_ _ _} U {_} hi hW => sv_unch U h7 hnw hi hW
   obtain slE : ∀ i, c.sl i = 64 + 8 * c.n * i := fun i => sl_eq c i
   obtain hpw : 2 ^ (K.w * st * K.J) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
-  obtain hNC : c.C.n ≤ 2 ^ (K.w * st * K.J) :=
-    Nat.le_of_lt (Nat.lt_of_lt_of_le hc.n_enc (Nat.pow_le_pow_right (by decide) hlenN))
   obtain hkn : k % c.C.n < c.C.n := Nat.mod_lt _ (by have := hc.n_odd; omega_using [this])
   obtain hB : k % c.C.n + c.hC0 (K.w * st * K.J) < 2 ^ (K.w * st * K.J) := by
     have hpow : 2 ^ (K.w * st * K.J) = 2 * 2 ^ (K.w * st * K.J - 1) := by
@@ -831,7 +829,7 @@ theorem hGenZGSFrom_ok (hc : CfgOk c) {K : TCombCfg} {P : Spec.Weierstrass.Point
     (hsrc2 : src < 45) (hd1 : PT < dst) (hd2 : dst < 45) (hsd : dst ≠ src)
     (hWs : ∀ w ∈ ladWx K.L, ∀ i ∈ [dst, ONEP], c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i)
     (hNn : K.w * st * K.J ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ K.w * st * K.J)
-    (hlenN : 8 * c.C.len ≤ K.w * st * K.J)
+    (hNC : c.C.n ≤ 2 ^ (K.w * st * K.J))
     {fix : List (Nat × Nat × Nat)}
     (hfix : ∀ f ∈ fix, 0 < f.1 ∧ f.1 < 2 ^ (64 * c.n) ∧ mul f.1 (G c.C) = ptN c.C (f.2.1, f.2.2))
     {kB : Nat}
@@ -866,7 +864,7 @@ theorem hGenZGSFrom_ok (hc : CfgOk c) {K : TCombCfg} {P : Spec.Weierstrass.Point
     intro w hw'; simp only [slW, List.map_cons, List.map_nil, List.mem_singleton] at hw'
     subst hw'; exact Nat.le_trans (sl_le c h7 hd2) (by decide)
   refine WP.mono (hGenZGS_ok hc h hC hM3 hO hKn hRx hRy hRz hzero
-    (fun w hw' => hcover w (List.mem_append_right _ hw')) hWg hd1 hd2 hWs hNn hN1 hlenN hfix hS hw₀
+    (fun w hw' => hcover w (List.mem_append_right _ hw')) hWg hd1 hd2 hWs hNn hN1 hNC hfix hS hw₀
     (ht.unch (by rw [k₀.rd, k₀.wr]) O₀ hWb₀ hd) (by rw [sy₀]; exact sym) (by rw [sy₀] at *; exact hd)
     (by rw [rd O₀ (by decide) (ap₀ _ (by simp))]; exact zero)
     (by rw [rd O₀ (by decide) (ap₀ _ (by simp))]; exact hone)
@@ -892,7 +890,7 @@ theorem hGenZGFrom_ok (hc : CfgOk c) {K : TCombCfg} {P : Spec.Weierstrass.Point 
     {src : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45)
     (hWs : ∀ w ∈ ladWx K.L, ∀ i ∈ [PT, ONEP], c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i)
     (hNn : K.w * st * K.J ≤ 64 * (c.n + 1)) (hN1 : 1 ≤ K.w * st * K.J)
-    (hlenN : 8 * c.C.len ≤ K.w * st * K.J)
+    (hNC : c.C.n ≤ 2 ^ (K.w * st * K.J))
     (hS : ∀ k < c.C.n, HSafeZ c.C (k + c.hC0 (K.w * st * K.J)) K.w st K.J True)
     {s : State} {base T : Addr} (hw : WsReg s base) (ht : TableMem s T (tableWords K c.C tbl))
     (sym : s.syms K.tsym = T) (hd : Region.Disjoint ⟨T, 8 * (tableWords K c.C tbl).length⟩ ⟨base, 8192⟩)
@@ -911,8 +909,6 @@ theorem hGenZGFrom_ok (hc : CfgOk c) {K : TCombCfg} {P : Spec.Weierstrass.Point 
     fun {_ _ _} U {_} hi hW => sv_unch U h7 hnw hi hW
   obtain slE : ∀ i, c.sl i = 64 + 8 * c.n * i := fun i => sl_eq c i
   obtain hpw : 2 ^ (K.w * st * K.J) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
-  obtain hNC : c.C.n ≤ 2 ^ (K.w * st * K.J) :=
-    Nat.le_of_lt (Nat.lt_of_lt_of_le hc.n_enc (Nat.pow_le_pow_right (by decide) hlenN))
   obtain hn0 : 0 < c.C.n := by have := hc.n_odd; omega_using [this]
   obtain hkn : k % c.C.n < c.C.n := Nat.mod_lt _ hn0
   obtain hB : k % c.C.n + c.hC0 (K.w * st * K.J) < 2 ^ (K.w * st * K.J) := by
