@@ -90,11 +90,11 @@ def groups (unified : Bool) (crypt4 : Prog isa) : Prog isa :=
 
 /-- The whole function, around `crypt4`. -/
 def blocks (unified : Bool) (crypt4 : Prog isa) : Prog isa :=
-  .seq (.block (blocksSetup ++ roundSb ++ saveRegs ++ maskInit ++ keySetup))
+  .seq (.block (blocksSetup ++ roundSb ++ bsSave ++ saveRegs ++ maskInit ++ keySetup))
     (.seq (.loop (fkBodyWith unified) (.nonzero .a1))
       (.seq (.block keyDone)
         (.seq (.ite (.zero .a4) (.block []) (groups unified crypt4))
-          (.block restoreRegs))))
+          (.block (restoreRegs ++ raRestore)))))
 
 /-- An odd round of the inverse cipher, from form 0 to form 1, and an even
 one, back, with `kp` at the previous round key. -/
@@ -113,7 +113,10 @@ def decrypt4 : Prog isa :=
     (.seq (.loop (.block (invRoundA ++ invRoundB ++ [.sub t0 kp .a0, .addi t0 t0 (-128)])) (.nonzero t0))
       (.block (invRoundA ++ invLastFx ++ fromBs)))
 
-def encryptBlocks : Prog isa := blocks true encrypt4
-def decryptBlocks : Prog isa := blocks true decrypt4
+/-- A call of `decrypt4`, an internal function as `encrypt4Call`. -/
+def decrypt4Call : Prog isa := .call "vg_aes_decrypt4" decrypt4
+
+def encryptBlocks : Prog isa := blocks true encrypt4Call
+def decryptBlocks : Prog isa := blocks true decrypt4Call
 
 end VG.Impl.Aes.RISCV64

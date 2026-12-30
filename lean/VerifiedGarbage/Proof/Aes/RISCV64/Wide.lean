@@ -254,7 +254,7 @@ abbrev wRegions (b D : Addr) (n : Nat) : List Region :=
 
 /-- What a part of a group may change from `s` to `s'`, for the call from `s₀`. -/
 structure Foot (s₀ : State) (b : Addr) (s s' : State) : Prop where
-  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → s'.gpr r = s.gpr r
+  keep : ∀ r, r ∉ callWrites → r ≠ kp → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -265,7 +265,7 @@ section Foot
 variable {s₀ : State} {b : Addr} {s₁ s₂ s₃ : State}
 
 theorem Foot.upd {d : Reg} {v : BitVec 64} (u : Upd s₁ s₂ d v) (hd : d ∈ sboxWrites) : Foot s₀ b s₁ s₂ :=
-  ⟨fun r h _ => u.other r (fun e => h (e ▸ hd)), u.rd, u.wr, u.sp, by rw [u.mem]; exact Frame.refl _ _⟩
+  ⟨fun r h _ => u.other r (fun e => h (List.mem_cons_of_mem _ (e ▸ hd))), u.rd, u.wr, u.sp, by rw [u.mem]; exact Frame.refl _ _⟩
 
 /-- A slot of 78–87 written. -/
 theorem wSlot_frame (m : Mem) {k : Nat} (h₁ : 78 ≤ k) (h₂ : k < 88) (v : BitVec 64) :
@@ -287,7 +287,7 @@ in `wRegions`. -/
 structure WB (s₀ s₉ : State) (b : Addr) (g : Nat) (s : State) : Prop where
   a3 : s.gpr .a3 = s₀.gpr .a3 + BitVec.ofNat 64 (64 * g)
   a4 : s.gpr .a4 = BitVec.ofNat 64 ((s₀.gpr .a4).toNat - 4 * g)
-  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₉.gpr r
+  keep : ∀ r, r ∉ callWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₉.gpr r
   rd : s.rd = s₉.rd
   wr : s.wr = s₉.wr
   sp : s.sp = s₉.sp
@@ -434,7 +434,7 @@ def WI (s₀ s₉ : State) (b : Addr) (L : Addr → Nat → Nat → Mem → (Nat
 /-- After the last group. -/
 structure WD (s₀ s₉ : State) (b : Addr) (F : Nat → Spec.Aes.State) (Fin : Spec.Aes.State) (s : State) :
     Prop where
-  keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₉.gpr r
+  keep : ∀ r, r ∉ callWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₉.gpr r
   rd : s.rd = s₉.rd
   wr : s.wr = s₉.wr
   sp : s.sp = s₉.sp
@@ -541,7 +541,7 @@ theorem wide_end {g : Nat} (hg : 4 * g < (s₀.gpr .a4).toNat) {s₁ s' : State}
       (isa.eval (.nonzero .a4) s' = some true ∧ WI s₀ s₉ b L (g + 1) s') := by
   have hn : (s₀.gpr .a4).toNat < 2 ^ 64 := (s₀.gpr .a4).isLt
   have hQ : Q s' = Q s₁ := funext fun i => ho _ (q_neW i).2.2.2.2.1 (q_neW i).2.2.2.2.2.1
-  have keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s'.gpr r = s₉.gpr r :=
+  have keep : ∀ r, r ∉ callWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s'.gpr r = s₉.gpr r :=
     fun r h1 h2 h3 h4 => (ho r h3 h4).trans (hb.keep r h1 h2 h3 h4)
   by_cases hl4 : (s₀.gpr .a4).toNat ≤ 4 * g + 4
   · have e : min 4 ((s₀.gpr .a4).toNat - 4 * g) = (s₀.gpr .a4).toNat - 4 * g := by omega_using [hl4]
@@ -729,7 +729,7 @@ theorem wideBody_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {bo
     (hch : M.chain (s₀.gpr .a1).toNat (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a0) (16 * ((s₀.gpr .a1).toNat + 1)))
       (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a2) 16) (Spec.Cbc.blocksAt s₀.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat) =
         Fin.toList) :
-    WP isa (chainFrame body wideIn wideOut) s₀ fun s' =>
+    WP isa (callChainFrame body wideIn wideOut) s₀ fun s' =>
       (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 M).post s₀ s' := by
   let n := (s₀.gpr .a4).toNat
@@ -738,7 +738,10 @@ theorem wideBody_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {bo
   have hp' : framePre true (16 * ·) s₀ := hp
   have dDSt : Region.Disjoint ⟨D, 16 * n⟩ ⟨St, 16⟩ := hp.2.2.2.1
   let Res : State → Prop := fun s => regBlock (Q s) 0 = Fin ∧ EcbInv s₀.mem s.mem D n n F
-  refine WP.mono (frame_wp (Res := Res) hp' fun s₉ X b hsF => ?_) fun s' ⟨hg, hra, hm⟩ => ⟨hg, hra, ?_⟩
+  refine WP.mono (callFrame_wp (Res := Res) hp' (fun u h => ⟨by
+      rw [← h.1, regBlock_wBlk, regBlock_wBlk]
+      exact (congrArg (wBlk · _) (u.other _ (by decide))).trans (congrArg (wBlk _) (u.other _ (by decide))), u.mem ▸ h.2⟩)
+    fun s₈ s₉ X b hsF saved => ?_) fun s' ⟨hg, hra, hm⟩ => ⟨hg, hra, ?_⟩
   · -- The state into its slots.
     have hb₉ := hsF.base
     unfold wideIn
@@ -771,12 +774,12 @@ theorem wideBody_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {bo
       rw [u₅.other _ h4, u₄.other _ h0]
     have m₅ : s₅.mem = s₃.mem := by rw [u₅.mem, u₄.mem]
     exact { base := by rw [o₅ _ (by decide) (by decide)]; exact hb₃
-            addr := by rw [o₅ _ (by decide) (by decide), d₃.keep .ra (by decide) (by decide) (by decide) (by decide)]
-            rd := by rw [u₅.rd, u₄.rd, d₃.rd]
-            wr := by rw [u₅.wr, u₄.wr, d₃.wr]
-            sp := by rw [u₅.sp, u₄.sp, d₃.sp]
+            addr := by rw [o₅ _ (by decide) (by decide), d₃.keep .a2 (by decide) (by decide) (by decide) (by decide), saved.gpr]
+            rd := by rw [u₅.rd, u₄.rd, d₃.rd, saved.rd]
+            wr := by rw [u₅.wr, u₄.wr, d₃.wr, saved.wr]
+            sp := by rw [u₅.sp, u₄.sp, d₃.sp, saved.sp]
             frame := by
-              rw [m₅]
+              rw [m₅, ← saved.mem]
               refine d₃.frame.mono fun r hr => ?_
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
               rcases hr with rfl | rfl | rfl <;> simp

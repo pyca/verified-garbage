@@ -21,14 +21,14 @@ pub(crate) unsafe extern "C" fn vg_triple_des_cfb8_encrypt(schedule: *const [u8;
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREG5CLgAAgTAQHEAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD7wjsB8A"
+.base64 "QREG5CLgAAgTAQHEAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJIzgaOg=="
 call {vg_triple_des_prepare}
-.base64 "kw8Kf5OPD7yDsA8A"
+.base64 "gzAKOw=="
 beqz s3, 20f
 21:
-.base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw+8I7AfAA=="
+.base64 "g2IKAiMoWgKDYkoCIypaAiM4Gjo="
 call {vg_triple_des_block}
-.base64 "kw8Kf5OPD7yDsA8Ag0IJAANDCgOzwmIAIwBZAINCGgIjAFoCg0IqAqMAWgKDQjoCIwFaAoNCSgKjAVoCg0JaAiMCWgKDQmoCowJaAoNCegIjA1oCg0IJAKMDWgIFCf0Z"
+.base64 "gzAKO4NCCQADQwoDs8JiACMAWQCDQhoCIwBaAoNCKgKjAFoCg0I6AiMBWgKDQkoCowFaAoNCWgIjAloCg0JqAqMCWgKDQnoCIwNaAoNCCQCjA1oCBQn9GQ=="
 bnez s3, 21b
 20:
 .base64 "JomDYgoCIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINiSgIjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAUo6DNA4AAzmOAIM5DgEDOo4BgUJyg5MDgAc="
@@ -65,14 +65,14 @@ pub(crate) unsafe extern "C" fn vg_triple_des_cfb8_decrypt(schedule: *const [u8;
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREG5CLgAAgTAQHEAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD7wjsB8A"
+.base64 "QREG5CLgAAgTAQHEAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJIzgaOg=="
 call {vg_triple_des_prepare}
-.base64 "kw8Kf5OPD7yDsA8A"
+.base64 "gzAKOw=="
 beqz s3, 20f
 21:
-.base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw+8I7AfAA=="
+.base64 "g2IKAiMoWgKDYkoCIypaAiM4Gjo="
 call {vg_triple_des_block}
-.base64 "kw8Kf5OPD7yDsA8Ag0IaAiMAWgKDQioCowBaAoNCOgIjAVoCg0JKAqMBWgKDQloCIwJaAoNCagKjAloCg0J6AiMDWgKDQgkAowNaAoNCCQADQwoDs8JiACMAWQAFCf0Z"
+.base64 "gzAKO4NCGgIjAFoCg0IqAqMAWgKDQjoCIwFaAoNCSgKjAVoCg0JaAiMCWgKDQmoCowJaAoNCegIjA1oCg0IJAKMDWgKDQgkAA0MKA7PCYgAjAFkABQn9GQ=="
 bnez s3, 21b
 20:
 .base64 "JomDYgoCIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINiSgIjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAUo6DNA4AAzmOAIM5DgEDOo4BgUJyg5MDgAc="

@@ -152,7 +152,7 @@ structure MAt (m₀ : Mem) (s₂ : State) (b D : Addr) (n : Nat) (st F : Nat →
   hk : k ≤ n
   a3 : s.gpr .a3 = D + BitVec.ofNat 64 (16 * k)
   a4 : s.gpr .a4 = BitVec.ofNat 64 (n - k)
-  keep : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
+  keep : ∀ r, r ∉ callWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
@@ -167,10 +167,10 @@ variable {m₀ : Mem} {s₂ : State} {X b D : Addr} {n R : Nat} {w : List Byte}
 
 /-- The state enciphered in the registers of block 0. -/
 theorem enc_ok (hs : ChSetup true s₂ X b D n R w) {s : State}
-    (keep : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r)
+    (keep : ∀ r, r ∉ callWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r)
     (hwr : s.wr = s₂.wr) (hf : Frame (eRegions b D n) s₂.mem s.mem) :
     WP isa encrypt4Call s fun s₅ => regBlock (Q s₅) 0 = Spec.Aes.cipher R w (regBlock (Q s) 0) ∧
-      (∀ r, r ∉ chainWrites → r ≠ kp → s₅.gpr r = s.gpr r) ∧ Frame [⟨b, 320⟩] s.mem s₅.mem ∧
+      (∀ r, r ∉ callWrites → r ≠ kp → s₅.gpr r = s.gpr r) ∧ Frame [⟨b, 320⟩] s.mem s₅.mem ∧
       s₅.rd = s.rd ∧ s₅.wr = s.wr ∧ s₅.sp = s.sp := by
   obtain hR : R ≤ 14 := by rcases hs.rounds with h | h | h <;> omega_using [h]
   obtain hb : s.gpr sb = b := by rw [keep sb (by decide) (by decide) (by decide) (by decide), hs.base]
@@ -179,14 +179,14 @@ theorem enc_ok (hs : ChSetup true s₂ X b D n R w) {s : State}
   obtain hp : EncPre s X R w :=
     ⟨hs.scr.congr hwr (by rw [hb, hs.base]), by rw [hb]; exact masks_frame hf hs.masks_disj hs.masks,
       hs.rounds, by rw [a0, hb], by rw [a0]; exact keysAt_frame hR hf hs.keys_disj hs.keys⟩
-  refine WP.mono (encrypt4Call_ok hp (inRel_regBlock (Q s))) fun s₅ ⟨hc₅, hin₅⟩ =>
+  refine WP.mono (encrypt4Call_cryptOk hp (inRel_regBlock (Q s))) fun s₅ ⟨hc₅, hin₅⟩ =>
     ⟨regBlock_of_inRel hin₅ (by decide), hc₅.keep, by have := hc₅.frame; rw [hb] at this; exact this,
       hc₅.rd, hc₅.wr, hc₅.sp⟩
 
 /-- On to the next block. -/
 theorem next_ok {k : Nat} (hkn : k < n) (hn : 16 * n < 2 ^ 64) {s₆ : State} (a3₆ : s₆.gpr .a3 = D + BitVec.ofNat 64 (16 * k))
     (a4₆ : s₆.gpr .a4 = BitVec.ofNat 64 (n - k))
-    (keep₆ : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₆.gpr r = s₂.gpr r)
+    (keep₆ : ∀ r, r ∉ callWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₆.gpr r = s₂.gpr r)
     (rd₆ : s₆.rd = s₂.rd) (wr₆ : s₆.wr = s₂.wr) (sp₆ : s₆.sp = s₂.sp)
     (fr₆ : Frame (eRegions b D n) s₂.mem s₆.mem) (st₆ : regBlock (Q s₆) 0 = st (k + 1))
     (data₆ : EcbInv m₀ s₆.mem D n (k + 1) F) :
@@ -301,7 +301,7 @@ theorem cfbBody_ok (hs : ChSetup true s₂ X b D n R w) {k : Nat} (hkn : k < n) 
   rw [WP.block_append_iff (M := isa), WP.block_append_iff (M := isa)]
   refine xorIn_ok hs a3₅ hkn hD fun s₄ st₄ o₄ mem₄ rd₄ wr₄ sp₄ => ?_
   rw [st₅, hi.st, orig] at st₄
-  obtain keep₄ : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₄.gpr r = s₂.gpr r := fun r h1 h2 h3 h4 => by
+  obtain keep₄ : ∀ r, r ∉ callWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₄.gpr r = s₂.gpr r := fun r h1 h2 h3 h4 => by
     rw [o₄ r (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide))
       (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide)), keep₅ r h1 h2, hi.keep r h1 h2 h3 h4]
   obtain a3₄ : s₄.gpr .a3 = D + BitVec.ofNat 64 (16 * k) := by

@@ -343,6 +343,7 @@ vg_aes_cbc_dec_wide:
 	or t1, t1, t0
 	slli t1, t1, 32
 	or s4, s4, t1
+	addi a2, ra, 0
 	sd s11, 624(a5)
 	sd s4, 632(a5)
 26:
@@ -2700,6 +2701,7 @@ vg_aes_cbc_dec_wide:
 	bnez a4, 26b
 	ld s11, 624(a5)
 	ld s4, 632(a5)
+	addi ra, a2, 0
 	sb s11, 0(ra)
 	srli t0, s11, 8
 	sb t0, 1(ra)

@@ -398,10 +398,10 @@ theorem B8Setup.keys_disj (hs : B8Setup s₂ X b D n R w) :
 
 /-- The input block enciphered in the registers of block 0. -/
 theorem enc8_ok (hs : B8Setup s₂ X b D n R w) {s : State}
-    (keep : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r)
+    (keep : ∀ r, r ∉ callWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r)
     (hwr : s.wr = s₂.wr) (hf : Frame (fRegions b D n) s₂.mem s.mem) :
     WP isa encrypt4Call s fun s₅ => regBlock (Q s₅) 0 = Spec.Aes.cipher R w (regBlock (Q s) 0) ∧
-      (∀ r, r ∉ chainWrites → r ≠ kp → s₅.gpr r = s.gpr r) ∧ Frame [⟨b, 320⟩] s.mem s₅.mem ∧
+      (∀ r, r ∉ callWrites → r ≠ kp → s₅.gpr r = s.gpr r) ∧ Frame [⟨b, 320⟩] s.mem s₅.mem ∧
       s₅.rd = s.rd ∧ s₅.wr = s.wr ∧ s₅.sp = s.sp := by
   obtain hR : R ≤ 14 := by rcases hs.rounds with h | h | h <;> omega_using [h]
   obtain hb : s.gpr sb = b := by rw [keep sb (by decide) (by decide) (by decide) (by decide), hs.base]
@@ -410,7 +410,7 @@ theorem enc8_ok (hs : B8Setup s₂ X b D n R w) {s : State}
   obtain hp : EncPre s X R w :=
     ⟨hs.scr.congr hwr (by rw [hb, hs.base]), by rw [hb]; exact masks_frame hf hs.masks_disj hs.masks,
       hs.rounds, by rw [a0, hb], by rw [a0]; exact keysAt_frame hR hf hs.keys_disj hs.keys⟩
-  refine WP.mono (encrypt4Call_ok hp (inRel_regBlock (Q s))) fun s₅ ⟨hc₅, hin₅⟩ =>
+  refine WP.mono (encrypt4Call_cryptOk hp (inRel_regBlock (Q s))) fun s₅ ⟨hc₅, hin₅⟩ =>
     ⟨regBlock_of_inRel hin₅ (by decide), hc₅.keep, by have := hc₅.frame; rw [hb] at this; exact this,
       hc₅.rd, hc₅.wr, hc₅.sp⟩
 
@@ -421,7 +421,7 @@ structure BAt (enc : Bool) (m₀ : Mem) (s₂ : State) (b D : Addr) (n R : Nat) 
   hk : k ≤ n
   a3 : s.gpr .a3 = D + BitVec.ofNat 64 k
   a4 : s.gpr .a4 = BitVec.ofNat 64 (n - k)
-  keep : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
+  keep : ∀ r, r ∉ callWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
@@ -450,7 +450,7 @@ theorem body8_ok (enc : Bool) (hs : B8Setup s₂ X b D n R w) (hiv : iv ≠ []) 
   have dX := hs.dX
   unfold cfb8Body
   refine WP.seq (slots_load hscr hb fun s₁ st₁ o₁ m₁ rd₁ wr₁ sp₁ => ?_)
-  obtain keep₁ : ∀ r, r ∉ chainWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₁.gpr r = s₂.gpr r :=
+  obtain keep₁ : ∀ r, r ∉ callWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s₁.gpr r = s₂.gpr r :=
     fun r h1 h2 h3 h4 => by
       rw [o₁ r (fun e => h1 (e ▸ by decide)) (fun e => h1 (e ▸ by decide))]; exact hi.keep r h1 h2 h3 h4
   refine WP.seq (WP.mono (enc8_ok hs keep₁ (by rw [wr₁, hi.wr]) (by rw [m₁]; exact hi.frame))

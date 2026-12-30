@@ -118,10 +118,19 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
   unfold blocks
   refine WP.seq ?_
   rw [WP.block_append_iff (M := isa), WP.block_append_iff (M := isa), WP.block_append_iff (M := isa),
-    WP.block_append_iff (M := isa)]
+    WP.block_append_iff (M := isa), WP.block_append_iff (M := isa)]
   refine blocksSetup_wp fun s₁ a5₁ a4₁ a3₁ o₁ m₁ rd₁ wr₁ sp₁ => ?_
-  refine roundSb_wp fun s₂ b₂ o₂ m₂ rd₂ wr₂ sp₂ => ?_
-  obtain hb₂ : s₂.gpr sb = b := by rw [b₂, a5₁]
+  refine roundSb_wp fun s₂z b₂z o₂z m₂z rd₂z wr₂z sp₂z => ?_
+  obtain hb₂z : s₂z.gpr sb = b := by rw [b₂z, a5₁]
+  refine bsSave_wp (X := X) ⟨by rw [wr₂z, wr₁]; exact hwS, hb₂z⟩ hb₂z fun s₂ ov fsv vsv rdv wrv spv => ?_
+  obtain o₂ : ∀ r, r ≠ sb → s₂.gpr r = s₁.gpr r := fun r h => (ov r).trans (o₂z r h)
+  obtain hb₂ : s₂.gpr sb = b := (ov sb).trans hb₂z
+  obtain rd₂ : s₂.rd = s₁.rd := rdv.trans rd₂z
+  obtain wr₂ : s₂.wr = s₁.wr := wrv.trans wr₂z
+  obtain f0s : Frame [⟨raSlotAddr b, 8⟩] s₀.mem s₂.mem := fun x hx =>
+    (fsv x hx).trans (congrFun (m₂z.trans m₁) x)
+  obtain hvs : s₂.mem.readW (raSlotAddr b) 64 = s₀.gpr .ra :=
+    vsv.trans ((o₂z _ (by decide)).trans (o₁ _ (by decide) (by decide) (by decide)))
   obtain hscr₂ : Scr s₂ X 2048 := ⟨by rw [wr₂, wr₁]; exact hwS, hb₂⟩
   rw [saveRegs_eq]
   refine Spill.save_ok (rest := []) hscr₂.al savedOffs_ho (fun p hp => ⟨_, hscr₂.wr,
@@ -153,8 +162,8 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
     rw [m₃]
     obtain f12 : Frame [⟨X, 2048⟩] s₂.mem s₂'.mem := f₂.sub fun r hr => ⟨_, List.mem_singleton_self _, by
       simp only [List.mem_singleton] at hr; subst hr; exact scr_part X (by omega_using [])⟩
-    obtain f02 : Frame [⟨X, 2048⟩] s₀.mem s₂'.mem := fun x hx =>
-      (f12 x hx).trans (congrFun (m₂.trans m₁) x)
+    obtain f02 : Frame [⟨X, 2048⟩] s₀.mem s₂'.mem := (f0s.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+      simp only [List.mem_singleton] at hr; subst hr; exact scr_part X (by omega_using [])⟩).trans f12
     refine Frame.trans f02 ?_
     refine fm₃.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -210,7 +219,6 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
     rw [g₅ _ (by simp), o₃ _ (by decide) (by decide) (by decide) (by decide),
       g₃' _ (by decide) (by decide), show s₂'.gpr .a3 = s₂.gpr .a3 by rw [g₂'], o₂ _ (by decide)]
     exact a3₁
-  obtain ra₅ : s₅.gpr .ra = s₀.gpr .ra := by rw [g₅ _ (by simp), k₃ _ (by decide)]
   obtain hb₅ : s₅.gpr sb = b := by rw [show sb = .a5 from rfl, g₅ _ (by simp)]; exact hb₃
   obtain hK0 : s₅.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R) := by
     rw [u₅.gpr, d₄.a2]; exact BitVec.sub_add_cancel _ _
@@ -239,10 +247,10 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
   · refine WP.ite (decide (n = 0)) (eval_zero_ofNat _ _ (by omega_arith)
       (by rw [a4₅]; simp [n])) (fun h0 => ?_) (fun h0 => ?_)
     · have hn0 : n = 0 := by simpa using h0
-      exact WP.block_nil ⟨hb₅, rfl, rfl, rfl, rfl, Frame.refl _ _, fun i hi => by omega_arith⟩
+      exact WP.block_nil ⟨hb₅, rfl, rfl, rfl, Frame.refl _ _, fun i hi => by omega_arith⟩
     · have hn0 : n ≠ 0 := by simpa using h0
       obtain hi₅ : EInv f s₀.mem s₅ b D n R w 0 s₅ :=
-        ⟨by omega_arith, by rw [a3₅]; simp, by rw [a4₅]; simp [n], hb₅, hK0, rfl, rfl, rfl, rfl,
+        ⟨by omega_arith, by rw [a3₅]; simp, by rw [a4₅]; simp [n], hb₅, hK0, rfl, rfl, rfl,
           Frame.refl _ _, data₅⟩
       -- By doublewords if the data is aligned.
       cases unified
@@ -277,25 +285,52 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
     exact ((sv₂.frame_in savedOffs_range fm₃ dS).frame_in savedOffs_range fK' dK').frame_in
       savedOffs_range gd.frame dE
   obtain hscr₆ : Scr s₆ X 2048 := ⟨by rw [gd.wr, u₅.wr, d₄.wr]; exact hscr₃.wr, by rw [gd.base]⟩
-  rw [restoreRegs_eq]
+  -- Our return address, in its slot.
+  obtain slot₆ : s₆.mem.readW (raSlotAddr b) 64 = s₀.gpr .ra := by
+    obtain dV : ∀ {x lx}, (x + lx ≤ 8 * 62 ∨ 8 * 62 + 8 ≤ x) → x + lx ≤ 2040 →
+        Region.Disjoint ⟨raSlotAddr b, 8⟩ ⟨b + BitVec.ofNat 64 x, lx⟩ :=
+      fun h1 h2 => Offset.disjoint b (by omega_arith) (by omega_arith) (by omega_arith)
+    obtain dB : Region.Disjoint ⟨raSlotAddr b, 8⟩ ⟨b, 320⟩ :=
+      Offset.disjoint_base b (by omega_using []) (by omega_using [])
+    rw [gd.frame.readW (Region.contains_self _ _) (fun r hr => by
+        simp only [eRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact dB
+        · exact (dDS.sub_right (scr_part X (by omega_using []))).symm) (by decide),
+      fK.readW (Region.contains_self _ _) (fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact dB
+        · exact dV (by omega_using []) (by omega_using [])) (by decide), m₃,
+      fm₃.readW (Region.contains_self _ _) (fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact dV (by omega_using []) (by omega_using [])
+        · exact dV (by omega_using []) (by omega_using [])) (by decide),
+      f₂.readW (Region.contains_self _ _) (fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact dV (by omega_using []) (by omega_using [])) (by decide), hvs]
+  rw [WP.block_append_iff (M := isa), restoreRegs_eq]
   refine WP.mono (Spill.restore_wp (B := b) (by rw [← hb₂]; exact hscr₂.al) gd.base savedOffs_ho
     savedOffs_restorable (fun p hp => ⟨_, List.mem_append_right _ hscr₆.wr, by
       rw [← gd.base]
       exact hscr₆.contains (by have := savedOffs_range p hp; omega_using [this]) (by decide)⟩) sv)
     fun s₇ rs₇ => ?_
+  obtain hb₇ : s₇.gpr sb = b := by rw [rs₇.other sb (by decide), gd.base]
+  refine raRestore_wp (X := X) ⟨by rw [rs₇.wr]; exact hscr₆.wr, hb₇⟩ hb₇ fun s₈ ok₈ ra₈ mem₈ => ?_
   obtain dR : ∀ r ∈ [(⟨b, 0⟩ : Region)], Region.Disjoint ⟨D, 16 * n⟩ r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     intro a _ h; simp [Region.Contains] at h
   refine ⟨fun r hr h0 => ?_, ?_, ?_⟩
   · have hr' : r ∈ savedOffs.map Prod.fst := savedOffs_regs r hr h0
-    rw [rs₇.gpr_of (.inl hr')]
+    rw [ok₈ r (by clear hr' h0; revert hr; revert r; decide), rs₇.gpr_of (.inl hr')]
     have : r ∉ [t0, t1, .a0, .a1, .a2, .a3, .a4, sb] := by
       clear hr' h0; revert hr; revert r; decide
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at this
     rw [o₂ r this.2.2.2.2.2.2.2, o₁ r this.2.2.2.2.2.2.2 this.2.2.2.2.2.2.1 this.2.2.2.2.2.1]
-  · rw [rs₇.other _ not_saved_ra, gd.ra, ra₅]
-  · show Spec.Aes.statesAt s₇.mem D n = _
-    rw [rs₇.mem, statesAt_of_ecbInv gd.data]
+  · rw [ra₈, rs₇.mem, slot₆]
+  · show Spec.Aes.statesAt s₈.mem D n = _
+    rw [mem₈, rs₇.mem, statesAt_of_ecbInv gd.data]
     simp only [Spec.Aes.statesAt, List.map_map]
     rfl
 

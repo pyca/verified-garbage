@@ -182,4 +182,34 @@ theorem keySetup_wp {s : State} {R : Nat} (hR : s.gpr .a1 = BitVec.ofNat 64 R) (
       BitVec.ofNat_add]
   · rw [u₄.other _ h4, u₃.other _ h3, u₂.other _ h2, u₁.other _ h1]
 
+/-! ## Our return address -/
+
+/-- The slot of our return address. -/
+abbrev raSlotAddr (b : Addr) : Addr := b + BitVec.ofNat 64 (8 * 62)
+
+/-- Our return address into its slot. -/
+theorem bsSave_wp {s : State} {X b : Addr} (hs : Scr s X 2048) (hb : s.gpr sb = b)
+    {P : State → Prop}
+    (h : ∀ s', (∀ r, s'.gpr r = s.gpr r) → Frame [⟨raSlotAddr b, 8⟩] s.mem s'.mem →
+      s'.mem.readW (raSlotAddr b) 64 = s.gpr .ra → s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
+      P s') :
+    WP isa (.block bsSave) s P := by
+  simp only [bsSave, srcSlot, stS]
+  refine wp_sd (by decide) (by rw [hb]) (by rw [← hb]; exact wordAddr_al hs.al 62 (by decide))
+    ⟨_, hs.wr, by rw [← hb]; exact hs.contains (by decide) (by decide)⟩ fun s' u => WP.block_nil ?_
+  refine h s' (fun r => by rw [u.gpr]) ?_ (by rw [u.mem, Mem.readW_writeW_self64]) u.rd u.wr u.sp
+  rw [u.mem]
+  exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+
+/-- Our return address back. -/
+theorem raRestore_wp {s : State} {X b : Addr} (hs : Scr s X 2048) (hb : s.gpr sb = b)
+    {P : State → Prop}
+    (h : ∀ s', (∀ r, r ≠ .ra → s'.gpr r = s.gpr r) →
+      s'.gpr .ra = s.mem.readW (raSlotAddr b) 64 → s'.mem = s.mem → P s') :
+    WP isa (.block raRestore) s P := by
+  simp only [raRestore, srcSlot, ldS]
+  exact wp_ld (by decide) (by rw [hb]) (by rw [← hb]; exact wordAddr_al hs.al 62 (by decide))
+    ⟨_, List.mem_append_right _ hs.wr, by rw [← hb]; exact hs.contains (by decide) (by decide)⟩
+    fun s' u => WP.block_nil (h s' u.other u.gpr u.mem)
+
 end VG.Proof.Aes.RISCV64

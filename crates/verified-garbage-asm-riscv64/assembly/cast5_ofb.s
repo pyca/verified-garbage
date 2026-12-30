@@ -60,13 +60,9 @@ vg_cast5_ofb:
 	lwu t0, 36(s4)
 	sw t0, 52(s4)
 	addi a1, zero, 16
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	sd ra, 0(t6)
+	sd ra, 128(s4)
 	call {vg_cast5_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	ld ra, 0(t6)
+	ld ra, 128(s4)
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -122,13 +118,9 @@ vg_cast5_ofb:
 	lwu t0, 36(s4)
 	sw t0, 52(s4)
 	addi a1, zero, 16
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	sd ra, 0(t6)
+	sd ra, 128(s4)
 	call {vg_cast5_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	ld ra, 0(t6)
+	ld ra, 128(s4)
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -222,13 +214,9 @@ vg_cast5_ofb:
 	lwu t0, 36(s4)
 	sw t0, 52(s4)
 	addi a1, zero, 12
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	sd ra, 0(t6)
+	sd ra, 128(s4)
 	call {vg_cast5_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	ld ra, 0(t6)
+	ld ra, 128(s4)
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -284,13 +272,9 @@ vg_cast5_ofb:
 	lwu t0, 36(s4)
 	sw t0, 52(s4)
 	addi a1, zero, 12
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	sd ra, 0(t6)
+	sd ra, 128(s4)
 	call {vg_cast5_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	ld ra, 0(t6)
+	ld ra, 128(s4)
 	lwu t0, 48(s4)
 	sw t0, 32(s4)
 	lwu t0, 52(s4)
@@ -438,13 +422,9 @@ vg_cast5_ofb_final:
 	lwu t0, 36(s4)
 	sw t0, 52(s4)
 	addi a1, zero, 16
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	sd ra, 0(t6)
+	sd ra, 128(s4)
 	call {vg_cast5_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	ld ra, 0(t6)
+	ld ra, 128(s4)
 	addi t0, zero, 8
 	bltu s3, t0, 26f
 	lwu t0, 48(s4)
@@ -519,13 +499,9 @@ vg_cast5_ofb_final:
 	lwu t0, 36(s4)
 	sw t0, 52(s4)
 	addi a1, zero, 16
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	sd ra, 0(t6)
+	sd ra, 128(s4)
 	call {vg_cast5_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	ld ra, 0(t6)
+	ld ra, 128(s4)
 	addi t0, zero, 8
 	bltu s3, t0, 211f
 	lwu t0, 48(s4)
@@ -638,13 +614,9 @@ vg_cast5_ofb_final:
 	lwu t0, 36(s4)
 	sw t0, 52(s4)
 	addi a1, zero, 12
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	sd ra, 0(t6)
+	sd ra, 128(s4)
 	call {vg_cast5_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	ld ra, 0(t6)
+	ld ra, 128(s4)
 	addi t0, zero, 8
 	bltu s3, t0, 219f
 	lwu t0, 48(s4)
@@ -719,13 +691,9 @@ vg_cast5_ofb_final:
 	lwu t0, 36(s4)
 	sw t0, 52(s4)
 	addi a1, zero, 12
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	sd ra, 0(t6)
+	sd ra, 128(s4)
 	call {vg_cast5_modes_crypt_encrypt}
-	addi t6, s4, 2032
-	addi t6, t6, -1904
-	ld ra, 0(t6)
+	ld ra, 128(s4)
 	addi t0, zero, 8
 	bltu s3, t0, 224f
 	lwu t0, 48(s4)

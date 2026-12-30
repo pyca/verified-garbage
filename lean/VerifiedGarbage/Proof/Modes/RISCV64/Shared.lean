@@ -58,6 +58,40 @@ theorem returnAddr_wp {s : State} {B : Addr} {n : Nat} (hB : s.gpr sb = B) (hn :
       by rw [hu.mem, hb.mem, ha.mem], by rw [hu.rd, hb.rd, ha.rd],
       by rw [hu.wr, hb.wr, ha.wr], by rw [hu.sp, hb.sp, ha.sp]⟩
 
+/-- Storing `ra` writes its slot, and no register but `t6`. -/
+theorem saveRa_wp {s : State} {B : Addr} {n : Nat} (hB : s.gpr sb = B) (hn : n ≤ 761)
+    (hal : (slotA B n).toNat % 8 = 0) (hin : InRegions s.wr (slotA B n) 8) :
+    WP isa (.block (saveRa n)) s fun u => (∀ r, r ≠ .t6 → u.gpr r = s.gpr r) ∧
+      u.mem = s.mem.writeW (slotA B n) (s.gpr .ra) ∧ u.rd = s.rd ∧ u.wr = s.wr := by
+  unfold saveRa
+  split
+  · rename_i h
+    exact wp_sd (a := slotA B n) (by omega_using [h]) (by rw [hB]) hal hin fun b hb => WP.block_nil
+      ⟨fun r _ => by rw [hb.gpr], hb.mem, hb.rd, hb.wr⟩
+  · rw [WP.block_append_iff]
+    refine WP.mono (returnAddr_wp hB hn) fun a ha => ?_
+    refine wp_sd (a := slotA B n) (by decide) (by rw [ha.gpr, BitVec.add_zero]) hal
+      (by rw [ha.wr]; exact hin) fun b hb => WP.block_nil
+      ⟨fun r hr => by rw [hb.gpr, ha.other r hr], ?_, hb.rd.trans ha.rd, hb.wr.trans ha.wr⟩
+    rw [hb.mem, ha.mem, ha.other .ra (by decide)]
+
+/-- Loading `ra` writes no register but it and `t6`. -/
+theorem loadRa_wp {s : State} {B : Addr} {n : Nat} (hB : s.gpr sb = B) (hn : n ≤ 761)
+    (hal : (slotA B n).toNat % 8 = 0) (hin : InRegions (s.rd ++ s.wr) (slotA B n) 8) :
+    WP isa (.block (loadRa n)) s fun u => (∀ r, r ≠ .ra → r ≠ .t6 → u.gpr r = s.gpr r) ∧
+      u.gpr .ra = s.mem.readW (slotA B n) 64 ∧ u.mem = s.mem ∧ u.rd = s.rd ∧ u.wr = s.wr := by
+  unfold loadRa
+  split
+  · rename_i h
+    exact wp_ld (a := slotA B n) (by omega_using [h]) (by rw [hB]) hal hin fun v hv => WP.block_nil
+      ⟨fun r hr _ => hv.other r hr, hv.gpr, hv.mem, hv.rd, hv.wr⟩
+  · rw [WP.block_append_iff]
+    refine WP.mono (returnAddr_wp hB hn) fun d hd => ?_
+    refine wp_ld (a := slotA B n) (by decide) (by rw [hd.gpr, BitVec.add_zero]) hal
+      (by rw [hd.rd, hd.wr]; exact hin) fun v hv => WP.block_nil
+      ⟨fun r hr h6 => by rw [hv.other r hr, hd.other r h6], by rw [hv.gpr, hd.mem], hv.mem.trans hd.mem,
+        hv.rd.trans hd.rd, hv.wr.trans hd.wr⟩
+
 /-- What remains of the caller on entry to the shared core. -/
 structure SharedInput (s t : State) (B : Addr) (n : Nat) : Prop where
   regs : ∀ r ∈ kept, r ≠ .ra → t.gpr r = s.gpr r
@@ -98,24 +132,18 @@ theorem sharedCall_wp {c : Core} (hc : Layout c) (hn : c.total ≤ 761)
   have hdis : Region.Disjoint ⟨slotA B c.total, 8⟩ (coreRegion c B) :=
     (Offset.disjoint_base B (by omega_using []) (by omega_using [hn])).sub_right hcore
   unfold sharedCall
-  refine WP.seq (WP.of_syms ?_)
-  rw [WP.block_append_iff]
-  refine WP.mono (returnAddr_wp hB hn) fun a ha => ?_
-  refine wp_sd (a := slotA B c.total) (by decide) (by rw [ha.gpr, BitVec.add_zero]) hal
-    (by rw [ha.wr]; exact hin) fun b hb => WP.block_nil fun syb => ?_
+  refine WP.seq (WP.of_syms (WP.mono (saveRa_wp hB hn hal hin) fun b ⟨gb, mb, rb, wb⟩ syb => ?_))
   let t := b.callEntry
   have hi : SharedInput s t B c.total := by
-    refine ⟨fun r hr hra => ?_, fun r hr => ?_, ?_, hb.rd.trans ha.rd, hb.wr.trans ha.wr, syb⟩
+    refine ⟨fun r hr hra => ?_, fun r hr => ?_, mb, rb, wb, syb⟩
     · rw [State.callEntry_gpr _ (by
         simp only [kept, List.mem_cons] at hr
         rcases hr with rfl | rfl | hr
         · decide
         · exact absurd rfl hra
-        · exact preserved_not_link r hr), hb.gpr, ha.other r (by
+        · exact preserved_not_link r hr), gb r (by
           intro e; subst e; exact absurd hr (by decide))]
-    · rw [State.callEntry_gpr _ hr, hb.gpr, ha.other r (by intro e; subst e; exact hr (by decide))]
-    · change b.mem = _
-      rw [hb.mem, ha.mem, ha.other .ra (by decide)]
+    · rw [State.callEntry_gpr _ hr, gb r (by intro e; subst e; exact hr (by decide))]
   have hw := hbody t hi
   obtain ⟨tr, u, eu, ku, fu, rdu, wru, pu⟩ := hw
   have retu : isa.ret t u = some u := by
@@ -126,16 +154,11 @@ theorem sharedCall_wp {c : Core} (hc : Layout c) (hn : c.total ≤ 761)
     rw [fu.readW (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact hdis) (by decide), hi.mem,
       Mem.readW_writeW_self64]
-  change WP isa (.block (returnAddr c.total ++ [.load .d .ra .t6 0])) u _
-  refine WP.of_syms ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (returnAddr_wp huB hn) fun d hd => ?_
-  refine wp_ld (a := slotA B c.total) (by decide) (by rw [hd.gpr, BitVec.add_zero]) hal
-    (by rw [hd.rd, hd.wr, rdu, wru, hi.rd, hi.wr]
-        obtain ⟨r, hr, hc⟩ := hin; exact ⟨r, List.mem_append_right _ hr, hc⟩) fun v hv => WP.block_nil fun syv => ?_
-  refine ⟨t, u, hi, ku, fu, rdu, wru, pu, ⟨fun r hra ht6 => by rw [hv.other r hra, hd.other r ht6],
-    ?_, hv.mem.trans hd.mem, by rw [hv.rd, hd.rd, rdu, hi.rd], by rw [hv.wr, hd.wr, wru, hi.wr], syv⟩⟩
-  rw [hv.gpr, hd.mem, hum]
+  refine WP.of_syms (WP.mono (loadRa_wp huB hn hal (by
+    rw [rdu, wru, hi.rd, hi.wr]
+    obtain ⟨r, hr, hc⟩ := hin; exact ⟨r, List.mem_append_right _ hr, hc⟩)) fun v ⟨gv, rv, mv, rdv, wrv⟩ syv => ?_)
+  exact ⟨t, u, hi, ku, fu, rdu, wru, pu, ⟨gv, rv.trans hum, mv, by rw [rdv, rdu, hi.rd],
+    by rw [wrv, wru, hi.wr], syv⟩⟩
 
 /-- The original core gets a single region for its frame when it needs one.
 Larger frames already have the chunked permissions its proofs use.
