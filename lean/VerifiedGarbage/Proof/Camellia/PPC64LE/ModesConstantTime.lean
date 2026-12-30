@@ -4,7 +4,6 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaint
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Impl.Camellia.PPC64LE.Modes
 import VerifiedGarbage.Proof.Camellia.PPC64LE.ModesLit
-import VerifiedGarbage.Proof.Camellia.PPC64LE.CallSum
 import VerifiedGarbage.Proof.Camellia.PPC64LE.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 import VerifiedGarbage.Proof.Framework.Taint
@@ -13,7 +12,6 @@ meta import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaint
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Impl.Camellia.PPC64LE.Modes
 meta import VerifiedGarbage.Proof.Camellia.PPC64LE.ModesLit
-meta import VerifiedGarbage.Proof.Camellia.PPC64LE.CallSum
 meta import VerifiedGarbage.Proof.Camellia.PPC64LE.Lit
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 meta import VerifiedGarbage.Proof.Framework.Taint
@@ -24,16 +22,11 @@ meta import VerifiedGarbage.Proof.Framework.RegSet
 # Constant-time Camellia modes on PPC64LE
 
 Only the pointers, the number of rounds and the count (`r3`–`r8`) are
-public. The analysis is `VG.PPC64LE.slotTaint`: the modes keep the number of
-rounds in `r28` and their state (the IV's address, the steps left and the
-data pointer) in `r29`–`r31`. The body of
-`vg_camellia_prepare_keys` stores through a pointer the analysis cannot
-place, so the core keeps them meanwhile in registers the body does not
-write; `vg_camellia_crypt_prepared` saves them in its working space (the
-scratch buffer, the third writable region, whose base is `r8` on entry) and
-restores them from there, and the analysis knows that those slots survive
-its stores, all at known offsets of the working space. The function is
-analysed once, as a summary of its call (`CallSum.lean`).
+public. The modes keep the number of rounds in `r28` and their state (the
+IV's address, the steps left and the data pointer) in `r29`–`r31`, which the
+block functions they call do not write. Of the modes that take eight blocks a
+step, the analysis is `VG.PPC64LE.slotTaint`; of the serial ones, which call
+only the function on one block, the vector analysis (`vectorTaint`).
 
 `modeContract post` is the modes' contract with the working space as the
 sixth argument: its precondition gives the writable regions and the
@@ -106,7 +99,7 @@ theorem modes_agree {post : State → State → Prop} (s₁ s₂ : State)
     rcases hp with rfl | rfl | rfl <;> simp [SlotTaint.region, hw₂]
 
 /-- The public arguments agree: the vector analysis's taint on entry, for
-the modes over the single-block core, which call nothing. -/
+the modes over the single-block core. -/
 theorem modes_agreeV {post : State → State → Prop} (s₁ s₂ : State)
     (_ : (modeContract post).pre s₁) (_ : (modeContract post).pre s₂) (hp : modePub s₁ s₂) :
     VG.PPC64LE.Taint.Agree (VG.PPC64LE.Taint.ofRegs [.r3, .r4, .r5, .r6, .r7, .r8]) s₁ s₂ := by
@@ -121,7 +114,7 @@ theorem cbcEncryptChained_constantTime {post : State → State → Prop} :
 
 theorem cbcDecryptChained_constantTime {post : State → State → Prop} :
     ConstantTime isa (modeContract post).pre modePub cbcDecryptChained :=
-  VG.Taint.constantTime_of_exists (A := slotTaint) modeTaint modes_agree (by taint_decide_sum [cryptSum])
+  VG.Taint.constantTime (A := slotTaint) modeTaint modes_agree (by taint_decide)
 
 theorem ofb_constantTime {post : State → State → Prop} : ConstantTime isa (modeContract post).pre modePub ofb :=
   VG.Taint.constantTime (A := vectorTaint) (Taint.ofRegs [.r3, .r4, .r5, .r6, .r7, .r8]) modes_agreeV
@@ -134,9 +127,9 @@ theorem cfbEncrypt_constantTime {post : State → State → Prop} :
 
 theorem cfbDecrypt_constantTime {post : State → State → Prop} :
     ConstantTime isa (modeContract post).pre modePub cfbDecrypt :=
-  VG.Taint.constantTime_of_exists (A := slotTaint) modeTaint modes_agree (by taint_decide_sum [cryptSum])
+  VG.Taint.constantTime (A := slotTaint) modeTaint modes_agree (by taint_decide)
 
 theorem ctr_constantTime {post : State → State → Prop} : ConstantTime isa (modeContract post).pre modePub ctr :=
-  VG.Taint.constantTime_of_exists (A := slotTaint) modeTaint modes_agree (by taint_decide_sum [cryptSum])
+  VG.Taint.constantTime (A := slotTaint) modeTaint modes_agree (by taint_decide)
 
 end VG.Proof.Camellia.PPC64LE

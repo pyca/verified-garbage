@@ -1,23 +1,19 @@
 module
 
 public import VerifiedGarbage.Impl.Camellia.PPC64LE.ExpandKey
-public import VerifiedGarbage.Impl.Camellia.PPC64LE.Prepared
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Impl.Camellia.PPC64LE.ExpandKey
-meta import VerifiedGarbage.Impl.Camellia.PPC64LE.Prepared
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 
 /-!
-# Camellia on PPC64LE: the code as literals
+# Camellia's key schedule on PPC64LE as a literal
 
-The code of the key expansion and of the
-preparation of the round keys and of a batch under them as literals
-(`materialize_code`, `Proof/Framework/Lit.lean`), which the checks of the
-whole functions (`taint_decide`, `lit_decide`) read rather than build the
-code again.
+`materialize_code` (`Proof/Framework/Lit.lean`): the checks of the whole
+function (`taint_decide`, `lit_decide`) read the literal rather than build
+the code again.
 -/
 
 @[expose] public section
@@ -25,7 +21,5 @@ code again.
 namespace VG.Proof.Camellia.PPC64LE
 
 materialize_code expandKeyCode := Impl.Camellia.PPC64LE.expandKey
-materialize_code prepareKeysCode := Impl.Camellia.PPC64LE.prepareKeys
-materialize_code cryptPreparedCode := Impl.Camellia.PPC64LE.cryptPrepared
 
 end VG.Proof.Camellia.PPC64LE
