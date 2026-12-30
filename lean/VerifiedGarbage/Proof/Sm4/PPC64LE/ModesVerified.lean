@@ -86,6 +86,8 @@ call (`prep_keeps`, `crypt_keeps`).
 
 namespace VG.Proof.Sm4.PPC64LE
 
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
+
 open VG VG.PPC64LE VG.Impl.Sm4.PPC64LE
 open VG.Impl.Modes.PPC64LE (sb mov)
 open VG.Proof.Modes.PPC64LE (ScrIn coreRegion blkRegion blkAddr slotA Layout CoreSpec kept)
@@ -321,6 +323,8 @@ slots and the mode's regions), and its cipher `Spec.Sm4.cipher`.
 
 namespace VG.Proof.Sm4.PPC64LE.Serial
 
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
+
 open VG VG.PPC64LE VG.PPC64LE.RegUpd VG.PPC64LE.Bytes
 open VG.Impl.Sm4.PPC64LE.Serial
 open VG.Impl.Sm4.PPC64LE (Dir)
@@ -328,7 +332,7 @@ open VG.Impl.Sm4.PPC64LE (Dir)
 /-! ## A round -/
 
 open VG.Impl.Modes.PPC64LE (sb mov)
-open VG.Impl.Sm4.PPC64LE (tailSlot slots tableSym tableAddr loadTables setRots loadGroup turnGroup storeBlock rounds1 xr)
+open VG.Impl.Sm4.PPC64LE (tailSlot slots tableSym tableAddr loadTables setRots rounds1)
 open VG.Proof.Sm4.PPC64LE
 open VG.Proof.Modes.PPC64LE (ScrIn coreRegion blkRegion blkAddr Layout CoreSpec kept KeptBut)
 open VG.Spec.Aes (bytesAt)
@@ -426,7 +430,7 @@ theorem round_run {s : State} {a q : Addr} {K x : Nat → BitVec 32} {c : BitVec
   have ux : ∀ y ∈ consts, u.readX y = t.readX y := fun y hy =>
     (su.vec y ((show ∀ y ∈ consts, y ∉ xs 1 ++ tmps by decide) y hy)).trans (fx y (nc y hy))
   refine ⟨u, ?_, h.same.trans ((sf.imp (by decide) (by decide)).trans (su.imp nil_sub (by decide))), mu.trans h.mem,
-    h.regs.congr ux, h.ctls.congr ux, ?_, ?_, fun l hl w hw => ?_⟩
+    h.regs.congr ux, h.ctls.congr fun y hy => ux y (ctlRegs_consts y hy), ?_, ?_, fun l hl w hw => ?_⟩
   · refine run_append ?_ eu
     rw [runBlock_cons, e1, runStep_some, runBlock_cons, exec_add, runStep_some, runBlock_cons, exec_mtvsrd, runStep_some,
       runBlock_cons, exec_splat (by decide), runStep_some, runBlock_nil]
@@ -581,7 +585,7 @@ theorem body_wp (dir : Dir) {s : State} {B p : Addr} {k : Spec.Sm4.Schedule} (hB
   have dx := readX_write c .r11 (BitVec.ofNat 64 8)
   have hd : Inv s (keyFirst p dir) (keyStep dir) K x (BitVec.ofNat 64 (8 - 0)) (4 * 0) d := by
     refine ⟨sac.trans ((Same.write c _ _).imp (by decide) nil_sub), mc.trans (mb.trans ma),
-      rb.congr fun y hy => (dx y).trans (xc y hy), cb.congr fun y hy => (dx y).trans (xc y hy), ?_, gpr_write_self c _ _,
+      rb.congr fun y hy => (dx y).trans (xc y hy), cb.congr fun y hy => (dx y).trans (xc y (ctlRegs_consts y hy)), ?_, gpr_write_self c _ _,
       fun e he w hw => ?_⟩
     · rw [gpr_write_of_ne c _ (by decide), sc.gpr _ (by decide), sb'.gpr _ (by decide), sa.gpr _ (by decide), h3]
       exact (kaddr_zero _ _).symm
@@ -598,7 +602,7 @@ theorem body_wp (dir : Dir) {s : State} {B p : Addr} {k : Spec.Sm4.Schedule} (hB
     obtain ⟨u, eu, hu⟩ := rounds_run hm hi h9 hr hK
     rw [VG.Offset.ofNat_sub_ofNat (by omega), show 8 - m - 1 = 8 - (m + 1) by omega] at hu
     refine WP.of_runBlock ⟨u, eu, ?_⟩
-    have ev : isa.eval (.nonzero .d .r11) u = some !(BitVec.ofNat 64 (8 - (m + 1)) == 0) := by rw [eval_nonzero, hu.r11]
+    have ev : isa.eval (.nonzero .d .r11) u = some !(BitVec.ofNat 64 (8 - (m + 1)) == 0) := by rw [eval_nonzero_beq, hu.r11]
     by_cases h8 : m + 1 = 8
     · rw [h8] at ev hu; exact .inl ⟨ev, hu⟩
     · refine .inr ⟨ev.trans ?_, 8 - (m + 1), by omega, m + 1, rfl, by omega, hu⟩
@@ -611,8 +615,8 @@ theorem body_wp (dir : Dir) {s : State} {B p : Addr} {k : Spec.Sm4.Schedule} (hB
     let v := u.write .r3 (u.gpr .r3 - u.gpr .r10)
     have vx : ∀ y, v.readX y = t.readX y := fun y => (readX_write u _ _ y).trans (readX_write t _ _ y)
     have cv : Ctls v.readX := h.ctls.congr fun y _ => vx y
-    obtain ⟨w, ew, sw, mw, tw⟩ := (turnGroup_run cv (j := 0) (by decide)).same
-    have cw : Ctls w.readX := cv.congr fun y hy => sw.vec y ((show ∀ y ∈ consts, y ∉ bch by decide) y hy)
+    obtain ⟨w, ew, sw, mw, tw⟩ := (turnGroup_run cv (j := 0) (by decide) (w := (3 - ·)) (fun _ _ => by omega)).same
+    have cw : Ctls w.readX := cv.congr fun y hy => sw.vec y ((show ∀ y ∈ ctlRegs, y ∉ bch by decide) y hy)
     have wg : ∀ r, r ≠ .r3 → r ∉ bodyGs → w.gpr r = s.gpr r := fun r hr hb => by
       rw [sw.gpr _ List.not_mem_nil, gpr_write_of_ne u _ hr, gpr_write_of_ne t _ fun e => hb (by rw [e]; decide), h.same.gpr r hb]
     have wb : w.gpr sb = B := (wg _ (by decide) (by decide)).trans hB
@@ -795,6 +799,8 @@ writable regions and the registers that point at them (`modes_agree`). -/
 
 namespace VG.Proof.Sm4.PPC64LE
 
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
+
 open VG VG.PPC64LE VG.Impl.Sm4.PPC64LE
 
 /-- The modes' public arguments. -/
@@ -909,6 +915,8 @@ scratch buffer of 54 words (`Proof.Sm4.cbcEncChainedScratchContract`,
 @[expose] public section
 
 namespace VG.Proof.Sm4.PPC64LE.Modes
+
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Sm4.PPC64LE VG.Impl.Modes
 open VG.Proof.Modes.PPC64LE (SeqPre ivR scrRegion S)

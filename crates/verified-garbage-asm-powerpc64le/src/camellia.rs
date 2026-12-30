@@ -16,48 +16,46 @@
 /// * `key_len` must be 16, 24 or 32.
 /// * For a key of 16 bytes, the last 64 bytes of `schedule` are unspecified on return.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the 3344 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "8fIh+CAAwTh4M8h8eCOGfIALyPmIC+j5kAsI+pgLKPqgC0j6qAto+rALiPq4C6j6wAvI+sgL6PrQCwj72Aso++ALSPvoC2j78AuI+/gLqPsADMj7CAzo+/8AwD7/ANZixgfWev8A1mb/ANZigAHI+gD/wD4A/9ZixgfWegD/1mYA/9ZiiAHI+v8AwD4A/9ZixgfWegAA1mYAANZikAHI+gAAwD4AANZixgfWev8A1mYA/9ZimAHI+gAAwD7/ANZixgfWegD/1mYAANZioAHI+gADiDj//8A+AADWYsYH1noAANZmAP/WYgAAxPr//8A+/wDWYsYH1nr/ANZmAP/WYggAxPr/AMA+/wDWYsYH1nr//9ZmAADWYhAAxPr//8A+AADWYsYH1nr//9ZmAP/WYhgAxPr/AMA+AP/WYsYH1nr/ANZmAP/WYiAAxPr/AMA+/wDWYsYH1noAANZm///WYigAxPr/AMA+/wDWYsYH1noA/9ZmAADWYjAAxPoA/8A+AP/WYsYH1nr//9Zm/wDWYjgAxPpAAIQ4AADAPgD/1mLGB9Z6AADWZgAA1mIAAMT6AP/APgD/1mLGB9Z6///WZv8A1mIIAMT6AADAPgAA1mLGB9Z6AADWZv//1mIQAMT6/wDAPv8A1mLGB9Z6///WZgD/1mIYAMT6///APgD/1mLGB9Z6/wDWZv8A1mIgAMT6AP/APv//1mLGB9Z6///WZv8A1mIoAMT6/wDAPv//1mLGB9Z6/wDWZgD/1mIwAMT6AP/APv8A1mLGB9Z6AP/WZv8A1mI4AMT6QACEOP8AwD7/ANZixgfWev//1mYA/9ZiAADE+v//wD7//9ZixgfWev//1mb/ANZiCADE+v//wD7/ANZixgfWev//1mb/ANZiEADE+v//wD4AANZixgfWev//1mYA/9ZiGADE+gD/wD7/ANZixgfWegAA1mYAANZiIADE+v//wD7/ANZixgfWev8A1mYA/9ZiKADE+gAAwD4AANZixgfWev//1mb//9ZiMADE+gD/wD4A/9ZixgfWev8A1mb//9ZiOADE+kAAhDj/AMA+///WYsYH1nr//9ZmAP/WYgAAxPoAAMA+///WYsYH1nr//9ZmAADWYggAxPr//8A+AP/WYsYH1nr/ANZm/wDWYhAAxPoA/8A+AP/WYsYH1nr/ANZmAADWYhgAxPoA/8A+/wDWYsYH1nr//9Zm///WYiAAxPr/AMA+AP/WYsYH1nr/ANZmAP/WYigAxPoAAMA+///WYsYH1nr//9Zm///WYjAAxPr/AMA+AADWYsYH1nr//9ZmAP/WYjgAxPpAAIQ4AP/APv//1mLGB9Z6/wDWZgAA1mIAAMT6/wDAPv8A1mLGB9Z6AADWZgD/1mIIAMT6AP/APv//1mLGB9Z6/wDWZgD/1mIQAMT6///APgD/1mLGB9Z6AP/WZgD/1mIYAMT6///APgAA1mLGB9Z6AADWZv//1mIgAMT6/wDAPv//1mLGB9Z6///WZgAA1mIoAMT6/wDAPgAA1mLGB9Z6///WZgD/1mIwAMT6/wDAPgAA1mLGB9Z6/wDWZgD/1mI4AMT6QACEOAD/wD4A/9ZixgfWegAA1mYA/9ZiAADE+v8AwD4AANZixgfWev//1mYA/9ZiCADE+gD/wD4AANZixgfWev//1mYAANZiEADE+gD/wD7/ANZixgfWegAA1mYAANZiGADE+gD/wD4AANZixgfWev8A1mb//9ZiIADE+gD/wD4AANZixgfWegD/1mb//9ZiKADE+v//wD4A/9ZixgfWev//1mYAANZiMADE+v//wD7//9ZixgfWegD/1mb//9ZiOADE+kAAhDgAAMPqEAzI+ggAw+oYDMj68P/mOgAANyg="
+        r#".base64 "AABgOShcw3wIAGA5KFzjfPD/hDkAACwo"
 beq %cr0, 20f
-.base64 "EADD6iAMyPro/+Y6AAA3KA=="
+.base64 "EABgOShcA33o/4Q5AAAsKA=="
 beq %cr0, 22f
-.base64 "GADD6igMyPo="
+.base64 "GABgOShcI30="
 b 23f
 22:
-.base64 "AAAgO///OTt4ytZ+KAzI+g=="
+.base64 "AAAgOf//KTl4Qil9"
 23:
 b 21f
 20:
-.base64 "AADAOiAMyPooDMj6"
+.base64 "AAAAOQAAIDk="
 21:
-.base64 "AAOIOBAMyOowDMj6GAzI6jgMyPogDMjqMAzo6ni61n4wDMj6KAzI6jgM6Op4utZ+OAzI+gMA4DgwDGg4"
+.base64 "ZwEGfJYEQPBnAQd8lgRg8GcBCHyWBIDwZwEJfJYEoPDQJALw0Cwj8KYCCHw="
+bcl 20, 31, 2f
+2:
+mflr %r10
+addis %r10, %r10, ({VG_CAMELLIA_PPC64LE_AFFINE} - 2b)@ha
+addi %r10, %r10, ({VG_CAMELLIA_PPC64LE_AFFINE} - 2b)@l
+.base64 "pgMIfCAAYDmZXmp8MABgOZleqnxAAGA5mV7KfFAAYDmZXup8YABgOZleCn1wAGA5mV4qfYAAYDmZXkp9kABgOZlean2gAGA5mV6KfbAAYDmZXqp9wABgOZleyn3QAGA5mV7qfeAAYDmZXgp+8ABgOZleKn4AAWA5mV5KfhABYDmZXmp+lhxD8YwDnBAgAWA4AwCAOQ=="
 24:
-.base64 "CADD6Xhzz314c9B9eHPRfXhz0n14c9N9eHPUfXhz1X0AAEA/AABaY8YHWnv//1pnAABaYwAAYD8A/3tjxgd7ewAAe2cA/3tjVVWgP1VVvWPGB717VVW9Z1VVvWMzM8A/MzPeY8YH3nszM95nMzPeYw8P4D8PD/9jxgf/ew8P/2cPD/9jAoDWeXhy1n440NZ+eLLOfQCA1np4ss59AoD2eXh61n440NZ+eLLvfQCA1np4su99AoAWeniC1n440NZ+eLIQfgCA1np4shB+AoA2eniK1n440NZ+eLIxfgCA1np4sjF+AoBWeniS1n440NZ+eLJSfgCA1np4slJ+AoB2enia1n440NZ+eLJzfgCA1np4snN+AoCWenii1n440NZ+eLKUfgCA1np4spR+AoC2eniq1n440NZ+eLK1fgCA1np4srV+AsDWeXhy1n442NZ+eLLOfQBA1np4ss59AsD2eXh61n442NZ+eLLvfQBA1np4su99AsAWeniC1n442NZ+eLIQfgBA1np4shB+AsA2eniK1n442NZ+eLIxfgBA1np4sjF+AsBWeniS1n442NZ+eLJSfgBA1np4slJ+AsB2enia1n442NZ+eLJzfgBA1np4snN+AsCWenii1n442NZ+eLKUfgBA1np4spR+AsC2eniq1n442NZ+eLK1fgBA1np4srV+AuDWeXiS1n44+NZ+eLJSfgAg1np4ss59AuD2eXia1n44+NZ+eLJzfgAg1np4su99AuAWenii1n44+NZ+eLKUfgAg1np4shB+AuA2eniq1n44+NZ+eLK1fgAg1np4sjF+AvDWeXiC1n448NZ+eLIQfgAQ1np4ss59AvD2eXiK1n448NZ+eLIxfgAQ1np4su99AvBWenii1n448NZ+eLKUfgAQ1np4slJ+AvB2eniq1n448NZ+eLK1fgAQ1np4snN+AvjWeXh61n446NZ+eLLvfQAI1np4ss59AvgWeniK1n446NZ+eLIxfgAI1np4shB+AvhWenia1n446NZ+eLJzfgAI1np4slJ+AviWeniq1n446NZ+eLK1fgAI1np4spR+QALI+UgC6PlQAgj6WAIo+mACSPpoAmj6cAKI+ngCqPoAAMPpeHPPfXhz0H14c9F9eHPSfXhz0314c9R9eHPVfQAAQD8AAFpjxgdae///WmcAAFpjAABgPwD/e2PGB3t7AAB7ZwD/e2NVVaA/VVW9Y8YHvXtVVb1nVVW9YzMzwD8zM95jxgfeezMz3mczM95jDw/gPw8P/2PGB/97Dw//Zw8P/2MCgNZ5eHLWfjjQ1n54ss59AIDWeniyzn0CgPZ5eHrWfjjQ1n54su99AIDWeniy730CgBZ6eILWfjjQ1n54shB+AIDWeniyEH4CgDZ6eIrWfjjQ1n54sjF+AIDWeniyMX4CgFZ6eJLWfjjQ1n54slJ+AIDWeniyUn4CgHZ6eJrWfjjQ1n54snN+AIDWeniyc34CgJZ6eKLWfjjQ1n54spR+AIDWeniylH4CgLZ6eKrWfjjQ1n54srV+AIDWeniytX4CwNZ5eHLWfjjY1n54ss59AEDWeniyzn0CwPZ5eHrWfjjY1n54su99AEDWeniy730CwBZ6eILWfjjY1n54shB+AEDWeniyEH4CwDZ6eIrWfjjY1n54sjF+AEDWeniyMX4CwFZ6eJLWfjjY1n54slJ+AEDWeniyUn4CwHZ6eJrWfjjY1n54snN+AEDWeniyc34CwJZ6eKLWfjjY1n54spR+AEDWeniylH4CwLZ6eKrWfjjY1n54srV+AEDWeniytX4C4NZ5eJLWfjj41n54slJ+ACDWeniyzn0C4PZ5eJrWfjj41n54snN+ACDWeniy730C4BZ6eKLWfjj41n54spR+ACDWeniyEH4C4DZ6eKrWfjj41n54srV+ACDWeniyMX4C8NZ5eILWfjjw1n54shB+ABDWeniyzn0C8PZ5eIrWfjjw1n54sjF+ABDWeniy730C8FZ6eKLWfjjw1n54spR+ABDWeniyUn4C8HZ6eKrWfjjw1n54srV+ABDWeniyc34C+NZ5eHrWfjjo1n54su99AAjWeniyzn0C+BZ6eIrWfjjo1n54sjF+AAjWeniyEH4C+FZ6eJrWfjjo1n54snN+AAjWeniyUn4C+JZ6eKrWfjjo1n54srV+AAjWeniylH4AAsj5CALo+RACCPoYAij6IAJI+igCaPowAoj6OAKo+gAAxOp4ss59CADE6niy730QAMTqeLIQfhgAxOp4sjF+IADE6niyUn4oAMTqeLJzfjAAxOp4spR+OADE6niytX6QAQjreKu3fniitn44wNZ+eLK1fnialn44wNZ+eLKUfniSdn44wNZ+eLJzfniKVn44wNZ+eLJSfniCNn44wNZ+eLIxfnh6Fn44wNZ+eLIQfnhy9n04wNZ+eLLvfXi61n04wNZ+eLLOfQAA4Dv///87eHq2fniKd354shh+eHKZfni62n14elt+eMJcfni6nX54yh5+eMoAf3iiqX4AAMj7eMq+fggAqPp4+tV/EADI+3iKnn4YAKj6eHp1fiAAiPp4cnR+eMJzfnjKWX54SlJ+eHIxfnj6MX540g5+eNoQfnj6EH546ul9ePopfSgAKPl40sl+eOrWfnja/X4wACj5eOLpfngC9344AOj6eNIXf3j693548hh/ePoYf3jaWn94+lp/eKKUf3j6lH4AAGjreKp1f3j6tX546nt/ePp7fwgAqOsgAMjrAAAI+3jyuH94+hh/ePIYf3h6vX94+r1/OJAPfjioHn94et5/CADo+zign394ev9/OLjPfSAAyPk4mM5+eHrOfUAAyPo4iBZ8eHrWfjhIL39IACj7ONhZf3h6OX9QAEj7KABI61gACPgYAAjoYACI+zgAXH94epx/eMref3ji/394ys59eOLWfjgAiOt44t5/MACI63ji/3946s59AACo63jq1n54+t1/OHDef3jy3H444Ll/ePo5f3iyz3148v9/OHj/f3iy/394+s59ePqPfzh41n54cs5+eLKcfzjgPH944r1/eHK8f3j6Nn946i9/eHL+f3ji2n44kNJ/OKjVfTig9H84uPd9OJizfziIMX84SMl+ONhbfzgAgH84gN5/OMDOfWAACOs4wP9/IAAI6zjA731AAAjrOMC9f1gACOs4wDl/SAAI6zjA1n5QAAjrOMBafygACOs4wJx/eNq7fniK9354Ajh9eNJQfnja/38oAGj7eLr7fVAA6Pp4wtd+eMqZfnjiKX148gB8eHLef3javX94ulp/SABI+3j6Gn54olJ+eJq1fniCMX54Ss59ePrvfSgA6Ot4+tZ+eAKcf1AA6Ot48v9/eJISf3jKe3948vd+eAI5f3iyKX1IAMjqeLKgf3jSvX94+tZ+CADo63j60354clp/ePpQf3iKtX54yu99ePrxfXjqnH94+o9/eEp7f3iq9354+vR+eNt1f3gDDnyYAQjreKu3fniitn44wNZ+eLK1fnialn44wNZ+eLKUfniSdn44wNZ+eLJzfniKVn44wNZ+eLJSfniCNn44wNZ+eLIxfnh6Fn44wNZ+eLIQfnhy9n04wNZ+eLLvfXi61n04wNZ+eLLOfaABCOt4c9d9eHrWfTjA1n54ss59eIL2fTjA1n54su99eIoWfjjA1n54shB+eJI2fjjA1n54sjF+eJpWfjjA1n54slJ+eKJ2fjjA1n54snN+eKqWfjjA1n54spR+eLq2fjjA1n54srV+gAEI64gBKOsCwNZ5OMDWfniyzn0AwNZ5OMDWfniyzn0AQNZ5OMjWfniyzn0CwNZ5OMjWfniyzn0AwNZ5OMDWfniyzn0CwPZ5OMDWfniy730AwPZ5OMDWfniy730AQPZ5OMjWfniy730CwPZ5OMjWfniy730AwPZ5OMDWfniy730CwBZ6OMDWfniyEH4AwBZ6OMDWfniyEH4AQBZ6OMjWfniyEH4CwBZ6OMjWfniyEH4AwBZ6OMDWfniyEH4CwDZ6OMDWfniyMX4AwDZ6OMDWfniyMX4AQDZ6OMjWfniyMX4CwDZ6OMjWfniyMX4AwDZ6OMDWfniyMX4CwFZ6OMDWfniyUn4AwFZ6OMDWfniyUn4AQFZ6OMjWfniyUn4CwFZ6OMjWfniyUn4AwFZ6OMDWfniyUn4CwHZ6OMDWfniyc34AwHZ6OMDWfniyc34AQHZ6OMjWfniyc34CwHZ6OMjWfniyc34AwHZ6OMDWfniyc34CwJZ6OMDWfniylH4AwJZ6OMDWfniylH4AQJZ6OMjWfniylH4CwJZ6OMjWfniylH4AwJZ6OMDWfniylH4CwLZ6OMDWfniytX4AwLZ6OMDWfniytX4AQLZ6OMjWfniytX4CwLZ6OMjWfniytX4AwLZ6OMDWfniytX5AAsjqeLLOfUACyPlIAsjqeLLvfUgC6PlQAsjqeLIQflACCPpYAsjqeLIxflgCKPpgAsjqeLJSfmACSPpoAsjqeLJzfmgCaPpwAsjqeLKUfnACiPp4AsjqeLK1fngCqPpAAMTqeLLOfUgAxOp4su99UADE6niyEH5YAMTqeLIxfmAAxOp4slJ+aADE6niyc35wAMTqeLKUfngAxOp4srV+kAEI63irt354orZ+OMDWfniytX54mpZ+OMDWfniylH54knZ+OMDWfniyc354ilZ+OMDWfniyUn54gjZ+OMDWfniyMX54ehZ+OMDWfniyEH54cvZ9OMDWfniy7314utZ9OMDWfniyzn0AAOA7////O3h6tn54ind+eLIYfnhymX54utp9eHpbfnjCXH54up1+eMoefnjKAH94oql+AADI+3jKvn4IAKj6ePrVfxAAyPt4ip5+GACo+nh6dX4gAIj6eHJ0fnjCc354yll+eEpSfnhyMX54+jF+eNIOfnjaEH54+hB+eOrpfXj6KX0oACj5eNLJfnjq1n542v1+MAAo+Xji6X54Avd+OADo+njSF394+vd+ePIYf3j6GH942lp/ePpaf3iilH94+pR+AABo63iqdX94+rV+eOp7f3j6e38IAKjrIADI6wAACPt48rh/ePoYf3jyGH94er1/ePq9fziQD344qB5/eHrefwgA6Ps4oJ9/eHr/fzi4z30gAMj5OJjOfnh6zn1AAMj6OIgWfHh61n44SC9/SAAo+zjYWX94ejl/UABI+ygASOtYAAj4GAAI6GAAiPs4AFx/eHqcf3jK3n944v9/eMrOfXji1n44AIjreOLefzAAiOt44v9/eOrOfQAAqOt46tZ+ePrdfzhw3n948tx+OOC5f3j6OX94ss99ePL/fzh4/394sv9/ePrOfXj6j384eNZ+eHLOfniynH844Dx/eOK9f3hyvH94+jZ/eOovf3hy/n944tp+OJDSfzio1X04oPR/OLj3fTiYs384iDF/OEjJfjjYW384AIB/OIDefzjAzn1gAAjrOMD/fyAACOs4wO99QAAI6zjAvX9YAAjrOMA5f0gACOs4wNZ+UAAI6zjAWn8oAAjrOMCcf3jau354ivd+eAI4fXjSUH542v9/KABo+3i6+31QAOj6eMLXfnjKmX544il9ePIAfHhy3n942r1/eLpaf0gASPt4+hp+eKJSfniatX54gjF+eErOfXj6730oAOjrePrWfngCnH9QAOjrePL/f3iSEn94ynt/ePL3fngCOX94sil9SADI6niyoH940r1/ePrWfggA6Ot4+tN+eHJaf3j6UH94irV+eMrvfXj68X146px/ePqPf3hKe394qvd+ePr0fnjbdX94Aw58mAEI63irt354orZ+OMDWfniytX54mpZ+OMDWfniylH54knZ+OMDWfniyc354ilZ+OMDWfniyUn54gjZ+OMDWfniyMX54ehZ+OMDWfniyEH54cvZ9OMDWfniy7314utZ9OMDWfniyzn2gAQjreHPXfXh61n04wNZ+eLLOfXiC9n04wNZ+eLLvfXiKFn44wNZ+eLIQfniSNn44wNZ+eLIxfniaVn44wNZ+eLJSfniidn44wNZ+eLJzfniqln44wNZ+eLKUfni6tn44wNZ+eLK1foABCOuIASjrAsDWeTjA1n54ss59AMDWeTjA1n54ss59AEDWeTjI1n54ss59AsDWeTjI1n54ss59AMDWeTjA1n54ss59AsD2eTjA1n54su99AMD2eTjA1n54su99AED2eTjI1n54su99AsD2eTjI1n54su99AMD2eTjA1n54su99AsAWejjA1n54shB+AMAWejjA1n54shB+AEAWejjI1n54shB+AsAWejjI1n54shB+AMAWejjA1n54shB+AsA2ejjA1n54sjF+AMA2ejjA1n54sjF+AEA2ejjI1n54sjF+AsA2ejjI1n54sjF+AMA2ejjA1n54sjF+AsBWejjA1n54slJ+AMBWejjA1n54slJ+AEBWejjI1n54slJ+AsBWejjI1n54slJ+AMBWejjA1n54slJ+AsB2ejjA1n54snN+AMB2ejjA1n54snN+AEB2ejjI1n54snN+AsB2ejjI1n54snN+AMB2ejjA1n54snN+AsCWejjA1n54spR+AMCWejjA1n54spR+AECWejjI1n54spR+AsCWejjI1n54spR+AMCWejjA1n54spR+AsC2ejjA1n54srV+AMC2ejjA1n54srV+AEC2ejjI1n54srV+AsC2ejjI1n54srV+AMC2ejjA1n54srV+AALI6niyzn0AAsj5CALI6niy730IAuj5EALI6niyEH4QAgj6GALI6niyMX4YAij6IALI6niyUn4gAkj6KALI6niyc34oAmj6MALI6niylH4wAoj6OALI6niytX44Aqj6AABAPwAAWmPGB1p7//9aZwAAWmMAAGA/AP97Y8YHe3sAAHtnAP97Y1VVoD9VVb1jxge9e1VVvWdVVb1jMzPAPzMz3mPGB957MzPeZzMz3mMPD+A/Dw//Y8YH/3sPD/9nDw//YwLg1nl4ktZ+OPjWfniyUn4AINZ6eLLOfQLg9nl4mtZ+OPjWfniyc34AINZ6eLLvfQLgFnp4otZ+OPjWfniylH4AINZ6eLIQfgLgNnp4qtZ+OPjWfniytX4AINZ6eLIxfgLw1nl4gtZ+OPDWfniyEH4AENZ6eLLOfQLw9nl4itZ+OPDWfniyMX4AENZ6eLLvfQLwVnp4otZ+OPDWfniylH4AENZ6eLJSfgLwdnp4qtZ+OPDWfniytX4AENZ6eLJzfgL41nl4etZ+OOjWfniy730ACNZ6eLLOfQL4Fnp4itZ+OOjWfniyMX4ACNZ6eLIQfgL4Vnp4mtZ+OOjWfniyc34ACNZ6eLJSfgL4lnp4qtZ+OOjWfniytX4ACNZ6eLKUfgLA1nl4ctZ+ONjWfniyzn0AQNZ6eLLOfQLA9nl4etZ+ONjWfniy730AQNZ6eLLvfQLAFnp4gtZ+ONjWfniyEH4AQNZ6eLIQfgLANnp4itZ+ONjWfniyMX4AQNZ6eLIxfgLAVnp4ktZ+ONjWfniyUn4AQNZ6eLJSfgLAdnp4mtZ+ONjWfniyc34AQNZ6eLJzfgLAlnp4otZ+ONjWfniylH4AQNZ6eLKUfgLAtnp4qtZ+ONjWfniytX4AQNZ6eLK1fgKA1nl4ctZ+ONDWfniyzn0AgNZ6eLLOfQKA9nl4etZ+ONDWfniy730AgNZ6eLLvfQKAFnp4gtZ+ONDWfniyEH4AgNZ6eLIQfgKANnp4itZ+ONDWfniyMX4AgNZ6eLIxfgKAVnp4ktZ+ONDWfniyUn4AgNZ6eLJSfgKAdnp4mtZ+ONDWfniyc34AgNZ6eLJzfgKAlnp4otZ+ONDWfniylH4AgNZ6eLKUfgKAtnp4qtZ+ONDWfniytX4AgNZ6eLK1fjAMyPlAAsjpSALo6VACCOpYAijqYAJI6mgCaOpwAojqeAKo6gAAQD8AAFpjxgdae///WmcAAFpjAABgPwD/e2PGB3t7AAB7ZwD/e2NVVaA/VVW9Y8YHvXtVVb1nVVW9YzMzwD8zM95jxgfeezMz3mczM95jDw/gPw8P/2PGB/97Dw//Zw8P/2MC4NZ5eJLWfjj41n54slJ+ACDWeniyzn0C4PZ5eJrWfjj41n54snN+ACDWeniy730C4BZ6eKLWfjj41n54spR+ACDWeniyEH4C4DZ6eKrWfjj41n54srV+ACDWeniyMX4C8NZ5eILWfjjw1n54shB+ABDWeniyzn0C8PZ5eIrWfjjw1n54sjF+ABDWeniy730C8FZ6eKLWfjjw1n54spR+ABDWeniyUn4C8HZ6eKrWfjjw1n54srV+ABDWeniyc34C+NZ5eHrWfjjo1n54su99AAjWeniyzn0C+BZ6eIrWfjjo1n54sjF+AAjWeniyEH4C+FZ6eJrWfjjo1n54snN+AAjWeniyUn4C+JZ6eKrWfjjo1n54srV+AAjWeniylH4CwNZ5eHLWfjjY1n54ss59AEDWeniyzn0CwPZ5eHrWfjjY1n54su99AEDWeniy730CwBZ6eILWfjjY1n54shB+AEDWeniyEH4CwDZ6eIrWfjjY1n54sjF+AEDWeniyMX4CwFZ6eJLWfjjY1n54slJ+AEDWeniyUn4CwHZ6eJrWfjjY1n54snN+AEDWeniyc34CwJZ6eKLWfjjY1n54spR+AEDWeniylH4CwLZ6eKrWfjjY1n54srV+AEDWeniytX4CgNZ5eHLWfjjQ1n54ss59AIDWeniyzn0CgPZ5eHrWfjjQ1n54su99AIDWeniy730CgBZ6eILWfjjQ1n54shB+AIDWeniyEH4CgDZ6eIrWfjjQ1n54sjF+AIDWeniyMX4CgFZ6eJLWfjjQ1n54slJ+AIDWeniyUn4CgHZ6eJrWfjjQ1n54snN+AIDWeniyc34CgJZ6eKLWfjjQ1n54spR+AIDWeniylH4CgLZ6eKrWfjjQ1n54srV+AIDWeniytX44DMj5gACEOEL493gAADco"
-bne %cr0, 25f
-.base64 "MAzI6lAMyPo4DMjqWAzI+g=="
-b 26f
+.base64 "AgBgOQ=="
 25:
-.base64 "/f/nOgAANyg="
-beq %cr0, 27f
-.base64 "MAzI6kAMyPo4DMjqSAzI+iAMyOowDOjqeLrWfjAMyPooDMjqOAzo6ni61n44DMj6"
-b 28f
-27:
-.base64 "EAzI6jAM6Op4utZ+MAzI+hgMyOo4DOjqeLrWfjgMyPo="
-28:
-26:
-.base64 "///nOAAAJyg="
+.base64 "mR4KfJYEAPEQAGM40UQA8IQgIBDqgwAQ6oMhECswBRBrQCcQ1wwA8MgFABCEIGAQK2hNEOtwLhDXDELw6osAEOqLYxArUAkQ62BrENccAPCqFAAQhIggENcEIfCEeEEQ1wRC8OsMAhArFEIQ1xQA8NUMAPCQBCDwlgQA8P//azkAACso"
+bne %cr0, 25b
+.base64 "kFzL8JBk7PCQBGDxkAyB8dAUAPDQHCHwkCRE8JAsZfD//4w5AAAsKA=="
 bne %cr0, 24b
-.base64 "EAyAOShkyH0YDIA5KGTofSAMgDkoZAh+KAyAOShkKH5ADIA5KGRIfkgMgDkoZGh+UAyAOShkiH5YDIA5KGSofvD/xjoAADYo"
-beq %cr0, 29f
-.base64 "eHPWfQAAgDkoZcV+eHv2fQgAgDkoZcV+eKOWfhAAgDkoZcV+eKu2fhgAgDkoZcV+JHwWemB8N3p4u9Z+IACAOShlxX4kfDZ6YHwXeni71n4oAIA5KGXFfiR8VnpgfHd6eLvWfjAAgDkoZcV+JHx2emB8V3p4u9Z+OACAOShlxX5k8BZ6oPA3eni71n5AAIA5KGXFfmTwNnqg8Bd6eLvWfkgAgDkoZcV+ZPCWeqDwt3p4u9Z+UACAOShlxX5k8LZ6oPCXeni71n5YAIA5KGXFfoZs1nnCbPd5eLvWfmAAgDkoZcV+hmz2ecJs13l4u9Z+aACAOShlxX6GbFZ6wmx3eni71n5wAIA5KGXFfoZsdnrCbFd6eLvWfngAgDkoZcV+xuDWeQLh93l4u9Z+gACAOShlxX7G4PZ5AuHXeXi71n6IAIA5KGXFfsbgFnoC4Td6eLvWfpAAgDkoZcV+xuA2egLhF3p4u9Z+mACAOShlxX7G4JZ6AuG3eni71n6gAIA5KGXFfsbgtnoC4Zd6eLvWfqgAgDkoZcV+pGz2eeBs13l4u9Z+sACAOShlxX6kbNZ54Gz3eXi71n64AIA5KGXFfqRsdnrgbFd6eLvWfsAAgDkoZcV+pGxWeuBsd3p4u9Z+yACAOShlxX5k8DZ6oPAXeni71n7QAIA5KGXFfmTwFnqg8Dd6eLvWftgAgDkoZcV+ZPB2eqDwV3p4u9Z+4ACAOShlxX5k8FZ6oPB3eni71n7oAIA5KGXFfgZ89nlCfNd5eLvWfvAAgDkoZcV+BnzWeUJ893l4u9Z++ACAOShlxX4GfLZ6QnyXeni71n4AAYA5KGXFfgZ8lnpCfLd6eLvWfggBgDkoZcV+"
-b 210f
-29:
-.base64 "eHPWfQAAgDkoZcV+eHv2fQgAgDkoZcV+eJNWfhAAgDkoZcV+eJt2fhgAgDkoZcV+JHzWeWB893l4u9Z+IACAOShlxX4kfPZ5YHzXeXi71n4oAIA5KGXFfiR8VnpgfHd6eLvWfjAAgDkoZcV+JHx2emB8V3p4u9Z+OACAOShlxX5k8FZ6oPB3eni71n5AAIA5KGXFfmTwdnqg8Fd6eLvWfkgAgDkoZcV+hmzWecJs93l4u9Z+UACAOShlxX6GbPZ5wmzXeXi71n5YAIA5KGXFfoZsVnrCbHd6eLvWfmAAgDkoZcV+xuD2eQLh13l4u9Z+aACAOShlxX7G4FZ6AuF3eni71n5wAIA5KGXFfsbgdnoC4Vd6eLvWfngAgDkoZcV+pGz2eeBs13l4u9Z+gACAOShlxX6kbNZ54Gz3eXi71n6IAIA5KGXFfmTw9nmg8Nd5eLvWfpAAgDkoZcV+ZPDWeaDw93l4u9Z+mACAOShlxX5k8HZ6oPBXeni71n6gAIA5KGXFfmTwVnqg8Hd6eLvWfqgAgDkoZcV+Bnz2eUJ813l4u9Z+sACAOShlxX4GfNZ5Qnz3eXi71n64AIA5KGXFfgZ8dnpCfFd6eLvWfsAAgDkoZcV+BnxWekJ8d3p4u9Z+yACAOShlxX4="
-210:
-.base64 "gAvI6YgL6OmQCwjqmAso6qALSOqoC2jqsAuI6rgLqOrAC8jqyAvo6tALCOvYCyjr4AtI6+gLaOvwC4jr+Auo6wAMyOsIDOjrIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz4EA0hOAAAADgAAGA4AACAOAAAwDgAAOA4AAAAOQAAIDkAAGA5AACAOSAAgE4=""#,
+.base64 "kTQG8GcACnyRPAfwZwALfJFcC/BnAAN8kWQM8GcADHzw/4Q4AAAkKA=="
+beq %cr0, 26f
+.base64 "eDPEfAAAADgoBYV8eDvkfAgAADgoBYV8eBtkfBAAADgoBYV8eGOEfRgAADgoBYV8JHwEeWB8IHl4A4R8IAAAOCgFhXwkfCR5YHwAeXgDhHwoAAA4KAWFfCR8RHlgfGB5eAOEfDAAADgoBYV8JHxkeWB8QHl4A4R8OAAAOCgFhXxk8AR5oPAgeXgDhHxAAAA4KAWFfGTwJHmg8AB5eAOEfEgAADgoBYV8ZPBkeKDwgHl4A4R8UAAAOCgFhXxk8IR5oPBgeHgDhHxYAAA4KAWFfIZsxHjCbOB4eAOEfGAAADgoBYV8hmzkeMJswHh4A4R8aAAAOCgFhXyGbER5wmxgeXgDhHxwAAA4KAWFfIZsZHnCbEB5eAOEfHgAADgoBYV8xuDEeALh4Hh4A4R8gAAAOCgFhXzG4OR4AuHAeHgDhHyIAAA4KAWFfMbgBHkC4SB5eAOEfJAAADgoBYV8xuAkeQLhAHl4A4R8mAAAOCgFhXzG4GR4AuGAeXgDhHygAAA4KAWFfMbghHkC4WB4eAOEfKgAADgoBYV8pGzkeOBswHh4A4R8sAAAOCgFhXykbMR44GzgeHgDhHy4AAA4KAWFfKRsZHngbEB5eAOEfMAAADgoBYV8pGxEeeBsYHl4A4R8yAAAOCgFhXxk8CR5oPAAeXgDhHzQAAA4KAWFfGTwBHmg8CB5eAOEfNgAADgoBYV8ZPBkeaDwQHl4A4R84AAAOCgFhXxk8ER5oPBgeXgDhHzoAAA4KAWFfAZ85HhCfMB4eAOEfPAAADgoBYV8BnzEeEJ84Hh4A4R8+AAAOCgFhXwGfIR5QnxgeHgDhHwAAQA4KAWFfAZ8ZHhCfIB5eAOEfAgBADgoBYV8"
+b 27f
+26:
+.base64 "eDPEfAAAADgoBYV8eDvkfAgAADgoBYV8eFNEfRAAADgoBYV8eFtkfRgAADgoBYV8JHzEeGB84Hh4A4R8IAAAOCgFhXwkfOR4YHzAeHgDhHwoAAA4KAWFfCR8RHlgfGB5eAOEfDAAADgoBYV8JHxkeWB8QHl4A4R8OAAAOCgFhXxk8ER5oPBgeXgDhHxAAAA4KAWFfGTwZHmg8EB5eAOEfEgAADgoBYV8hmzEeMJs4Hh4A4R8UAAAOCgFhXyGbOR4wmzAeHgDhHxYAAA4KAWFfIZsRHnCbGB5eAOEfGAAADgoBYV8xuDkeALhwHh4A4R8aAAAOCgFhXzG4ER5AuFgeXgDhHxwAAA4KAWFfMbgZHkC4UB5eAOEfHgAADgoBYV8pGzkeOBswHh4A4R8gAAAOCgFhXykbMR44GzgeHgDhHyIAAA4KAWFfGTw5Hig8MB4eAOEfJAAADgoBYV8ZPDEeKDw4Hh4A4R8mAAAOCgFhXxk8GR5oPBAeXgDhHygAAA4KAWFfGTwRHmg8GB5eAOEfKgAADgoBYV8BnzkeEJ8wHh4A4R8sAAAOCgFhXwGfMR4QnzgeHgDhHy4AAA4KAWFfAZ8ZHlCfEB5eAOEfMAAADgoBYV8BnxEeUJ8YHl4A4R8yAAAOCgFhXw="
+27:
+.base64 "AAAAOAAAYDgAAIA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMS0AQA8NAMIfDQFELw0Bxj8NAkhPDQLKXw0DTG8NA85/DQRAjx0FRK8dBca/HQZIzxIACATg==""#,
+        VG_CAMELLIA_PPC64LE_AFFINE = sym super::consts::VG_CAMELLIA_PPC64LE_AFFINE,
     )
 }
 
@@ -73,45 +71,29 @@ b 210f
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 3464 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 120 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ecb_encrypt(schedule: *const [u8; 272], rounds: usize, data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4sfIh+CAA4TimAgh88AwH+PgMh/sADaf7CA3H+xAN5/t4I5x8eDPefHgrv3x4O+V8eCumfAAAoDg="
-bl {vg_camellia_modes_prepare}
-.base64 "AAA+KA=="
+        r#".base64 "pgIIfBAAAfjh/yH4wf8h+CAA4TimAgh8AAAH+AgAh/sQAMf7GADn+3gjnHx4M958eDv/fMLoxHsAACQo"
 beq %cr0, 20f
 21:
-.base64 "wujEewAAJCg="
-bne %cr0, 22f
-.base64 "ePPMfw=="
-b 23f
-22:
-.base64 "CACAOQ=="
-23:
-.base64 "ePvpfxAMRTl4Y4t9"
-24:
-.base64 "AACJ6AAAivgIAInoCACK+BAAKTkQAEo5//9rOQAAKyg="
-bne %cr0, 24b
-.base64 "eBtqfHgrpnx444N/eCukfJ4BoDg="
-bl {vg_camellia_crypt_prepared}
-.base64 "eDPFfHhTQ33C6MR7AAAkKA=="
-bne %cr0, 25f
-.base64 "ePPMfw=="
-b 26f
-25:
-.base64 "CACAOQ=="
-26:
-.base64 "EAwlOXj76n94Y4t9"
-27:
-.base64 "AACJ6AAAivgIAInoCACK+BAAKTkQAEo5//9rOQAAKyg="
-bne %cr0, 27b
-.base64 "UPDMf4AA/zsAAD4o"
+.base64 "AACAOA=="
+bl {vg_camellia_crypt8}
+.base64 "gAClOPj/3jvC6MR7AAAkKA=="
 bne %cr0, 21b
 20:
-.base64 "+AyF6wANpesIDcXrEA3l6/AMBeimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4UA0hOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IAAhOCAAgE4=""#,
-        vg_camellia_modes_prepare = sym super::camellia::vg_camellia_modes_prepare::vg_camellia_modes_prepare,
-        vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
+.base64 "AAA+KA=="
+beq %cr0, 22f
+23:
+.base64 "AACAOA=="
+bl {vg_camellia_crypt1}
+.base64 "EAClOP//3jsAAD4o"
+bne %cr0, 23b
+22:
+.base64 "CACf6xAA3+sAAB/oGAD/66YDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPhAACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErxIAAhOCAAgE4=""#,
+        vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
+        vg_camellia_crypt1 = sym super::camellia::vg_camellia_crypt1::vg_camellia_crypt1,
     )
 }
 
@@ -127,56 +109,36 @@ bne %cr0, 21b
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 3464 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 120 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ecb_decrypt(schedule: *const [u8; 272], rounds: usize, data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4sfIh+CAA4TimAgh88AwH+PgMh/sADaf7CA3H+xAN5/t4I5x8eDPefHgrv3x4O+V8eCumfAEAoDg="
-bl {vg_camellia_modes_prepare}
-.base64 "AAA+KA=="
+        r#".base64 "pgIIfBAAAfjh/yH4wf8h+CAA4TimAgh8AAAH+AgAh/sQAMf7GADn+3gjnHx4M958eDv/fMLoxHsAACQo"
 beq %cr0, 20f
 21:
-.base64 "wujEewAAJCg="
-bne %cr0, 22f
-.base64 "ePPMfw=="
-b 23f
-22:
-.base64 "CACAOQ=="
-23:
-.base64 "ePvpfxAMRTl4Y4t9"
-24:
-.base64 "AACJ6AAAivgIAInoCACK+BAAKTkQAEo5//9rOQAAKyg="
-bne %cr0, 24b
-.base64 "eBtqfHgrpnx444N/eCukfJ4BoDg="
-bl {vg_camellia_crypt_prepared}
-.base64 "eDPFfHhTQ33C6MR7AAAkKA=="
-bne %cr0, 25f
-.base64 "ePPMfw=="
-b 26f
-25:
-.base64 "CACAOQ=="
-26:
-.base64 "EAwlOXj76n94Y4t9"
-27:
-.base64 "AACJ6AAAivgIAInoCACK+BAAKTkQAEo5//9rOQAAKyg="
-bne %cr0, 27b
-.base64 "UPDMf4AA/zsAAD4o"
+.base64 "AQCAOA=="
+bl {vg_camellia_crypt8}
+.base64 "gAClOPj/3jvC6MR7AAAkKA=="
 bne %cr0, 21b
 20:
-.base64 "+AyF6wANpesIDcXrEA3l6/AMBeimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4UA0hOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IAAhOCAAgE4=""#,
-        vg_camellia_modes_prepare = sym super::camellia::vg_camellia_modes_prepare::vg_camellia_modes_prepare,
-        vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
+.base64 "AAA+KA=="
+beq %cr0, 22f
+23:
+.base64 "AQCAOA=="
+bl {vg_camellia_crypt1}
+.base64 "EAClOP//3jsAAD4o"
+bne %cr0, 23b
+22:
+.base64 "CACf6xAA3+sAAB/oGAD/66YDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPhAACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErxIAAhOCAAgE4=""#,
+        vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
+        vg_camellia_crypt1 = sym super::camellia::vg_camellia_crypt1::vg_camellia_crypt1,
     )
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_camellia_crypt_prepared.rs"]
-pub(crate) mod vg_camellia_crypt_prepared;
+#[path = "internal/vg_camellia_crypt1.rs"]
+pub(crate) mod vg_camellia_crypt1;
 
 #[rustfmt::skip]
-#[path = "internal/vg_camellia_modes_prepare.rs"]
-pub(crate) mod vg_camellia_modes_prepare;
-
-#[rustfmt::skip]
-#[path = "internal/vg_camellia_serial_crypt.rs"]
-pub(crate) mod vg_camellia_serial_crypt;
+#[path = "internal/vg_camellia_crypt8.rs"]
+pub(crate) mod vg_camellia_crypt8;

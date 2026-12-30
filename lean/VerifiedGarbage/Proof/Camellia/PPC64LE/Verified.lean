@@ -1,58 +1,53 @@
 module
 
-public import VerifiedGarbage.Proof.Camellia.PPC64LE.ModeCore
-public import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaint
-import VerifiedGarbage.Proof.Modes.PPC64LE.Seq
-import VerifiedGarbage.Proof.Framework.PPC64LE.Step
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Camellia.CtrCipher
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaint
-import VerifiedGarbage.Proof.Camellia.PPC64LE.ModesLit
-meta import VerifiedGarbage.Proof.Camellia.PPC64LE.ModesLit
-public import VerifiedGarbage.Proof.Camellia.Scratch
+public import VerifiedGarbage.Impl.Camellia.PPC64LE.Ecb
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE
+public import VerifiedGarbage.Proof.Camellia.PPC64LE.Crypt
+public import VerifiedGarbage.Proof.Camellia.Scratch
+public import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaint
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
+public import VerifiedGarbage.Proof.Modes.PPC64LE.Core
 public import VerifiedGarbage.TCB.PPC64LE.Target
-import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratchWipe
-import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
-import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
-import VerifiedGarbage.Proof.Camellia.PPC64LE.Lit
-import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
+import VerifiedGarbage.Proof.Camellia.PPC64LE.ModesLit
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
+import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
+import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratchWipe
+import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Camellia.PPC64LE.ModeCore
-meta import VerifiedGarbage.Proof.Camellia.Scratch
+import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Modes.PPC64LE.Seq
 meta import VerifiedGarbage.Impl.StackScratch.PPC64LE
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
-meta import VerifiedGarbage.TCB.PPC64LE.Target
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratchWipe
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
-meta import VerifiedGarbage.Proof.Camellia.PPC64LE.Lit
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
+meta import VerifiedGarbage.Proof.Camellia.PPC64LE.ModesLit
+meta import VerifiedGarbage.Proof.Camellia.Scratch
 meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.Taint
-meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.SlotTaint
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratchWipe
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 meta import VerifiedGarbage.Proof.Framework.RegSet
+meta import VerifiedGarbage.Proof.Framework.Taint
+meta import VerifiedGarbage.TCB.PPC64LE.Target
 
 /-!
 # Camellia ECB on PPC64LE meets its contracts
 
-`ecb dir` (`Impl/Camellia/PPC64LE/Modes.lean`) saves the return address and
-the caller's `r28`–`r31` in its scratch buffer, has
-`vg_camellia_modes_prepare` build the table of subkeys in the order `dir`
-uses them (`prepare_wp`), and takes the blocks a group of up to eight at a
-time: copied to the tail buffer, transformed there by
-`vg_camellia_crypt_prepared` (`crypt_wp`), and copied back.
+`call8_wp` and `call1_wp`: the calls of the block functions (`call8`,
+`call1`, `Impl/Camellia/PPC64LE/Modes.lean`), which ECB and the modes make.
+`ecb d` (`Impl/Camellia/PPC64LE/Ecb.lean`) saves the return address and the
+caller's `r28`, `r30` and `r31` in its scratch buffer, and transforms the
+blocks in place, eight at a time while eight are left (`loop8_wp`) and then
+one at a time (`loop1_wp`): `EInv` after the first `j`.
 
 It is constant time by the taint analysis (`VG.PPC64LE.slotTaint`): the
 pointers, `rounds`, `n` and the stack pointer are public, and so is
 everything the code computes from them, which it keeps in registers that
-the calls keep (`r28`, `r30`, `r31`, and `r5` around the calls), or
-recomputes after them. `ecb_framed` runs it with its working space on the
-stack, zeroed on return: 3408 bytes, for the 422 words of the scratch buffer.
+the calls keep. `ecb_framed` runs it with its working space on the stack,
+zeroed on return: 64 bytes, for the 4 slots of the scratch buffer.
 -/
 
 @[expose] public section
@@ -60,20 +55,70 @@ stack, zeroed on return: 3408 bytes, for the 422 words of the scratch buffer.
 namespace VG.Proof.Camellia.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Camellia.PPC64LE
+open VG.Spec.Camellia (Direction blockAt)
+
+/-! ## The calls -/
+
+/-- What the calls do to the `n` blocks at `r5`. -/
+structure CallPost (d : Direction) (R : Nat) (S : Addr) (n : Nat) (s t : State) : Prop where
+  gpr : ∀ r, r ∉ cgs → t.gpr r = s.gpr r
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  frame : Frame [⟨s.gpr .r5, 16 * n⟩] s.mem t.mem
+  blocks : ∀ i < n, blockAt t.mem (s.gpr .r5 + BitVec.ofNat 64 (16 * i)) =
+    blockFn (Spec.Camellia.subkeysAt s.mem S R) d (blockAt s.mem (s.gpr .r5 + BitVec.ofNat 64 (16 * i)))
+
+theorem call_wp {name : String} {c : Prog isa} {d : Direction} {R n : Nat} {S : Addr}
+    (hc : ∀ s, CPre d R S n .r5 s → WP isa c s (CPost d R S n .r5 s)) {s : State}
+    (hR : R = 18 ∨ R = 24) (h3 : s.gpr .r3 = S) (h28 : s.gpr .r28 = BitVec.ofNat 64 R) (hk : KeysOk s S (R / 6))
+    (hd : ∀ i < n, InRegions s.wr (s.gpr .r5 + BitVec.ofNat 64 (16 * i)) 16) :
+    WP isa (.seq (.block [.li .r4 (dirBit d)]) (.call name c)) s (CallPost d R S n s) := by
+  refine WP.seq (wp_li (by cases d <;> decide) fun a u => wp_nil (WP.callOf ?_))
+  have g : ∀ r, r ∉ cgs → a.callEntry.gpr r = s.gpr r := fun r hr => by
+    rw [State.callEntry_gpr _ fun h => hr ((by decide : ∀ r ∈ linkRegs, r ∈ cgs) r h),
+      u.other r fun e => hr (e ▸ by decide)]
+  have m : a.callEntry.mem = s.mem := u.mem
+  have w : a.callEntry.wr = s.wr := u.wr
+  have r : a.callEntry.rd = s.rd := u.rd
+  refine WP.mono (hc a.callEntry ⟨hR, (g _ (by decide)).trans h3, (g _ (by decide)).trans h28,
+    (State.callEntry_gpr _ (by decide)).trans u.gpr, ?_, ?_⟩) fun t ⟨st, ft, bt⟩ => ⟨st.lr, ?_⟩
+  · intro i hi; rw [r, w]; exact hk i hi
+  · rw [w, g _ (by decide)]; exact hd
+  · rw [g _ (by decide), m] at ft bt
+    exact ⟨fun r hr => (st.gpr r hr).trans (g r hr), st.rd.trans r, st.wr.trans w, ft, bt⟩
+
+theorem call8_wp {d : Direction} {R : Nat} {S : Addr} {s : State}
+    (hR : R = 18 ∨ R = 24) (h3 : s.gpr .r3 = S) (h28 : s.gpr .r28 = BitVec.ofNat 64 R) (hk : KeysOk s S (R / 6))
+    (hd : ∀ i < 8, InRegions s.wr (s.gpr .r5 + BitVec.ofNat 64 (16 * i)) 16) :
+    WP isa (call8 d) s (CallPost d R S 8 s) :=
+  call_wp (fun _ h => crypt8_wp (by decide) h) hR h3 h28 hk hd
+
+theorem call1_wp {d : Direction} {R : Nat} {S : Addr} {s : State}
+    (hR : R = 18 ∨ R = 24) (h3 : s.gpr .r3 = S) (h28 : s.gpr .r28 = BitVec.ofNat 64 R) (hk : KeysOk s S (R / 6))
+    (hd : ∀ i < 1, InRegions s.wr (s.gpr .r5 + BitVec.ofNat 64 (16 * i)) 16) :
+    WP isa (call1 d) s (CallPost d R S 1 s) :=
+  call_wp (fun _ h => crypt1_wp (by decide) h) hR h3 h28 hk hd
+
+/-- The schedule at `S`, readable, for either number of rounds. -/
+theorem keysOk_of {s : State} {S : Addr} {R : Nat} (hR : R = 18 ∨ R = 24) (h : (⟨S, 272⟩ : Region) ∈ s.rd) :
+    KeysOk s S (R / 6) := fun n hn =>
+  ⟨_, List.mem_append_left _ h, VG.Offset.contains_base S (by omega) (by omega)⟩
+
+/-! ## The contract -/
 
 /-- ECB on PPC64LE with its working space at `r7`. -/
-def ecbPPC64LE (dir : Dir) : Contract isa where
+def ecbPPC64LE (dir : Direction) : Contract isa where
   pre s :=
     let sched : Region := ⟨s.gpr .r3, 272⟩
     let data : Region := ⟨s.gpr .r5, 16 * (s.gpr .r6).toNat⟩
-    let scratch : Region := ⟨s.gpr .r7, 8 * modeSlots⟩
+    let scratch : Region := ⟨s.gpr .r7, 8 * ecbSlots⟩
     s.rd = [sched] ∧ s.wr = [data, scratch] ∧ sched.Disjoint data ∧ sched.Disjoint scratch ∧
       data.Disjoint scratch ∧
       (s.gpr .r3).toNat + 272 ≤ 2 ^ 64 ∧ (s.gpr .r5).toNat + 16 * (s.gpr .r6).toNat ≤ 2 ^ 64 ∧
-      (s.gpr .r7).toNat + 8 * modeSlots ≤ 2 ^ 64 ∧ ((s.gpr .r4).toNat = 18 ∨ (s.gpr .r4).toNat = 24)
+      (s.gpr .r7).toNat + 8 * ecbSlots ≤ 2 ^ 64 ∧ ((s.gpr .r4).toNat = 18 ∨ (s.gpr .r4).toNat = 24)
   post s s' :=
     Spec.Camellia.blocksAt s'.mem (s.gpr .r5) (s.gpr .r6).toNat =
-      Spec.Camellia.ecb (Spec.Camellia.subkeysAt s.mem (s.gpr .r3) (s.gpr .r4).toNat) (specDir dir)
+      Spec.Camellia.ecb (Spec.Camellia.subkeysAt s.mem (s.gpr .r3) (s.gpr .r4).toNat) dir
         (Spec.Camellia.blocksAt s.mem (s.gpr .r5) (s.gpr .r6).toNat)
   pub s₁ s₂ :=
     s₁.gpr .r3 = s₂.gpr .r3 ∧ s₁.gpr .r4 = s₂.gpr .r4 ∧ s₁.gpr .r5 = s₂.gpr .r5 ∧
@@ -84,9 +129,9 @@ def ecbPPC64LE (dir : Dir) : Contract isa where
 /-- The taint on entry: the arguments public, the data and the scratch
 buffer the writable regions at `r5` and `r7`, the scratch buffer's whole
 length known. -/
-def ecbTaint : SlotTaint.T := SlotTaint.mk' [.r3, .r4, .r5, .r6, .r7] [0, 8 * modeSlots] [(.r5, 0), (.r7, 1)]
+def ecbTaint : SlotTaint.T := SlotTaint.mk' [.r3, .r4, .r5, .r6, .r7] [0, 8 * ecbSlots] [(.r5, 0), (.r7, 1)]
 
-theorem ecb_agree (dir : Dir) (s₁ s₂ : State) (h₁ : (ecbPPC64LE dir).pre s₁) (h₂ : (ecbPPC64LE dir).pre s₂)
+theorem ecb_agree (dir : Direction) (s₁ s₂ : State) (h₁ : (ecbPPC64LE dir).pre s₁) (h₂ : (ecbPPC64LE dir).pre s₂)
     (hp : (ecbPPC64LE dir).pub s₁ s₂) : SlotTaint.Agree ecbTaint s₁ s₂ := by
   obtain ⟨-, hw₁, -, -, dDS, -, fD, fS, -⟩ := h₁
   obtain ⟨-, hw₂, -⟩ := h₂
@@ -110,7 +155,7 @@ theorem ecb_agree (dir : Dir) (s₁ s₂ : State) (h₁ : (ecbPPC64LE dir).pre s
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl <;> simp [SlotTaint.region, hw₂]
 
-theorem ecb_ct (dir : Dir) : ConstantTime isa (ecbPPC64LE dir).pre (ecbPPC64LE dir).pub (ecb dir) := by
+theorem ecb_ct (dir : Direction) : ConstantTime isa (ecbPPC64LE dir).pre (ecbPPC64LE dir).pub (ecb dir) := by
   cases dir
   · exact VG.Taint.constantTime (A := slotTaint) ecbTaint (ecb_agree .encrypt) (by taint_decide)
   · exact VG.Taint.constantTime (A := slotTaint) ecbTaint (ecb_agree .decrypt) (by taint_decide)
@@ -119,497 +164,285 @@ theorem ecb_ct (dir : Dir) : ConstantTime isa (ecbPPC64LE dir).pre (ecbPPC64LE d
 
 section
 
-open VG.Proof.Modes.PPC64LE (ScrIn slotA kept KeptBut coreRegion blkRegion blkAddr slot_inW slot_in slot_sep
-  readW_sep64 wp_mflr wp_mtlr WP.sp_intro)
-open VG.Proof.Camellia.PPC64LE.Mode (Ready KeyArgs ready_frame dirCipher dirCipher_bytes)
+open VG.Proof.Modes.PPC64LE (readW_sep64 wp_mflr wp_mtlr WP.sp_intro)
 open VG.Impl.Modes.PPC64LE (mov)
-open VG.Proof.Camellia (DInv blocksAt_of_dinv blockFn schedWords bytesAt_eq_blockAt)
 
-theorem modeSlots_val : modeSlots = 422 := rfl
+/-- The return address and the caller's `r28`, `r30` and `r31`, in ECB's slots. -/
+structure SavedAt (s₀ : State) (m : Mem) : Prop where
+  lr : m.readW (s₀.gpr .r7 + BitVec.ofNat 64 0) 64 = s₀.lr
+  r28 : m.readW (s₀.gpr .r7 + BitVec.ofNat 64 8) 64 = s₀.gpr .r28
+  r30 : m.readW (s₀.gpr .r7 + BitVec.ofNat 64 16) 64 = s₀.gpr .r30
+  r31 : m.readW (s₀.gpr .r7 + BitVec.ofNat 64 24) 64 = s₀.gpr .r31
 
-/-- ECB's slots for the return address and the caller's `r28`–`r31`. -/
-abbrev savedR (B : Addr) : Region := ⟨slotA B slots, 40⟩
+/-- The registers that ECB keeps throughout. -/
+def ecbKept : List Reg := .r3 :: preserved.filter fun r => r ≠ .r28 ∧ r ≠ .r30 ∧ r ≠ .r31
 
-/-- The return address and the caller's `r28`–`r31`, in ECB's slots. -/
-structure SavedAt (s₀ : State) (B : Addr) (m : Mem) : Prop where
-  lr : m.readW (slotA B ecbLrSlot) 64 = s₀.lr
-  r28 : m.readW (slotA B (ecbSaveSlot 0)) 64 = s₀.gpr .r28
-  r29 : m.readW (slotA B (ecbSaveSlot 1)) 64 = s₀.gpr .r29
-  r30 : m.readW (slotA B (ecbSaveSlot 2)) 64 = s₀.gpr .r30
-  r31 : m.readW (slotA B (ecbSaveSlot 3)) 64 = s₀.gpr .r31
-
-theorem SavedAt.frame {s₀ : State} {B : Addr} {m m' : Mem} {rs : List Region} (h : SavedAt s₀ B m)
-    (hf : Frame rs m m') (hd : ∀ r ∈ rs, Region.Disjoint (savedR B) r) : SavedAt s₀ B m' := by
-  obtain k : ∀ i, i < 5 → m'.readW (slotA B (slots + i)) 64 = m.readW (slotA B (slots + i)) 64 := fun i hi =>
-    hf.readW (Region.contains_self _ _)
-      (fun r hr => (hd r hr).sub_left (VG.Offset.sub B (by omega_using []) (by omega_using [hi]))) (by decide)
-  exact ⟨(k 0 (by decide)).trans h.lr, (k 1 (by decide)).trans h.r28, (k 2 (by decide)).trans h.r29,
-    (k 3 (by decide)).trans h.r30, (k 4 (by decide)).trans h.r31⟩
-
-theorem ht8 : 8 * modeSlots < 2 ^ 15 := by decide
-
-/-- The entry: the return address and the caller's `r28`–`r31` saved, the
-number of rounds in `r28`, `n` in `r30`, the data pointer in `r31` and the
-scratch buffer's address in `r5`. -/
-theorem entry_wp {s₀ : State} {B : Addr} (hB : s₀.gpr .r7 = B) (hS : ScrIn s₀ B modeSlots) :
-    WP isa (.block ecbEntry) s₀ fun s => s.gpr .r5 = B ∧ s.gpr .r28 = s₀.gpr .r4 ∧ s.gpr .r30 = s₀.gpr .r6 ∧
-      s.gpr .r31 = s₀.gpr .r5 ∧ (∀ r, r ≠ .r0 → r ≠ .r5 → r ≠ .r28 → r ≠ .r30 → r ≠ .r31 → s.gpr r = s₀.gpr r) ∧
-      s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ SavedAt s₀ B s.mem ∧ Frame [savedR B] s₀.mem s.mem := by
-  simp only [ecbEntry, mov]
-  refine wp_mflr fun s₁ u₁ => ?_
-  refine wp_std (a := slotA B ecbLrSlot) (by decide) (by decide) (by rw [u₁.other _ (by decide), hB])
-    (by rw [u₁.wr]; exact slot_inW hS ht8 (by decide)) fun s₂ u₂ => ?_
-  refine wp_std (a := slotA B (ecbSaveSlot 0)) (by decide) (by decide) (by rw [u₂.gpr, u₁.other _ (by decide), hB])
-    (by rw [u₂.wr, u₁.wr]; exact slot_inW hS ht8 (by decide)) fun s₃ u₃ => ?_
-  refine wp_std (a := slotA B (ecbSaveSlot 1)) (by decide) (by decide)
-    (by rw [u₃.gpr, u₂.gpr, u₁.other _ (by decide), hB])
-    (by rw [u₃.wr, u₂.wr, u₁.wr]; exact slot_inW hS ht8 (by decide)) fun s₄ u₄ => ?_
-  refine wp_std (a := slotA B (ecbSaveSlot 2)) (by decide) (by decide)
-    (by rw [u₄.gpr, u₃.gpr, u₂.gpr, u₁.other _ (by decide), hB])
-    (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact slot_inW hS ht8 (by decide)) fun s₅ u₅ => ?_
-  refine wp_std (a := slotA B (ecbSaveSlot 3)) (by decide) (by decide)
-    (by rw [u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, u₁.other _ (by decide), hB])
-    (by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact slot_inW hS ht8 (by decide)) fun s₆ u₆ => ?_
-  refine wp_mr fun s₇ u₇ => wp_mr fun s₈ u₈ => wp_mr fun s₉ u₉ => wp_mr fun s₁₀ u₁₀ => wp_nil ?_
-  obtain g₆ : s₆.gpr = s₁.gpr := by rw [u₆.gpr, u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr]
-  have v₁ : ∀ r, r ≠ .r0 → s₁.gpr r = s₀.gpr r := u₁.other
-  obtain m₆ : s₆.mem = ((((s₀.mem.writeW (slotA B ecbLrSlot) s₀.lr).writeW (slotA B (ecbSaveSlot 0))
-      (s₀.gpr .r28)).writeW (slotA B (ecbSaveSlot 1)) (s₀.gpr .r29)).writeW (slotA B (ecbSaveSlot 2))
-      (s₀.gpr .r30)).writeW (slotA B (ecbSaveSlot 3)) (s₀.gpr .r31) := by
-    rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, u₁.mem, u₁.gpr, v₁ .r28 (by decide), v₁ .r29 (by decide), v₁ .r30 (by decide),
-      v₁ .r31 (by decide)]
-  obtain m₁₀ : s₁₀.mem = s₆.mem := by rw [u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]
-  obtain sep : ∀ i j, i < modeSlots → j < modeSlots → i ≠ j →
-      Region.Disjoint ⟨slotA B i, 8⟩ ⟨slotA B j, 8⟩ := fun i j hi hj hne => slot_sep ht8 hi hj hne
-  obtain c : ∀ k, slots ≤ k → k < slots + 5 → (savedR B).Contains (slotA B k) (64 / 8) := fun k h1 h2 =>
-    VG.Offset.contains B (by omega_using [h1]) (by omega_using [h2]) (by decide)
-  refine ⟨?_, ?_, ?_, ?_, fun r h0 h5 h28 h30 h31 => ?_, by rw [u₁₀.rd, u₉.rd, u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd,
-      u₃.rd, u₂.rd, u₁.rd], by rw [u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr],
-    ⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · rw [u₁₀.gpr, u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), g₆, v₁ _ (by decide), hB]
-  · rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide), u₇.gpr, g₆, v₁ _ (by decide)]
-  · rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.gpr, u₇.other _ (by decide), g₆, v₁ _ (by decide)]
-  · rw [u₁₀.other _ (by decide), u₉.gpr, u₈.other _ (by decide), u₇.other _ (by decide), g₆, v₁ _ (by decide)]
-  · rw [u₁₀.other r h5, u₉.other r h31, u₈.other r h30, u₇.other r h28, g₆, v₁ r h0]
-  · rw [m₁₀, m₆, readW_sep64 (sep _ _ (by decide) (by decide) (by decide)),
-      readW_sep64 (sep _ _ (by decide) (by decide) (by decide)), readW_sep64 (sep _ _ (by decide) (by decide) (by decide)),
-      readW_sep64 (sep _ _ (by decide) (by decide) (by decide)), Mem.readW_writeW_self64]
-  · rw [m₁₀, m₆, readW_sep64 (sep _ _ (by decide) (by decide) (by decide)),
-      readW_sep64 (sep _ _ (by decide) (by decide) (by decide)), readW_sep64 (sep _ _ (by decide) (by decide) (by decide)),
-      Mem.readW_writeW_self64]
-  · rw [m₁₀, m₆, readW_sep64 (sep _ _ (by decide) (by decide) (by decide)),
-      readW_sep64 (sep _ _ (by decide) (by decide) (by decide)), Mem.readW_writeW_self64]
-  · rw [m₁₀, m₆, readW_sep64 (sep _ _ (by decide) (by decide) (by decide)), Mem.readW_writeW_self64]
-  · rw [m₁₀, m₆, Mem.readW_writeW_self64]
-  · rw [m₁₀, m₆]
-    exact ((((((Frame.refl _ _).writeW List.mem_cons_self _ (c _ (by decide) (by decide))).writeW List.mem_cons_self _
-      (c _ (by decide) (by decide))).writeW List.mem_cons_self _ (c _ (by decide) (by decide))).writeW
-      List.mem_cons_self _ (c _ (by decide) (by decide))).writeW List.mem_cons_self _ (c _ (by decide) (by decide)))
-
-/-! ### The groups -/
-
-/-- Block `j` of the data at `D` in `m₀`, transformed. -/
-def outB (d : Dir) (K : Spec.Camellia.Subkeys) (m₀ : Mem) (D : Addr) (j : Nat) : Spec.Camellia.Block :=
-  blockFn K (specDir d) (Spec.Camellia.blockAt m₀ (D + BitVec.ofNat 64 (16 * j)))
-
-/-- What the groups need of the arguments. -/
-structure GPre (s₀ : State) (B D : Addr) (N : Nat) : Prop where
-  scr : (⟨B, 8 * modeSlots⟩ : Region) ∈ s₀.wr
-  dat : (⟨D, 16 * N⟩ : Region) ∈ s₀.wr
-  sep : Region.Disjoint ⟨D, 16 * N⟩ ⟨B, 8 * modeSlots⟩
-  fitB : B.toNat + 8 * modeSlots ≤ 2 ^ 64
-  fitD : D.toNat + 16 * N ≤ 2 ^ 64
-
-/-- The memory the groups keep: the scratch buffer's slots and the data. -/
-structure GMem (d : Dir) (s₀ : State) (B D : Addr) (N R : Nat) (w : List (BitVec 64)) (j : Nat) (s : State) : Prop where
-  ready : Ready d s B s₀.wr (R, w)
-  saved : SavedAt s₀ B s.mem
-  data : DInv s₀.mem s.mem D N j (outB d (Spec.Camellia.subkeysOfWords R w) s₀.mem D)
-  frame : Frame [⟨B, 8 * modeSlots⟩, ⟨D, 16 * N⟩] s₀.mem s.mem
-  keep : ∀ r ∈ kept, r ≠ .r28 → r ≠ .r30 → r ≠ .r31 → s.gpr r = s₀.gpr r
-  b : s.gpr .r5 = B
+/-- The state `s` of ECB of `s₀` after the first `j` blocks. -/
+structure EInv (d : Direction) (s₀ : State) (j : Nat) (s : State) : Prop where
+  le : j ≤ (s₀.gpr .r6).toNat
+  r5 : s.gpr .r5 = s₀.gpr .r5 + BitVec.ofNat 64 (16 * j)
+  r28 : s.gpr .r28 = s₀.gpr .r4
+  r30 : s.gpr .r30 = BitVec.ofNat 64 ((s₀.gpr .r6).toNat - j)
+  r31 : s.gpr .r31 = s₀.gpr .r7
+  keep : ∀ r ∈ ecbKept, s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
+  saved : SavedAt s₀ s.mem
+  frame : Frame [⟨s₀.gpr .r7, 32⟩, ⟨s₀.gpr .r5, 16 * j⟩] s₀.mem s.mem
+  blocks : ∀ i < j, blockAt s.mem (s₀.gpr .r5 + BitVec.ofNat 64 (16 * i)) =
+    blockFn (Spec.Camellia.subkeysAt s₀.mem (s₀.gpr .r3) (s₀.gpr .r4).toNat) d
+      (blockAt s₀.mem (s₀.gpr .r5 + BitVec.ofNat 64 (16 * i)))
 
-/-- Before a group, with `j` blocks done. -/
-structure GInv (d : Dir) (s₀ : State) (B D : Addr) (N R : Nat) (w : List (BitVec 64)) (j : Nat) (s : State) : Prop
-    extends GMem d s₀ B D N R w j s where
-  r30 : s.gpr .r30 = BitVec.ofNat 64 (N - j)
-  r31 : s.gpr .r31 = D + BitVec.ofNat 64 (16 * j)
-  lt : j < N
+theorem slot_mem {s₀ : State} (hw : (⟨s₀.gpr .r7, 32⟩ : Region) ∈ s₀.wr) {o : Nat} (ho : o + 8 ≤ 32) :
+    InRegions s₀.wr (s₀.gpr .r7 + BitVec.ofNat 64 o) 8 := ⟨_, hw, VG.Offset.contains_base _ ho (by omega)⟩
 
-theorem byte_of_bytesAt (m : Mem) (p : Addr) {u : Nat} (hu : u < 16) :
-    m (p + BitVec.ofNat 64 u) = (Spec.Aes.bytesAt m p 16).getD u 0 := by
-  simp [Spec.Aes.bytesAt, hu]
+theorem entry_wp {d : Direction} {s₀ : State} (hw : (⟨s₀.gpr .r7, 32⟩ : Region) ∈ s₀.wr) :
+    WP isa (.block (ecbEntry ++ [groupsLeft])) s₀ fun s => EInv d s₀ 0 s ∧
+      s.gpr .r4 = BitVec.ofNat 64 ((s₀.gpr .r6).toNat - 0) >>> 3 := by
+  show WP isa (.block [_, _, _, _, _, _, _, _, _]) s₀ _
+  refine wp_mflr fun a ua => ?_
+  have a7 : a.gpr .r7 = s₀.gpr .r7 := ua.other _ (by decide)
+  refine wp_std (a := s₀.gpr .r7 + BitVec.ofNat 64 0) (by decide) (by decide) (by rw [a7])
+    (by rw [ua.wr]; exact slot_mem hw (by decide)) fun b ub => ?_
+  refine wp_std (a := s₀.gpr .r7 + BitVec.ofNat 64 8) (by decide) (by decide) (by rw [ub.gpr, a7])
+    (by rw [ub.wr, ua.wr]; exact slot_mem hw (by decide)) fun c uc => ?_
+  refine wp_std (a := s₀.gpr .r7 + BitVec.ofNat 64 16) (by decide) (by decide) (by rw [uc.gpr, ub.gpr, a7])
+    (by rw [uc.wr, ub.wr, ua.wr]; exact slot_mem hw (by decide)) fun e ue => ?_
+  refine wp_std (a := s₀.gpr .r7 + BitVec.ofNat 64 24) (by decide) (by decide) (by rw [ue.gpr, uc.gpr, ub.gpr, a7])
+    (by rw [ue.wr, uc.wr, ub.wr, ua.wr]; exact slot_mem hw (by decide)) fun f uf => ?_
+  refine wp_mr fun g ug => wp_mr fun h uh => wp_mr fun i ui => wp_lsr (by decide) fun k uk => wp_nil ?_
+  have F : ∀ r, r ≠ .r0 → f.gpr r = s₀.gpr r := fun r hr => by rw [uf.gpr, ue.gpr, uc.gpr, ub.gpr, ua.other r hr]
+  have G : ∀ r, r ≠ .r0 → r ≠ .r28 → r ≠ .r30 → r ≠ .r31 → i.gpr r = s₀.gpr r := fun r h0 h1 h2 h3 => by
+    rw [ui.other r h3, uh.other r h2, ug.other r h1, F r h0]
+  have i30 : i.gpr .r30 = s₀.gpr .r6 := by
+    rw [ui.other _ (by decide), uh.gpr, ug.other _ (by decide), F _ (by decide)]
+  have M : k.mem = ((((s₀.mem.writeW (s₀.gpr .r7 + BitVec.ofNat 64 0) s₀.lr).writeW (s₀.gpr .r7 + BitVec.ofNat 64 8) (s₀.gpr .r28)).writeW
+      (s₀.gpr .r7 + BitVec.ofNat 64 16) (s₀.gpr .r30)).writeW (s₀.gpr .r7 + BitVec.ofNat 64 24) (s₀.gpr .r31)) := by
+    rw [uk.mem, ui.mem, uh.mem, ug.mem, uf.mem, ue.mem, uc.mem, ub.mem, ua.mem, ue.gpr, uc.gpr, ub.gpr, ua.gpr,
+      ua.other _ (by decide), ua.other _ (by decide), ua.other _ (by decide)]
+  have sep : ∀ {o o' : Nat}, o + 8 ≤ o' ∨ o' + 8 ≤ o → o + 8 ≤ 32 → o' + 8 ≤ 32 → ∀ (m : Mem) (v : BitVec 64),
+      (m.writeW (s₀.gpr .r7 + BitVec.ofNat 64 o') v).readW (s₀.gpr .r7 + BitVec.ofNat 64 o) 64 =
+        m.readW (s₀.gpr .r7 + BitVec.ofNat 64 o) 64 := fun h h1 h2 m v =>
+    readW_sep64 (VG.Offset.disjoint _ h (by omega) (by omega))
+  refine ⟨⟨Nat.zero_le _, ?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, fun _ h => absurd h (Nat.not_lt_zero _)⟩, ?_⟩
+  · rw [uk.other _ (by decide), G _ (by decide) (by decide) (by decide) (by decide)]; exact (BitVec.add_zero _).symm
+  · rw [uk.other _ (by decide), ui.other _ (by decide), uh.other _ (by decide), ug.gpr, F _ (by decide)]
+  · rw [uk.other _ (by decide), i30]; simp
+  · rw [uk.other _ (by decide), ui.gpr, uh.other _ (by decide), ug.other _ (by decide), F _ (by decide)]
+  · obtain ⟨h0, h4, h28, h30, h31⟩ : r ≠ .r0 ∧ r ≠ .r4 ∧ r ≠ .r28 ∧ r ≠ .r30 ∧ r ≠ .r31 :=
+      (by decide : ∀ r ∈ ecbKept, r ≠ .r0 ∧ r ≠ .r4 ∧ r ≠ .r28 ∧ r ≠ .r30 ∧ r ≠ .r31) r hr
+    rw [uk.other _ h4, G r h0 h28 h30 h31]
+  · rw [uk.rd, ui.rd, uh.rd, ug.rd, uf.rd, ue.rd, uc.rd, ub.rd, ua.rd]
+  · rw [uk.wr, ui.wr, uh.wr, ug.wr, uf.wr, ue.wr, uc.wr, ub.wr, ua.wr]
+  · rw [M]
+    refine ⟨?_, ?_, ?_, Mem.readW_writeW_self64 _ _ _⟩
+    · rw [sep (by decide) (by decide) (by decide), sep (by decide) (by decide) (by decide),
+        sep (by decide) (by decide) (by decide), Mem.readW_writeW_self64]
+    · rw [sep (by decide) (by decide) (by decide), sep (by decide) (by decide) (by decide), Mem.readW_writeW_self64]
+    · rw [sep (by decide) (by decide) (by decide), Mem.readW_writeW_self64]
+  · rw [M]
+    have c : ∀ {o : Nat}, o + 8 ≤ 32 → (⟨s₀.gpr .r7, 32⟩ : Region).Contains (s₀.gpr .r7 + BitVec.ofNat 64 o) 8 :=
+      fun h => VG.Offset.contains_base _ h (by omega)
+    exact ((((Frame.refl _ _).writeW List.mem_cons_self _ (c (by decide))).writeW List.mem_cons_self _ (c (by decide))).writeW
+      List.mem_cons_self _ (c (by decide))).writeW List.mem_cons_self _ (c (by decide))
+  · rw [uk.gpr, i30]; simp
 
-theorem block_getD (v : Spec.Camellia.Block) (u : Nat) : v.toList.getD u 0 = v.getD u 0 := by
-  by_cases hu : u < 16
-  · simp [Vector.getD, hu]
-  · simp [Vector.getD, hu]
+/-- What the loops need of the state ECB starts in. -/
+structure EPre (s₀ : State) : Prop where
+  rounds : (s₀.gpr .r4).toNat = 18 ∨ (s₀.gpr .r4).toNat = 24
+  key : (⟨s₀.gpr .r3, 272⟩ : Region) ∈ s₀.rd
+  data : (⟨s₀.gpr .r5, 16 * (s₀.gpr .r6).toNat⟩ : Region) ∈ s₀.wr
+  keyData : Region.Disjoint ⟨s₀.gpr .r3, 272⟩ ⟨s₀.gpr .r5, 16 * (s₀.gpr .r6).toNat⟩
+  keyScr : Region.Disjoint ⟨s₀.gpr .r3, 272⟩ ⟨s₀.gpr .r7, 32⟩
+  dataScr : Region.Disjoint ⟨s₀.gpr .r5, 16 * (s₀.gpr .r6).toNat⟩ ⟨s₀.gpr .r7, 32⟩
+  fit : (s₀.gpr .r5).toNat + 16 * (s₀.gpr .r6).toNat ≤ 2 ^ 64
 
+/-- A block outside the regions written. -/
+theorem blockAt_apart {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr}
+    (hd : ∀ r ∈ rs, (⟨p, 16⟩ : Region).Disjoint r) : blockAt m' p = blockAt m p := by
+  apply Vector.ext
+  intro i hi
+  simp only [blockAt, Vector.getElem_ofFn]
+  exact hf.bytes (R := ⟨p, 16⟩) hd (by show 16 ≤ 2 ^ 64; decide) hi
 
-private theorem not_contains_offE (b : Addr) {t e n : Nat} (h : t < e ∨ e + n ≤ t) (ht : t < 2 ^ 64) (hn : 0 < n)
-    (he : e + n ≤ 2 ^ 64) : ¬ (⟨b + BitVec.ofNat 64 e, n⟩ : Region).Contains (b + BitVec.ofNat 64 t) 1 := by
-  simp only [Region.Contains]; intro hc
-  rw [VG.Offset.add_sub_add_left] at hc
-  exact VG.Offset.not_lt_sub_ofNat h ht hn he (by omega_using [hc])
+/-- `n` more blocks: the call, and the pointer and the count moved on. -/
+theorem EInv.next {d : Direction} {s₀ s t u : State} {j n : Nat} (hp : EPre s₀) (h : EInv d s₀ j s)
+    (hj : j + n ≤ (s₀.gpr .r6).toNat)
+    (q : CallPost d (s₀.gpr .r4).toNat (s₀.gpr .r3) n s t)
+    (u5 : u.gpr .r5 = t.gpr .r5 + BitVec.ofNat 64 (16 * n)) (u30 : u.gpr .r30 = t.gpr .r30 - BitVec.ofNat 64 n)
+    (ug : ∀ r, r ≠ .r4 → r ≠ .r5 → r ≠ .r30 → u.gpr r = t.gpr r) (um : u.mem = t.mem) (ur : u.rd = t.rd)
+    (uw : u.wr = t.wr) : EInv d s₀ (j + n) u := by
+  have hfit := hp.fit
+  have hN := (s₀.gpr .r6).isLt
+  have hn : 16 * (j + n) ≤ 2 ^ 64 := by omega
+  obtain ⟨qg, qrd, qwr, qf, qb⟩ := q
+  rw [h.r5] at qf qb
+  have sub1 : Region.Sub ⟨s₀.gpr .r5 + BitVec.ofNat 64 (16 * j), 16 * n⟩ ⟨s₀.gpr .r5, 16 * (s₀.gpr .r6).toNat⟩ :=
+    VG.Offset.sub_base _ (by omega)
+  have fk : ∀ i < 272, s.mem (s₀.gpr .r3 + BitVec.ofNat 64 i) = s₀.mem (s₀.gpr .r3 + BitVec.ofNat 64 i) := fun i hi =>
+    h.frame.bytes (R := ⟨s₀.gpr .r3, 272⟩) (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact hp.keyScr
+      · exact hp.keyData.sub_right (Region.sub_prefix (by omega))) (by show 272 ≤ 2 ^ 64; decide) hi
+  have sk : Spec.Camellia.subkeysAt s.mem (s₀.gpr .r3) (s₀.gpr .r4).toNat =
+      Spec.Camellia.subkeysAt s₀.mem (s₀.gpr .r3) (s₀.gpr .r4).toNat :=
+    subkeysAt_congr (by rcases hp.rounds with h | h <;> rw [h] <;> decide) fk
+  have sl : ∀ o, o + 8 ≤ 32 → t.mem.readW (s₀.gpr .r7 + BitVec.ofNat 64 o) 64 = s.mem.readW (s₀.gpr .r7 + BitVec.ofNat 64 o) 64 :=
+    fun o ho => qf.readW (Region.contains_self _ _) (fun r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact ((hp.dataScr.sub_left sub1).sub_right (VG.Offset.sub_base _ ho)).symm) (by decide)
+  refine ⟨hj, ?_, ?_, ?_, ?_, fun r hr => ?_, ur.trans (qrd.trans h.rd), uw.trans (qwr.trans h.wr), ?_, ?_, fun i hi => ?_⟩
+  · rw [u5, qg _ (by decide), h.r5, VG.Offset.add_add, Nat.mul_add]
+  · rw [ug _ (by decide) (by decide) (by decide), qg _ (by decide), h.r28]
+  · rw [u30, qg _ (by decide), h.r30, VG.Offset.ofNat_sub_ofNat (by omega), Nat.sub_sub]
+  · rw [ug _ (by decide) (by decide) (by decide), qg _ (by decide), h.r31]
+  · obtain ⟨h4, h5, h30, hc⟩ : r ≠ .r4 ∧ r ≠ .r5 ∧ r ≠ .r30 ∧ r ∉ cgs :=
+      (by decide : ∀ r ∈ ecbKept, r ≠ .r4 ∧ r ≠ .r5 ∧ r ≠ .r30 ∧ r ∉ cgs) r hr
+    rw [ug r h4 h5 h30, qg r hc, h.keep r hr]
+  · rw [um]
+    exact ⟨(sl _ (by decide)).trans h.saved.lr, (sl _ (by decide)).trans h.saved.r28,
+      (sl _ (by decide)).trans h.saved.r30, (sl _ (by decide)).trans h.saved.r31⟩
+  · rw [um]
+    refine (h.frame.sub fun r hr => ?_).trans (qf.sub fun r hr => ?_)
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Region.sub_prefix (by omega)⟩
+    · rw [List.mem_singleton.mp hr]
+      exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, VG.Offset.sub_base _ (by omega)⟩
+  · rw [um]
+    by_cases hij : i < j
+    · rw [← h.blocks i hij]
+      exact blockAt_apart qf fun r hr => by
+        rw [List.mem_singleton.mp hr]; exact VG.Offset.disjoint _ (.inl (by omega)) (by omega) (by omega)
+    · obtain ⟨e, rfl⟩ : ∃ e, i = j + e := ⟨i - j, by omega⟩
+      have q := qb e (by omega)
+      rw [VG.Offset.add_add, ← Nat.mul_add, sk] at q
+      rw [q]
+      refine congrArg _ (blockAt_apart h.frame fun r hr => ?_)
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact hp.dataScr.sub_left (VG.Offset.sub_base _ (by omega))
+      · exact VG.Offset.disjoint_base _ (by omega) (by omega)
 
-theorem bytesAt_getD (m : Mem) (p : Addr) {u : Nat} (hu : u < 16) :
-    (Spec.Aes.bytesAt m p 16).getD u 0 = m (p + BitVec.ofNat 64 u) := by
-  simp [Spec.Aes.bytesAt, hu]
+/-- What a call on `n` of the blocks left needs. -/
+theorem EInv.pre {d : Direction} {s₀ s : State} {j n : Nat} (hp : EPre s₀) (h : EInv d s₀ j s)
+    (hj : j + n ≤ (s₀.gpr .r6).toNat) :
+    s.gpr .r3 = s₀.gpr .r3 ∧ s.gpr .r28 = BitVec.ofNat 64 (s₀.gpr .r4).toNat ∧
+      KeysOk s (s₀.gpr .r3) ((s₀.gpr .r4).toNat / 6) ∧
+      ∀ i < n, InRegions s.wr (s.gpr .r5 + BitVec.ofNat 64 (16 * i)) 16 :=
+  ⟨h.keep _ (by decide), by rw [h.r28]; simp, keysOk_of hp.rounds (by rw [h.rd]; exact hp.key), fun i hi => by
+    have := hp.fit
+    rw [h.wr, h.r5, VG.Offset.add_add]
+    exact ⟨_, hp.data, VG.Offset.contains_base _ (by omega) (by omega)⟩⟩
 
-/-- A group's memory: its blocks copied to the tail buffer, transformed there,
-and copied back. -/
-theorem group_data (d : Dir) {K : Spec.Camellia.Subkeys} {m₀ m m₃ m₄ m₇ : Mem} {B D : Addr} {N j c : Nat}
-    (hfD : D.toNat + 16 * N ≤ 2 ^ 64) (hjc : 16 * j + 16 * c ≤ 16 * N) (hc8 : c ≤ 8)
-    (hsep : Region.Disjoint ⟨D, 16 * N⟩ ⟨B, 8 * modeSlots⟩)
-    (hD : DInv m₀ m D N j (outB d K m₀ D))
-    (f₃ : Frame [⟨slotA B tailSlot, 16 * c⟩] m m₃)
-    (cp₃ : ∀ t < 16 * c, m₃ (slotA B tailSlot + BitVec.ofNat 64 t) = m (D + BitVec.ofNat 64 (16 * j) + BitVec.ofNat 64 t))
-    (f₄ : Frame [coreRegion (dirCore d) B] m₃ m₄)
-    (cr₄ : ∀ b < 8, Spec.Aes.bytesAt m₄ (slotA B tailSlot + BitVec.ofNat 64 (4 * 4 * b)) (4 * 4) =
-      dirCipher d K (Spec.Aes.bytesAt m₃ (slotA B tailSlot + BitVec.ofNat 64 (4 * 4 * b)) (4 * 4)))
-    (f₇ : Frame [⟨D + BitVec.ofNat 64 (16 * j), 16 * c⟩] m₄ m₇)
-    (cp₇ : ∀ t < 16 * c, m₇ (D + BitVec.ofNat 64 (16 * j) + BitVec.ofNat 64 t) = m₄ (slotA B tailSlot + BitVec.ofNat 64 t)) :
-    DInv m₀ m₇ D N (j + c) (outB d K m₀ D) := by
-  intro i hin
-  by_cases hin1 : 16 * j ≤ i ∧ i < 16 * j + 16 * c
-  · obtain ⟨hl, hh⟩ := hin1
-    let t := i - 16 * j
-    obtain ht : t < 16 * c := by omega_arith
-    obtain hb : t / 16 < 8 := by omega_arith
-    obtain hu : t % 16 < 16 := Nat.mod_lt _ (by decide)
-    rw [show D + BitVec.ofNat 64 i = D + BitVec.ofNat 64 (16 * j) + BitVec.ofNat 64 t by
-        rw [VG.Offset.add_add, show 16 * j + t = i by omega_arith],
-      cp₇ t ht, ite_eq_left (show i < 16 * (j + c) by omega_arith),
-      show i / 16 = j + t / 16 by omega_arith, show i % 16 = t % 16 by omega_arith,
-      show slotA B tailSlot + BitVec.ofNat 64 t =
-        slotA B tailSlot + BitVec.ofNat 64 (4 * 4 * (t / 16)) + BitVec.ofNat 64 (t % 16) by
-        simp only [slotA, VG.Offset.add_add]
-        exact congrArg (fun x => B + BitVec.ofNat 64 x) (by omega_arith),
-      ← bytesAt_getD m₄ (slotA B tailSlot + BitVec.ofNat 64 (4 * 4 * (t / 16))) hu, cr₄ _ hb, dirCipher_bytes, block_getD]
-    simp only [outB]
-    refine congrArg (fun b => (blockFn K (specDir d) b).getD (t % 16) 0) ?_
-    apply Vector.ext; intro u hu'
-    simp only [Spec.Camellia.blockAt, Vector.getElem_ofFn]
-    rw [VG.Offset.add_add, cp₃ _ (by omega_arith), VG.Offset.add_add,
-      hD _ (by omega_arith), ite_eq_right (by omega_arith), VG.Offset.add_add,
-      show 16 * j + (4 * 4 * (t / 16) + u) = 16 * (j + t / 16) + u by omega_arith]
-  · obtain hout : ∀ r ∈ [(⟨D + BitVec.ofNat 64 (16 * j), 16 * c⟩ : Region)], ¬ r.Contains (D + BitVec.ofNat 64 i) 1 :=
-      fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        by_cases hc0 : c = 0
-        · subst hc0; simp [Region.Contains]
-        · exact not_contains_offE D (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
-    obtain hT : Region.Sub ⟨slotA B tailSlot, 16 * c⟩ ⟨B, 8 * modeSlots⟩ :=
-      VG.Offset.sub_base B (by rw [modeSlots_val, tailSlot_eq]; omega_arith)
-    obtain hC : Region.Sub (coreRegion (dirCore d) B) ⟨B, 8 * modeSlots⟩ :=
-      Region.sub_prefix (by show 8 * slots ≤ 8 * modeSlots; decide)
-    rw [f₇ _ hout,
-      f₄.bytes (R := ⟨D, 16 * N⟩) (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact hsep.sub_right hC) (by simp only; omega_arith) hin,
-      f₃.bytes (R := ⟨D, 16 * N⟩) (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact hsep.sub_right hT) (by simp only; omega_arith) hin,
-      hD i hin]
-    by_cases h2 : i < 16 * j
-    · rw [ite_eq_left h2, ite_eq_left (show i < 16 * (j + c) by omega_arith)]
-    · rw [ite_eq_right h2, ite_eq_right (show ¬ i < 16 * (j + c) by omega_arith)]
+theorem lsr3_eq {k : Nat} (hk : k < 2 ^ 64) : BitVec.ofNat 64 k >>> 3 = BitVec.ofNat 64 (k / 8) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hk, Nat.shiftRight_eq_div_pow,
+    Nat.mod_eq_of_lt (by omega)]
 
-theorem kept_groups : ∀ r ∈ kept, r ≠ .r4 ∧ r ≠ .r9 ∧ r ≠ .r10 ∧ r ≠ .r11 ∧ r ≠ .r12 := by decide
+/-- The groups of eight. -/
+theorem loop8_wp {d : Direction} {s₀ s : State} (hp : EPre s₀) (h : EInv d s₀ 0 s)
+    (h4 : s.gpr .r4 = BitVec.ofNat 64 ((s₀.gpr .r6).toNat - 0) >>> 3) :
+    WP isa (.ite (.zero .d .r4) (.block [])
+        (.loop (.seq (call8 d) (.block [.addi .r5 .r5 128, .subi .r30 .r30 8, groupsLeft])) (.nonzero .d .r4))) s
+      fun t => ∃ j, EInv d s₀ j t := by
+  have hN := (s₀.gpr .r6).isLt
+  have K : ∀ j, (s₀.gpr .r6).toNat - j < 2 ^ 64 := fun j => by omega
+  rw [lsr3_eq (K 0)] at h4
+  refine WP.ite _ (eval_zero_ofNat s .r4 (by omega) h4) (fun _ => wp_nil ⟨0, h⟩) (fun h0 => ?_)
+  have h0 := of_decide_eq_false h0
+  refine WP.loop (M := isa) (fun (n : Nat) (s : State) => ∃ j, n = (s₀.gpr .r6).toNat - j ∧ j + 8 ≤ (s₀.gpr .r6).toNat ∧ EInv d s₀ j s)
+    ?_ _ s ⟨0, rfl, by omega, h⟩
+  rintro n s ⟨j, hn, hj, hi⟩
+  obtain ⟨p3, p28, pk, pd⟩ := hi.pre hp hj
+  refine WP.seq (WP.mono (call8_wp hp.rounds p3 p28 pk pd) fun t q => ?_)
+  refine wp_addi (by decide) (by decide) fun a ua => wp_subi (by decide) (by decide) fun b ub =>
+    wp_lsr (by decide) fun u uu => wp_nil ?_
+  have hu : EInv d s₀ (j + 8) u := hi.next hp hj q
+    (by rw [uu.other _ (by decide), ub.other _ (by decide), ua.gpr])
+    (by rw [uu.other _ (by decide), ub.gpr, ua.other _ (by decide)])
+    (fun r h4 h5 h30 => by rw [uu.other r h4, ub.other r h30, ua.other r h5])
+    (by rw [uu.mem, ub.mem, ua.mem]) (by rw [uu.rd, ub.rd, ua.rd]) (by rw [uu.wr, ub.wr, ua.wr])
+  have u4 : u.gpr .r4 = BitVec.ofNat 64 (((s₀.gpr .r6).toNat - (j + 8)) / 8) := by
+    rw [uu.gpr, ← uu.other .r30 (by decide), hu.r30, lsr3_eq (K _)]
+  have ev := eval_nonzero_ofNat' u .r4 (by omega) u4
+  by_cases hl : j + 8 + 8 ≤ (s₀.gpr .r6).toNat
+  · exact .inr ⟨by rw [ev]; exact congrArg some (decide_eq_true (by omega)), _, by omega, j + 8, rfl, hl, hu⟩
+  · exact .inl ⟨by rw [ev]; exact congrArg some (decide_eq_false (by omega)), j + 8, hu⟩
 
-/-- One group: `c` blocks, eight or the last one to seven. -/
-theorem ecbGroup_wp (d : Dir) {s₀ : State} {B D : Addr} {N R : Nat} {w : List (BitVec 64)} (hp : GPre s₀ B D N)
-    {j : Nat} {s : State} (hi : GInv d s₀ B D N R w j s) :
-    WP isa ecbGroup s fun s' => (N - j ≤ 8 ∧ s'.gpr .r30 = 0 ∧ GMem d s₀ B D N R w N s') ∨
-      (8 < N - j ∧ s'.gpr .r30 ≠ 0 ∧ GInv d s₀ B D N R w (j + 8) s') := by
-  obtain hfB : B.toNat + 8 * 422 ≤ 2 ^ 64 := hp.fitB
-  obtain hfD := hp.fitD
-  obtain hj := hi.lt
-  let v := N - j
-  let c := min v 8
-  obtain hv : v < 2 ^ 64 := by omega_arith
-  obtain hc0 : 0 < c := by omega_arith
-  obtain hc8 : c ≤ 8 := by omega_arith
-  obtain hjc : 16 * j + 16 * c ≤ 16 * N := by omega_arith
-  let X := D + BitVec.ofNat 64 (16 * j)
-  let T := slotA B tailSlot
-  obtain hwS : (⟨B, 8 * modeSlots⟩ : Region) ∈ s.wr := by rw [hi.wr]; exact hp.scr
-  obtain hwD : (⟨D, 16 * N⟩ : Region) ∈ s.wr := by rw [hi.wr]; exact hp.dat
-  obtain inT : ∀ {t : State}, t.wr = s.wr → ∀ u, u < 16 → InRegions t.wr (T + BitVec.ofNat 64 (8 * u)) 8 :=
-    fun e u hu => ⟨_, by rw [e]; exact hwS, by
-      show (⟨B, 8 * modeSlots⟩ : Region).Contains (B + BitVec.ofNat 64 (8 * tailSlot) + BitVec.ofNat 64 (8 * u)) 8
-      rw [VG.Offset.add_add, modeSlots_val, tailSlot_eq]
-      exact VG.Offset.contains_base B (by omega_arith) (by omega_arith)⟩
-  obtain inX : ∀ {t : State}, t.wr = s.wr → ∀ u, u < 2 * c → InRegions t.wr (X + BitVec.ofNat 64 (8 * u)) 8 :=
-    fun e u hu => ⟨_, by rw [e]; exact hwD, by
-      show (⟨D, 16 * N⟩ : Region).Contains (D + BitVec.ofNat 64 (16 * j) + BitVec.ofNat 64 (8 * u)) 8
-      rw [VG.Offset.add_add]
-      exact VG.Offset.contains_base D (by omega_arith) (by omega_arith)⟩
-  obtain sepXT : Region.Disjoint ⟨X, 16 * c⟩ ⟨T, 16 * c⟩ :=
-    (hp.sep.sub_left (VG.Offset.sub_base D (by omega_arith))).sub_right
-      (VG.Offset.sub_base B (by rw [modeSlots_val, tailSlot_eq]; omega_arith))
-  obtain tailSub : Region.Sub ⟨T, 16 * c⟩ (blkRegion (dirCore d) B) := Region.sub_prefix (by
-    show 16 * c ≤ 4 * 4 * 8; omega_arith)
-  obtain dataCore : Region.Disjoint (coreRegion (dirCore d) B) ⟨X, 16 * c⟩ :=
-    (hp.sep.sub_left (VG.Offset.sub_base D (by omega_arith))).symm.sub_left
-      (Region.sub_prefix (by show 8 * slots ≤ 8 * modeSlots; decide))
-  unfold ecbGroup
-  -- The group's blocks to the tail buffer.
-  refine WP.seq (WP.mono (groupCount_wp hi.r30 hv) fun s₁ ⟨c₁, o₁, m₁, rd₁, wr₁⟩ => ?_)
-  refine WP.seq (wp_mr fun s₂a u₂a => wp_addi (by decide) (by decide) fun s₂b u₂b => wp_mr fun s₂ u₂ => wp_nil ?_)
-  obtain g₂ : ∀ r, r ≠ .r9 → r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → r ≠ .r4 → s₂.gpr r = s.gpr r :=
-    fun r h9 h10 h11 h12 h4 => by rw [u₂.other r h11, u₂b.other r h10, u₂a.other r h9, o₁ r h12 h4]
-  obtain rd₂ : s₂.rd = s.rd := by rw [u₂.rd, u₂b.rd, u₂a.rd, rd₁]
-  obtain wr₂ : s₂.wr = s.wr := by rw [u₂.wr, u₂b.wr, u₂a.wr, wr₁]
-  obtain mem₂ : s₂.mem = s.mem := by rw [u₂.mem, u₂b.mem, u₂a.mem, m₁]
-  refine WP.seq (WP.mono (copy_wp hc0 hc8
-    (by rw [u₂.other _ (by decide), u₂b.other _ (by decide), u₂a.gpr, o₁ _ (by decide) (by decide), hi.r31])
-    (by rw [u₂.other _ (by decide), u₂b.gpr, u₂a.other _ (by decide), o₁ _ (by decide) (by decide), hi.b])
-    (by rw [u₂.gpr, u₂b.other _ (by decide), u₂a.other _ (by decide), c₁])
-    (fun u hu => by obtain ⟨r, hr, hc⟩ := inX wr₂ u hu; exact ⟨r, List.mem_append_right _ hr, hc⟩)
-    (fun u hu => inT wr₂ u (by omega_arith)) sepXT) fun s₃ ⟨cp₃, f₃, g₃, rd₃, wr₃⟩ => ?_)
-  obtain k₃ : KeptBut s s₃ := fun r hr _ _ _ => by
-    obtain ⟨h4, h9, h10, h11, h12⟩ := kept_groups r hr
-    rw [g₃ r h9 h10 h11 h4, g₂ r h9 h10 h11 h12 h4]
-  obtain f₃' : Frame [⟨T, 16 * c⟩] s.mem s₃.mem := by rw [← mem₂]; exact f₃
-  obtain ready₃ : Ready d s₃ B s₀.wr (R, w) := ready_frame hi.ready k₃ f₃' fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact .inr tailSub
-  obtain b₃ : s₃.gpr .r5 = B := by rw [g₃ _ (by decide) (by decide) (by decide) (by decide), g₂ _ (by decide)
-    (by decide) (by decide) (by decide) (by decide), hi.b]
-  -- `vg_camellia_crypt_prepared`.
-  refine WP.seq (WP.mono (Mode.crypt_wp d b₃ ⟨by rw [wr₃, wr₂]; exact hwS, hp.fitB⟩ ready₃)
-    fun s₄ ⟨b₄, kp₄, ready₄, f₄, cr₄, rd₄, wr₄⟩ => ?_)
-  obtain keep₃ : ∀ r ∈ kept, s₃.gpr r = s.gpr r := fun r hr => by
-    obtain ⟨h4, h9, h10, h11, h12⟩ := kept_groups r hr
-    rw [g₃ r h9 h10 h11 h4, g₂ r h9 h10 h11 h12 h4]
-  obtain r30₄ : s₄.gpr .r30 = BitVec.ofNat 64 v := by rw [kp₄ _ (by decide), keep₃ _ (by decide), hi.r30]
-  obtain r31₄ : s₄.gpr .r31 = X := by rw [kp₄ _ (by decide), keep₃ _ (by decide), hi.r31]
-  -- The tail buffer back to the group's blocks.
-  refine WP.seq (WP.mono (groupCount_wp r30₄ hv) fun s₅ ⟨c₅, o₅, m₅, rd₅, wr₅⟩ => ?_)
-  refine WP.seq (wp_addi (by decide) (by decide) fun s₆a u₆a => wp_mr fun s₆b u₆b => wp_mr fun s₆ u₆ => wp_nil ?_)
-  obtain wr₆ : s₆.wr = s.wr := by rw [u₆.wr, u₆b.wr, u₆a.wr, wr₅, wr₄, wr₃, wr₂]
-  obtain mem₆ : s₆.mem = s₄.mem := by rw [u₆.mem, u₆b.mem, u₆a.mem, m₅]
-  refine WP.seq (WP.mono (copy_wp (X := T) (Y := X) hc0 hc8
-    (by rw [u₆.other _ (by decide), u₆b.other _ (by decide), u₆a.gpr, o₅ _ (by decide) (by decide), b₄])
-    (by rw [u₆.other _ (by decide), u₆b.gpr, u₆a.other _ (by decide), o₅ _ (by decide) (by decide), r31₄])
-    (by rw [u₆.gpr, u₆b.other _ (by decide), u₆a.other _ (by decide), c₅])
-    (fun u hu => by obtain ⟨r, hr, hc⟩ := inT wr₆ u (by omega_arith); exact ⟨r, List.mem_append_right _ hr, hc⟩)
-    (fun u hu => inX wr₆ u hu) sepXT.symm) fun s₇ ⟨cp₇, f₇, g₇, rd₇, wr₇⟩ => ?_)
-  obtain keep₇ : ∀ r, r ≠ .r9 → r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → r ≠ .r4 → s₇.gpr r = s₄.gpr r :=
-    fun r h9 h10 h11 h12 h4 => by
-      rw [g₇ r h9 h10 h11 h4, u₆.other r h11, u₆b.other r h10, u₆a.other r h9, o₅ r h12 h4]
-  obtain r12₇ : s₇.gpr .r12 = BitVec.ofNat 64 c := by
-    rw [g₇ _ (by decide) (by decide) (by decide) (by decide), u₆.other _ (by decide), u₆b.other _ (by decide),
-      u₆a.other _ (by decide), c₅]
-  -- On to the next group.
-  refine wp_sub fun s₈a u₈a => wp_addi (by decide) (by decide) fun s₈ u₈ => wp_nil ?_
-  obtain mem₈ : s₈.mem = s₇.mem := by rw [u₈.mem, u₈a.mem]
-  obtain rd₈ : s₈.rd = s₀.rd := by rw [u₈.rd, u₈a.rd, rd₇, u₆.rd, u₆b.rd, u₆a.rd, rd₅, rd₄, rd₃, rd₂, hi.rd]
-  obtain wr₈ : s₈.wr = s₀.wr := by rw [u₈.wr, u₈a.wr, wr₇, wr₆, hi.wr]
-  obtain keep₈ : ∀ r, r ≠ .r9 → r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → r ≠ .r4 → r ≠ .r30 → r ≠ .r31 →
-      s₈.gpr r = s₄.gpr r := fun r h9 h10 h11 h12 h4 h30 h31 => by
-    rw [u₈.other r h31, u₈a.other r h30, keep₇ r h9 h10 h11 h12 h4]
-  obtain r30₈ : s₈.gpr .r30 = BitVec.ofNat 64 (v - c) := by
-    rw [u₈.other _ (by decide), u₈a.gpr, r12₇, keep₇ _ (by decide) (by decide) (by decide) (by decide) (by decide),
-      r30₄, VG.Offset.ofNat_sub_ofNat (by omega_arith)]
-  obtain r31₈ : s₈.gpr .r31 = D + BitVec.ofNat 64 (16 * j + 128) := by
-    rw [u₈.gpr, u₈a.other _ (by decide), keep₇ _ (by decide) (by decide) (by decide) (by decide) (by decide),
-      r31₄, VG.Offset.add_add]
-  obtain f₇' : Frame [⟨X, 16 * c⟩] s₄.mem s₈.mem := by rw [mem₈, ← mem₆]; exact f₇
-  obtain hT : Region.Sub ⟨T, 16 * c⟩ ⟨B, 8 * modeSlots⟩ :=
-    VG.Offset.sub_base B (by rw [modeSlots_val, tailSlot_eq]; omega_arith)
-  obtain hC : Region.Sub (coreRegion (dirCore d) B) ⟨B, 8 * modeSlots⟩ :=
-    Region.sub_prefix (by show 8 * slots ≤ 8 * modeSlots; decide)
-  obtain hXD : Region.Sub ⟨X, 16 * c⟩ ⟨D, 16 * N⟩ := VG.Offset.sub_base D (by omega_arith)
-  obtain hSv : Region.Sub (savedR B) ⟨B, 8 * modeSlots⟩ :=
-    VG.Offset.sub_base B (by rw [modeSlots_val]; decide)
-  obtain gm : GMem d s₀ B D N R w (j + c) s₈ :=
-    { ready := ready_frame ready₄ (fun r hr _ h30 h31 => by
-          obtain ⟨h4, h9, h10, h11, h12⟩ := kept_groups r hr
-          exact keep₈ r h9 h10 h11 h12 h4 h30 h31) f₇' fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact .inl dataCore
-      saved := by
-        refine ((hi.saved.frame f₃' fun r hr => ?_).frame f₄ fun r hr => ?_).frame f₇' fun r hr => ?_ <;>
-          simp only [List.mem_singleton] at hr <;> subst hr
-        · exact VG.Offset.disjoint B (Or.inr (by rw [slots_eq, tailSlot_eq]; omega_arith))
-            (by rw [slots_eq]; omega_arith) (by rw [tailSlot_eq]; omega_arith)
-        · exact VG.Offset.disjoint_base B (Nat.le_refl _) (by rw [slots_eq]; omega_arith)
-        · exact (hp.sep.symm.sub_left hSv).sub_right hXD
-      data := by
-        rw [mem₈]
-        exact group_data d hfD hjc hc8 hp.sep hi.data f₃' (fun t ht => by rw [cp₃ t ht, mem₂]) f₄ cr₄
-          (by rw [← mem₆]; exact f₇) (fun t ht => by rw [cp₇ t ht, mem₆])
-      frame := hi.frame.trans (by
-        rw [mem₈]
-        refine ((f₃'.sub fun r hr => ⟨_, List.mem_cons_self, ?_⟩).trans
-          (f₄.sub fun r hr => ⟨_, List.mem_cons_self, ?_⟩)).trans
-          ((show Frame [⟨X, 16 * c⟩] s₄.mem s₇.mem by rw [← mem₆]; exact f₇).sub
-            fun r hr => ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, ?_⟩) <;>
-          simp only [List.mem_singleton] at hr <;> subst hr
-        exacts [hT, hC, hXD])
-      keep := fun r hr h28 h30 h31 => by
-        obtain ⟨h4, h9, h10, h11, h12⟩ := kept_groups r hr
-        rw [keep₈ r h9 h10 h11 h12 h4 h30 h31, kp₄ r hr, keep₃ r hr, hi.keep r hr h28 h30 h31]
-      b := by
-        rw [u₈.other _ (by decide), u₈a.other _ (by decide),
-          keep₇ _ (by decide) (by decide) (by decide) (by decide) (by decide), b₄]
-      rd := rd₈
-      wr := wr₈ }
-  by_cases hlt : v ≤ 8
-  · obtain hn : j + c = N := by omega_arith
-    rw [hn] at gm
-    exact .inl ⟨hlt, by rw [r30₈, show v - c = 0 by omega_arith]; rfl, gm⟩
-  · obtain hc : j + c = j + 8 := by omega_arith
-    rw [hc] at gm
-    refine .inr ⟨by omega_arith, fun h => ?_, { gm with
-      r30 := by rw [r30₈, show v - c = N - (j + 8) by omega_arith]
-      r31 := by rw [r31₈, show 16 * j + 128 = 16 * (j + 8) by omega_arith]
-      lt := by omega_arith }⟩
-    have hne : v - c ≠ 0 := by omega_arith
-    rw [r30₈] at h
-    apply hne
-    have := congrArg BitVec.toNat h
-    rwa [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith)] at this
+/-- The blocks left after them. -/
+theorem loop1_wp {d : Direction} {s₀ s : State} (hp : EPre s₀) {j : Nat} (h : EInv d s₀ j s) :
+    WP isa (.ite (.zero .d .r30) (.block [])
+        (.loop (.seq (call1 d) (.block [.addi .r5 .r5 16, .subi .r30 .r30 1])) (.nonzero .d .r30))) s
+      (EInv d s₀ (s₀.gpr .r6).toNat) := by
+  have hN := (s₀.gpr .r6).isLt
+  have hle := h.le
+  refine WP.ite _ (eval_zero_ofNat s .r30 (by omega) h.r30) (fun h0 => wp_nil ?_) (fun h0 => ?_)
+  · have h0 := of_decide_eq_true h0
+    rw [show (s₀.gpr .r6).toNat = j by omega]; exact h
+  have h0 := of_decide_eq_false h0
+  refine WP.loop (M := isa) (fun (n : Nat) (s : State) => ∃ j, n = (s₀.gpr .r6).toNat - j ∧ j + 1 ≤ (s₀.gpr .r6).toNat ∧ EInv d s₀ j s)
+    ?_ _ s ⟨j, rfl, by omega, h⟩
+  rintro n s ⟨j, hn, hj, hi⟩
+  obtain ⟨p3, p28, pk, pd⟩ := hi.pre hp hj
+  refine WP.seq (WP.mono (call1_wp hp.rounds p3 p28 pk pd) fun t q => ?_)
+  refine wp_addi (by decide) (by decide) fun a ua => wp_subi (by decide) (by decide) fun u ub => wp_nil ?_
+  have hu : EInv d s₀ (j + 1) u := hi.next hp hj q
+    (by rw [ub.other _ (by decide), ua.gpr]) (by rw [ub.gpr, ua.other _ (by decide)])
+    (fun r _ h5 h30 => by rw [ub.other r h30, ua.other r h5])
+    (by rw [ub.mem, ua.mem]) (by rw [ub.rd, ua.rd]) (by rw [ub.wr, ua.wr])
+  have ev := eval_nonzero_ofNat' u .r30 (by omega) hu.r30
+  by_cases hl : j + 1 + 1 ≤ (s₀.gpr .r6).toNat
+  · exact .inr ⟨by rw [ev]; exact congrArg some (decide_eq_true (by omega)), _, by omega, j + 1, rfl, hl, hu⟩
+  · refine .inl ⟨by rw [ev]; exact congrArg some (decide_eq_false (by omega)), ?_⟩
+    rw [show (s₀.gpr .r6).toNat = j + 1 by omega]; exact hu
 
-/-! ### The whole function -/
+theorem exit_wp {d : Direction} {s₀ s : State} {j : Nat} (hw : (⟨s₀.gpr .r7, 32⟩ : Region) ∈ s₀.wr) (h : EInv d s₀ j s) :
+    WP isa (.block ecbExit) s fun t => t.lr = s₀.lr ∧ (∀ r ∈ preserved, t.gpr r = s₀.gpr r) ∧ t.mem = s.mem := by
+  have inR : ∀ {t : State}, t.rd = s.rd → t.wr = s.wr → ∀ {o : Nat}, o + 8 ≤ 32 →
+      InRegions (t.rd ++ t.wr) (s₀.gpr .r7 + BitVec.ofNat 64 o) 8 := fun _ e _ ho => 
+    inRegions_wr (by rw [e, h.wr]; exact slot_mem hw ho)
+  refine wp_ld (a := s₀.gpr .r7 + BitVec.ofNat 64 8) (by decide) ⟨by decide, by decide⟩ (by rw [h.r31])
+    (inR rfl rfl (by decide)) fun a ua => ?_
+  refine wp_ld (a := s₀.gpr .r7 + BitVec.ofNat 64 16) (by decide) ⟨by decide, by decide⟩
+    (by rw [ua.other _ (by decide), h.r31]) (inR ua.rd ua.wr (by decide)) fun b ub => ?_
+  refine wp_ld (a := s₀.gpr .r7 + BitVec.ofNat 64 0) (by decide) ⟨by decide, by decide⟩
+    (by rw [ub.other _ (by decide), ua.other _ (by decide), h.r31])
+    (inR (ub.rd.trans ua.rd) (ub.wr.trans ua.wr) (by decide)) fun c uc => ?_
+  refine wp_ld (a := s₀.gpr .r7 + BitVec.ofNat 64 24) (by decide) ⟨by decide, by decide⟩
+    (by rw [uc.other _ (by decide), ub.other _ (by decide), ua.other _ (by decide), h.r31])
+    (inR (uc.rd.trans (ub.rd.trans ua.rd)) (uc.wr.trans (ub.wr.trans ua.wr)) (by decide)) fun e ue => ?_
+  refine wp_mtlr (wp_nil ⟨?_, fun r hr => ?_, ?_⟩)
+  · show e.gpr .r0 = _
+    rw [ue.other _ (by decide), uc.gpr, ub.mem, ua.mem, h.saved.lr]
+  · show e.gpr r = _
+    by_cases h28 : r = .r28
+    · subst h28; rw [ue.other _ (by decide), uc.other _ (by decide), ub.other _ (by decide), ua.gpr, h.saved.r28]
+    by_cases h30 : r = .r30
+    · subst h30; rw [ue.other _ (by decide), uc.other _ (by decide), ub.gpr, ua.mem, h.saved.r30]
+    by_cases h31 : r = .r31
+    · subst h31; rw [ue.gpr, uc.mem, ub.mem, ua.mem, h.saved.r31]
+    have h0 : r ≠ .r0 := fun e => absurd (e ▸ hr) (by decide)
+    rw [ue.other _ h31, uc.other _ h0, ub.other _ h30, ua.other _ h28]
+    exact h.keep r (List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨hr, by simp [h28, h30, h31]⟩))
+  · show e.mem = _
+    rw [ue.mem, uc.mem, ub.mem, ua.mem]
 
-theorem exit_wp {s₀ s : State} {B : Addr} (hB : s.gpr .r5 = B) (hS : ScrIn s B modeSlots)
-    (hsv : SavedAt s₀ B s.mem) :
-    WP isa (.block ecbExit) s fun t => t.lr = s₀.lr ∧ t.gpr .r28 = s₀.gpr .r28 ∧ t.gpr .r29 = s₀.gpr .r29 ∧
-      t.gpr .r30 = s₀.gpr .r30 ∧ t.gpr .r31 = s₀.gpr .r31 ∧
-      (∀ r, r ≠ .r0 → r ≠ .r28 → r ≠ .r29 → r ≠ .r30 → r ≠ .r31 → t.gpr r = s.gpr r) ∧ t.mem = s.mem := by
-  simp only [ecbExit]
-  refine wp_ld (a := slotA B (ecbSaveSlot 0)) (by decide) ⟨by decide, by decide⟩ (by rw [hB])
-    (slot_in hS ht8 (by decide)) fun t₁ u₁ => ?_
-  refine wp_ld (a := slotA B (ecbSaveSlot 1)) (by decide) ⟨by decide, by decide⟩
-    (by rw [u₁.other _ (by decide), hB]) (by rw [u₁.rd, u₁.wr]; exact slot_in hS ht8 (by decide)) fun t₂ u₂ => ?_
-  refine wp_ld (a := slotA B (ecbSaveSlot 2)) (by decide) ⟨by decide, by decide⟩
-    (by rw [u₂.other _ (by decide), u₁.other _ (by decide), hB])
-    (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact slot_in hS ht8 (by decide)) fun t₃ u₃ => ?_
-  refine wp_ld (a := slotA B (ecbSaveSlot 3)) (by decide) ⟨by decide, by decide⟩
-    (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hB])
-    (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact slot_in hS ht8 (by decide)) fun t₄ u₄ => ?_
-  refine wp_ld (a := slotA B ecbLrSlot) (by decide) ⟨by decide, by decide⟩
-    (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hB])
-    (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact slot_in hS ht8 (by decide))
-    fun t₅ u₅ => ?_
-  refine wp_mtlr (wp_nil ?_)
-  obtain m₄ : t₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  refine ⟨?_, ?_, ?_, ?_, ?_, fun r h0 h28 h29 h30 h31 => ?_, ?_⟩
-  · show t₅.gpr .r0 = _
-    rw [u₅.gpr, m₄, hsv.lr]
-  · show t₅.gpr .r28 = _
-    rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr,
-      hsv.r28]
-  · show t₅.gpr .r29 = _
-    rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.mem, hsv.r29]
-  · show t₅.gpr .r30 = _
-    rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.mem, u₁.mem, hsv.r30]
-  · show t₅.gpr .r31 = _
-    rw [u₅.other _ (by decide), u₄.gpr, u₃.mem, u₂.mem, u₁.mem, hsv.r31]
-  · show t₅.gpr r = _
-    rw [u₅.other r h0, u₄.other r h31, u₃.other r h30, u₂.other r h29, u₁.other r h28]
-  · show t₅.mem = _
-    rw [u₅.mem, m₄]
-
-/-- The groups, if there are any blocks. -/
-theorem loops_wp (d : Dir) {s₀ : State} {B D : Addr} {N R : Nat} {w : List (BitVec 64)} (hp : GPre s₀ B D N)
-    {s : State} (h0 : GMem d s₀ B D N R w 0 s) (r30 : s.gpr .r30 = BitVec.ofNat 64 N) (r31 : s.gpr .r31 = D)
-    (hN : N < 2 ^ 64) :
-    WP isa (.ite (.zero .d .r30) (.block []) (.loop ecbGroup (.nonzero .d .r30))) s
-      (GMem d s₀ B D N R w N) := by
-  refine WP.ite (decide (N = 0)) (eval_zero_ofNat s .r30 hN r30) (fun h => wp_nil ?_) (fun h => ?_)
-  · obtain hz : N = 0 := of_decide_eq_true h
-    subst hz; exact h0
-  · obtain hN0 : N ≠ 0 := of_decide_eq_false h
-    refine WP.loop (fun n s => ∃ j, n = N - j ∧ GInv d s₀ B D N R w j s)
-      (fun n s ⟨j, hn, hi⟩ => WP.mono (ecbGroup_wp d hp hi) fun s' h' => ?_) N s
-      ⟨0, rfl, { h0 with r30 := by rw [r30, Nat.sub_zero], r31 := by rw [r31]; simp, lt := by omega_arith }⟩
-    rcases h' with ⟨_, hz, gm⟩ | ⟨hlt, hnz, gi⟩
-    · exact .inl ⟨by rw [eval_nonzero, hz]; rfl, gm⟩
-    · exact .inr ⟨by rw [eval_nonzero]; exact congrArg some (bne_iff_ne.mpr hnz), N - (j + 8), by omega_arith, j + 8, rfl, gi⟩
-
-theorem ofNat_toNat64 (x : BitVec 64) : BitVec.ofNat 64 x.toNat = x := by simp
-
-theorem ecb_wp (d : Dir) {s₀ : State} (hs : (ecbPPC64LE d).pre s₀) :
-    WP isa (ecb d) s₀ fun s' => abiPreserved s₀ s' ∧ (ecbPPC64LE d).post s₀ s' := by
-  obtain ⟨hrd, hwr, dKD, dKS, dDS, fK, fD, fB, hR4⟩ := hs
-  obtain hfB : (s₀.gpr .r7).toNat + 8 * 422 ≤ 2 ^ 64 := fB
-  obtain hS₀ : ScrIn s₀ (s₀.gpr .r7) modeSlots := ⟨by rw [hwr]; exact List.mem_cons_of_mem _ List.mem_cons_self, fB⟩
-  obtain hp : GPre s₀ (s₀.gpr .r7) (s₀.gpr .r5) (s₀.gpr .r6).toNat :=
-    ⟨hS₀.wr, by rw [hwr]; exact List.mem_cons_self, dDS, fB, fD⟩
-  obtain hC : Region.Sub (coreRegion (dirCore d) (s₀.gpr .r7)) ⟨s₀.gpr .r7, 8 * modeSlots⟩ :=
-    Region.sub_prefix (by show 8 * slots ≤ 8 * modeSlots; decide)
-  obtain hSv : Region.Sub (savedR (s₀.gpr .r7)) ⟨s₀.gpr .r7, 8 * modeSlots⟩ :=
-    VG.Offset.sub_base _ (by rw [modeSlots_val]; decide)
-  refine WP.sp_intro ?_
-  unfold ecb
-  refine WP.seq (WP.mono (entry_wp rfl hS₀) fun s₁ ⟨b₁, r28₁, r30₁, r31₁, o₁, rd₁, wr₁, sv₁, f₁⟩ => ?_)
-  refine WP.seq (WP.mono (Mode.prepare_wp d (rs := s₀.wr) (k := ((s₀.gpr .r4).toNat,
-      schedWords s₁.mem (s₀.gpr .r3) (s₀.gpr .r4).toNat)) b₁
-    ⟨by rw [wr₁]; exact hS₀.wr, fB⟩ hS₀.wr
-    ⟨s₀.gpr .r3, by rw [o₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)],
-      by rw [r28₁, ofNat_toNat64], hR4, rfl, by rw [rd₁, hrd]; exact List.mem_cons_self, fK, fun r hr => by
-        rw [hwr] at hr
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl
-        · exact dKD
-        · exact dKS⟩) fun s₂ ⟨ready₂, b₂, kp₂, f₂, rd₂, wr₂⟩ => ?_)
-  obtain keep₂ : ∀ r ∈ kept, r ≠ .r28 → r ≠ .r30 → r ≠ .r31 → s₂.gpr r = s₀.gpr r := fun r hr h28 h30 h31 => by
-    obtain h0 : r ≠ .r0 := fun e => by subst e; exact absurd hr (by decide)
-    obtain h5 : r ≠ .r5 := fun e => by subst e; exact absurd hr (by decide)
-    rw [kp₂ r hr, o₁ r h0 h5 h28 h30 h31]
-  obtain gm₀ : GMem d s₀ (s₀.gpr .r7) (s₀.gpr .r5) (s₀.gpr .r6).toNat (s₀.gpr .r4).toNat
-      (schedWords s₁.mem (s₀.gpr .r3) (s₀.gpr .r4).toNat) 0 s₂ :=
-    { ready := ready₂
-      saved := sv₁.frame f₂ fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact VG.Offset.disjoint_base _ (Nat.le_refl _) (by rw [slots_eq]; omega_arith)
-      data := fun i hi => by
-        rw [ite_eq_right (by omega_arith),
-          f₂.bytes (R := ⟨s₀.gpr .r5, 16 * (s₀.gpr .r6).toNat⟩) (fun r hr => by
-            simp only [List.mem_singleton] at hr; subst hr; exact dDS.sub_right hC) (by simp only; omega_arith) hi,
-          f₁.bytes (R := ⟨s₀.gpr .r5, 16 * (s₀.gpr .r6).toNat⟩) (fun r hr => by
-            simp only [List.mem_singleton] at hr; subst hr; exact dDS.sub_right hSv) (by simp only; omega_arith) hi]
-      frame := (f₁.sub fun r hr => ⟨_, List.mem_cons_self, by
-          simp only [List.mem_singleton] at hr; subst hr; exact hSv⟩).trans
-        (f₂.sub fun r hr => ⟨_, List.mem_cons_self, by
-          simp only [List.mem_singleton] at hr; subst hr; exact hC⟩)
-      keep := keep₂
-      b := b₂
-      rd := by rw [rd₂, rd₁]
-      wr := by rw [wr₂, wr₁] }
-  refine WP.seq (WP.mono (loops_wp d hp gm₀
-    (by rw [kp₂ _ (by decide), r30₁, ofNat_toNat64]) (by rw [kp₂ _ (by decide), r31₁]) (s₀.gpr .r6).isLt)
-    fun s₃ g₃ => ?_)
-  refine WP.mono (exit_wp g₃.b ⟨by rw [g₃.wr]; exact hS₀.wr, fB⟩ g₃.saved)
-    fun t ⟨lr, t28, t29, t30, t31, to, tm⟩ hsp => ⟨⟨fun r hr => ?_, hsp, lr⟩, ?_⟩
-  · by_cases e28 : r = .r28
-    · subst e28; exact t28
-    by_cases e29 : r = .r29
-    · subst e29; exact t29
-    by_cases e30 : r = .r30
-    · subst e30; exact t30
-    by_cases e31 : r = .r31
-    · subst e31; exact t31
-    obtain h0 : r ≠ .r0 := fun e => by subst e; exact absurd hr (by decide)
-    rw [to r h0 e28 e29 e30 e31, g₃.keep r (List.mem_cons_of_mem _ hr) e28 e30 e31]
-  · obtain hK : Spec.Camellia.subkeysOfWords (s₀.gpr .r4).toNat
-        (schedWords s₁.mem (s₀.gpr .r3) (s₀.gpr .r4).toNat) =
-        Spec.Camellia.subkeysAt s₀.mem (s₀.gpr .r3) (s₀.gpr .r4).toNat :=
-      Proof.Camellia.subkeysAt_congr (by rcases hR4 with h | h <;> rw [h] <;> decide) fun i hi =>
-        f₁.bytes (R := ⟨s₀.gpr .r3, 272⟩) (fun r hr => by
-          simp only [List.mem_singleton] at hr; subst hr; exact dKS.sub_right hSv) (by simp only; omega_arith) hi
-    show Spec.Camellia.blocksAt t.mem _ _ = _
-    rw [tm, blocksAt_of_dinv g₃.data, Proof.Camellia.ecb_eq, ← hK]
-    simp only [Spec.Camellia.blocksAt, List.map_map]
-    exact List.map_congr_left fun i _ => rfl
+theorem ecb_correct (d : Direction) (s : State) (hs : (ecbPPC64LE d).pre s) :
+    ∃ t s', Exec isa (ecb d) s t s' ∧ abiPreserved s s' ∧ (ecbPPC64LE d).post s s' := by
+  obtain ⟨hrd, hwr, kd, ks, ds, -, fd, -, hR⟩ := hs
+  have hw : (⟨s.gpr .r7, 32⟩ : Region) ∈ s.wr := by rw [hwr]; exact List.mem_cons_of_mem _ List.mem_cons_self
+  have hp : EPre s := ⟨hR, by rw [hrd]; exact List.mem_cons_self, by rw [hwr]; exact List.mem_cons_self, kd, ks, ds, fd⟩
+  refine WP.sp_intro (WP.seq (WP.mono (entry_wp (d := d) hw) fun a ⟨ha, a4⟩ => WP.seq (WP.mono (loop8_wp hp ha a4) fun b ⟨j, hb⟩ =>
+    WP.seq (WP.mono (loop1_wp hp hb) fun c hc => WP.mono (exit_wp hw hc) fun t ⟨tl, tg, tm⟩ hsp => ⟨⟨tg, hsp, tl⟩, ?_⟩))))
+  show Spec.Camellia.blocksAt t.mem _ _ = _
+  rw [ecb_eq]
+  simp only [Spec.Camellia.blocksAt, List.map_map]
+  exact List.map_congr_left fun i hi => by rw [tm]; exact hc.blocks i (List.mem_range.mp hi)
 
 end
-
-theorem ecb_correct (dir : Dir) (s : State) (hs : (ecbPPC64LE dir).pre s) :
-    ∃ t s', Exec isa (ecb dir) s t s' ∧ abiPreserved s s' ∧ (ecbPPC64LE dir).post s s' :=
-  ecb_wp dir hs
 
 /-- A state satisfying the precondition (one block). -/
 def ecbSat : State where
@@ -619,14 +452,14 @@ def ecbSat : State where
   sp := 0x8000
   mem _ := 0
   rd := [⟨0x1000, 272⟩]
-  wr := [⟨0x3000, 16⟩, ⟨0x4000, 8 * 422⟩]
+  wr := [⟨0x3000, 16⟩, ⟨0x4000, 8 * 4⟩]
 
-theorem ecb_verified (dir : Dir) :
-    Verified target (ecb dir) (Proof.Camellia.ecbScratchContract abi (specDir dir) modeSlots) :=
+theorem ecb_verified (dir : Direction) :
+    Verified target (ecb dir) (Proof.Camellia.ecbScratchContract abi dir ecbSlots) :=
   Verified.of_correct (ecb_correct dir) (ecb_ct dir) (by
     cases dir <;>
     sig_implies [Proof.Camellia.ecbScratchContract, Proof.Camellia.ecbScratchSig, Spec.Camellia.ecbSig,
-      Spec.Camellia.ecbPre, Proof.Camellia.ecbPostSk, ecbPPC64LE, specDir, abi, argRegs, modeSlots, slots] [ecbSat]
+      Spec.Camellia.ecbPre, Proof.Camellia.ecbPostSk, ecbPPC64LE, abi, argRegs, ecbSlots] [ecbSat]
       using ecbSat)
 
 /-- A state satisfying the ECB functions' precondition: the schedule at
@@ -640,20 +473,20 @@ def ecbFrameSat : State where
   rd := [⟨0x1000, 272⟩]
   wr := [⟨0x3000, 16⟩]
 
-theorem ecbFrameSat_pre (d : Spec.Camellia.Direction) :
-    ∃ s, (Proof.Camellia.ecbContractSk abi d 3408).pre s := by
+theorem ecbFrameSat_pre (d : Direction) :
+    ∃ s, (Proof.Camellia.ecbContractSk abi d 64).pre s := by
   implies_sat [Proof.Camellia.ecbContractSk, Spec.Camellia.ecbSig, Spec.Camellia.ecbPre, Proof.Camellia.ecbPostSk, abi,
     argRegs] [ecbFrameSat] using ecbFrameSat
 
 /-- ECB in the direction `dir`, with its working space on the stack. -/
-theorem ecb_framed (dir : Dir) :
-    Verified target (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r7 422 (ecb dir))
-      (Spec.Camellia.ecbContract abi (specDir dir) 3408) :=
+theorem ecb_framed (dir : Direction) :
+    Verified target (Impl.StackScratch.PPC64LE.withStackScratchWiped 64 .r7 4 (ecb dir))
+      (Spec.Camellia.ecbContract abi dir 64) :=
   Proof.Camellia.ecb_of_sk <|
   Verified.stackScratchWiped (sig := Spec.Camellia.ecbSig) (nm := "scratch") (e := .u64)
-    (n := 422) (pre := Spec.Camellia.ecbPre abi.ptrBits)
-    (post := Proof.Camellia.ecbPostSk (specDir dir) abi.ptrBits) (wa := false) (stack := 0)
-    (bytes := 3408) (words := 422) (by rw [← Proof.Camellia.ecbScratchContract_eq]; exact ecb_verified dir)
+    (n := 4) (pre := Spec.Camellia.ecbPre abi.ptrBits)
+    (post := Proof.Camellia.ecbPostSk dir abi.ptrBits) (wa := false) (stack := 0)
+    (bytes := 64) (words := 4) (by rw [← Proof.Camellia.ecbScratchContract_eq]; exact ecb_verified dir)
     (by decide) (by decide) (by decide) (Proof.Camellia.ecbPre_local _) (Proof.Camellia.ecbPost_local _ _)
     (Proof.Camellia.ecbPostOut_local _ _) (ecbFrameSat_pre _)
 

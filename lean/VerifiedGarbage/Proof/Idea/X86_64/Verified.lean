@@ -73,7 +73,7 @@ section
 with a 16-byte scratch buffer in `rcx`, where it saves `rbx` and `r14`. The
 blocks are transformed in a loop (`loop_ok`) whose invariant (`LoopInv`)
 says how many remain, that the ones before are transformed and the ones
-after not yet; each iteration is `cryptBlock_run`. `ecb_verified` relates
+after not yet; each iteration is `cryptBlock_wp`. `ecb_verified` relates
 it to the shared contract with the scratch buffer as an argument.
 -/
 
@@ -101,16 +101,15 @@ theorem keyOk_of (s : State) (hr : ⟨s.gpr .rdi, 104⟩ ∈ s.rd ++ s.wr) :
 theorem signExtend_eight : BitVec.signExtend 64 (8 : BitVec 32) = 8 := by decide
 
 theorem tail_run (s : State) :
-    ∃ s', runBlock isa [.alu .add .rsi (.imm 8), .alu .sub .r14 (.imm 1)] s = some s' ∧
-      s'.gpr .rsi = s.gpr .rsi + 8 ∧ s'.gpr .r14 = s.gpr .r14 - 1 ∧
-      s'.zf = some (s.gpr .r14 - 1 == 0) ∧ Keep [.rsi, .r14] s s' := by
+    ∃ s', runBlock isa [.alu .add .rsi (.imm 8), .alu .test .r14 (.reg .r14)] s = some s' ∧
+      s'.gpr .rsi = s.gpr .rsi + 8 ∧ s'.zf = some (s.gpr .r14 == 0) ∧ Keep [.rsi] s s' := by
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, isa,
-    Option.bind_some, signExtend_eight, signExtend_one, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
-    RegUpd.zf_setReg, RegUpd.zf_arithFlags, reduceCtorEq, ↓reduceIte, Option.some.injEq,
+    Option.bind_some, signExtend_eight, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
+    RegUpd.zf_arithFlags, reduceCtorEq, ↓reduceIte, Option.some.injEq, BitVec.and_self,
     exists_eq_left', true_and]
   refine keep_reg_of (fun q hq => ?_) rfl rfl rfl
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hq.1, hq.2, ite_false]
+  simp only [List.mem_singleton] at hq
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hq, ite_false]
 
 /-- The registers the loop writes. -/
 abbrev loopWrites : List Reg := [.rax, .rdx, .rbx, .r8, .r9, .r10, .r11, .rsi, .r14]
@@ -131,7 +130,7 @@ structure LoopInv (z : Spec.Idea.Schedule) (a : Addr) (n : Nat) (m₀ : Mem) (o 
   pos : 1 ≤ r
   le : r ≤ n
   rsi : t.gpr .rsi = a + BitVec.ofNat 64 (8 * (n - r))
-  r14 : t.gpr .r14 = BitVec.ofNat 64 r
+  r14 : t.gpr .r14 = BitVec.ofNat 64 (8 * r)
   keep : Keep loopWrites o { t with mem := o.mem }
   frame : Frame [⟨a, 8 * n⟩] o.mem t.mem
   done : ∀ j < n - r, Spec.Idea.blockAt t.mem (a + BitVec.ofNat 64 (8 * j)) =
@@ -149,7 +148,7 @@ structure LoopPost (z : Spec.Idea.Schedule) (a : Addr) (n : Nat) (m₀ : Mem) (o
 
 theorem step_ok {z : Spec.Idea.Schedule} {a : Addr} {n : Nat} {m₀ : Mem} {o : State}
     (hc : LoopCtx z a n o) (r : Nat) (t : State) (hi : LoopInv z a n m₀ o r t) :
-    WP isa (.block (cryptBlock ++ ([.alu .add .rsi (.imm 8), .alu .sub .r14 (.imm 1)] : List Instr))) t
+    WP isa (.seq cryptBlock (.block [.alu .add .rsi (.imm 8), .alu .test .r14 (.reg .r14)])) t
       (fun t' => (isa.eval .ne t' = some false ∧ LoopPost z a n m₀ o t') ∨
         (isa.eval .ne t' = some true ∧ ∃ r' < r, LoopInv z a n m₀ o r' t')) := by
   have hrd : t.rd = o.rd := hi.keep.rd
@@ -167,15 +166,17 @@ theorem step_ok {z : Spec.Idea.Schedule} {a : Addr} {n : Nat} {m₀ : Mem} {o : 
   have hk : KeyOk z t := by
     have h := keyOk_of t (by rw [hrdi, hrd, hwr]; exact hc.sched)
     rwa [hz] at h
-  obtain ⟨t₁, h₁, b₁, f₁, g₁, rd₁, wr₁⟩ := cryptBlock_run z t hi.rsi hread hwrite hk
-  obtain ⟨t₂, h₂, rsi₂, r14₂, zf₂, e₂⟩ := tail_run t₁
-  refine WP.of_runBlock ⟨t₂, run_append h₁ h₂, ?_⟩
+  refine WP.seq (WP.mono (cryptBlock_wp z (r - 1) t hi.rsi hread hwrite hk (by
+    rw [hi.r14]; congr 1; have := hi.pos; omega_using [this])) ?_)
+  rintro t₁ ⟨b₁, f₁, c₁, g₁, rd₁, wr₁⟩
+  obtain ⟨t₂, h₂, rsi₂, zf₂, e₂⟩ := tail_run t₁
+  refine WP.of_runBlock ⟨t₂, h₂, ?_⟩
   -- What holds after the iteration, whether it is the last or not.
   have keep₂ : Keep loopWrites o { t₂ with mem := o.mem } := by
     refine ⟨fun q hq => ?_, rfl, ?_, ?_⟩
     · show t₂.gpr q = o.gpr q
-      have s₁ : ∀ q, q ∈ [Reg.rsi, .r14] → q ∈ loopWrites := by decide
-      have s₂ : ∀ q, q ∈ roundWrites → q ∈ loopWrites := by decide
+      have s₁ : ∀ q, q ∈ [Reg.rsi] → q ∈ loopWrites := by decide
+      have s₂ : ∀ q, q ∈ blockWrites → q ∈ loopWrites := by decide
       rw [e₂.reg q (fun h => hq (s₁ q h)), g₁ q (fun h => hq (s₂ q h)), ← hi.keep.reg q hq]
     · show t₂.rd = o.rd; rw [e₂.rd, rd₁, hrd]
     · show t₂.wr = o.wr; rw [e₂.wr, wr₁, hwr]
@@ -200,27 +201,23 @@ theorem step_ok {z : Spec.Idea.Schedule} {a : Addr} {n : Nat} {m₀ : Mem} {o : 
       rw [mem₂, b₁, hi.todo _ (Nat.le_refl _) hj]
     · rw [other j (by omega_using [hjr]) he]
       exact hi.done j (by have := hi.pos; omega_using [hjr, he])
-  have hr14 : t₂.gpr .r14 = BitVec.ofNat 64 (r - 1) := by
-    rw [r14₂, g₁ .r14 (by decide), hi.r14]
-    apply BitVec.eq_of_toNat_eq
-    have := hi.pos; have := hi.le; have := hc.bound
-    simp only [BitVec.toNat_sub, BitVec.toNat_ofNat, toNat_one]
-    omega_using [hj]
+  have hr14 : t₂.gpr .r14 = BitVec.ofNat 64 (8 * (r - 1)) := (e₂.reg .r14 (by decide)).trans c₁
+  rw [c₁] at zf₂
   by_cases hlast : r = 1
   · subst hlast
     left
     refine ⟨?_, keep₂, frame₂, fun j hjn => done₂ j (by omega_using [hjn])⟩
-    simp only [eval, zf₂, g₁ .r14 (by decide), hi.r14]
+    simp only [eval, zf₂]
     rfl
   · right
     refine ⟨?_, r - 1, by have := hi.pos; omega_using [hj], ?_⟩
-    · simp only [eval, zf₂, g₁ .r14 (by decide), hi.r14, Option.map_some, Option.some.injEq]
+    · simp only [eval, zf₂, Option.map_some, Option.some.injEq]
       have := hi.pos; have := hi.le; have := hc.bound
-      have h : (BitVec.ofNat 64 r - 1 == 0) = false := by
+      have h : (BitVec.ofNat 64 (8 * (r - 1)) == 0) = false := by
         simp only [beq_eq_false_iff_ne, ne_eq]
         intro h
         have := congrArg BitVec.toNat h
-        simp only [BitVec.toNat_sub, BitVec.toNat_ofNat, toNat_one, toNat_zero] at this
+        simp only [BitVec.toNat_ofNat, toNat_zero] at this
         omega_arith
       rw [h]; rfl
     · refine ⟨by have := hi.pos; omega_using [hj, hlast], by have := hi.le; omega_using [this], ?_, hr14, keep₂, frame₂, done₂, ?_⟩
@@ -237,10 +234,10 @@ theorem step_ok {z : Spec.Idea.Schedule} {a : Addr} {n : Nat} {m₀ : Mem} {o : 
         exact hi.todo j (by omega_using [hj₁]) hj₂
 
 theorem loop_ok {z : Spec.Idea.Schedule} {a : Addr} {n : Nat} {m₀ : Mem} {o : State}
-    (hc : LoopCtx z a n o) (hn : 1 ≤ n) (ho : o.gpr .rsi = a) (hr14 : o.gpr .r14 = BitVec.ofNat 64 n)
+    (hc : LoopCtx z a n o) (hn : 1 ≤ n) (ho : o.gpr .rsi = a) (hr14 : o.gpr .r14 = BitVec.ofNat 64 (8 * n))
     (htodo : ∀ j < n, Spec.Idea.blockAt o.mem (a + BitVec.ofNat 64 (8 * j)) =
       Spec.Idea.blockAt m₀ (a + BitVec.ofNat 64 (8 * j))) :
-    WP isa (.loop (.block (cryptBlock ++ ([.alu .add .rsi (.imm 8), .alu .sub .r14 (.imm 1)] : List Instr))) .ne) o
+    WP isa (.loop (.seq cryptBlock (.block [.alu .add .rsi (.imm 8), .alu .test .r14 (.reg .r14)])) .ne) o
       (LoopPost z a n m₀ o) := by
   refine WP.loop (M := isa) (LoopInv z a n m₀ o) (fun r t hi => step_ok hc r t hi) n o ⟨hn, Nat.le_refl _, ?_,
     hr14, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Frame.refl _ _, fun j hj => by omega,
@@ -264,16 +261,22 @@ def contract : Contract isa where
       (Spec.Idea.blocksAt s.mem (s.gpr .rsi) (s.gpr .rdx).toNat)
   pub := PublicRegs [.rdi, .rsi, .rdx, .rcx]
 
+theorem shl3 (x : BitVec 64) : x <<< 3 = BitVec.ofNat 64 (8 * x.toNat) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Nat.mul_comm]
+
 theorem prologue_run (s : State) (h0 : InRegions s.wr (s.gpr .rcx + BitVec.ofNat 64 0) 8)
     (h8 : InRegions s.wr (s.gpr .rcx + BitVec.ofNat 64 8) 8) :
-    ∃ s', runBlock isa [.store (at_ .rcx 0) .rbx, .store (at_ .rcx 8) .r14, .mov .r14 (.reg .rdx)] s =
+    ∃ s', runBlock isa [.store (at_ .rcx 0) .rbx, .store (at_ .rcx 8) .r14, .mov .r14 (.reg .rdx),
+        .shift .shl .r14 3] s =
         some s' ∧
       s'.mem = (s.mem.writeW (s.gpr .rcx + BitVec.ofNat 64 0) (s.gpr .rbx)).writeW
         (s.gpr .rcx + BitVec.ofNat 64 8) (s.gpr .r14) ∧
-      s'.gpr .r14 = s.gpr .rdx ∧ (∀ q, q ≠ .r14 → s'.gpr q = s.gpr q) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.store64, isa,
+      s'.gpr .r14 = s.gpr .rdx <<< 3 ∧ (∀ q, q ≠ .r14 → s'.gpr q = s.gpr q) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execShift, readSrc, State.store64, isa,
     Option.map_some, ea_at, h0, h8, ↓reduceIte, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg,
-    RegUpd.wr_setReg, Option.some.injEq, exists_eq_left', true_and]
+    RegUpd.wr_setReg, RegUpd.gpr_setFlags, RegUpd.mem_setFlags, RegUpd.rd_setFlags, RegUpd.wr_setFlags,
+    Nat.reduceLeDiff, and_self, Option.some.injEq, exists_eq_left', true_and]
   exact ⟨fun q hq => by simp only [hq, ite_false], trivial⟩
 
 theorem epilogue_run (t : State) (h0 : InRegions (t.rd ++ t.wr) (t.gpr .rcx + BitVec.ofNat 64 0) 8)
@@ -332,7 +335,7 @@ theorem ecb_wp (s : State) (hs : contract.pre s) :
       · rw [g₂ .rdi (by decide)]; exact dSched
     apply WP.seq
     refine WP.mono (loop_ok ctx (Nat.pos_of_ne_zero hn) (g₂ .rsi (by decide))
-      (by rw [r14₂, ofNat_toNat64]) (m₀ := s.mem) ?_) fun t ht => ?_
+      (by rw [r14₂]; exact shl3 _) (m₀ := s.mem) ?_) fun t ht => ?_
     · intro j hj
       exact blockAt_congr (frame_bytes frame₂ (by
         intro q hq; simp only [List.mem_singleton] at hq; subst hq

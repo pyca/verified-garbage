@@ -8,63 +8,62 @@ vg_seed_ofb:
 	mflr %r0
 	std %r0, 16(%r1)
 	stdu %r1, -32(%r1)
-	stdu %r1, -1184(%r1)
+	stdu %r1, -352(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
-	std %r0, 1128(%r7)
-	std %r29, 1104(%r7)
-	std %r30, 1112(%r7)
-	std %r31, 1120(%r7)
+	std %r0, 296(%r7)
+	std %r29, 272(%r7)
+	std %r30, 280(%r7)
+	std %r31, 288(%r7)
 	or %r29, %r4, %r4
 	or %r30, %r6, %r6
 	or %r31, %r4, %r4
 	or %r6, %r5, %r5
 	or %r5, %r7, %r7
 	lwz %r8, 0(%r31)
-	stw %r8, 1136(%r5)
+	stw %r8, 304(%r5)
 	lwz %r8, 4(%r31)
-	stw %r8, 1140(%r5)
+	stw %r8, 308(%r5)
 	lwz %r8, 8(%r31)
-	stw %r8, 1144(%r5)
+	stw %r8, 312(%r5)
 	lwz %r8, 12(%r31)
-	stw %r8, 1148(%r5)
+	stw %r8, 316(%r5)
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
 21:
-	lwz %r8, 1136(%r5)
-	stw %r8, 1088(%r5)
-	lwz %r8, 1140(%r5)
-	stw %r8, 1092(%r5)
-	lwz %r8, 1144(%r5)
-	stw %r8, 1096(%r5)
-	lwz %r8, 1148(%r5)
-	stw %r8, 1100(%r5)
+	lwz %r8, 304(%r5)
+	stw %r8, 256(%r5)
+	lwz %r8, 308(%r5)
+	stw %r8, 260(%r5)
+	lwz %r8, 312(%r5)
+	stw %r8, 264(%r5)
+	lwz %r8, 316(%r5)
+	stw %r8, 268(%r5)
 	li %r9, 8
 	bl {vg_seed_serial}
-	addi %r3, %r3, -120
-	lwz %r8, 1088(%r5)
-	stw %r8, 1136(%r5)
-	lwz %r8, 1092(%r5)
-	stw %r8, 1140(%r5)
-	lwz %r8, 1096(%r5)
-	stw %r8, 1144(%r5)
-	lwz %r8, 1100(%r5)
-	stw %r8, 1148(%r5)
+	lwz %r8, 256(%r5)
+	stw %r8, 304(%r5)
+	lwz %r8, 260(%r5)
+	stw %r8, 308(%r5)
+	lwz %r8, 264(%r5)
+	stw %r8, 312(%r5)
+	lwz %r8, 268(%r5)
+	stw %r8, 316(%r5)
 	lwz %r8, 0(%r31)
-	lwz %r9, 1088(%r5)
+	lwz %r9, 256(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 0(%r31)
 	lwz %r8, 4(%r31)
-	lwz %r9, 1092(%r5)
+	lwz %r9, 260(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 4(%r31)
 	lwz %r8, 8(%r31)
-	lwz %r9, 1096(%r5)
+	lwz %r9, 264(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 8(%r31)
 	lwz %r8, 12(%r31)
-	lwz %r9, 1100(%r5)
+	lwz %r9, 268(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 12(%r31)
 	addi %r31, %r31, 16
@@ -73,18 +72,18 @@ vg_seed_ofb:
 	bne %cr0, 21b
 20:
 	or %r31, %r29, %r29
-	lwz %r8, 1136(%r5)
+	lwz %r8, 304(%r5)
 	stw %r8, 0(%r31)
-	lwz %r8, 1140(%r5)
+	lwz %r8, 308(%r5)
 	stw %r8, 4(%r31)
-	lwz %r8, 1144(%r5)
+	lwz %r8, 312(%r5)
 	stw %r8, 8(%r31)
-	lwz %r8, 1148(%r5)
+	lwz %r8, 316(%r5)
 	stw %r8, 12(%r31)
-	ld %r29, 1104(%r5)
-	ld %r30, 1112(%r5)
-	ld %r31, 1120(%r5)
-	ld %r0, 1128(%r5)
+	ld %r29, 272(%r5)
+	ld %r30, 280(%r5)
+	ld %r31, 288(%r5)
+	ld %r0, 296(%r5)
 	mtlr %r0
 	addi %r12, %r1, 32
 	li %r0, 0
@@ -104,42 +103,33 @@ vg_seed_ofb:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	addi %r1, %r1, 1184
+	std %r0, 128(%r12)
+	std %r0, 136(%r12)
+	std %r0, 144(%r12)
+	std %r0, 152(%r12)
+	std %r0, 160(%r12)
+	std %r0, 168(%r12)
+	std %r0, 176(%r12)
+	std %r0, 184(%r12)
+	std %r0, 192(%r12)
+	std %r0, 200(%r12)
+	std %r0, 208(%r12)
+	std %r0, 216(%r12)
+	std %r0, 224(%r12)
+	std %r0, 232(%r12)
+	std %r0, 240(%r12)
+	std %r0, 248(%r12)
+	std %r0, 256(%r12)
+	std %r0, 264(%r12)
+	std %r0, 272(%r12)
+	std %r0, 280(%r12)
+	std %r0, 288(%r12)
+	std %r0, 296(%r12)
+	std %r0, 304(%r12)
+	std %r0, 312(%r12)
+	addi %r1, %r1, 352
 	li %r0, 0
 	li %r3, 0
-	li %r4, 0
 	li %r5, 0
 	li %r6, 0
 	li %r7, 0
@@ -150,6 +140,12 @@ vg_seed_ofb:
 	li %r12, 0
 	vxor %v0, %v0, %v0
 	vxor %v1, %v1, %v1
+	vxor %v2, %v2, %v2
+	vxor %v3, %v3, %v3
+	vxor %v4, %v4, %v4
+	vxor %v5, %v5, %v5
+	vxor %v6, %v6, %v6
+	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
@@ -159,6 +155,11 @@ vg_seed_ofb:
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
+	vxor %v17, %v17, %v17
+	xxlxor 0, 0, 0
+	xxlxor 1, 1, 1
+	xxlxor 2, 2, 2
+	xxlxor 3, 3, 3
 	addi %r1, %r1, 32
 	blr
 
@@ -166,81 +167,80 @@ vg_seed_ofb_final:
 	mflr %r0
 	std %r0, 16(%r1)
 	stdu %r1, -32(%r1)
-	stdu %r1, -1184(%r1)
+	stdu %r1, -352(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
-	std %r0, 1128(%r7)
-	std %r29, 1104(%r7)
-	std %r30, 1112(%r7)
-	std %r31, 1120(%r7)
+	std %r0, 296(%r7)
+	std %r29, 272(%r7)
+	std %r30, 280(%r7)
+	std %r31, 288(%r7)
 	or %r29, %r4, %r4
 	or %r30, %r6, %r6
 	or %r31, %r4, %r4
 	or %r6, %r5, %r5
 	or %r5, %r7, %r7
 	lwz %r8, 0(%r31)
-	stw %r8, 1136(%r5)
+	stw %r8, 304(%r5)
 	lwz %r8, 4(%r31)
-	stw %r8, 1140(%r5)
+	stw %r8, 308(%r5)
 	lwz %r8, 8(%r31)
-	stw %r8, 1144(%r5)
+	stw %r8, 312(%r5)
 	lwz %r8, 12(%r31)
-	stw %r8, 1148(%r5)
+	stw %r8, 316(%r5)
 	or %r31, %r6, %r6
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 20f
 21:
-	lwz %r8, 1136(%r5)
-	stw %r8, 1088(%r5)
-	lwz %r8, 1140(%r5)
-	stw %r8, 1092(%r5)
-	lwz %r8, 1144(%r5)
-	stw %r8, 1096(%r5)
-	lwz %r8, 1148(%r5)
-	stw %r8, 1100(%r5)
+	lwz %r8, 304(%r5)
+	stw %r8, 256(%r5)
+	lwz %r8, 308(%r5)
+	stw %r8, 260(%r5)
+	lwz %r8, 312(%r5)
+	stw %r8, 264(%r5)
+	lwz %r8, 316(%r5)
+	stw %r8, 268(%r5)
 	li %r9, 8
 	bl {vg_seed_serial}
-	addi %r3, %r3, -120
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f
-	lwz %r8, 1088(%r5)
-	stw %r8, 1136(%r5)
-	lwz %r8, 1092(%r5)
-	stw %r8, 1140(%r5)
-	lwz %r8, 1096(%r5)
-	stw %r8, 1144(%r5)
-	lwz %r8, 1100(%r5)
-	stw %r8, 1148(%r5)
+	lwz %r8, 256(%r5)
+	stw %r8, 304(%r5)
+	lwz %r8, 260(%r5)
+	stw %r8, 308(%r5)
+	lwz %r8, 264(%r5)
+	stw %r8, 312(%r5)
+	lwz %r8, 268(%r5)
+	stw %r8, 316(%r5)
 	lwz %r8, 0(%r31)
-	lwz %r9, 1088(%r5)
+	lwz %r9, 256(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 0(%r31)
 	lwz %r8, 4(%r31)
-	lwz %r9, 1092(%r5)
+	lwz %r9, 260(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 4(%r31)
 	lwz %r8, 8(%r31)
-	lwz %r9, 1096(%r5)
+	lwz %r9, 264(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 8(%r31)
 	lwz %r8, 12(%r31)
-	lwz %r9, 1100(%r5)
+	lwz %r9, 268(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 12(%r31)
 	addi %r31, %r31, 16
 	addi %r30, %r30, -16
 	b 23f
 22:
-	lwz %r8, 1088(%r5)
-	stw %r8, 1136(%r5)
-	lwz %r8, 1092(%r5)
-	stw %r8, 1140(%r5)
-	lwz %r8, 1096(%r5)
-	stw %r8, 1144(%r5)
-	lwz %r8, 1100(%r5)
-	stw %r8, 1148(%r5)
-	addi %r8, %r5, 1088
+	lwz %r8, 256(%r5)
+	stw %r8, 304(%r5)
+	lwz %r8, 260(%r5)
+	stw %r8, 308(%r5)
+	lwz %r8, 264(%r5)
+	stw %r8, 312(%r5)
+	lwz %r8, 268(%r5)
+	stw %r8, 316(%r5)
+	addi %r8, %r5, 256
 24:
 	lbz %r9, 0(%r31)
 	lbz %r10, 0(%r8)
@@ -256,18 +256,18 @@ vg_seed_ofb_final:
 	bne %cr0, 21b
 20:
 	or %r31, %r29, %r29
-	lwz %r8, 1136(%r5)
+	lwz %r8, 304(%r5)
 	stw %r8, 0(%r31)
-	lwz %r8, 1140(%r5)
+	lwz %r8, 308(%r5)
 	stw %r8, 4(%r31)
-	lwz %r8, 1144(%r5)
+	lwz %r8, 312(%r5)
 	stw %r8, 8(%r31)
-	lwz %r8, 1148(%r5)
+	lwz %r8, 316(%r5)
 	stw %r8, 12(%r31)
-	ld %r29, 1104(%r5)
-	ld %r30, 1112(%r5)
-	ld %r31, 1120(%r5)
-	ld %r0, 1128(%r5)
+	ld %r29, 272(%r5)
+	ld %r30, 280(%r5)
+	ld %r31, 288(%r5)
+	ld %r0, 296(%r5)
 	mtlr %r0
 	addi %r12, %r1, 32
 	li %r0, 0
@@ -287,42 +287,33 @@ vg_seed_ofb_final:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	addi %r1, %r1, 1184
+	std %r0, 128(%r12)
+	std %r0, 136(%r12)
+	std %r0, 144(%r12)
+	std %r0, 152(%r12)
+	std %r0, 160(%r12)
+	std %r0, 168(%r12)
+	std %r0, 176(%r12)
+	std %r0, 184(%r12)
+	std %r0, 192(%r12)
+	std %r0, 200(%r12)
+	std %r0, 208(%r12)
+	std %r0, 216(%r12)
+	std %r0, 224(%r12)
+	std %r0, 232(%r12)
+	std %r0, 240(%r12)
+	std %r0, 248(%r12)
+	std %r0, 256(%r12)
+	std %r0, 264(%r12)
+	std %r0, 272(%r12)
+	std %r0, 280(%r12)
+	std %r0, 288(%r12)
+	std %r0, 296(%r12)
+	std %r0, 304(%r12)
+	std %r0, 312(%r12)
+	addi %r1, %r1, 352
 	li %r0, 0
 	li %r3, 0
-	li %r4, 0
 	li %r5, 0
 	li %r6, 0
 	li %r7, 0
@@ -333,6 +324,12 @@ vg_seed_ofb_final:
 	li %r12, 0
 	vxor %v0, %v0, %v0
 	vxor %v1, %v1, %v1
+	vxor %v2, %v2, %v2
+	vxor %v3, %v3, %v3
+	vxor %v4, %v4, %v4
+	vxor %v5, %v5, %v5
+	vxor %v6, %v6, %v6
+	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
@@ -342,5 +339,10 @@ vg_seed_ofb_final:
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
+	vxor %v17, %v17, %v17
+	xxlxor 0, 0, 0
+	xxlxor 1, 1, 1
+	xxlxor 2, 2, 2
+	xxlxor 3, 3, 3
 	addi %r1, %r1, 32
 	blr

@@ -27,74 +27,80 @@ namespace VG.Impl.Camellia.PPC64LE.Fn
 open VG.Impl.Frame.PPC64LE (framed)
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAll Clear)
 open VG.Impl.CallLr.PPC64LE (callLr)
+
+/-- The registers wiped after the key schedule. -/
+def keyClear : Clear :=
+  ⟨true, true, [.r4, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+   [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19],
+   [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs10, .vs11, .vs12]⟩
 
 /-- `vg_camellia_cbc_encrypt_chained`, as emitted. -/
 def cbcEnc : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 Impl.Camellia.PPC64LE.cbcEncryptChained))
+  framed (scrubAll 0 0 modeClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cbcEncryptChained))
 
 /-- `vg_camellia_cbc_decrypt_chained`, as emitted. -/
 def cbcDec : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 Impl.Camellia.PPC64LE.cbcDecryptChained))
+  framed (scrubAll 0 0 modeClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cbcDecryptChained))
 
 /-- `vg_camellia_expand_key`, as emitted. -/
 def expandKey : Prog isa :=
-  scrubAll 0 0 ⟨true, true, [.r4, .r6, .r7, .r8, .r9, .r11, .r12], false, [], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3344 .r6 414 Impl.Camellia.PPC64LE.expandKey)
+  scrubAll 0 0 keyClear
+    Impl.Camellia.PPC64LE.expandKey
 
 /-- `vg_camellia_ecb_encrypt`, as emitted. -/
 def ecbEnc : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r7 422 (Impl.Camellia.PPC64LE.ecb .encrypt)))
+  framed (scrubAll 0 0 modeClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 64 .r7 4 (Impl.Camellia.PPC64LE.ecb .encrypt)))
 
 /-- `vg_camellia_ecb_decrypt`, as emitted. -/
 def ecbDec : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r7 422 (Impl.Camellia.PPC64LE.ecb .decrypt)))
+  framed (scrubAll 0 0 modeClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 64 .r7 4 (Impl.Camellia.PPC64LE.ecb .decrypt)))
 
 /-- `vg_camellia_cfb128_encrypt`, as emitted. -/
 def cfbEnc : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 Impl.Camellia.PPC64LE.cfbEncrypt))
+  framed (scrubAll 0 0 modeClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbEncrypt))
 
 /-- `vg_camellia_cfb128_decrypt`, as emitted. -/
 def cfbDec : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 Impl.Camellia.PPC64LE.cfbDecrypt))
+  framed (scrubAll 0 0 modeClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbDecrypt))
 
 /-- `vg_camellia_cfb128_encrypt_final`, as emitted. -/
 def cfbEncFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 Impl.Camellia.PPC64LE.cfbEncryptFinal))
+  framed (scrubAll 0 0 modeClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbEncryptFinal))
 
 /-- `vg_camellia_cfb128_decrypt_final`, as emitted. -/
 def cfbDecFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 Impl.Camellia.PPC64LE.cfbDecryptFinal))
+  framed (scrubAll 0 0 modeClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbDecryptFinal))
 
 /-- `vg_camellia_ofb`, as emitted. -/
 def ofb : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 Impl.Camellia.PPC64LE.ofb))
+  framed (scrubAll 0 0 modeClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.ofb))
 
 /-- `vg_camellia_ofb_final`, as emitted. -/
 def ofbFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 Impl.Camellia.PPC64LE.ofbFinal))
+  framed (scrubAll 0 0 modeClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.ofbFinal))
 
 /-- `vg_camellia_ctr`, as emitted: a call of its code, the internal function
 `vg_camellia_ctr_entry` that `vg_camellia_ctr_final` also calls, in a frame
 that keeps the link register (`callLr`). -/
 def ctr : Prog isa :=
-  framed (scrubAll 0 3456 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  framed (scrubAll 0 272 modeClear
     (callLr "vg_camellia_ctr_entry" Impl.Camellia.PPC64LE.ctrFn))
 
 /-- `vg_camellia_ctr_final`, as emitted. -/
 def ctrFinal : Prog isa :=
-  framed (scrubAll 0 3520 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  framed (scrubAll 0 336 modeClear
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 112 .r8 10 Impl.Camellia.PPC64LE.ctrFinal))
 
 end VG.Impl.Camellia.PPC64LE.Fn

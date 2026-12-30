@@ -6,7 +6,7 @@ public import VerifiedGarbage.TCB.RISCV64.Isa
 /-!
 # Register allocation of Boolean circuits on RISC-V
 
-As on PPC64LE (`Impl/Aes/PPC64LE/Alloc.lean`): compiles a circuit
+Compiles a circuit
 (`Circuit.Gate`s on 64-bit words) to three-operand RV64I instructions
 (`xor`, `and`), with the words in registers and, when the registers run
 out, in 8-byte slots `8k(sb)` of a scratch buffer (whose base is in the

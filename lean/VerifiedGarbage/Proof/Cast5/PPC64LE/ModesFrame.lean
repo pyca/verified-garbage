@@ -461,7 +461,7 @@ frame that allocates it and zeroes it after the code
 (`Verified.stackScratchWipedC`, for contracts under the calling convention
 with the table), since it holds a block of data, the chaining value and our
 caller's registers: 208 bytes, the frame's 32-byte header and the 176 of
-working space. The code uses no other stack: it calls nothing.
+working space. The block function it calls uses no stack.
 -/
 
 @[expose] public section

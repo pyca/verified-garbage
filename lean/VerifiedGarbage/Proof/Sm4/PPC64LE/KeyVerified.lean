@@ -87,6 +87,8 @@ end VG.Proof.Sm4
 
 namespace VG.Proof.Sm4.PPC64LE
 
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
+
 open VG VG.PPC64LE VG.PPC64LE.Bytes VG.PPC64LE.RegUpd VG.Impl.Sm4.PPC64LE
 open VG.Proof.Sm4 (expandKeyPPC64LE keyInit rkOf quads)
 
@@ -336,7 +338,7 @@ theorem expandKey_wp {s : State} (hp : expandKeyPPC64LE.pre s) :
     obtain ⟨m, rfl, hm, hi⟩ := hs
     obtain ⟨u, eu, hu⟩ := keyBody_run hw hm hi
     refine WP.of_runBlock ⟨u, eu, ?_⟩
-    have ev : isa.eval (.nonzero .d .r9) u = some !(BitVec.ofNat 64 (8 - (m + 1)) == 0) := by rw [eval_nonzero, hu.r9]
+    have ev : isa.eval (.nonzero .d .r9) u = some !(BitVec.ofNat 64 (8 - (m + 1)) == 0) := by rw [eval_nonzero_beq, hu.r9]
     by_cases h8 : m + 1 = 8
     · rw [h8] at ev hu; exact .inl ⟨ev, hu⟩
     · refine .inr ⟨ev.trans ?_, 8 - (m + 1), by omega, m + 1, rfl, by omega, hu⟩
@@ -370,6 +372,8 @@ return, as `ecb_framed` does.
 @[expose] public section
 
 namespace VG.Proof.Sm4.PPC64LE
+
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Sm4.PPC64LE
 open VG.Proof.Sm4 (expandKeyPPC64LE)
@@ -412,6 +416,8 @@ def expandKeyCallPPC64LE : Contract PPC64LE.isa where
 end VG.Proof.Sm4
 
 namespace VG.Proof.Sm4.PPC64LE
+
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Sm4.PPC64LE
 open VG.Proof.Sm4 (expandKeyPPC64LE expandKeyCallPPC64LE)

@@ -1,7 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Idea.KeyBits
-public import VerifiedGarbage.Proof.Framework.PPC64LE.LinearG
+public import VerifiedGarbage.Proof.Framework.PPC64LE.Linear
 import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 public import VerifiedGarbage.Impl.Idea.PPC64LE
@@ -15,7 +15,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Idea.PPC64LE.Lit
 meta import VerifiedGarbage.Proof.Idea.KeyBits
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.LinearG
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.Linear
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 meta import VerifiedGarbage.Impl.Idea.PPC64LE
@@ -36,7 +36,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 
 The code (`expandCode`) stores in each schedule doubleword a fixed bit
 permutation of the key's two doublewords, checked by evaluation over the lane
-domain (`expand_check`, `StraightK.linG_ok`): bit `p` of doubleword `q` is
+domain (`expand_check`, `slots_ok`): bit `p` of doubleword `q` is
 the key bit `expandSrc q p`, the one `Spec.Idea.expandKey` takes
 (`expandKey_getLsbD`).
 -/
@@ -53,8 +53,36 @@ def eCfg : Cfg := { base := .r4, slots := 13, ext := .r3, exts := 2 }
 /-- Bit `p` of doubleword `q`: atom `64 j + t`, bit `t` of key doubleword `j`. -/
 def eG (q p : Nat) : List Nat := [64 * (expandSrc q p).1 + (expandSrc q p).2]
 
-theorem expand_check : check (lanes 64 7) eCfg (linExt 0) expandCode (linEnvG [] [] [])
-    (linPostG 7 [] ((List.range 13).map fun q => (q, eG q)) [] (linEnvG [] [] [])) = true := by
+/-- Each output slot `j` holds `outWord g`. -/
+def slotPost (k : Nat) (souts : List (Nat × (Nat → List Nat))) (e : Env (Nat × Nat)) : Bool :=
+  souts.all fun o => outOk k (e.slot o.1) o.2
+
+/-- `linear_ok` with all input words read through `ext` and the output words
+in slots. -/
+theorem slots_ok {k xb : Nat} {c : Cfg} {is : List Instr} {souts : List (Nat × (Nat → List Nat))}
+    (hchk : check (lanes 64 k) c (linExt xb) is (linEnv []) (slotPost k souts) = true)
+    {s : State} (hok : Ok c s) (W : Nat → BitVec 64)
+    (hext : ∀ j < c.exts,
+      64 * (xb + j) + 64 ≤ 2 ^ k ∧ W (xb + j) = s.mem.readW (wordAddr (s.gpr c.ext) j) 64) :
+    ∃ s', runBlock isa is s = some s' ∧
+      (∀ j g, (j, g) ∈ souts → j < c.slots →
+        ∀ p < 64, (s'.mem.readW (wordAddr (s.gpr c.base) j) 64).getLsbD p = xorBits W (g p)) ∧
+      Frame [slotRegion c s] s.mem s'.mem := by
+  obtain ⟨e', he, hpost⟩ := of_check _ _ _ hchk
+  have hrel : Rel (LaneRel k (assign W (2 ^ k))) c (linExt xb) (linEnv []) s := by
+    refine ⟨fun r a h => by simp [linEnv] at h, fun j a _ h => by simp [linEnv] at h, fun j a hj h => ?_,
+      fun _ _ h => by cases h⟩
+    simp only [linExt, Option.some.injEq] at h; subst h
+    obtain ⟨h1, h2⟩ := hext j hj
+    rw [← h2]; exact inWord_rel W h1
+  obtain ⟨s', hs', p⟩ := run lanes_sound hok hrel he
+  refine ⟨s', hs', fun j g hjg hj q hq => ?_, p.frame⟩
+  obtain ⟨h1, h2⟩ := outOk_spec (List.all_eq_true.mp hpost (j, g) hjg)
+  rw [← p.base]
+  exact outWord_rel_of_lt h2 (p.rel.slot j _ hj h1) q hq
+
+theorem expand_check : check (lanes 64 7) eCfg (linExt 0) expandCode (linEnv [])
+    (slotPost 7 ((List.range 13).map fun q => (q, eG q))) = true := by
   lit_decide
 
 /-- After the code from `s₀`: the schedule holds the subkeys' bits. -/
@@ -82,9 +110,9 @@ theorem code_run (s : State) (hp : ExpPre s) : ∃ t, runBlock isa expandCode s 
       have h2 : j < 2 := hj
       exact hp.sep.symm.sep (Offset.contains_base _ (by omega_arith) (by omega_arith))
         (Offset.contains_base _ (by omega_arith) (by omega_arith))⟩
-  obtain ⟨t, ht, -, hout, -, -, -, -, -, hfr, -, -⟩ := linG_ok expand_check hok
+  obtain ⟨t, ht, hout, hfr⟩ := slots_ok expand_check hok
     (fun i => s.mem.readW (s.gpr .r3 + BitVec.ofNat 64 (8 * i)) 64)
-    (fun r i h => by simp at h) (fun j i h => by simp at h) (fun kv h => by simp at h) (fun j hj => by
+    (fun j hj => by
       have hj' : j < 2 := hj
       refine ⟨by omega_arith, ?_⟩
       simp only [Nat.zero_add, wordAddr]

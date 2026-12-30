@@ -25,7 +25,7 @@ address and no branch depends on anything secret.
 
 namespace VG.Impl.Sm4.PPC64LE
 
-open VG.PPC64LE
+open VG.PPC64LE VG.Impl.VBlocks.PPC64LE
 
 /-- Word `i` of `FK`, then `CK`. -/
 def keyConst (i : Nat) : BitVec 32 := if i < 4 then Spec.Sm4.fk.getD i 0 else Spec.Sm4.ck (i - 4)

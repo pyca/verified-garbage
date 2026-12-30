@@ -1,7 +1,9 @@
 module
 
-public import VerifiedGarbage.Impl.Seed.PPC64LE.Serial
-meta import VerifiedGarbage.Impl.Seed.PPC64LE.Serial
+public import VerifiedGarbage.Impl.Seed.PPC64LE.Layers
+meta import VerifiedGarbage.Impl.Seed.PPC64LE.Layers
+public import VerifiedGarbage.Proof.VBlocks.PPC64LE.Affine
+meta import VerifiedGarbage.Proof.VBlocks.PPC64LE.Affine
 public import VerifiedGarbage.Proof.Aes.SboxSpec
 meta import VerifiedGarbage.Proof.Aes.SboxSpec
 public import VerifiedGarbage.Proof.Seed.Sbox
@@ -12,8 +14,8 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 /-!
 # SEED's S-boxes through the AES S-box, on all 256 inputs
 
-The single-block core's S-boxes (`Impl/Seed/PPC64LE/Serial.lean`) are an
-affine map of an input's nibbles (`aff`, by `inLo` and `inHi`), the AES
+The S-boxes of `Impl/Seed/PPC64LE/Layers.lean` are an affine map of an
+input's nibbles (`aff`, by `inLo` and `inHi`), the AES
 S-box, and an affine map of the output's (`out0…` or `out1…`).
 `s0_affine`, `s1_affine`: they are `S1` and `S2` (`Spec.Seed.s0`, `s1`) on
 every byte. The kernel evaluates the AES S-box of the 256 images of the input
@@ -27,10 +29,8 @@ tables (`Proof.Seed.tableT`).
 namespace VG.Proof.Seed.PPC64LE.Serial
 
 open VG VG.Bitslice
-open VG.Impl.Seed.PPC64LE.Serial
-
-/-- An affine map on bytes, by the tables of its low and high nibbles. -/
-def aff (lo hi : Vector Byte 16) (b : Byte) : Byte := lo.getD (b &&& 0x0f).toNat 0 ^^^ hi.getD (b >>> 4).toNat 0
+open VG.Impl.Seed.PPC64LE
+open VG.Proof.VBlocks.PPC64LE (aff)
 
 /-- The truth tables of an affine map. -/
 def affT (lo hi : Vector Byte 16) : List Nat :=
@@ -50,7 +50,8 @@ end VG
 namespace VG.Proof.Seed.PPC64LE.Serial
 
 open VG VG.Bitslice
-open VG.Impl.Seed.PPC64LE.Serial
+open VG.Impl.Seed.PPC64LE
+open VG.Proof.VBlocks.PPC64LE (aff)
 
 theorem affT_length (lo hi : Vector Byte 16) : (affT lo hi).length = 8 := by simp [affT]
 

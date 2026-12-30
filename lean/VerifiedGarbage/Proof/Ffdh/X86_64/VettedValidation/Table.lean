@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Dsa.PackedBytes
 import VerifiedGarbage.Proof.Rsa.Octets
 import VerifiedGarbage.Proof.Rsa.BytesFrame
 import VerifiedGarbage.Proof.Framework.CallLay
+import VerifiedGarbage.Proof.X25519.Bytes
 
 /-! The shared emitted table supplies every exact-recognition record. -/
 
@@ -16,6 +17,22 @@ open VG VG.X86_64
 open VG.Impl.Ffdh.X86_64.VettedValidation
 open VG.Impl.Ffdh.VettedGroups
 open VG.Proof.Ffdh.VettedTableFacts
+
+private theorem decode_wordBytes (x : Nat) (fit : x < 2 ^ 32) :
+    VG.Proof.X25519.leNum (wordBytes x) = x := by
+  simp only [wordBytes, List.range_succ, List.range_zero, List.map_append, List.map_cons,
+    List.map_nil, List.nil_append, Nat.reduceMul, Nat.reducePow, Nat.div_one]
+  simp only [List.cons_append, List.nil_append, VG.Proof.X25519.leNum, BitVec.toNat_ofNat,
+    Nat.mul_zero, Nat.add_zero]
+  omega_using [fit]
+
+private theorem read_wordBytes {m : Mem} {p : Addr} {x : Nat} (fit : x < 2 ^ 32)
+    (bytes : Spec.Rsa.bytesAt m p 4 = wordBytes x) : m.readW p 32 = BitVec.ofNat 32 x := by
+  apply BitVec.eq_of_toNat_eq
+  have number := congrArg VG.Proof.X25519.leNum bytes
+  change VG.Proof.X25519.leNum (Spec.X25519.bytesAt m p 4) = _ at number
+  rw [VG.Proof.X25519.leNum_bytesAt_32bit, decode_wordBytes x fit] at number
+  simpa only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt fit] using number
 
 theorem tableOfBytes (gs : List Group) (ptr : Addr) (s : State)
     (read : InRegions (s.rd ++ s.wr) ptr (gs.flatMap Group.bytes).length)
@@ -49,7 +66,21 @@ theorem tableOfBytes (gs : List Group) (ptr : Addr) (s : State)
           (((g :: gs).flatMap Group.bytes).drop d).take n := by
       rw [← VG.Proof.Dsa.bytesAt_slice s.mem ptr size, bytes]
     have v := valid g (by simp)
-    refine ⟨⟨v.1, v.2.1, v.2.2, part 8 (3 * g.len) (by rw [total]; omega_using []),
+    have wordLength (x : Nat) : (wordBytes x).length = 4 := by
+      simp only [wordBytes, List.length_map, List.length_range]
+    have first : (((g :: gs).flatMap Group.bytes).drop 0).take 4 = wordBytes g.len := by
+      rw [List.drop_zero, List.flatMap_cons, Group.bytes, List.append_assoc, List.append_assoc,
+        List.take_left' (wordLength _)]
+    have second : (((g :: gs).flatMap Group.bytes).drop 4).take 4 = wordBytes g.bits := by
+      rw [List.flatMap_cons, Group.bytes, List.append_assoc, List.append_assoc,
+        List.drop_left' (wordLength _), List.take_left' (wordLength _)]
+    have p0 := part 0 4 (by rw [total]; omega_using [])
+    have s0 := (slice 0 4 (by rw [total]; omega_using [])).trans first
+    rw [BitVec.add_zero] at p0 s0
+    refine ⟨⟨v.1, v.2.1, v.2.2, p0, part 4 4 (by rw [total]; omega_using []),
+      read_wordBytes (by have := v.2.1; omega_using [this]) s0,
+      read_wordBytes v.2.2 ((slice 4 4 (by rw [total]; omega_using [])).trans second),
+      part 8 (3 * g.len) (by rw [total]; omega_using []),
       (slice 8 (3 * g.len) (by rw [total]; omega_using [])).trans domain⟩, ?_⟩
     exact ih _ (part _ _ (by rw [total]))
       ((slice _ _ (by rw [total])).trans tailBytes)

@@ -511,6 +511,7 @@ vg_rsa_keygen_key:
 	std %r0, 0(%r5)
 	addi %r10, %r11, 0
 	bl {vg_rsa_inv_batch}
+	bl {vg_rsa_inv_batch_scale}
 	li %r5, 9
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -714,6 +715,7 @@ vg_rsa_keygen_key:
 	std %r0, 0(%r5)
 	addi %r10, %r11, 0
 	bl {vg_rsa_inv_batch}
+	bl {vg_rsa_inv_batch_scale}
 	li %r5, 9
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -1123,6 +1125,7 @@ vg_rsa_keygen_key:
 	std %r0, 0(%r5)
 	addi %r10, %r11, 0
 	bl {vg_rsa_inv_batch}
+	bl {vg_rsa_inv_batch_scale}
 	li %r5, 9
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -1231,6 +1234,7 @@ vg_rsa_keygen_key:
 	std %r0, 0(%r5)
 	addi %r10, %r11, 0
 	bl {vg_rsa_inv_batch}
+	bl {vg_rsa_inv_batch_scale}
 	li %r5, 9
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31

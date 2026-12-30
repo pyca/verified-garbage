@@ -42,11 +42,11 @@ meta import VerifiedGarbage.Proof.Framework.RegSet
 `cfbEncryptFinal_verified`, `cfbDecryptFinal_verified`, `ofbFinal_verified`:
 the modes' CFB and OFB over a message's last piece
 (`Proof.Modes.PPC64LE.cfbEncFinal_wp`, …, `ofbFinal_wp`) over
-Camellia's single-block core (`Serial.coreSpec`), run from the state `wrap` makes of the
+Camellia's single-block core (`Mode.oneSpec`), run from the state `wrap` makes of the
 arguments (`entry`, `wrap_wp`), with the working space as the sixth argument
 (`finalContract`), as the whole-block functions are (`ModesVerified.lean`),
 but the data `len` bytes, meet the contracts on the subkeys at the schedule
-(`Proof.Camellia.cfbEncFinalScratchContract`, …, `ofbFinalScratchContract`) with a scratch buffer of 422
+(`Proof.Camellia.cfbEncFinalScratchContract`, …, `ofbFinalScratchContract`) with a scratch buffer of 24
 words. Each is constant time by the vector taint analysis, as the serial
 whole-block functions are; the `_framed` theorems run them with their
 working space on the stack, zeroed on return, and give the specification's
@@ -60,10 +60,14 @@ namespace VG.Proof.Camellia.PPC64LE.FbFinal
 open VG VG.PPC64LE VG.Impl.Camellia.PPC64LE VG.Impl.Modes
 open VG.Proof.Modes.PPC64LE (SeqPre ivR scrRegion S P Dp N Changes byteMode)
 open VG.Proof.Camellia.PPC64LE (modePub)
-open VG.Proof.Camellia.PPC64LE.Mode (KeyArgs)
+open VG.Proof.Camellia.PPC64LE.Mode (KeyArgs oneSpec)
 open VG.Proof.Camellia.PPC64LE.Modes (entry entry_gpr entry_mem entry_rd entry_wr extraA wrap_wp entry_frame
   modeSlots_eq extraSlot_eq cipher_ser entry_args ciph modeSat modePub_iff)
 open VG.Proof.Camellia (schedWords)
+
+theorem oneT : (oneCore .encrypt).total = 24 := rfl
+theorem oneS : (oneCore .encrypt).slots = 16 := rfl
+theorem oneB : (oneCore .encrypt).bw = 4 := rfl
 
 /-- The functions' postconditions. -/
 def encPost (s s' : State) : Prop :=
@@ -134,23 +138,23 @@ theorem dataR_entry : Proof.Modes.PPC64LE.dataRegion (Dp (entry s)) byteMode.ste
   simp [Proof.Modes.PPC64LE.dataRegion, Dp, N, entry_gpr, byteMode]
 
 /-- `finalContract`'s precondition gives the modes', for steps of a byte. -/
-theorem seqPre_of (hs : (finalContract post).pre s) : SeqPre Serial.core byteMode (entry s) := by
+theorem seqPre_of (hs : (finalContract post).pre s) : SeqPre (oneCore .encrypt) byteMode (entry s) := by
   have h := hs
   obtain ⟨hrd, hwr, -, -, -, dVD, dVS, dDS, -, fV, fD, fS, -⟩ := h
-  have e16 : 4 * Serial.core.bw = 16 := rfl
-  have eS : scrRegion Serial.core (S (entry s)) = ⟨s.gpr .r8, 8 * modeSlots⟩ := by
-    simp [scrRegion, S, entry_gpr, Serial.core, modeSlots]
-  have eV : ivR (entry s) Serial.core = ⟨s.gpr .r5, 16⟩ := by simp [ivR, P, entry_gpr, Serial.core]
-  refine ⟨⟨by rw [show (8 * Serial.core.total) = 8 * modeSlots from rfl, show S (entry s) = s.gpr .r8 by
-      simp [S, entry_gpr], entry_wr, hwr]; simp, by simpa [S, entry_gpr, Serial.core, modeSlots] using fS⟩,
+  have e16 : 4 * (oneCore .encrypt).bw = 16 := rfl
+  have eS : scrRegion (oneCore .encrypt) (S (entry s)) = ⟨s.gpr .r8, 8 * modeSlots⟩ := by
+    simp [scrRegion, S, entry_gpr, oneT, modeSlots_eq]
+  have eV : ivR (entry s) (oneCore .encrypt) = ⟨s.gpr .r5, 16⟩ := by simp [ivR, P, entry_gpr, oneB]
+  refine ⟨⟨by rw [show (8 * (oneCore .encrypt).total) = 8 * modeSlots from rfl, show S (entry s) = s.gpr .r8 by
+      simp [S, entry_gpr], entry_wr, hwr]; simp, by simpa [S, entry_gpr, oneT, modeSlots_eq] using fS⟩,
     by rw [eV, entry_rd, entry_wr, hwr]; simp, fun _ => by rw [eV, entry_wr, hwr]; simp,
     by rw [e16]; simpa [P, entry_gpr] using fV, by rw [dataR_entry, entry_wr, hwr]; simp,
     by simpa [Dp, N, entry_gpr, byteMode] using fD, by rw [dataR_entry, eS]; exact dDS,
     by rw [eV, eS]; exact dVS, fun _ => by rw [eV, dataR_entry]; exact dVD, ⟨by decide, by rw [e16]; decide⟩,
-    Serial.coreSpec.layout⟩
+    (oneSpec .encrypt).layout⟩
 
 theorem keyArgs_of (hs : (finalContract post).pre s) :
-    KeyArgs (entry s) (Proof.Modes.PPC64LE.wrs0 Serial.core byteMode (entry s))
+    KeyArgs (entry s) (Proof.Modes.PPC64LE.wrs0 (oneCore .encrypt) byteMode (entry s))
       ((s.gpr .r4).toNat, schedWords s.mem (s.gpr .r3) (s.gpr .r4).toNat) := by
   have hR := rounds_of hs
   have h := hs
@@ -161,13 +165,13 @@ theorem keyArgs_of (hs : (finalContract post).pre s) :
     or_false] at hr
   rcases hr with rfl | rfl
   · rw [dataR_entry]; exact dKD
-  · simpa [scrRegion, S, entry_gpr, Serial.core, modeSlots] using dKS
+  · simpa [scrRegion, S, entry_gpr, oneT, modeSlots_eq] using dKS
 
 /-- A mode over the core, wrapped: its results on the entry's memory. -/
 theorem run_wrapped (hs : (finalContract post).pre s) {M : Mode} {X : State → Prop}
-    (hres : WP isa (Serial.core.seqFinal M) (entry s) fun s' => abiPreserved (entry s) s' ∧ X s')
-    (hch : WP isa (Serial.core.seqFinal M) (entry s) (Changes Serial.core byteMode (entry s))) :
-    WP isa (wrap (Serial.core.seqFinal M)) s fun s' => abiPreserved s s' ∧
+    (hres : WP isa ((oneCore .encrypt).seqFinal M) (entry s) fun s' => abiPreserved (entry s) s' ∧ X s')
+    (hch : WP isa ((oneCore .encrypt).seqFinal M) (entry s) (Changes (oneCore .encrypt) byteMode (entry s))) :
+    WP isa (wrap ((oneCore .encrypt).seqFinal M)) s fun s' => abiPreserved s s' ∧
       ∃ s₂ : State, s₂.mem = s'.mem ∧ X s₂ := by
   have h := hs
   obtain ⟨hrd, hwr, -, -, -, dVD, dVS, dDS, -, fV, fD, fS, -⟩ := h
@@ -176,21 +180,21 @@ theorem run_wrapped (hs : (finalContract post).pre s) {M : Mode} {X : State → 
   refine ⟨t, s', he, abi, by simpa [S, entry_gpr, Impl.Modes.PPC64LE.sb] using ch.sb, ?_,
     by rw [(Exec.rdwr he).2.1]; rfl, s', rfl, r⟩
   have hfit := fS
-  have ex : ∀ r ∈ [Proof.Modes.PPC64LE.coreRegion Serial.core (S (entry s)),
-      Proof.Modes.PPC64LE.modeR Serial.core (S (entry s)),
-      Proof.Modes.PPC64LE.dataRegion (Dp (entry s)) byteMode.step (N (entry s)), ivR (entry s) Serial.core],
+  have ex : ∀ r ∈ [Proof.Modes.PPC64LE.coreRegion (oneCore .encrypt) (S (entry s)),
+      Proof.Modes.PPC64LE.modeR (oneCore .encrypt) (S (entry s)),
+      Proof.Modes.PPC64LE.dataRegion (Dp (entry s)) byteMode.step (N (entry s)), ivR (entry s) (oneCore .encrypt)],
       Region.Disjoint ⟨extraA s, 8⟩ r := by
     intro r hr
     have eS : S (entry s) = s.gpr .r8 := by simp [S, entry_gpr]
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
-    · rw [eS]; exact VG.Offset.disjoint_base _ (by simp [extraSlot_eq, Serial.core, slots_eq])
+    · rw [eS]; exact VG.Offset.disjoint_base _ (by simp [extraSlot_eq, oneS])
         (by rw [modeSlots_eq] at hfit; rw [extraSlot_eq]; omega_using [])
-    · rw [eS]; exact VG.Offset.disjoint _ (.inr (by simp [extraSlot_eq, Serial.core, slots_eq]))
-        (by rw [modeSlots_eq] at hfit; rw [extraSlot_eq]; omega_using []) (by rw [modeSlots_eq] at hfit; simp [Serial.core, slots_eq])
+    · rw [eS]; exact VG.Offset.disjoint _ (.inr (by simp [extraSlot_eq, oneS]))
+        (by rw [modeSlots_eq] at hfit; rw [extraSlot_eq]; omega_using []) (by rw [modeSlots_eq] at hfit; simp [oneS])
     · rw [dataR_entry]
       exact (extra_apart dDS _ (List.mem_singleton_self _)).symm
-    · have e : ivR (entry s) Serial.core = ⟨s.gpr .r5, 16⟩ := by simp [ivR, P, entry_gpr, Serial.core]
+    · have e : ivR (entry s) (oneCore .encrypt) = ⟨s.gpr .r5, 16⟩ := by simp [ivR, P, entry_gpr, oneB]
       rw [e]
       exact (extra_apart dVS _ (List.mem_singleton_self _)).symm
   rw [ch.frame.readW (Region.contains_self _ _) ex (by decide), entry_mem, Mem.readW_writeW_self64]
@@ -201,24 +205,24 @@ end
 
 theorem cfbEncryptFinal_correct (s : State) (hs : (finalContract encPost).pre s) :
     ∃ t s', Exec isa cfbEncryptFinal s t s' ∧ abiPreserved s s' ∧ (finalContract encPost).post s s' := by
-  have hw := Proof.Modes.PPC64LE.cfbEncFinal_wp Serial.coreSpec (seqPre_of hs) (keyArgs_of hs)
-  have hc := Proof.Modes.PPC64LE.cfbEncFinal_changes Serial.coreSpec (seqPre_of hs) (keyArgs_of hs)
+  have hw := Proof.Modes.PPC64LE.cfbEncFinal_wp (oneSpec .encrypt) (seqPre_of hs) (keyArgs_of hs)
+  have hc := Proof.Modes.PPC64LE.cfbEncFinal_changes (oneSpec .encrypt) (seqPre_of hs) (keyArgs_of hs)
   obtain ⟨eP, eD, eN⟩ := entry_args s
   rw [eP, eD, eN] at hw
   refine WP.mono (run_wrapped hs hw hc) fun s' ⟨abi, s₂, hm, h⟩ => ⟨abi, ?_⟩
-  rw [show 4 * Serial.core.bw = 16 from rfl, cipher_ser, hm] at h
+  rw [show 4 * (oneCore .encrypt).bw = 16 from rfl, cipher_ser, hm] at h
   obtain ⟨h1, h2⟩ := h
   rw [iv_entry hs, data_entry hs] at h1 h2
   exact ⟨h1, h2⟩
 
 theorem cfbDecryptFinal_correct (s : State) (hs : (finalContract decPost).pre s) :
     ∃ t s', Exec isa cfbDecryptFinal s t s' ∧ abiPreserved s s' ∧ (finalContract decPost).post s s' := by
-  have hw := Proof.Modes.PPC64LE.cfbDecFinal_wp Serial.coreSpec (seqPre_of hs) (keyArgs_of hs)
-  have hc := Proof.Modes.PPC64LE.cfbDecFinal_changes Serial.coreSpec (seqPre_of hs) (keyArgs_of hs)
+  have hw := Proof.Modes.PPC64LE.cfbDecFinal_wp (oneSpec .encrypt) (seqPre_of hs) (keyArgs_of hs)
+  have hc := Proof.Modes.PPC64LE.cfbDecFinal_changes (oneSpec .encrypt) (seqPre_of hs) (keyArgs_of hs)
   obtain ⟨eP, eD, eN⟩ := entry_args s
   rw [eP, eD, eN] at hw
   refine WP.mono (run_wrapped hs hw hc) fun s' ⟨abi, s₂, hm, h⟩ => ⟨abi, ?_⟩
-  rw [show 4 * Serial.core.bw = 16 from rfl, cipher_ser, hm] at h
+  rw [show 4 * (oneCore .encrypt).bw = 16 from rfl, cipher_ser, hm] at h
   obtain ⟨h1, h2⟩ := h
   rw [iv_entry hs, data_entry hs] at h1 h2
   exact ⟨h1, h2⟩
@@ -246,49 +250,49 @@ theorem cfbDecryptFinal_constantTime {post : State → State → Prop} :
 /-! ## The contracts -/
 
 theorem cfbEncryptFinal_verified :
-    Verified target cfbEncryptFinal (Proof.Camellia.cfbEncFinalScratchContract abi 422) := by
+    Verified target cfbEncryptFinal (Proof.Camellia.cfbEncFinalScratchContract abi 24) := by
   refine Verified.of_correct cfbEncryptFinal_correct cfbEncryptFinal_constantTime ?_
   sig_implies [Proof.Camellia.cfbEncFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
     Curry.app, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre, Proof.Camellia.cfbEncryptFinalPostSk, abi,
     argRegs, finalContract, encPost, modePub_iff, modeSlots_eq] [modeSat] using modeSat
 
 theorem cfbDecryptFinal_verified :
-    Verified target cfbDecryptFinal (Proof.Camellia.cfbDecFinalScratchContract abi 422) := by
+    Verified target cfbDecryptFinal (Proof.Camellia.cfbDecFinalScratchContract abi 24) := by
   refine Verified.of_correct cfbDecryptFinal_correct cfbDecryptFinal_constantTime ?_
   sig_implies [Proof.Camellia.cfbDecFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
     Curry.app, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre, Proof.Camellia.cfbDecryptFinalPostSk, abi,
     argRegs, finalContract, decPost, modePub_iff, modeSlots_eq] [modeSat] using modeSat
 
-theorem cfbEncFinalFrameSat_pre : ∃ s, (Proof.Camellia.cfbEncryptFinalContractSk PPC64LE.abi (0 + 3408)).pre s := by
+theorem cfbEncFinalFrameSat_pre : ∃ s, (Proof.Camellia.cfbEncryptFinalContractSk PPC64LE.abi (0 + 224)).pre s := by
   implies_sat [Proof.Camellia.cfbEncryptFinalContractSk, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre,
     Proof.Camellia.cfbEncryptFinalPostSk, PPC64LE.abi, PPC64LE.argRegs] [modeFrameSat] using modeFrameSat
 
-theorem cfbDecFinalFrameSat_pre : ∃ s, (Proof.Camellia.cfbDecryptFinalContractSk PPC64LE.abi (0 + 3408)).pre s := by
+theorem cfbDecFinalFrameSat_pre : ∃ s, (Proof.Camellia.cfbDecryptFinalContractSk PPC64LE.abi (0 + 224)).pre s := by
   implies_sat [Proof.Camellia.cfbDecryptFinalContractSk, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre,
     Proof.Camellia.cfbDecryptFinalPostSk, PPC64LE.abi, PPC64LE.argRegs] [modeFrameSat] using modeFrameSat
 
 /-- The final CFB128 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 cfbEncryptFinal)
-      (Spec.Camellia.cfbEncryptFinalContract PPC64LE.abi 3408) :=
+    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 cfbEncryptFinal)
+      (Spec.Camellia.cfbEncryptFinalContract PPC64LE.abi 224) :=
   Proof.Camellia.cfbEncryptFinal_of_sk <|
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 422) (pre := Spec.Camellia.cfbFinalPre PPC64LE.abi.ptrBits)
+    (n := 24) (pre := Spec.Camellia.cfbFinalPre PPC64LE.abi.ptrBits)
     (post := Proof.Camellia.cfbEncryptFinalPostSk PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 3408) (words := 422) cfbEncryptFinal_verified
+    (bytes := 224) (words := 24) cfbEncryptFinal_verified
     (by decide) (by decide) (by decide) (Proof.Camellia.cfbFinalPre_local _)
     (Proof.Camellia.cfbEncryptFinalPost_local _) (Proof.Camellia.cfbEncryptFinalPostOut_local _)
     cfbEncFinalFrameSat_pre
 
 /-- The final CFB128 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 cfbDecryptFinal)
-      (Spec.Camellia.cfbDecryptFinalContract PPC64LE.abi 3408) :=
+    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 cfbDecryptFinal)
+      (Spec.Camellia.cfbDecryptFinalContract PPC64LE.abi 224) :=
   Proof.Camellia.cfbDecryptFinal_of_sk <|
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 422) (pre := Spec.Camellia.cfbFinalPre PPC64LE.abi.ptrBits)
+    (n := 24) (pre := Spec.Camellia.cfbFinalPre PPC64LE.abi.ptrBits)
     (post := Proof.Camellia.cfbDecryptFinalPostSk PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 3408) (words := 422) cfbDecryptFinal_verified
+    (bytes := 224) (words := 24) cfbDecryptFinal_verified
     (by decide) (by decide) (by decide) (Proof.Camellia.cfbFinalPre_local _)
     (Proof.Camellia.cfbDecryptFinalPost_local _) (Proof.Camellia.cfbDecryptFinalPostOut_local _)
     cfbDecFinalFrameSat_pre
@@ -301,12 +305,12 @@ def ofbPost (s s' : State) : Prop :=
 
 theorem ofbFinal_correct (s : State) (hs : (finalContract ofbPost).pre s) :
     ∃ t s', Exec isa ofbFinal s t s' ∧ abiPreserved s s' ∧ (finalContract ofbPost).post s s' := by
-  have hw := Proof.Modes.PPC64LE.ofbFinal_wp Serial.coreSpec (seqPre_of hs) (keyArgs_of hs)
-  have hc := Proof.Modes.PPC64LE.ofbFinal_changes Serial.coreSpec (seqPre_of hs) (keyArgs_of hs)
+  have hw := Proof.Modes.PPC64LE.ofbFinal_wp (oneSpec .encrypt) (seqPre_of hs) (keyArgs_of hs)
+  have hc := Proof.Modes.PPC64LE.ofbFinal_changes (oneSpec .encrypt) (seqPre_of hs) (keyArgs_of hs)
   obtain ⟨eP, eD, eN⟩ := entry_args s
   rw [eP, eD, eN] at hw
   refine WP.mono (run_wrapped hs hw hc) fun s' ⟨abi, s₂, hm, h⟩ => ⟨abi, ?_⟩
-  rw [show 4 * Serial.core.bw = 16 from rfl, cipher_ser, hm] at h
+  rw [show 4 * (oneCore .encrypt).bw = 16 from rfl, cipher_ser, hm] at h
   obtain ⟨h1, h2⟩ := h
   rw [iv_entry hs, data_entry hs] at h1
   rw [iv_entry hs] at h2
@@ -318,25 +322,25 @@ theorem ofbFinal_constantTime {post : State → State → Prop} :
     (by taint_decide)
 
 theorem ofbFinal_verified :
-    Verified target ofbFinal (Proof.Camellia.ofbFinalScratchContract abi 422) := by
+    Verified target ofbFinal (Proof.Camellia.ofbFinalScratchContract abi 24) := by
   refine Verified.of_correct ofbFinal_correct ofbFinal_constantTime ?_
   sig_implies [Proof.Camellia.ofbFinalScratchContract, Sig.scratchContract, Sig.withScratch, Curry.withScratch,
     Curry.app, Spec.Camellia.ofbFinalSig, Spec.Camellia.ofbFinalPre, Proof.Camellia.ofbFinalPostSk, abi,
     argRegs, finalContract, ofbPost, modePub_iff, modeSlots_eq] [modeSat] using modeSat
 
-theorem ofbFinalFrameSat_pre : ∃ s, (Proof.Camellia.ofbFinalContractSk PPC64LE.abi (0 + 3408)).pre s := by
+theorem ofbFinalFrameSat_pre : ∃ s, (Proof.Camellia.ofbFinalContractSk PPC64LE.abi (0 + 224)).pre s := by
   implies_sat [Proof.Camellia.ofbFinalContractSk, Spec.Camellia.ofbFinalSig, Spec.Camellia.ofbFinalPre,
     Proof.Camellia.ofbFinalPostSk, PPC64LE.abi, PPC64LE.argRegs] [modeFrameSat] using modeFrameSat
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 ofbFinal)
-      (Spec.Camellia.ofbFinalContract PPC64LE.abi 3408) :=
+    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 ofbFinal)
+      (Spec.Camellia.ofbFinalContract PPC64LE.abi 224) :=
   Proof.Camellia.ofbFinal_of_sk <|
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Camellia.ofbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 422) (pre := Spec.Camellia.ofbFinalPre PPC64LE.abi.ptrBits)
+    (n := 24) (pre := Spec.Camellia.ofbFinalPre PPC64LE.abi.ptrBits)
     (post := Proof.Camellia.ofbFinalPostSk PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 3408) (words := 422) ofbFinal_verified
+    (bytes := 224) (words := 24) ofbFinal_verified
     (by decide) (by decide) (by decide) (Proof.Camellia.ofbFinalPre_local _)
     (Proof.Camellia.ofbFinalPost_local _) (Proof.Camellia.ofbFinalPostOut_local _)
     ofbFinalFrameSat_pre

@@ -63,7 +63,7 @@ section
 modes need of a core of one-word blocks (`Proof.Modes.X86_64.BlockSpec`),
 with the key a schedule (of encryption or decryption subkeys), its cipher
 `Spec.Idea.cipher`, and the key ready when its copy in the core's slots is
-the schedule. `crypt` is `vg_idea_ecb`'s block code (`cryptBlock_run`) on the
+the schedule. `crypt` is `vg_idea_ecb`'s block code (`cryptBlock_wp`) on the
 buffer.
 -/
 
@@ -168,13 +168,20 @@ theorem crypt_wp {s : State} {B : Addr} {k : Spec.Idea.Schedule} (hB : s.gpr sb 
   obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁⟩ := movR_ok s .rcx sb
   obtain ⟨s₂, e₂, r₂, o₂, m₂, rd₂, wr₂⟩ := movR_ok s₁ .rdi sb
   obtain ⟨s₃, e₃, r₃, o₃, m₃, rd₃, wr₃⟩ := addImm_ok s₂ .rdi (BitVec.ofNat 32 (8 * schedSlot))
-  obtain ⟨s₄, e₄, r₄, o₄, m₄, rd₄, wr₄⟩ := movR_ok s₃ .rsi sb
-  have g₄ : ∀ x, x ≠ .rcx → x ≠ .rdi → x ≠ .rsi → s₄.gpr x = s.gpr x := fun x h1 h2 h3 => by
-    rw [o₄ x h3, o₃ x h2, o₂ x h2, o₁ x h1]
+  obtain ⟨s₃', e₃', r₃', o₃', m₃', rd₃', wr₃'⟩ := movR_ok s₃ .rsi sb
+  obtain ⟨s₄, e₄, c₄, k₄⟩ := count_run s₃'
+  have o₄ : ∀ x, x ≠ .rsi → x ≠ .r14 → s₄.gpr x = s₃.gpr x := fun x h1 h2 =>
+    (k₄.reg x (by simpa using h2)).trans (o₃' x h1)
+  have r₄ : s₄.gpr .rsi = s₃.gpr sb := (k₄.reg _ (by decide)).trans r₃'
+  have m₄ : s₄.mem = s₃.mem := k₄.mem.trans m₃'
+  have rd₄ : s₄.rd = s₃.rd := k₄.rd.trans rd₃'
+  have wr₄ : s₄.wr = s₃.wr := k₄.wr.trans wr₃'
+  have g₄ : ∀ x, x ≠ .rcx → x ≠ .rdi → x ≠ .rsi → x ≠ .r14 → s₄.gpr x = s.gpr x := fun x h1 h2 h3 h4 => by
+    rw [o₄ x h3 h4, o₃ x h2, o₂ x h2, o₁ x h1]
   have rcx₄ : s₄.gpr .rcx = B := by
-    rw [o₄ _ (by decide), o₃ _ (by decide), o₂ _ (by decide), r₁, hB]
+    rw [o₄ _ (by decide) (by decide), o₃ _ (by decide), o₂ _ (by decide), r₁, hB]
   have rdi₄ : s₄.gpr .rdi = schedAddr B := by
-    rw [o₄ _ (by decide), r₃, r₂, o₁ _ (by decide), hB, signExtend_small (by decide)]
+    rw [o₄ _ (by decide) (by decide), r₃, r₂, o₁ _ (by decide), hB, signExtend_small (by decide)]
   have rsi₄ : s₄.gpr .rsi = B := by
     rw [r₄, o₃ _ (by decide), o₂ _ (by decide), o₁ _ (by decide), hB]
   have mem₄ : s₄.mem = s.mem := by rw [m₄, m₃, m₂, m₁]
@@ -186,20 +193,21 @@ theorem crypt_wp {s : State} {B : Addr} {k : Spec.Idea.Schedule} (hB : s.gpr sb 
   have hk := keyOk_at s₄ rdi₄ fun d hd => by
     rw [addr_add]; exact inS (by simp only [schedSlot]; omega_using [hd]) (by decide)
   rw [mem₄, hr] at hk
-  obtain ⟨s₅, e₅, b₅, f₅, g₅, rd₅, wr₅⟩ := cryptBlock_run k s₄ rsi₄
+  refine WP.seq (WP.of_runBlock ⟨s₄, ?_, WP.seq (WP.mono (cryptBlock_wp k 0 s₄ rsi₄
     (fun i hi => by
       obtain ⟨r, h1, h2⟩ := inS (t := i) (n := 1) (by omega_using [hi]) (by decide)
       exact ⟨r, List.mem_append_right _ h1, h2⟩)
-    (fun i hi => inS (by omega_using [hi]) (by decide)) hk
+    (fun i hi => inS (by omega_using [hi]) (by decide)) hk c₄) ?_)⟩)
+  · show runBlock isa ([Impl.Aes.X86_64.movR .rcx sb] ++ ([Impl.Aes.X86_64.movR .rdi sb] ++
+      ([.alu .add .rdi (.imm (BitVec.ofNat 32 (8 * schedSlot)))] ++ ([Impl.Aes.X86_64.movR .rsi sb] ++
+      ([.mov32 .r14 (.imm 8)] : List Instr))))) s = some s₄
+    rw [runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some,
+      runBlock_app, e₃, Option.bind_some, runBlock_app, e₃', Option.bind_some, e₄]
+  rintro s₅ ⟨b₅, f₅, _, g₅, rd₅, wr₅⟩
   obtain ⟨s₆, e₆, r₆, o₆, m₆, rd₆, wr₆⟩ := movR_ok s₅ sb .rcx
-  refine WP.of_runBlock ⟨s₆, ?_, ?_⟩
-  · show runBlock isa (([Impl.Aes.X86_64.movR .rcx sb] ++ ([Impl.Aes.X86_64.movR .rdi sb] ++
-      ([.alu .add .rdi (.imm (BitVec.ofNat 32 (8 * schedSlot)))] ++ ([Impl.Aes.X86_64.movR .rsi sb] : List Instr)))) ++
-      cryptBlock ++ [Impl.Aes.X86_64.movR sb .rcx]) s = some s₆
-    rw [runBlock_app, runBlock_app, runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some,
-      runBlock_app, e₃, Option.bind_some, e₄, Option.bind_some, e₅, Option.bind_some, e₆]
-  have kp : ∀ x, x ∉ roundWrites → x ≠ .rcx → x ≠ .rdi → x ≠ .rsi → x ≠ sb → s₆.gpr x = s.gpr x :=
-    fun x h0 h1 h2 h3 h4 => by rw [o₆ _ h4, g₅ _ h0, g₄ _ h1 h2 h3]
+  refine WP.of_runBlock ⟨s₆, e₆, ?_⟩
+  have kp : ∀ x, x ∉ blockWrites → x ≠ .rcx → x ≠ .rdi → x ≠ .rsi → x ≠ sb → s₆.gpr x = s.gpr x :=
+    fun x h0 h1 h2 h3 h4 => by rw [o₆ _ h4, g₅ _ h0, g₄ _ h1 h2 h3 (by intro h; subst h; exact h0 (by decide))]
   have fB : Frame [⟨B, 8⟩] s.mem s₆.mem := by rw [m₆, ← mem₄]; exact f₅
   refine ⟨by rw [r₆, g₅ _ (by decide), rcx₄], kp _ (by decide) (by decide) (by decide) (by decide) (by decide),
     kp _ (by decide) (by decide) (by decide) (by decide) (by decide),

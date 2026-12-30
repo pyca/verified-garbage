@@ -1008,8 +1008,7 @@ theorem entry_done {s : State} (g : PcG s) : WP isa (.block Precompute.entry) s 
 /-- The scan's arguments and table after the entry. -/
 theorem EntryDone.scan {s u : State} (g : PcG s) (hu : EntryDone s u) :
     VG.Proof.Ffdh.X86_64.VettedValidation.Context (pcOf s).B (pcOf s).dp (pcOf s).k (pcOf s).dom u ∧
-    VG.Proof.Ffdh.X86_64.VettedValidation.TableAt (u.syms VG.Impl.Ffdh.X86_64.VettedValidation.tableSym +
-      BitVec.ofNat 64 0) VG.Impl.Ffdh.VettedGroups.groups u := by
+    VG.Proof.Ffdh.X86_64.VettedValidation.TableAt (u.syms VG.Impl.Ffdh.X86_64.VettedValidation.tableSym) VG.Impl.Ffdh.VettedGroups.groups u := by
   have hZ := g.hZ
   have hk := g.k1
   have hk2 := g.k2
@@ -1028,7 +1027,7 @@ theorem EntryDone.scan {s u : State} (g : PcG s) (hu : EntryDone s u) :
       by rw [kU.2.1, kU.2.2, pcDom_length]; exact g.domRd, Src.bytes domU,
       by rw [pcDom_length]; exact hdl, hk, hk2⟩
   obtain tableU := VG.Proof.Ffdh.X86_64.VettedValidation.consts_table_after g.consts (frame_of_inScr iU) kU g.scrWr
-  rw [← symU, ← BitVec.add_zero (u.syms _)] at tableU
+  rw [← symU] at tableU
   exact ⟨ctxU, tableU⟩
 
 /-- What the scan leaves. -/
@@ -1036,11 +1035,9 @@ def ScanDone (s u t : State) : Prop :=
   t.gpr .rax = BitVec.ofNat 64 (pcOf s).recog ∧ t.mem = u.mem ∧ Keep VG.Proof.Ffdh.X86_64.VettedValidation.clobbers u t
 
 theorem scan_done {s u : State} (g : PcG s) (hu : EntryDone s u) :
-    WP isa (VG.Impl.Ffdh.X86_64.VettedValidation.scan VG.Impl.Ffdh.VettedGroups.groups 0) u (ScanDone s u) :=
-  WP.mono (VG.Proof.Ffdh.X86_64.VettedValidation.scan_ok (k := (pcOf s).k) (dom := (pcOf s).dom) _ 0 u
-    (hu.scan g).1 rfl (hu.scan g).2
-    (by simpa only [Nat.zero_add, VG.Impl.Ffdh.VettedGroups.tableBytes] using
-      (Nat.le_of_eq VG.Proof.Ffdh.VettedTableFacts.tableBytes_length))) fun _ h => h
+    WP isa VG.Impl.Ffdh.X86_64.VettedValidation.scan u (ScanDone s u) :=
+  WP.mono (VG.Proof.Ffdh.X86_64.VettedValidation.scan_ok (k := (pcOf s).k) (dom := (pcOf s).dom) u
+    (hu.scan g).1 (hu.scan g).2) fun _ h => h
 
 theorem after_done {s u t : State} (g : PcG s) (hu : EntryDone s u) (ht : ScanDone s u t) :
     WP isa (.block (Precompute.afterScan ++ domHead)) t (StartPost s) := by
@@ -1131,8 +1128,8 @@ theorem afterScan_dhp {s u t : State} (g : PcG s) (hu : EntryDone s u) (ht : Sca
 
 theorem start_then {s : State} (g : PcG s) {c : Prog isa} {Q : State → Prop}
     (h : ∀ v, StartPost s v → WP isa c v Q) :
-    WP isa (.seq (.block Precompute.entry) (.seq (VG.Impl.Ffdh.X86_64.VettedValidation.scan
-      VG.Impl.Ffdh.VettedGroups.groups 0) (.seq (.block (Precompute.afterScan ++ domHead)) c))) s Q :=
+    WP isa (.seq (.block Precompute.entry) (.seq VG.Impl.Ffdh.X86_64.VettedValidation.scan
+      (.seq (.block (Precompute.afterScan ++ domHead)) c))) s Q :=
   WP.seq (WP.mono (entry_done g) fun _ hu => WP.seq (WP.mono (scan_done g hu) fun _ ht =>
     WP.seq (WP.mono (after_done g hu ht) h)))
 
