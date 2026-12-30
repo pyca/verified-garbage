@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.TripleDes.PPC64LE.Permutation
 public import VerifiedGarbage.Spec.TripleDes.Contract
 public import VerifiedGarbage.TCB.PPC64LE.Target
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.Framework.Interleave
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Framework.Mem
@@ -87,64 +88,79 @@ open VG VG.PPC64LE VG.Impl.TripleDes.PPC64LE
 /-- The registers key expansion keeps: its arguments. -/
 def keyKept : List Reg := [.r3, .r4, .r5]
 
-theorem readKey_ok (s : State) (offset : Nat) (ho : offset < 32768)
-    (hr : InRegions (s.rd ++ s.wr) (s.gpr .r3 + BitVec.ofNat 64 offset) 8) :
-    ∃ s', runBlock isa [.li .r8 offset, .loadRev .d .r8 .r3 .r8] s = some s' ∧
+/-- `r6` at the schedule of component `c`. -/
+def At (c : Nat) (s : State) : Prop := s.gpr .r6 = s.gpr .r5 + BitVec.ofNat 64 (128 * c)
+
+theorem offset_value (b : BitVec 64) {c : Nat} (hc : c < 4) :
+    (b + BitVec.ofNat 64 (128 * c) - b) >>> 4 = BitVec.ofNat 64 (8 * c) := by
+  rw [BitVec.add_comm, BitVec.add_sub_cancel]
+  revert c; decide
+
+theorem keyOffset_ok (s : State) (c : Nat) (hc : c < 4) (hp : At c s) :
+    ∃ s', runBlock isa Impl.TripleDes.PPC64LE.Key.keyOffset s = some s' ∧
+      s'.gpr .r8 = BitVec.ofNat 64 (8 * c) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      (∀ r, r ≠ .r8 → s'.gpr r = s.gpr r) := by
+  let s₁ := s.write .r8 (s.gpr .r6 - s.gpr .r5)
+  refine ⟨s₁.write .r8 (s₁.gpr .r8 >>> 4), by
+    rw [Impl.TripleDes.PPC64LE.Key.keyOffset, runBlock_cons, exec_sub, runStep_some, runBlock_cons,
+      exec_lsr_d (by decide), runStep_some, runBlock_nil], ?_, rfl, rfl, rfl, ?_⟩
+  · rw [gpr_write_self, gpr_write_self, hp]
+    exact offset_value _ hc
+  · intro r hr
+    simp only [s₁, gpr_write, hr, ite_false]
+
+theorem readKey_ok (s : State) (c : Nat) (hc : c < 3) (hp : At c s)
+    (hr : InRegions (s.rd ++ s.wr) (s.gpr .r3 + BitVec.ofNat 64 (8 * c)) 8) :
+    ∃ s', runBlock isa (Impl.TripleDes.PPC64LE.Key.keyOffset ++ [.loadRev .d .r8 .r3 .r8]) s = some s' ∧
       s'.gpr .r8 = Spec.TripleDes.decodeBlock
-        (Spec.TripleDes.blockAt s.mem (s.gpr .r3 + BitVec.ofNat 64 offset)) ∧
+        (Spec.TripleDes.blockAt s.mem (s.gpr .r3 + BitVec.ofNat 64 (8 * c))) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       (∀ r, r ≠ .r8 → s'.gpr r = s.gpr r) := by
-  let s₁ := s.write .r8 (BitVec.ofNat 64 offset)
-  have ha : s₁.gpr .r3 + s₁.gpr .r8 = s.gpr .r3 + BitVec.ofNat 64 offset := by
-    simp only [s₁, gpr_write, reduceCtorEq, ite_true, ite_false]
+  obtain ⟨s₁, run₁, off₁, mem₁, rd₁, wr₁, reg₁⟩ := keyOffset_ok s c (by omega_using [hc]) hp
+  have ha : s₁.gpr .r3 + s₁.gpr .r8 = s.gpr .r3 + BitVec.ofNat 64 (8 * c) := by
+    rw [off₁, reg₁ .r3 (by decide)]
   have hload := exec_loadRev_d (s := s₁) (t := .r8) (a := .r3) (b := .r8) (by decide)
-    (by rw [ha]; exact hr)
-  rw [ha] at hload
-  let s₂ := s₁.write .r8 (rev64 (s₁.mem.readW (s.gpr .r3 + BitVec.ofNat 64 offset) 64))
-  refine ⟨s₂, by
-    rw [runBlock_cons, exec_li ho, runStep_some, runBlock_cons, hload, runStep_some,
-      runBlock_nil], ?_, rfl, rfl, rfl, ?_⟩
+    (by rw [ha, rd₁, wr₁]; exact hr)
+  rw [ha, mem₁] at hload
+  refine ⟨s₁.write .r8 (rev64 (s.mem.readW (s.gpr .r3 + BitVec.ofNat 64 (8 * c)) 64)), by
+    rw [VG.Interleave.runBlock_append, run₁, Option.bind_some, runBlock_cons, hload, runStep_some,
+      runBlock_nil], ?_, mem₁, rd₁, wr₁, ?_⟩
   · rw [gpr_write_self]
     exact (decodeBlock_readW s.mem _).symm
   · intro r hr
-    simp only [s₂, s₁, gpr_write, hr, ite_false]
+    rw [gpr_write_of_ne _ _ hr, reg₁ r hr]
 
-def loadTail (component : Nat) : List Instr :=
-  [.lsr .d .r0 .r9 28, rr .r7 .r9] ++ mask .r7 28 ++
-    [imm .r12 0, .addi .r6 .r5 (128 * component)]
+def loadTail : List Instr :=
+  [.lsr .d .r0 .r9 28, rr .r7 .r9] ++ mask .r7 28 ++ [imm .r12 0]
 
-theorem loadTail_ok (s : State) (component : Nat) (hc : component < 3) (x : BitVec 56)
+theorem loadTail_ok (s : State) (x : BitVec 56)
     (hx : s.gpr .r9 = x.setWidth 64) :
-    ∃ s', runBlock isa (loadTail component) s = some s' ∧
+    ∃ s', runBlock isa loadTail s = some s' ∧
       s'.gpr .r0 = ((x >>> 28).setWidth 28).setWidth 64 ∧
       s'.gpr .r7 = (x.setWidth 28).setWidth 64 ∧ s'.gpr .r12 = 0 ∧
-      s'.gpr .r6 = s.gpr .r5 + BitVec.ofNat 64 (128 * component) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      (∀ r, r ∉ [Reg.r0, .r7, .r12, .r6] → s'.gpr r = s.gpr r) := by
-  have hb : 128 * component < 2 ^ 15 := by omega_using [hc]
+      (∀ r, r ∉ [Reg.r0, .r7, .r12] → s'.gpr r = s.gpr r) := by
   let s₁ := s.write .r0 (s.gpr .r9 >>> 28)
   let s₂ := s₁.write .r7 (s₁.gpr .r9 ||| s₁.gpr .r9)
   let s₃ := s₂.write .r7 (s₂.gpr .r7 <<< (64 - 28))
   let s₄ := s₃.write .r7 (s₃.gpr .r7 >>> (64 - 28))
   let s₅ := s₄.write .r12 (BitVec.ofNat 64 0)
-  let s₆ := s₅.write .r6 (s₅.gpr .r5 + BitVec.ofNat 64 (128 * component))
-  refine ⟨s₆, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl, ?_⟩
+  refine ⟨s₅, ?_, ?_, ?_, ?_, rfl, rfl, rfl, ?_⟩
   · simp only [loadTail, rr, mask, imm, List.cons_append, List.nil_append]
     rw [runBlock_cons, exec_lsr_d (by decide), runStep_some,
       runBlock_cons, exec_logic, runStep_some, runBlock_cons, exec_lsl (by decide), runStep_some,
       runBlock_cons, exec_lsr_d (by decide), runStep_some, runBlock_cons, exec_li (by decide),
-      runStep_some, runBlock_cons, exec_addi (by decide) hb, runStep_some, runBlock_nil]
-  · simp only [s₆, s₅, s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false]
+      runStep_some, runBlock_nil]
+  · simp only [s₅, s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false]
     rw [hx]; exact VG.Proof.TripleDes.split28_upper x
-  · simp only [s₆, s₅, s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false,
+  · simp only [s₅, s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false,
       BitVec.or_self]
     rw [hx, mask_word _ 28 (by decide) (by decide),
       BitVec.setWidth_setWidth_of_le x (by decide : 28 ≤ 64)]
-  · simp only [s₆, s₅, gpr_write, reduceCtorEq, ite_true, ite_false]; rfl
-  · simp only [s₆, s₅, s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false]
+  · simp only [s₅, gpr_write, ite_true]; rfl
   · intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [s₆, s₅, s₄, s₃, s₂, s₁, gpr_write, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
+    simp only [s₅, s₄, s₃, s₂, s₁, gpr_write, hr.1, hr.2.1, hr.2.2, ite_false]
 
 structure LoadPost (x : BitVec 56) (component : Nat) (s s' : State) : Prop where
   c : s'.gpr .r0 = ((x >>> 28).setWidth 28).setWidth 64
@@ -156,35 +172,31 @@ structure LoadPost (x : BitVec 56) (component : Nat) (s s' : State) : Prop where
   wr : s'.wr = s.wr
   reg : ∀ r ∈ keyKept, s'.gpr r = s.gpr r
 
-theorem load_ok (s : State) (offset component : Nat) (hc : component < 3)
-    (ho : offset < 32768)
-    (hr : InRegions (s.rd ++ s.wr) (s.gpr .r3 + BitVec.ofNat 64 offset) 8) :
-    WP isa (.block (Impl.TripleDes.PPC64LE.Key.load offset component)) s
+theorem load_ok (s : State) (component : Nat) (hc : component < 3) (hp : At component s)
+    (hr : InRegions (s.rd ++ s.wr) (s.gpr .r3 + BitVec.ofNat 64 (8 * component)) 8) :
+    WP isa (.block Impl.TripleDes.PPC64LE.Key.load) s
       (LoadPost (Spec.TripleDes.permute Spec.TripleDes.pc1 (Spec.TripleDes.decodeBlock
-        (Spec.TripleDes.blockAt s.mem (s.gpr .r3 + BitVec.ofNat 64 offset)))) component s) := by
-  have code : Impl.TripleDes.PPC64LE.Key.load offset component =
-      (([.li .r8 offset, .loadRev .d .r8 .r3 .r8] : List Instr) ++
-        permuteCode Spec.TripleDes.pc1 64 .r9 .r8 .r10 .r11) ++ loadTail component := by
+        (Spec.TripleDes.blockAt s.mem (s.gpr .r3 + BitVec.ofNat 64 (8 * component))))) component s) := by
+  have code : Impl.TripleDes.PPC64LE.Key.load =
+      ((Impl.TripleDes.PPC64LE.Key.keyOffset ++ [.loadRev .d .r8 .r3 .r8]) ++
+        permuteCode Spec.TripleDes.pc1 64 .r9 .r8 .r10 .r11) ++ loadTail := by
     simp only [Impl.TripleDes.PPC64LE.Key.load, loadTail, List.append_assoc]
   rw [code, WP.block_append_iff, WP.block_append_iff]
-  obtain ⟨s₁, run₁, key₁, mem₁, rd₁, wr₁, reg₁⟩ := readKey_ok s offset ho hr
+  obtain ⟨s₁, run₁, key₁, mem₁, rd₁, wr₁, reg₁⟩ := readKey_ok s component hc hp hr
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
   obtain ⟨s₂, run₂, word₂, rd₂, wr₂, mem₂, reg₂⟩ := pc1_ok s₁
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
   rw [key₁] at word₂
-  obtain ⟨s₃, run₃, c₃, d₃, counter₃, ptr₃, mem₃, rd₃, wr₃, reg₃⟩ :=
-    loadTail_ok s₂ component hc _ word₂
-  have hcheck : ∀ r ∈ keyKept,
+  obtain ⟨s₃, run₃, c₃, d₃, counter₃, mem₃, rd₃, wr₃, reg₃⟩ := loadTail_ok s₂ _ word₂
+  have hcheck : ∀ r ∈ .r6 :: keyKept,
       ((instrs keyPermutation1.lit).all fun op => dstOf op != some r) = true := by decide +kernel
-  refine WP.of_runBlock ⟨s₃, run₃, ⟨c₃, d₃, counter₃, ?_, mem₃.trans (mem₂.trans mem₁),
-    rd₃.trans (rd₂.trans rd₁), wr₃.trans (wr₂.trans wr₁), ?_⟩⟩
-  · have r5₂ : s₂.gpr .r5 = s.gpr .r5 :=
-      (reg₂ .r5 (hcheck .r5 (by decide))).trans (reg₁ .r5 (by decide))
-    rw [r5₂] at ptr₃
-    exact ptr₃
-  · intro r hr
-    have unused : ∀ r ∈ keyKept, r ∉ [Reg.r0, .r7, .r12, .r6] ∧ r ≠ .r8 := by decide
+  have keep : ∀ r ∈ .r6 :: keyKept, s₃.gpr r = s.gpr r := by
+    intro r hr
+    have unused : ∀ r ∈ .r6 :: keyKept, r ∉ [Reg.r0, .r7, .r12] ∧ r ≠ .r8 := by decide
     exact (reg₃ r (unused r hr).1).trans ((reg₂ r (hcheck r hr)).trans (reg₁ r (unused r hr).2))
+  exact WP.of_runBlock ⟨s₃, run₃, ⟨c₃, d₃, counter₃, (keep .r6 (by decide)).trans hp,
+    mem₃.trans (mem₂.trans mem₁), rd₃.trans (rd₂.trans rd₁), wr₃.trans (wr₂.trans wr₁),
+    fun r hr => keep r (List.mem_cons_of_mem _ hr)⟩⟩
 
 end VG.Proof.TripleDes.PPC64LE.Key
 
@@ -725,20 +737,20 @@ structure ComponentPost (keys : Spec.TripleDes.DesSchedule) (base : Addr) (s s' 
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   reg : ∀ r ∈ keyKept, s'.gpr r = s.gpr r
+  ptr : s'.gpr .r6 = base + BitVec.ofNat 64 128
   frame : Frame [⟨base, 128⟩] s.mem s'.mem
 
-theorem component_ok (s : State) (offset component : Nat) (hc : component < 3)
-    (ho : offset % 8 = 0 ∧ offset < 32768)
-    (hr : InRegions (s.rd ++ s.wr) (s.gpr .r3 + BitVec.ofNat 64 offset) 8)
+theorem component_ok (s : State) (component : Nat) (hc : component < 3) (hp : At component s)
+    (hr : InRegions (s.rd ++ s.wr) (s.gpr .r3 + BitVec.ofNat 64 (8 * component)) 8)
     (hw : ∀ j < 16, InRegions s.wr
       (s.gpr .r5 + BitVec.ofNat 64 (128 * component) + BitVec.ofNat 64 (8 * j)) 8) :
-    WP isa (Impl.TripleDes.PPC64LE.Key.component offset component) s
+    WP isa Impl.TripleDes.PPC64LE.Key.component s
       (ComponentPost (Spec.TripleDes.expandDesKey (Spec.TripleDes.decodeBlock
-        (Spec.TripleDes.blockAt s.mem (s.gpr .r3 + BitVec.ofNat 64 offset))))
+        (Spec.TripleDes.blockAt s.mem (s.gpr .r3 + BitVec.ofNat 64 (8 * component)))))
         (s.gpr .r5 + BitVec.ofNat 64 (128 * component)) s) := by
   rw [Impl.TripleDes.PPC64LE.Key.component]
   apply WP.seq
-  apply WP.mono (load_ok s offset component hc ho.2 hr)
+  apply WP.mono (load_ok s component hc hp hr)
   intro s₁ h₁
   have writes : ∀ j < 16, InRegions s₁.wr
       (s.gpr .r5 + BitVec.ofNat 64 (128 * component) + BitVec.ofNat 64 (8 * j)) 8 := by
@@ -746,7 +758,7 @@ theorem component_ok (s : State) (offset component : Nat) (hc : component < 3)
   apply WP.mono (loop_ok _ _ s₁ writes h₁.c h₁.d h₁.counter h₁.ptr)
   intro s₂ h₂
   refine ⟨?_, h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr,
-    fun r hr => (h₂.reg r hr).trans (h₁.reg r hr), ?_⟩
+    fun r hr => (h₂.reg r hr).trans (h₁.reg r hr), h₂.pointer, ?_⟩
   · intro i hi
     rw [VG.Proof.TripleDes.expandDesKey_prefix, VG.Proof.TripleDes.vector_getD _ i hi 0]
     exact h₂.keys i hi hi
@@ -789,9 +801,9 @@ structure Permissions (s : State) : Prop where
 
 theorem componentStep_ok (origin s : State) (c : Nat) (hc : c < 3)
     (hp : Permissions origin) (hs : Components origin s c)
-    (hoff : componentOffset (origin.gpr .r4).toNat c = 8 * c) :
-    WP isa (Impl.TripleDes.PPC64LE.Key.component (8 * c) c) s
-      (Components origin · (c + 1)) := by
+    (hat : At c s) (hoff : componentOffset (origin.gpr .r4).toNat c = 8 * c) :
+    WP isa Impl.TripleDes.PPC64LE.Key.component s
+      (fun t => Components origin t (c + 1) ∧ At (c + 1) t) := by
   have offsetBound := VG.Proof.TripleDes.componentOffset_bound _ c hp.valid hc
   rw [hoff] at offsetBound
   have read : InRegions (s.rd ++ s.wr) (s.gpr .r3 + BitVec.ofNat 64 (8 * c)) 8 := by
@@ -802,7 +814,7 @@ theorem componentStep_ok (origin s : State) (c : Nat) (hc : c < 3)
     intro j hj
     rw [hs.wr, hs.reg .r5 (by decide), Offset.add_ofNat_add_ofNat]
     exact hp.writes _ (by omega_using [hc, hj])
-  apply WP.mono (component_ok s (8 * c) c hc (by omega_using [hc]) read write)
+  apply WP.mono (component_ok s c hc hat read write)
   intro t ht
   have frame : Frame [⟨origin.gpr .r5 + BitVec.ofNat 64 (128 * c), 128⟩] s.mem t.mem := by
     have hf := ht.frame
@@ -815,8 +827,11 @@ theorem componentStep_ok (origin s : State) (c : Nat) (hc : c < 3)
     intro r hr
     obtain rfl := List.mem_singleton.mp hr
     exact hp.keyOutput.sub_left (Offset.sub_base _ offsetBound)
-  refine ⟨?_, ht.rd.trans hs.rd, ht.wr.trans hs.wr,
-    fun r hr => (ht.reg r hr).trans (hs.reg r hr), hs.frame.trans (frame.sub ?_)⟩
+  have next : At (c + 1) t := by
+    rw [At, ht.ptr, ht.reg .r5 (by decide), Offset.add_ofNat_add_ofNat]
+    rfl
+  refine ⟨⟨?_, ht.rd.trans hs.rd, ht.wr.trans hs.wr,
+    fun r hr => (ht.reg r hr).trans (hs.reg r hr), hs.frame.trans (frame.sub ?_)⟩, next⟩
   · intro k hk j hj
     by_cases he : k = c
     · subst k
@@ -949,14 +964,73 @@ theorem beq16_toNat (x : BitVec 64) : (x == 16) = decide (x.toNat = 16) := by
     apply BitVec.eq_of_toNat_eq
     exact h
 
+/-- The components of the schedule the loop computes. -/
+def count (n : Nat) : Nat := if n = 16 then 2 else 3
+
+theorem count_valid {n : Nat} (h : Spec.TripleDes.validKey n) : 8 * count n = n ∧ count n ≤ 3 := by
+  rcases h with rfl | rfl <;> decide
+
+theorem lastTest_ok (s : State) (c n : Nat) (hc : c < 4) (hat : At c s) (hn : s.gpr .r4 = BitVec.ofNat 64 (8 * n))
+    (hn' : n ≤ 3) :
+    ∃ s', runBlock isa Impl.TripleDes.PPC64LE.Key.lastTest s = some s' ∧
+      isa.eval (.nonzero .d .r8) s' = some (decide (c ≠ n)) ∧ Kept [.r8] s s' := by
+  obtain ⟨s₁, run₁, off₁, mem₁, rd₁, wr₁, reg₁⟩ := keyOffset_ok s c hc hat
+  refine ⟨s₁.write .r8 (s₁.gpr .r8 - s₁.gpr .r4), ?_, ?_, ⟨fun r hr => ?_, mem₁, rd₁, wr₁⟩⟩
+  · rw [Impl.TripleDes.PPC64LE.Key.lastTest, VG.Interleave.runBlock_append, run₁, Option.bind_some, runBlock_cons, exec_sub,
+      runStep_some, runBlock_nil]
+  · change VG.PPC64LE.eval (.nonzero .d .r8) _ = _
+    simp only [VG.PPC64LE.eval, State.read, Size.bits, gpr_write_self, BitVec.setWidth_eq]
+    rw [off₁, reg₁ .r4 (by decide), hn]
+    have key : ∀ c < 4, ∀ n < 4, (BitVec.ofNat 64 (8 * c) - BitVec.ofNat 64 (8 * n) != 0) = decide (c ≠ n) := by
+      decide
+    exact congrArg some (key c hc n (by omega_using [hn']))
+  · simp only [List.mem_singleton] at hr
+    rw [gpr_write_of_ne _ _ hr, reg₁ r hr]
+
+/-- The loop over the components. -/
+theorem components_ok (origin s : State) (hp : Permissions origin) (hs : Components origin s 0) (hat : At 0 s) :
+    WP isa (.loop (.seq Impl.TripleDes.PPC64LE.Key.component (.block Impl.TripleDes.PPC64LE.Key.lastTest))
+      (.nonzero .d .r8)) s (Components origin · (count (origin.gpr .r4).toNat)) := by
+  have hn := count_valid hp.valid
+  generalize he : count (origin.gpr .r4).toNat = n at hn ⊢
+  have hlen : origin.gpr .r4 = BitVec.ofNat 64 (8 * n) := by
+    rw [hn.1]; rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hoff : ∀ c < n, componentOffset (origin.gpr .r4).toNat c = 8 * c := by
+    intro c hc
+    rw [← he, count] at hc
+    split at hc
+    · simp only [componentOffset, show ¬c = 2 by omega_using [hc], false_and, ite_false]
+    · next h => simp only [componentOffset, h, and_false, ite_false]
+  refine WP.loop (M := isa) (fun m t => ∃ c, m = n - c ∧ c < n ∧ Components origin t c ∧ At c t) ?_ n s
+    ⟨0, rfl, by have := hp.valid; rcases this with h | h <;> omega_using [h, hn], hs, hat⟩
+  rintro m t ⟨c, rfl, hc, ht, hat⟩
+  apply WP.seq
+  apply WP.mono (componentStep_ok origin t c (by omega_using [hc, hn]) hp ht hat (hoff c hc))
+  intro t₁ ⟨ht₁, hat₁⟩
+  obtain ⟨t₂, run₂, flag₂, keep₂⟩ := lastTest_ok t₁ (c + 1) n (by omega_using [hc, hn]) hat₁
+    ((ht₁.reg .r4 (by decide)).trans hlen) hn.2
+  refine WP.of_runBlock ⟨t₂, run₂, ?_⟩
+  have ht₂ := ht₁.keep keep₂
+  by_cases hl : c + 1 = n
+  · exact .inl ⟨by simpa only [hl, ne_eq, not_true_eq_false, decide_false] using flag₂, hl ▸ ht₂⟩
+  · refine .inr ⟨by simpa only [hl, ne_eq, not_false_eq_true, decide_true] using flag₂, n - (c + 1),
+      by omega_using [hc], c + 1, rfl, by omega_using [hc, hl], ht₂, ?_⟩
+    rw [At, keep₂.reg .r6 (by decide), keep₂.reg .r5 (by decide)]
+    exact hat₁
+
 theorem body_ok (origin s : State) (hp : Permissions origin) (hs : Components origin s 0) :
     WP isa Impl.TripleDes.PPC64LE.Key.expandKey s (Components origin · 3) := by
   rw [Impl.TripleDes.PPC64LE.Key.expandKey]
   apply WP.seq
-  apply WP.mono (componentStep_ok origin s 0 (by decide) hp hs (by rfl))
-  intro s₁ hs₁
+  let s₁ := s.write .r6 (s.gpr .r5 ||| s.gpr .r5)
+  refine WP.of_runBlock ⟨s₁, by rw [Impl.TripleDes.PPC64LE.rr, runBlock_cons, exec_logic, runStep_some, runBlock_nil], ?_⟩
+  have hs₁ : Components origin s₁ 0 := ⟨fun c hc => absurd hc (Nat.not_lt_zero c), hs.rd, hs.wr,
+    fun r hr => (gpr_write_of_ne _ _ (by revert hr; cases r <;> decide)).trans (hs.reg r hr), hs.frame⟩
+  have at₁ : At 0 s₁ := by
+    rw [At, gpr_write_self, gpr_write_of_ne _ _ (by decide), BitVec.or_self]
+    exact (BitVec.add_zero _).symm
   apply WP.seq
-  apply WP.mono (componentStep_ok origin s₁ 1 (by decide) hp hs₁ (by rfl))
+  apply WP.mono (components_ok origin s₁ hp hs₁ at₁)
   intro s₂ hs₂
   apply WP.seq
   obtain ⟨s₃, run₃, flag₃, keep₃⟩ := cmpLength_ok s₂
@@ -965,14 +1039,15 @@ theorem body_ok (origin s : State) (hp : Permissions origin) (hs : Components or
   have flag : isa.eval (.zero .d .r8) s₃ = some (decide ((origin.gpr .r4).toNat = 16)) := by
     rw [flag₃, hs₂.reg .r4 (by decide), beq16_toNat]
   by_cases h16 : (origin.gpr .r4).toNat = 16
-  · apply WP.ite true (by simpa only [h16, decide_true] using flag)
+  · rw [count, ite_eq_left h16] at hs₃
+    apply WP.ite true (by simpa only [h16, decide_true] using flag)
     · intro _; exact copyThird_ok origin s₃ hp hs₃ h16
     · simp
-  · apply WP.ite false (by simpa only [h16, decide_false] using flag)
+  · rw [count, ite_eq_right h16] at hs₃
+    apply WP.ite false (by simpa only [h16, decide_false] using flag)
     · simp
     · intro _
-      exact componentStep_ok origin s₃ 2 (by decide) hp hs₃
-        (by simp only [VG.Proof.TripleDes.componentOffset, h16, and_false, ite_false])
+      exact WP.block_nil hs₃
 
 end VG.Proof.TripleDes.PPC64LE.Key
 
