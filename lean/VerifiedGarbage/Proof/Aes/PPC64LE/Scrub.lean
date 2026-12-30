@@ -2,7 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Aes.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Aes.PPC64LE.ExpandKey
 public import VerifiedGarbage.Proof.AesEcb.PPC64LE
@@ -29,14 +30,17 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 `vg_aes_cbc_encrypt`, `vg_aes_cbc_decrypt`, `vg_aes_ctr`,
 `vg_aes_cfb128_encrypt`, `vg_aes_cfb128_decrypt`, `vg_aes_cfb8_encrypt`,
 `vg_aes_cfb8_decrypt` and `vg_aes_ofb`, and the final partial-block functions
-of CTR, CFB128 and OFB. Each is followed by `Impl.Scrub.PPC64LE.scrubTail`
-(`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the volatile registers and the
-stack its frames used, but the final functions of CFB128 and OFB, which zero
-their whole frame themselves and have no frames of their own inside it, and
-need only the clearing of the registers (`PPC64LE.Scrub.verifiedScrubbedWiped`).
+of CTR, CFB128 and OFB. CBC, CTR and the feedback modes, which use
+the stack, are followed by the shared cleanup
+(`PPC64LE.Scrub.sharedScrubbedAll`), key expansion and ECB by the clearing of
+the registers they write (`verifiedScrubbedAll`). The final
+functions are proved with a wipe of their own frame (`withStackScratchWiped`)
+and emitted without it, since the shared cleanup after them
+(`Impl.Scrub.PPC64LE.clearTail`) zeroes at least the stack their frames use
+and clears the volatile registers (`PPC64LE.Scrub.sharedScrubbedUnwiped`).
 `vg_aes_ctr_final` calls the code of `vg_aes_ctr` as the internal
-`vg_aes_ctr_core`. Their postconditions read the memory on return only
-within their buffers, by RISC-V's proofs (`Proof/Aes/RISCV64/Scrub.lean`).
+`vg_aes_ctr_core`. Their postconditions read the memory on return only within
+their buffers, by RISC-V's proofs (`Proof/Aes/RISCV64/Scrub.lean`).
 -/
 
 @[expose] public section
@@ -206,7 +210,7 @@ theorem expandKey_scrubbed :
   verifiedScrubbedAll (api := Spec.Aes.expandKeyApi) {
       code := Impl.Aes.PPC64LE.expandKey
       verified := Proof.Aes.PPC64LE.expandKey_direct_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9], []⟩
     (expandKeyOut _)
     (by dsimp only; lit_decide)
@@ -219,7 +223,7 @@ theorem ecbEncrypt_wipes :
   verifiedScrubbedAll (api := Proof.AesEcb.wipedApi Proof.AesEcb.enc 0) {
       code := Impl.Aes.PPC64LE.encryptBlocks
       verified := Proof.AesEcb.PPC64LE.encrypt_verified }
-    0 ⟨true, false, [.r6, .r7, .r9, .r10, .r11, .r12], false,
+    ⟨true, false, [.r6, .r7, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (ecbOut _ _ _)
     (by dsimp only; lit_decide)
@@ -241,7 +245,7 @@ theorem ecbDecrypt_wipes :
   verifiedScrubbedAll (api := Proof.AesEcb.wipedApi Proof.AesEcb.dec 0) {
       code := Impl.Aes.PPC64LE.decryptBlocks
       verified := Proof.AesEcb.PPC64LE.decrypt_verified }
-    0 ⟨true, false, [.r6, .r7, .r9, .r10, .r11, .r12], false,
+    ⟨true, false, [.r6, .r7, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (ecbOut _ _ _)
     (by dsimp only; lit_decide)
@@ -259,58 +263,55 @@ theorem ecbDecrypt_public :
 contract in constant time and returns without secret residue. -/
 theorem cbcEncrypt_wipes :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cbcEncrypt
-      (Proof.AesCbc.Wipe.wipedContract Proof.AesCbc.Wipe.encPost (fun i => decide (i < 2176)) PPC64LE.abi (48 + 56)) 0 :=
-  framedScrubbedAll (api := Proof.AesCbc.Wipe.wipedApi Proof.AesCbc.Wipe.encPost (fun i => decide (i < 2176))) {
+      (Proof.AesCbc.Wipe.wipedContract Proof.AesCbc.Wipe.encPost (fun i => decide (i < 2176)) PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := Proof.AesCbc.Wipe.wipedApi Proof.AesCbc.Wipe.encPost (fun i => decide (i < 2176))) {
       code := Impl.AesCbc.PPC64LE.Wiped.encrypt
       verified := Proof.AesCbc.PPC64LE.Wiped.encrypt_verified }
-    48 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+    96
     (cbcEncryptOut _ _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
 
 theorem cbcEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cbcEncrypt
-      (Spec.Cbc.aesEncryptContract PPC64LE.abi (48 + 56)) 0 :=
+      (Spec.Cbc.aesEncryptContract PPC64LE.abi (96 + 56)) 0 :=
   Proof.AesCbc.Wipe.encrypt_imp cbcEncrypt_wipes id
 
 theorem cbcEncrypt_public :
-    Spec.Cbc.aesScratchOut.Of abi Impl.Aes.PPC64LE.Fn.cbcEncrypt (Spec.Cbc.aesEncryptContract PPC64LE.abi (48 + 56)) :=
+    Spec.Cbc.aesScratchOut.Of abi Impl.Aes.PPC64LE.Fn.cbcEncrypt (Spec.Cbc.aesEncryptContract PPC64LE.abi (96 + 56)) :=
   Proof.AesCbc.Wipe.scratch_public cbcEncrypt_wipes
 
 /-- `vg_aes_cbc_decrypt` as emitted (`Impl.Aes.PPC64LE.Fn.cbcDecrypt`) meets its
 contract in constant time and returns without secret residue. -/
 theorem cbcDecrypt_wipes :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cbcDecrypt
-      (Proof.AesCbc.Wipe.wipedContract Proof.AesCbc.Wipe.decPost (fun i => decide (i < 2176)) PPC64LE.abi (48 + 56)) 0 :=
-  framedScrubbedAll (api := Proof.AesCbc.Wipe.wipedApi Proof.AesCbc.Wipe.decPost (fun i => decide (i < 2176))) {
+      (Proof.AesCbc.Wipe.wipedContract Proof.AesCbc.Wipe.decPost (fun i => decide (i < 2176)) PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := Proof.AesCbc.Wipe.wipedApi Proof.AesCbc.Wipe.decPost (fun i => decide (i < 2176))) {
       code := Impl.AesCbc.PPC64LE.Wiped.decrypt
       verified := Proof.AesCbc.PPC64LE.Wiped.decrypt_verified }
-    48 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19], []⟩
+    96
     (cbcDecryptOut _ _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
 
 theorem cbcDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cbcDecrypt
-      (Spec.Cbc.aesDecryptContract PPC64LE.abi (48 + 56)) 0 :=
+      (Spec.Cbc.aesDecryptContract PPC64LE.abi (96 + 56)) 0 :=
   Proof.AesCbc.Wipe.decrypt_imp cbcDecrypt_wipes id
 
 theorem cbcDecrypt_public :
-    Spec.Cbc.aesScratchOut.Of abi Impl.Aes.PPC64LE.Fn.cbcDecrypt (Spec.Cbc.aesDecryptContract PPC64LE.abi (48 + 56)) :=
+    Spec.Cbc.aesScratchOut.Of abi Impl.Aes.PPC64LE.Fn.cbcDecrypt (Spec.Cbc.aesDecryptContract PPC64LE.abi (96 + 56)) :=
   Proof.AesCbc.Wipe.scratch_public cbcDecrypt_wipes
 
 /-- `vg_aes_ctr` as emitted (`Impl.Aes.PPC64LE.Fn.ctr`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ctr_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.ctr
-      (Spec.Ctr.aesContract PPC64LE.abi 56) 0 :=
-  framedScrubbedAll (api := Spec.Ctr.aesApi) {
+      (Spec.Ctr.aesContract PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Ctr.aesApi) {
       code := Impl.AesCtr.PPC64LE.crypt
       verified := Proof.AesCtr.keyed Proof.AesCtr.PPC64LE.crypt_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
+    96
     (ctrOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -319,12 +320,11 @@ theorem ctr_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem ctrFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.ctrFinal
-      (Spec.Ctr.aesFinalContract PPC64LE.abi (112 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Ctr.aesFinalApi) {
+      (Spec.Ctr.aesFinalContract PPC64LE.abi (160 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Ctr.aesFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 112 .r9 10 Impl.AesCtr.PPC64LE.cryptFinal
       verified := Proof.AesCtr.final_keyed Proof.AesCtr.PPC64LE.Final.cryptFinal_framed }
-    112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
+    160 112 .r9 10 Impl.AesCtr.PPC64LE.cryptFinal rfl
     (ctrFinalOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -333,12 +333,11 @@ theorem ctrFinal_scrubbed :
 its contract in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cfbEncrypt
-      (Spec.Cfb.aesEncryptContract PPC64LE.abi 56) 0 :=
-  framedScrubbedAll (api := Spec.Cfb.aesEncryptApi) {
+      (Spec.Cfb.aesEncryptContract PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Cfb.aesEncryptApi) {
       code := Impl.AesCfb.PPC64LE.encrypt
       verified := Proof.AesCfb.encrypt_keyed Proof.AesCfb.PPC64LE.encrypt_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+    96
     (cfbEncryptOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -347,12 +346,11 @@ theorem cfbEncrypt_scrubbed :
 its contract in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cfbDecrypt
-      (Spec.Cfb.aesDecryptContract PPC64LE.abi 56) 0 :=
-  framedScrubbedAll (api := Spec.Cfb.aesDecryptApi) {
+      (Spec.Cfb.aesDecryptContract PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Cfb.aesDecryptApi) {
       code := Impl.AesCfb.PPC64LE.decrypt
       verified := Proof.AesCfb.decrypt_keyed Proof.AesCfb.PPC64LE.decrypt_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+    96
     (cfbDecryptOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -363,12 +361,10 @@ and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cfbEncryptFinal
       (Spec.Cfb.aesEncryptFinalContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Cfb.aesEncryptFinalApi) {
+  sharedScrubbedUnwiped (api := Spec.Cfb.aesEncryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r9 8 Impl.AesCfb.PPC64LE.encryptFinal
       verified := Proof.AesCfb.encryptFinal_keyed Proof.AesCfb.PPC64LE.Final.encryptFinal_framed }
-    96 .r9 8 Impl.AesCfb.PPC64LE.encryptFinal
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+    96 96 .r9 8 Impl.AesCfb.PPC64LE.encryptFinal rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_cfb128_decrypt_final` as emitted
@@ -377,24 +373,21 @@ and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cfbDecryptFinal
       (Spec.Cfb.aesDecryptFinalContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Cfb.aesDecryptFinalApi) {
+  sharedScrubbedUnwiped (api := Spec.Cfb.aesDecryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r9 8 Impl.AesCfb.PPC64LE.decryptFinal
       verified := Proof.AesCfb.decryptFinal_keyed Proof.AesCfb.PPC64LE.Final.decryptFinal_framed }
-    96 .r9 8 Impl.AesCfb.PPC64LE.decryptFinal
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+    96 96 .r9 8 Impl.AesCfb.PPC64LE.decryptFinal rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_cfb8_encrypt` as emitted (`Impl.Aes.PPC64LE.Fn.cfb8Encrypt`) meets its
 contract in constant time and returns without secret residue. -/
 theorem cfb8Encrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cfb8Encrypt
-      (Spec.Cfb8.aesEncryptContract PPC64LE.abi 56) 0 :=
-  framedScrubbedAll (api := Spec.Cfb8.aesEncryptApi) {
+      (Spec.Cfb8.aesEncryptContract PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Cfb8.aesEncryptApi) {
       code := Impl.AesCfb8.PPC64LE.encrypt
       verified := Proof.AesCfb8.encrypt_keyed Proof.AesCfb8.PPC64LE.encrypt_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+    96
     (cfb8EncryptOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -403,12 +396,11 @@ theorem cfb8Encrypt_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem cfb8Decrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cfb8Decrypt
-      (Spec.Cfb8.aesDecryptContract PPC64LE.abi 56) 0 :=
-  framedScrubbedAll (api := Spec.Cfb8.aesDecryptApi) {
+      (Spec.Cfb8.aesDecryptContract PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Cfb8.aesDecryptApi) {
       code := Impl.AesCfb8.PPC64LE.decrypt
       verified := Proof.AesCfb8.decrypt_keyed Proof.AesCfb8.PPC64LE.decrypt_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+    96
     (cfb8DecryptOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -417,12 +409,11 @@ theorem cfb8Decrypt_scrubbed :
 constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.ofb
-      (Spec.Ofb.aesContract PPC64LE.abi 56) 0 :=
-  framedScrubbedAll (api := Spec.Ofb.aesApi) {
+      (Spec.Ofb.aesContract PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Ofb.aesApi) {
       code := Impl.AesOfb.PPC64LE.crypt
       verified := Proof.AesOfb.keyed Proof.AesOfb.PPC64LE.crypt_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+    96
     (ofbOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -432,12 +423,10 @@ contract in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.ofbFinal
       (Spec.Ofb.aesFinalContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Ofb.aesFinalApi) {
+  sharedScrubbedUnwiped (api := Spec.Ofb.aesFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r9 8 Impl.AesOfb.PPC64LE.cryptFinal
       verified := Proof.AesOfb.final_keyed Proof.AesOfb.PPC64LE.cryptFinal_framed }
-    96 .r9 8 Impl.AesOfb.PPC64LE.cryptFinal
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
+    96 96 .r9 8 Impl.AesOfb.PPC64LE.cryptFinal rfl (ofbFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
 
 end VG.Proof.Aes.PPC64LE.Scrub

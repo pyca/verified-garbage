@@ -25,7 +25,7 @@
 /// * `blocks` must equal `4 * lanes * floor(memory_cost / (4 * lanes))`.
 /// * `memory` and `scratch` are working space: their initial contents are arbitrary and their contents on return are unspecified.
 /// * `memory`, `scratch` and `out` must not overlap each other, `password`, `salt`, `secret`, `associated_data` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the 616 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the 648 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_argon2(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
@@ -149,12 +149,15 @@ bne %cr0, 22b
 bne %cr0, 224b
 .base64 "2AF+6AAEgDjwAb7o+AHe6AAA/zg="
 bl {vg_argon2_hprime}
-.base64 "aAAe6KYDCHxwAJ7reAC+64gA/uuAAN7rUAEhOAAAADiB/iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4AAEM+AgBDPgQAQz4GAEM+CABDPgoAQz4MAEM+DgBDPhAAQz4SAEM+FABDPhYAQz4gAEhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkAAIE5AABgOWAAbPloAGz5cABs+XgAbPmAAGz5iABs+ZAAbPmYAGz5oABs+agAbPmwACE4IAAhOCAAgE4=""#,
+.base64 "aAAe6KYDCHxwAJ7reAC+64gA/uuAAN7rUAEhOKYCiHxh/iH4gAGgOA=="
+bl {vg_clear_all}
+.base64 "oAEhOKYDiHwAAIA4AABgOAAAgTkAAGA5YABs+WgAbPlwAGz5eABs+YAAbPmIAGz5kABs+ZgAbPmgAGz5qABs+bAAITggACE4IACATg==""#,
         vg_blake2b_init_core = sym super::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,
         vg_blake2b_update_scratch = sym super::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,
         vg_blake2b_finalize_scratch = sym super::blake2b::vg_blake2b_finalize_scratch::vg_blake2b_finalize_scratch,
         vg_argon2_hprime = sym super::argon2::vg_argon2_hprime::vg_argon2_hprime,
         vg_argon2_compress = sym super::argon2::vg_argon2_compress::vg_argon2_compress,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 

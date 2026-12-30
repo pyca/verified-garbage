@@ -833,9 +833,9 @@ end
 # RC4 on PPC64LE, without secret residue
 
 `vg_rc4_init` and `vg_rc4_apply`, each followed by
-`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the
-volatile registers they write, the vector registers of their lookups and
-replacements among them. They use no stack, so none is wiped. Their
+the clearing of the
+volatile registers they write (`PPC64LE.Scrub.verifiedScrubbedAll`), the vector registers of their lookups and
+replacements among them. They use no stack. Their
 postconditions read the memory on return only within their buffers, by the
 target-independent lemmas RISC-V's proofs use (`Proof/Rc4/Scratch.lean`,
 `Proof/Rc4/RISCV64/Scrub.lean`).
@@ -863,7 +863,7 @@ theorem init_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Rc4.PPC64LE.Fn.init
       (Spec.Rc4.initContract PPC64LE.abi) 32 :=
   verifiedScrubbedAll (api := Spec.Rc4.initApi) { code := Impl.Rc4.PPC64LE.init, verified := Proof.Rc4.PPC64LE.init_verified }
-    0 ⟨true, true, [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    ⟨true, true, [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
@@ -874,7 +874,7 @@ theorem apply_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Rc4.PPC64LE.Fn.apply
       (Spec.Rc4.applyContract PPC64LE.abi) 0 :=
   verifiedScrubbedAll (api := Spec.Rc4.applyApi) { code := Impl.Rc4.PPC64LE.apply, verified := Proof.Rc4.PPC64LE.apply_verified }
-    0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15], []⟩
     (applyOut _)
     (by dsimp only; lit_decide)

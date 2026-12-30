@@ -2,7 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.X448.PPC64LE.Fn
 public import VerifiedGarbage.Spec.X448.Contract
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.X448.PPC64LE.Verified
 public import VerifiedGarbage.Proof.X448.PPC64LE.Exchange
@@ -15,13 +16,13 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 # X448 on PPC64LE, without secret residue
 
 `vg_x448_exchange` and `vg_x448_base`, each followed by
-`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the
+`Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`), which clears the
 volatile registers they write and the stack their frames use (the 48 bytes
 of the exchange's frame, the 96 of the base's). Their postconditions read the
 memory on return only within `out` (`PPC64LE.Scrub.PostOut`), whatever
 tables of constants their code takes, by RISC-V's proofs
-(`Proof/X448/RISCV64/Scrub.lean`). `verifiedScrubbedAll`'s side condition
-(`scrubSide`) is proved at each theorem, by the kernel's evaluation of
+(`Proof/X448/RISCV64/Scrub.lean`). `sharedScrubbedAll`'s side condition
+(`sharedSide`) is proved at each theorem, by the kernel's evaluation of
 it when this module is built.
 -/
 
@@ -78,11 +79,11 @@ theorem exchangeOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.X448.PPC64LE.Fn.exchange
-      (Spec.X448.exchangeContract PPC64LE.abi (48 + 56)) 32 :=
-  framedScrubbedAll (api := Spec.X448.exchangeApi) {
+      (Spec.X448.exchangeContract PPC64LE.abi (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.X448.exchangeApi) {
       code := Impl.Xdh.PPC64LE.exchange "vg_x448" Impl.X448.PPC64LE.x448 56
       verified := Proof.X448.PPC64LE.Exchange.exchange_verified }
-    48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    96
     (exchangeOut [] _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -92,10 +93,10 @@ constant time and returns without secret residue. -/
 theorem base_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.X448.PPC64LE.Fn.base
       (Spec.X448.x448BaseContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.X448.x448BaseApi) {
+  sharedScrubbedAll (api := Spec.X448.x448BaseApi) {
       code := Impl.X448.PPC64LE.x448Base
       verified := Proof.X448.PPC64LE.Base.verified }
-    96 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    96
     (baseOut [] _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)

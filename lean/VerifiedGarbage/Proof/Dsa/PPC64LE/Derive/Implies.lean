@@ -43,7 +43,7 @@ theorem deriveKey_implies : dContract.Implies (Spec.Dsa.deriveKeyContract abi) :
 
 /-- A state that meets `vg_dsa_derive_key`'s contract with the stack its frame record and the copy
 of its stack argument take (`framedArgs`). -/
-theorem deriveKeyArgsSat : ∃ s, (Spec.Dsa.deriveKeyContract abi 168).pre s := by
+theorem deriveKeyArgsSat : ∃ s, (Spec.Dsa.deriveKeyContract abi 264).pre s := by
   sig_implies_sat [Spec.Dsa.deriveKeyContract, Spec.Dsa.deriveKeySig, abi, argRegs, stackArgs_one,
     List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts, List.filterMap_cons,
     List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false, List.cons_append,

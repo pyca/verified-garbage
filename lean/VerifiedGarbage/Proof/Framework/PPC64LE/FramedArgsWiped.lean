@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Frame.PPC64LE.ArgsWiped
 public import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.Covers
@@ -12,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 /-!
 # A frame record and arguments on the stack that are not all public doublewords (64-bit little-endian PowerPC)
 
-`framedArgsWipedScrubbedAll`: `framedArgsScrubbedAll` for `framedArgsWiped`,
+`sharedArgsWipedScrubbedAll`: `sharedArgsScrubbedAll` for `framedArgsWiped`,
 which needs no `stackPub`. The code runs from `argStateW`, `argState` with
 `r11` cleared. Its runs are those of `framedArgs` (`Proof/Framework/PPC64LE/FramedArgs.lean`)
 with the wipe after the code. For the residue, the caller's arguments on the
@@ -860,24 +861,31 @@ theorem framedArgsW_kept {c : Prog isa} {rb : Nat}
 
 end
 
-/-- `framedArgsScrubbedAll` for `framedArgsWiped`, whose arguments on the stack need not be public doublewords. -/
-theorem framedArgsWipedScrubbedAll {sig : Sig} {ts : List (String × List FnTable)} {K : Nat → Contract isa}
-    {code : Prog isa} {cl : Impl.Scrub.PPC64LE.Clear} {d W rb N k : Nat}
-    (hl : LocalContract (abi.withTables sig ts) sig K)
-    (h : VerifiedScrubbed target (Impl.Scrub.PPC64LE.scrubAll rb d cl code) (K W) rb)
-    (hs : scrubSide code d rb cl ts = true) (hsat : ∃ s, (K N).pre s) (hN : N = W + argDrop k := by decide)
-    (hd : d ≤ W := by decide)
-    (hk : k = (sig.words abi.ptrBits).length - 8 := by decide) (h0 : 0 < k := by decide)
-    (hk' : k < 120 := by decide) (ht : tablesFit sig.params ts = true := by decide) :
-    VerifiedScrubbed target (framedArgsWiped k (Impl.Scrub.PPC64LE.scrubAll rb d cl code)) (K N) rb := by
-  subst hN
-  have hdep := depth_of_scrubSide hs
-  have hkb : keepsB code cl (tableFns ts) = true := by
-    simp only [scrubSide, Bool.and_eq_true] at hs; exact hs.1.2
+/-- `sharedArgsScrubbedAll` for `framedArgsWiped`, whose arguments on the stack need not be public doublewords. -/
+theorem sharedArgsWipedScrubbedAll {api : Api} {K : Nat → Contract isa} (r : Unscrubbed api target)
+    (hl : LocalContract (abi.withTables api.sig r.tables) api.sig K) (m : Nat) {W rb N k : Nat}
+    (hpost : PostOut r.contract rb) (hs : sharedSide r.code m rb r.tables = true) (hsat : ∃ s, (K N).pre s)
+    (hr : r.contract = K W := by rfl)
+    (hW : W + argDrop k ≤ N := by decide) (hm : m + argDrop k ≤ N := by decide)
+    (hb : api.sig.retBits 64 = rb := by rfl)
+    (hk : k = (api.sig.words abi.ptrBits).length - 8 := by decide) (h0 : 0 < k := by decide)
+    (hk' : k < 120 := by decide)
+    (ht : tablesFit api.sig.params r.tables = true := by first | decide | (dsimp only; decide)) :
+    VerifiedScrubbed target (framedArgsWiped k (Impl.Scrub.PPC64LE.scrubAllShared rb m r.code)) (K N) rb := by
+  obtain ⟨M, rfl⟩ : ∃ M, N = M + argDrop k := ⟨N - argDrop k, by omega_using [hW]⟩
+  have hW := Nat.le_of_add_le_add_right hW
+  have hm := Nat.le_of_add_le_add_right hm
   obtain ⟨pre, post, wa, leak, hK, hloc⟩ := hl
-  rw [hK] at h hsat ⊢
-  exact framedArgsW_kept h hloc ht
-    (fun _ _ hp n hn => tables_pub_syms (contract_pub hp) n (inames_of_keepsB hkb n (by rwa [inames_scrubAll] at hn)))
-    (Nat.le_trans hdep hd) hk h0 hk' hsat
+  have hA := ScrubAbi.plain.tables api.sig r.tables
+  have hM := StackMono.abi.tables api.sig r.tables
+  have hv := r.verified
+  subst hb
+  rw [hr, hK] at hv hpost
+  rw [hK] at hsat ⊢
+  obtain ⟨h, hd, hsy⟩ := VerifiedScrubbed.sharedAll hA hM hv
+    (hsat.elim fun s h => ⟨s, hM.contractPre (Nat.le_add_right _ _) h⟩) hW hm (by rw [hA.ptrBits]; exact hs)
+    (by rw [hA.ptrBits]; exact hpost) (fun s₁ s₂ hp => tables_pub_syms (contract_pub hp))
+  rw [hA.ptrBits] at h hd hsy
+  exact framedArgsW_kept h hloc ht hsy hd hk h0 hk' hsat
 
 end VG.PPC64LE

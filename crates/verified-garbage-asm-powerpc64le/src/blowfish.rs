@@ -15,7 +15,7 @@
 /// * `schedule` must be valid for reads and writes of 4168 bytes.
 /// * `key_len` must be in 4..=56.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the 136 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 4168]) {
     core::arch::naked_asm!(
@@ -73,8 +73,11 @@ b 213f
 213:
 .base64 "//8xOgAAMSg="
 bne %cr0, 211b
-.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPhQACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRIgACE4IACATg==""#,
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqUAAhOKYCiHyh/yH4QACgOA=="
+bl {vg_clear_all}
+.base64 "YAAhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
         VG_BLOWFISH_INIT = sym super::consts::VG_BLOWFISH_INIT,
     )
 }
@@ -102,8 +105,11 @@ bl {vg_blowfish_encrypt_block}
 .base64 "LAWQfAQAkDksBax8CAAQOv//MToAADEo"
 bne %cr0, 21b
 20:
-.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAEhOAAAADjh/iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4IAEhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEiAAITggAIBO""#,
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIAEhOKYCiHzh/iH4AAGgOA=="
+bl {vg_clear_all}
+.base64 "IAEhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 
@@ -130,8 +136,11 @@ bl {vg_blowfish_decrypt_block}
 .base64 "LAWQfAQAkDksBax8CAAQOv//MToAADEo"
 bne %cr0, 21b
 20:
-.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAEhOAAAADjh/iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4IAEhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEiAAITggAIBO""#,
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIAEhOKYCiHzh/iH4AAGgOA=="
+bl {vg_clear_all}
+.base64 "IAEhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_blowfish_decrypt_block = sym super::blowfish::vg_blowfish_decrypt_block::vg_blowfish_decrypt_block,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 

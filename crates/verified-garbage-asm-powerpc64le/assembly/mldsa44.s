@@ -618,56 +618,15 @@ vg_mldsa44_keygen:
 	ld %r29, 880(%r31)
 	ld %r30, 888(%r31)
 	ld %r31, 896(%r31)
-	li %r0, 0
-	stdu %r1, -48(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	addi %r1, %r1, 48
+	mflr %r4
+	stdu %r1, -96(%r1)
+	li %r5, 64
+	bl {vg_clear_all}
+	addi %r1, %r1, 96
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
 	addi %r1, %r1, 32
 	blr
 
@@ -748,22 +707,14 @@ vg_mldsa44_pk_tr:
 	ld %r29, 880(%r31)
 	ld %r30, 888(%r31)
 	ld %r31, 896(%r31)
-	li %r0, 0
-	stdu %r1, -48(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	addi %r1, %r1, 48
-	li %r3, 0
+	mflr %r4
+	stdu %r1, -96(%r1)
+	li %r5, 64
+	bl {vg_clear_all}
+	addi %r1, %r1, 96
+	mtlr %r4
 	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
+	li %r3, 0
 	addi %r1, %r1, 32
 	blr
 
@@ -905,55 +856,14 @@ vg_mldsa44_prepare_verifying_key_matrix:
 	ld %r29, 880(%r31)
 	ld %r30, 888(%r31)
 	ld %r31, 896(%r31)
-	li %r0, 0
-	stdu %r1, -48(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	addi %r1, %r1, 48
-	li %r3, 0
+	mflr %r4
+	stdu %r1, -96(%r1)
+	li %r5, 64
+	bl {vg_clear_all}
+	addi %r1, %r1, 96
+	mtlr %r4
 	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
+	li %r3, 0
 	addi %r1, %r1, 32
 	blr
 
@@ -968,61 +878,14 @@ vg_mldsa44_prepare_signing_key_matrix:
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
-	li %r0, 0
+	mflr %r4
 	stdu %r1, -96(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
+	li %r5, 64
+	bl {vg_clear_all}
 	addi %r1, %r1, 96
-	li %r3, 0
+	mtlr %r4
 	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
+	li %r3, 0
 	addi %r1, %r1, 32
 	blr
 
@@ -1050,62 +913,15 @@ vg_mldsa44_sign:
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
-	li %r0, 0
+	mflr %r4
 	stdu %r1, -96(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
+	li %r5, 64
+	bl {vg_clear_all}
 	addi %r1, %r1, 96
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
 	addi %r1, %r1, 32
 	blr
 
@@ -1133,62 +949,15 @@ vg_mldsa44_sign_prepared_matrix:
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
-	li %r0, 0
+	mflr %r4
 	stdu %r1, -96(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
+	li %r5, 64
+	bl {vg_clear_all}
 	addi %r1, %r1, 96
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
 	addi %r1, %r1, 32
 	blr
 
@@ -1216,62 +985,15 @@ vg_mldsa44_sign_message:
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
-	li %r0, 0
+	mflr %r4
 	stdu %r1, -96(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
+	li %r5, 64
+	bl {vg_clear_all}
 	addi %r1, %r1, 96
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
 	addi %r1, %r1, 32
 	blr
 
@@ -1299,62 +1021,15 @@ vg_mldsa44_sign_message_prepared_matrix:
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
-	li %r0, 0
+	mflr %r4
 	stdu %r1, -96(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
+	li %r5, 64
+	bl {vg_clear_all}
 	addi %r1, %r1, 96
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
 	addi %r1, %r1, 32
 	blr
 
@@ -1391,62 +1066,15 @@ vg_mldsa44_sign_message_deterministic:
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
-	li %r0, 0
+	mflr %r4
 	stdu %r1, -96(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
+	li %r5, 64
+	bl {vg_clear_all}
 	addi %r1, %r1, 96
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
 	addi %r1, %r1, 32
 	blr
 
@@ -1483,62 +1111,15 @@ vg_mldsa44_sign_message_prepared_deterministic_matrix:
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
-	li %r0, 0
+	mflr %r4
 	stdu %r1, -96(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
+	li %r5, 64
+	bl {vg_clear_all}
 	addi %r1, %r1, 96
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
 	addi %r1, %r1, 32
 	blr
 
@@ -1555,74 +1136,15 @@ vg_mldsa44_verify:
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
-	li %r0, 0
-	stdu %r1, -192(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	addi %r1, %r1, 192
+	mflr %r4
+	stdu %r1, -224(%r1)
+	li %r5, 192
+	bl {vg_clear_all}
+	addi %r1, %r1, 224
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
 	addi %r1, %r1, 32
 	blr
 
@@ -1649,74 +1171,15 @@ vg_mldsa44_verify_prepared_matrix:
 	addi %r1, %r1, 48
 	mtlr %r0
 21:
-	li %r0, 0
-	stdu %r1, -192(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	addi %r1, %r1, 192
+	mflr %r4
+	stdu %r1, -224(%r1)
+	li %r5, 192
+	bl {vg_clear_all}
+	addi %r1, %r1, 224
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
 	addi %r1, %r1, 32
 	blr
 
@@ -1840,74 +1303,15 @@ vg_mldsa44_verify_message_cached:
 	ld %r30, 968(%r30)
 	mtlr %r0
 21:
-	li %r0, 0
-	stdu %r1, -192(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	addi %r1, %r1, 192
+	mflr %r4
+	stdu %r1, -224(%r1)
+	li %r5, 192
+	bl {vg_clear_all}
+	addi %r1, %r1, 224
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
 	addi %r1, %r1, 32
 	blr
 
@@ -2031,73 +1435,14 @@ vg_mldsa44_verify_message_prepared_matrix:
 	ld %r30, 968(%r30)
 	mtlr %r0
 21:
-	li %r0, 0
-	stdu %r1, -192(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	addi %r1, %r1, 192
+	mflr %r4
+	stdu %r1, -224(%r1)
+	li %r5, 192
+	bl {vg_clear_all}
+	addi %r1, %r1, 224
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
-	vxor %v11, %v11, %v11
-	vxor %v12, %v12, %v12
-	vxor %v13, %v13, %v13
-	vxor %v14, %v14, %v14
-	vxor %v15, %v15, %v15
-	vxor %v16, %v16, %v16
-	vxor %v17, %v17, %v17
-	vxor %v18, %v18, %v18
-	vxor %v19, %v19, %v19
-	xxlxor 0, 0, 0
-	xxlxor 1, 1, 1
-	xxlxor 2, 2, 2
-	xxlxor 3, 3, 3
-	xxlxor 4, 4, 4
-	xxlxor 5, 5, 5
-	xxlxor 6, 6, 6
-	xxlxor 7, 7, 7
-	xxlxor 8, 8, 8
-	xxlxor 9, 9, 9
-	xxlxor 10, 10, 10
-	xxlxor 11, 11, 11
-	xxlxor 12, 12, 12
 	addi %r1, %r1, 32
 	blr

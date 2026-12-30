@@ -23,9 +23,12 @@ pub(crate) unsafe extern "C" fn vg_cmac_triple_des_stream_init(state: *mut [u64;
 bl {vg_triple_des_expand_key}
 .base64 "ePvjf3jzxX8AAp44AAAAOAAABPgAAMA4"
 bl {vg_triple_des_block}
-.base64 "AADAOCg05HzgD+h4UDAofRsAQDk4UCl9pA/neHhK53yAAWA5KF3jfOAP6HhQMCh9GwBAOThQKX2kD+d4eErnfIgBYDkoXeN8AAAAOJABA/gQAh7oKAL+6yAC3uumAwh8oAIhOAAAADhh/SH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPigAiE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAITggAIBO""#,
+.base64 "AADAOCg05HzgD+h4UDAofRsAQDk4UCl9pA/neHhK53yAAWA5KF3jfOAP6HhQMCh9GwBAOThQKX2kD+d4eErnfIgBYDkoXeN8AAAAOJABA/gQAh7oKAL+6yAC3uumAwh8oAIhOKYCiHxh/SH4gAKgOA=="
+bl {vg_clear_all}
+.base64 "oAIhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_triple_des_expand_key = sym super::triple_des::vg_triple_des_expand_key,
         vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 
@@ -40,7 +43,7 @@ bl {vg_triple_des_block}
 /// * `state` must be valid for reads and writes of 416 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 776 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 792 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_triple_des_absorb(state: *mut [u64; 52], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
@@ -84,8 +87,11 @@ beq %cr0, 210f
 bne %cr0, 211b
 210:
 23:
-.base64 "EAIF6BgCpesgAsXrKALl66YDCHzQAiE4AAAAODH9IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+NACITgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+.base64 "EAIF6BgCpesgAsXrKALl66YDCHzQAiE4pgKIfCH9IfjAAqA4"
+bl {vg_clear_all}
+.base64 "4AIhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 
@@ -127,7 +133,10 @@ b 23f
 23:
 .base64 "AAKFOAAAwDg="
 bl {vg_triple_des_block}
-.base64 "AALl6AAA//gQAgXoKALl66YDCHygAiE4AAAAOGH9IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KACITgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+.base64 "AALl6AAA//gQAgXoKALl66YDCHygAiE4pgKIfGH9IfiAAqA4"
+bl {vg_clear_all}
+.base64 "oAIhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }

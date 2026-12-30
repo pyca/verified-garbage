@@ -18,7 +18,8 @@ public import VerifiedGarbage.Proof.Ecdh.PPC64LE.Main
 public import VerifiedGarbage.Proof.Ecdh.PPC64LE.P521.Verified
 public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Consts
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 public import VerifiedGarbage.Proof.Framework.PPC64LE.TaintSym
 public import VerifiedGarbage.Proof.Framework.PPC64LE.VectorTaintSym
@@ -1855,12 +1856,12 @@ end
 # ECDH on PPC64LE, without secret residue
 
 For every curve, `vg_ecdh_<curve>`, followed by
-`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the
+`Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`), which clears the
 volatile registers and the stack its frames used. Its postcondition reads
 the memory on return only within `out` (`Proof/EcKey/PPC64LE/Scrub/Out.lean`).
 Each takes the curve's group law (`Weierstrass.Law`), which its registration
 file gives.
-`verifiedScrubbedAll`'s side condition (`scrubSide`) is proved at each theorem, by
+`sharedScrubbedAll`'s side condition (`sharedSide`) is proved at each theorem, by
 the kernel's evaluation of it when this module is built.
 -/
 
@@ -1877,11 +1878,11 @@ returns without secret residue. -/
 theorem p192Exchange_scrubbed (hL : Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.p192Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192)) 56) 32 :=
-  framedScrubbedAll (api := Spec.Ecdh.P192.exchangeApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192)) (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ecdh.P192.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP192
       verified := Proof.Ecdh.PPC64LE.P192.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    96
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1892,12 +1893,11 @@ returns without secret residue. -/
 theorem p224Exchange_scrubbed (hL : Law Spec.P224.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.p224Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p224)) 56) 32 :=
-  framedScrubbedAll (api := Spec.Ecdh.P224.exchangeApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p224)) (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ecdh.P224.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP224
       verified := Proof.Ecdh.PPC64LE.P224.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
+    96
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p224))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1908,12 +1908,11 @@ returns without secret residue. -/
 theorem p256Exchange_scrubbed (hL : Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.p256Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p256)) 56) 32 :=
-  framedScrubbedAll (api := Spec.Ecdh.P256.exchangeApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p256)) (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ecdh.P256.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP256
       verified := Proof.Ecdh.PPC64LE.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
+    96
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p256))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1924,12 +1923,11 @@ returns without secret residue. -/
 theorem p384Exchange_scrubbed (hL : Law Spec.P384.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.p384Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p384)) 56) 32 :=
-  framedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p384)) (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP384
       verified := Proof.Ecdh.PPC64LE.P384.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
+    96
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p384))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1940,12 +1938,11 @@ returns without secret residue. -/
 theorem p521Exchange_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.p521Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p521)) 56) 32 :=
-  framedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p521)) (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP521
       verified := Proof.Ecdh.PPC64LE.P521.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v18, .v19], []⟩
+    96
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p521))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1956,12 +1953,11 @@ and returns without secret residue. -/
 theorem secp256k1Exchange_scrubbed (hL : Law Spec.Secp256k1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.secp256k1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.secp256k1)) 56) 32 :=
-  framedScrubbedAll (api := Spec.Ecdh.Secp256k1.exchangeApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.secp256k1)) (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ecdh.Secp256k1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeSecp256k1
       verified := Proof.Ecdh.PPC64LE.Secp256k1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
+    96
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.secp256k1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1972,12 +1968,11 @@ constant time and returns without secret residue. -/
 theorem brainpoolp224r1Exchange_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.brainpoolp224r1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP224r1.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1)) 56) 32 :=
-  framedScrubbedAll (api := Spec.Ecdh.BrainpoolP224r1.exchangeApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1)) (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ecdh.BrainpoolP224r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP224r1
       verified := Proof.Ecdh.PPC64LE.BrainpoolP224r1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
+    96
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1988,12 +1983,11 @@ constant time and returns without secret residue. -/
 theorem brainpoolp256r1Exchange_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.brainpoolp256r1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP256r1.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp256r1)) 56) 32 :=
-  framedScrubbedAll (api := Spec.Ecdh.BrainpoolP256r1.exchangeApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp256r1)) (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ecdh.BrainpoolP256r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP256r1
       verified := Proof.Ecdh.PPC64LE.BrainpoolP256r1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
+    96
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp256r1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -2004,12 +1998,11 @@ constant time and returns without secret residue. -/
 theorem brainpoolp320r1Exchange_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.brainpoolp320r1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP320r1.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp320r1)) 56) 32 :=
-  framedScrubbedAll (api := Spec.Ecdh.BrainpoolP320r1.exchangeApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp320r1)) (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ecdh.BrainpoolP320r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP320r1
       verified := Proof.Ecdh.PPC64LE.BrainpoolP320r1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v18, .v19], []⟩
+    96
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp320r1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -2020,12 +2013,11 @@ constant time and returns without secret residue. -/
 theorem brainpoolp384r1Exchange_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.brainpoolp384r1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP384r1.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp384r1)) 56) 32 :=
-  framedScrubbedAll (api := Spec.Ecdh.BrainpoolP384r1.exchangeApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp384r1)) (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ecdh.BrainpoolP384r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP384r1
       verified := Proof.Ecdh.PPC64LE.BrainpoolP384r1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
+    96
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp384r1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -2036,12 +2028,11 @@ constant time and returns without secret residue. -/
 theorem brainpoolp512r1Exchange_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.brainpoolp512r1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp512r1)) 56) 32 :=
-  framedScrubbedAll (api := Spec.Ecdh.BrainpoolP512r1.exchangeApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp512r1)) (96 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Ecdh.BrainpoolP512r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP512r1
       verified := Proof.Ecdh.PPC64LE.BrainpoolP512r1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v18, .v19], []⟩
+    96
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp512r1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)

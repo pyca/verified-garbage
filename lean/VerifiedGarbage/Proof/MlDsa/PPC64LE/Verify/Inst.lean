@@ -935,7 +935,7 @@ noncomputable def mvSat (p : Spec.MlDsa.Params) : State where
 
 /-- `mvSat` satisfies `matrixVerifyContract`'s precondition with the function's stack, and with
 the 56 more bytes of a frame record
-(`framedScrubbedAll`). -/
+(`sharedScrubbedAll`). -/
 theorem matrix_sat {p : Spec.MlDsa.Params} (hp3 : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87)
     {stack : Nat} (hst : stack = 240 ∨ stack = 240 + 56 := by decide) :
     ∃ s, (Spec.MlDsa.matrixVerifyContract p PPC64LE.abi stack).pre s := by

@@ -33,7 +33,7 @@ pub(crate) unsafe extern "C" fn vg_idea_expand_key(key: *const [u8; 16], schedul
 /// * `schedule` must be valid for reads of 104 bytes.
 /// * `inverse` must be valid for reads and writes of 104 bytes.
 /// * `inverse` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `inverse` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `inverse` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_idea_invert_key(schedule: *const [u8; 104], inverse: *mut [u8; 104]) {
     core::arch::naked_asm!(
@@ -73,8 +73,11 @@ bl {vg_idea_inverse}
 bl {vg_idea_inverse}
 .base64 "eGOIfQIAI4EAAIA5UGCJfTgAjH3kg4x5eGMIfQQAI4EAAIA5UGCJfTgAjH3GB4x5eGMIfQYAw4A="
 bl {vg_idea_inverse}
-.base64 "xoOMeXhjCH1gAAT5pgNIfQAAADgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAITggAIBO""#,
+.base64 "xoOMeXhjCH1gAAT5pgNIfaYCiHyh/yH4QACgOA=="
+bl {vg_clear_all}
+.base64 "YAAhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_idea_inverse = sym super::idea::vg_idea_inverse::vg_idea_inverse,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 
@@ -102,8 +105,11 @@ bl {vg_idea_crypt_block}
 bne %cr0, 21b
 .base64 "pgPIfyAA4eswACE4IADB6zAAITg="
 20:
-.base64 "AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAITggAIBO""#,
+.base64 "pgKIfKH/IfhAAKA4"
+bl {vg_clear_all}
+.base64 "YAAhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_idea_crypt_block = sym super::idea::vg_idea_crypt_block::vg_idea_crypt_block,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 

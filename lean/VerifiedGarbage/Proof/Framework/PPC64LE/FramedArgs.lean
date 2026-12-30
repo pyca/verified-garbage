@@ -1704,28 +1704,4 @@ theorem _root_.VG.Verified.framedArgsLPPC64LE {sig : Sig} {ts : List (String × 
   rw [hK] at h hsat ⊢
   exact h.framedArgsPPC64LE hloc ht hk h0 hk' hdep hsat
 
-/-- A function of which `k` arguments are on the stack, all public, whose cleanup is `scrubAll`, in its frame
-(`framedArgs`), with `argDrop k` more bytes of stack: from the proof of the code with its cleanup, the check of the
-code the cleanup needs (`scrubSide`), its contracts' locality (`LocalContract`), and a state that meets the
-contract with the larger stack. -/
-theorem framedArgsScrubbedAll {sig : Sig} {ts : List (String × List FnTable)} {K : Nat → Contract isa}
-    {code : Prog isa} {cl : Impl.Scrub.PPC64LE.Clear} {d W rb N k : Nat}
-    (hl : LocalContract (abi.withTables sig ts) sig K)
-    (h : VerifiedScrubbed target (Impl.Scrub.PPC64LE.scrubAll rb d cl code) (K W) rb)
-    (hs : scrubSide code d rb cl ts = true) (hsat : ∃ s, (K N).pre s) (hN : N = W + argDrop k := by decide)
-    (hd : d ≤ W := by decide)
-    (hk : k = (sig.words abi.ptrBits).length - 8 := by decide) (h0 : 0 < k := by decide)
-    (hk' : k < 120 := by decide) (hpub : stackPub sig = true := by decide)
-    (ht : tablesFit sig.params ts = true := by decide) :
-    VerifiedScrubbed target (framedArgs k (Impl.Scrub.PPC64LE.scrubAll rb d cl code)) (K N) rb := by
-  subst hN
-  have hdep := depth_of_scrubSide hs
-  have hkb : keepsB code cl (tableFns ts) = true := by
-    simp only [scrubSide, Bool.and_eq_true] at hs; exact hs.1.2
-  obtain ⟨pre, post, wa, leak, hK, hloc⟩ := hl
-  rw [hK] at h hsat ⊢
-  exact framedArgs_kept h hloc ht
-    (fun _ _ hp n hn => tables_pub_syms (contract_pub hp) n (inames_of_keepsB hkb n (by rwa [inames_scrubAll] at hn)))
-    (Nat.le_trans hdep hd) hk h0 hk' hpub hsat
-
 end VG.PPC64LE

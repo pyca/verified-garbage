@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.PPC64LE.Verified
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.PPC64LE.Gather.Verified
@@ -18,17 +19,15 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 `vg_chacha20_poly1305_seal`, `vg_chacha20_poly1305_open`,
 `vg_chacha20_poly1305_open_to` and `vg_chacha20_poly1305_seal_gather`, each
-followed by `Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which
-clears every volatile register and the stack their frames used: they zero
-their working space themselves (`withStackScratchWiped`,
-`withStackScratchArgsWiped`), but not the 160-byte frame below it in which
-they run Poly1305's block function (`withStackScratch`), nor the rest of
-`open_to`'s frame and `seal_gather`'s.
-`seal_gather` calls `seal`'s code as the internal
-`vg_chacha20_poly1305_seal_core`
+followed by `Impl.Scrub.PPC64LE.clearTail`
+(`PPC64LE.Scrub.sharedScrubbedAll`), which clears every volatile register and
+the stack their frames used. `seal` and `open` are proved with a wipe of their
+working space (`withStackScratchWiped`) and emitted without it
+(`PPC64LE.Scrub.sharedScrubbedUnwiped`). `seal_gather` calls `seal`'s code as
+the internal `vg_chacha20_poly1305_seal_core`
 (`Impl.ChaCha20Poly1305.PPC64LE.SealGather.sealGather`), since the exported
-one now clears its stack. Their postconditions read the memory on return
-only within the data and the tag, by RISC-V's proofs
+one now clears its stack. Their postconditions read the memory on return only
+within the data and the tag, by RISC-V's proofs
 (`Proof/ChaCha20Poly1305/RISCV64/Scrub.lean`).
 -/
 
@@ -104,14 +103,12 @@ theorem gatherOut (stack : Nat) :
 and returns without secret residue. -/
 theorem seal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.ChaCha20Poly1305.PPC64LE.Fn.seal
-      (Spec.ChaCha20Poly1305.sealContract PPC64LE.abi (848 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.ChaCha20Poly1305.sealApi) {
+      (Spec.ChaCha20Poly1305.sealContract PPC64LE.abi (864 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.ChaCha20Poly1305.sealApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 688 .r10 82
         (Impl.ChaCha20Poly1305.PPC64LE.inPlace Impl.ChaCha20Poly1305.PPC64LE.«seal»)
       verified := Proof.ChaCha20Poly1305.PPC64LE.seal_framed }
-    848 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9,
-       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    864 688 .r10 82 (Impl.ChaCha20Poly1305.PPC64LE.inPlace Impl.ChaCha20Poly1305.PPC64LE.«seal») rfl
     (sealOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -121,21 +118,19 @@ theorem seal_scrubbed :
 and returns without secret residue. -/
 theorem open_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.ChaCha20Poly1305.PPC64LE.Fn.open
-      (Spec.ChaCha20Poly1305.openZeroContract PPC64LE.abi (848 + 56)) 32 :=
-  framedScrubbedAll (api := Spec.ChaCha20Poly1305.openZeroApi) {
+      (Spec.ChaCha20Poly1305.openZeroContract PPC64LE.abi (864 + 56)) 32 :=
+  sharedScrubbedUnwiped (api := Spec.ChaCha20Poly1305.openZeroApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 688 .r10 82
         (Impl.ChaCha20Poly1305.PPC64LE.inPlace Impl.ChaCha20Poly1305.PPC64LE.«open»)
       verified := Proof.ChaCha20Poly1305.PPC64LE.open_framed }
-    848 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9,
-       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    864 688 .r10 82 (Impl.ChaCha20Poly1305.PPC64LE.inPlace Impl.ChaCha20Poly1305.PPC64LE.«open») rfl
     (openOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- A state that meets `vg_chacha20_poly1305_open_to`'s contract with the stack its frame record and
 the copy of its stack argument take (`framedArgs`). -/
-theorem openToArgsSat : ∃ s, (Spec.ChaCha20Poly1305.openToContract PPC64LE.abi 1096).pre s := by
+theorem openToArgsSat : ∃ s, (Spec.ChaCha20Poly1305.openToContract PPC64LE.abi 1128).pre s := by
   implies_sat [Spec.ChaCha20Poly1305.openToContract, Spec.ChaCha20Poly1305.openToSig,
     Spec.ChaCha20Poly1305.openToPre, Spec.ChaCha20Poly1305.openToPost, Spec.ChaCha20Poly1305.openToLeak,
     PPC64LE.abi, PPC64LE.argRegs, PPC64LE.stackArg, PPC64LE.stackArgAddr, List.getD, List.range,
@@ -145,7 +140,7 @@ theorem openToArgsSat : ∃ s, (Spec.ChaCha20Poly1305.openToContract PPC64LE.abi
 
 /-- A state that meets `vg_chacha20_poly1305_seal_gather`'s contract with the stack its frame record
 and the copy of its stack argument take (`framedArgs`). -/
-theorem gatherArgsSat : ∃ s, (Spec.ChaCha20Poly1305.sealGatherContract PPC64LE.abi 1096).pre s := by
+theorem gatherArgsSat : ∃ s, (Spec.ChaCha20Poly1305.sealGatherContract PPC64LE.abi 1128).pre s := by
   sig_implies_sat [Spec.ChaCha20Poly1305.sealGatherContract, Spec.ChaCha20Poly1305.sealGatherSig,
     Spec.ChaCha20Poly1305.sealGatherPre, PPC64LE.abi, PPC64LE.argRegs,
     Proof.ChaCha20Poly1305.PPC64LE.Gather.stackArgs_one, List.append_eq]
@@ -157,33 +152,25 @@ theorem gatherArgsSat : ∃ s, (Spec.ChaCha20Poly1305.sealGatherContract PPC64LE
 time and returns without secret residue. -/
 theorem openTo_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.ChaCha20Poly1305.PPC64LE.Fn.openTo
-      (Spec.ChaCha20Poly1305.openToContract PPC64LE.abi 1096) 32 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.ChaCha20.openTo_local PPC64LE.abi)
-    (verifiedScrubbedAll   (api := Spec.ChaCha20Poly1305.openToApi) {
+      (Spec.ChaCha20Poly1305.openToContract PPC64LE.abi 1128) 32 :=
+  sharedArgsScrubbedAll (api := Spec.ChaCha20Poly1305.openToApi) {
         code := Impl.StackScratch.PPC64LE.withStackScratchArgsWiped 768 1 82 Impl.ChaCha20Poly1305.PPC64LE.openTo
         verified := Proof.ChaCha20Poly1305.PPC64LE.openTo_framed }
-      928 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9,
-         .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-      (openToOut _) hs)
-    hs openToArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.ChaCha20.openTo_local PPC64LE.abi) 928
+    (openToOut _)
+    (by dsimp only; lit_decide) openToArgsSat
 
 /-- `vg_chacha20_poly1305_seal_gather` as emitted
 (`Impl.ChaCha20Poly1305.PPC64LE.Fn.sealGather`) meets its contract in constant
 time and returns without secret residue. -/
 theorem sealGather_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.ChaCha20Poly1305.PPC64LE.Fn.sealGather
-      (Spec.ChaCha20Poly1305.sealGatherContract PPC64LE.abi 1096) 0 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.ChaCha20.sealGather_local PPC64LE.abi)
-    (verifiedScrubbedAll   (api := Spec.ChaCha20Poly1305.sealGatherApi) {
+      (Spec.ChaCha20Poly1305.sealGatherContract PPC64LE.abi 1128) 0 :=
+  sharedArgsScrubbedAll (api := Spec.ChaCha20Poly1305.sealGatherApi) {
         code := Impl.ChaCha20Poly1305.PPC64LE.SealGather.sealGather
         verified := Proof.ChaCha20Poly1305.PPC64LE.Gather.sealGather_verified }
-      928 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9,
-         .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-      (gatherOut _) hs)
-    hs gatherArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.ChaCha20.sealGather_local PPC64LE.abi) 928
+    (gatherOut _)
+    (by dsimp only; lit_decide) gatherArgsSat
 
 end VG.Proof.ChaCha20Poly1305.PPC64LE.Scrub

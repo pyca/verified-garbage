@@ -54,7 +54,7 @@ def wideClear : Impl.Scrub.PPC64LE.Clear := open VG.Impl.Scrub.PPC64LE in ⟨tru
 /-- `vg_sm4_ctr` as emitted (`Fn.ctr`): `ctrFramed` and the clearing of the
 registers it leaves. -/
 def ctrFn : Prog isa :=
-  Impl.Scrub.PPC64LE.scrubAll 0 0 wideClear ctrFramed
+  Impl.Scrub.PPC64LE.scrubAll 0 wideClear ctrFramed
 
 /-- A call of `vg_sm4_ctr`'s code, the internal function `vg_sm4_ctr_entry`
 that `vg_sm4_ctr` calls too. -/

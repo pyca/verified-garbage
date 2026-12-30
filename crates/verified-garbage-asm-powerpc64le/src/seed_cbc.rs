@@ -27,8 +27,11 @@ bl {vg_seed_serial}
 .base64 "AAEFgTABBZEEAQWBNAEFkQgBBYE4AQWRDAEFgTwBBZEAAQWBAAAfkQQBBYEEAB+RCAEFgQgAH5EMAQWBDAAfkRAA/zv//947AAA+KA=="
 bne %cr0, 21b
 20:
-.base64 "eOu/fzABBYEAAB+RNAEFgQQAH5E4AQWBCAAfkTwBBYEMAB+REAGl6xgBxesgAeXrKAEF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4AAEM+AgBDPgQAQz4GAEM+CABDPgoAQz4MAEM+DgBDPhgASE4AAAAOAAAYDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEtAEAPDQDCHw0BRC8NAcY/AgACE4IACATg==""#,
+.base64 "eOu/fzABBYEAAB+RNAEFgQQAH5E4AQWBCAAfkTwBBYEMAB+REAGl6xgBxesgAeXrKAEF6KYDCHxgASE4pgKIfKH+IfhAAaA4"
+bl {vg_clear_all}
+.base64 "YAEhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_seed_serial = sym super::seed::vg_seed_serial::vg_seed_serial,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 
@@ -44,7 +47,7 @@ bne %cr0, 21b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 648 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 664 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cbc_decrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
@@ -64,8 +67,11 @@ bl {vg_seed_serial}
 .base64 "iP9jOAABBYEgAiWBeEoIfQABBZEEAQWBJAIlgXhKCH0EAQWRCAEFgSgCJYF4Sgh9CAEFkQwBBYEsAiWBeEoIfQwBBZEAAB+BIAIFkQQAH4EkAgWRCAAfgSgCBZEMAB+BLAIFkQABBYEAAB+RBAEFgQQAH5EIAQWBCAAfkQwBBYEMAB+READ/O///3jsAAD4o"
 bne %cr0, 23b
 22:
-.base64 "eOu/fyACBYEAAB+RJAIFgQQAH5EoAgWBCAAfkSwCBYEMAB+RAAKl6wgCxesQAuXrGAIF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4UAIhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxLQBADw0Awh8NAUQvDQHGPw0CSE8NAspfDQNMbw0Dzn8NBECPHQTCnx0FRK8dBca/HQZIzx0Gyt8SAAITggAIBO""#,
+.base64 "eOu/fyACBYEAAB+RJAIFgQQAH5EoAgWBCAAfkSwCBYEMAB+RAAKl6wgCxesQAuXrGAIF6KYDCHxQAiE4pgKIfKH9IfhAAqA4"
+bl {vg_clear_all}
+.base64 "YAIhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_seed_blocks = sym super::seed::vg_seed_blocks::vg_seed_blocks,
         vg_seed_serial = sym super::seed::vg_seed_serial::vg_seed_serial,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }

@@ -245,10 +245,10 @@ abbrev specK (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (
     Contract isa :=
   T.signContract ((PPC64LE.abi.withConsts cs).withTables T.signSig [("hmac", tables vs)]) stackT
 
-/-- `specK`, with the 56 more bytes of stack of a frame record (`framedScrubbedAll`). -/
+/-- `specK`, with the stack of the function as emitted. -/
 abbrev specK56 (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (BitVec 64))) (vs : List HVar) :
     Contract isa :=
-  T.signContract ((PPC64LE.abi.withConsts cs).withTables T.signSig [("hmac", tables vs)]) (stackT + 56)
+  T.signContract ((PPC64LE.abi.withConsts cs).withTables T.signSig [("hmac", tables vs)]) (800 + 56)
 
 theorem tableRegion_eq (p : Addr) : Sig.tableRegion 64 p 6 = ⟨p, 48⟩ := rfl
 
@@ -571,7 +571,7 @@ theorem sat_one (hO : OK vs) {n : String} {W : List (BitVec 64)} (m₀ : Mem) (h
        exact Region.disjoint_of_sep (by
          simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
 
-/-- `sat_one`, with the 56 more bytes of stack of a frame record. -/
+/-- `sat_one`, with the stack of the function as emitted. -/
 theorem sat_one56 (hO : OK vs) {n : String} {W : List (BitVec 64)} (m₀ : Mem) (hna : n ∉ names vs)
     (hW : 8 * W.length ≤ 0x100000)
     (hheld : ∀ i < W.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0)
@@ -706,7 +706,7 @@ theorem sat_two (hO : OK vs) {n₁ n₂ : String} {W₁ W₂ : List (BitVec 64)}
         simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
     | bv_omega
 
-/-- `sat_two`, with the 56 more bytes of stack of a frame record. -/
+/-- `sat_two`, with the stack of the function as emitted. -/
 theorem sat_two56 (hO : OK vs) {n₁ n₂ : String} {W₁ W₂ : List (BitVec 64)} (m₀ : Mem) (hna₁ : n₁ ∉ names vs)
     (hna₂ : n₂ ∉ names vs) (hne : n₁ ≠ n₂) (hW₁ : 8 * W₁.length ≤ 0x100000) (hW₂ : 8 * W₂.length ≤ 0x100000)
     (hheld₁ : ∀ i < W₁.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W₁.getD i 0)

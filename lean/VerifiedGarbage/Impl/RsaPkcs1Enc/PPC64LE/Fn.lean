@@ -2,16 +2,15 @@ module
 
 public import VerifiedGarbage.Impl.Frame.PPC64LE.Args
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.PPC64LE.Random
-public import VerifiedGarbage.Impl.Scrub.PPC64LE
+public import VerifiedGarbage.Impl.Scrub.PPC64LE.ClearAll
 
 /-!
 # RsaPkcs1Enc on PPC64LE: the functions as emitted
 
-Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAll`): the
-result's bits, the bytes of stack its frames use, which the cleanup zeroes
-(none for a function that wipes its own frame before it releases it), and the
-volatile registers it writes, which the cleanup clears, so that it returns
-without secret residue (`Proof/RsaPkcs1Enc/PPC64LE/Scrub.lean`).
+Each function followed by its cleanup, so that it returns without secret
+residue (`Proof/RsaPkcs1Enc/PPC64LE/Scrub.lean`): a call of the shared one
+(`Impl.Scrub.PPC64LE.scrubAllShared`), which zeroes the stack the function used
+and every volatile register.
 -/
 
 @[expose] public section
@@ -19,12 +18,12 @@ without secret residue (`Proof/RsaPkcs1Enc/PPC64LE/Scrub.lean`).
 namespace VG.Impl.RsaPkcs1Enc.PPC64LE.Fn
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAllShared)
 open VG.Impl.Frame.PPC64LE (framedArgs)
 
 /-- `vg_rsa_pkcs1_encrypt_random`, as emitted. -/
 def encryptRandom : Prog isa :=
-  framedArgs 7 (scrubAll 32 3440 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+  framedArgs 7 (scrubAllShared 32 3488
     (Impl.RsaPkcs1Enc.PPC64LE.Random.code))
 
 end VG.Impl.RsaPkcs1Enc.PPC64LE.Fn

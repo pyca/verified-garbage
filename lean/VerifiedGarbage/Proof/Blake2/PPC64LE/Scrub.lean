@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.Blake2.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Blake2.PPC64LE.Stream.Verified
 public import VerifiedGarbage.Proof.Blake2.Scratch
@@ -14,13 +15,14 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 /-!
 # BLAKE2b and BLAKE2s on PPC64LE, without secret residue
 
-Each of the streaming functions, followed by `Impl.Scrub.PPC64LE.scrubTail`
-(`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the volatile registers they write
-and the stack their frames used: `update` and `finalize` keep their working
+The streaming functions. `update` and `finalize` are followed by the shared
+cleanup (`PPC64LE.Scrub.sharedScrubbedAll`), which clears the volatile
+registers and the stack their frames used: they keep their working
 space, the 152 bytes of scratch they use, in a 192-byte frame they do not
 wipe themselves (`withStackScratch`), and a 48-byte frame below it that saves
 their return address around the calls of the compression function, 240 bytes
-in all, which the tail zeroes; `init` has no frame. Their postconditions
+in all. `init`, which has no frame, is followed by the clearing of the
+registers it writes (`verifiedScrubbedAll`). Their postconditions
 read the memory on return only within their buffers
 (`Proof/Blake2/PostOut.lean`, `Proof/Blake2/Scratch.lean`), as on RISC-V
 (`Proof/Blake2/RISCV64/Scrub.lean`). Argon2 calls `vg_blake2b_init`'s code
@@ -42,7 +44,7 @@ theorem initB_scrubbed :
   verifiedScrubbedAll (api := Spec.Blake2.initBApi) {
       code := Impl.Blake2.PPC64LE.Stream.init Spec.Blake2.b
       verified := Proof.Blake2.PPC64LE.Stream.initB_verified }
-    0 ⟨false, false, [.r5, .r6, .r9, .r10, .r12], false, [], []⟩
+    ⟨false, false, [.r5, .r6, .r9, .r10, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.initBPost_out 64))
     (by dsimp only; lit_decide)
 
@@ -50,11 +52,11 @@ theorem initB_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem updateB_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blake2.PPC64LE.Fn.updateB
-      (Spec.Blake2.updateBContract PPC64LE.abi (48 + 192 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Blake2.updateBApi) {
+      (Spec.Blake2.updateBContract PPC64LE.abi (288 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Blake2.updateBApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r7 (Impl.Blake2.PPC64LE.Stream.update Spec.Blake2.b)
       verified := Proof.Blake2.PPC64LE.Stream.updateB_framed }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    288
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.updateBPost_out 64))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -63,11 +65,11 @@ theorem updateB_scrubbed :
 its contract in constant time and returns without secret residue. -/
 theorem finalizeB_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blake2.PPC64LE.Fn.finalizeB
-      (Spec.Blake2.finalizeBContract PPC64LE.abi (48 + 192 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Blake2.finalizeBApi) {
+      (Spec.Blake2.finalizeBContract PPC64LE.abi (288 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Blake2.finalizeBApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 (Impl.Blake2.PPC64LE.Stream.finalize Spec.Blake2.b)
       verified := Proof.Blake2.PPC64LE.Stream.finalizeB_framed }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    288
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.finalizeBPost_out 64))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -80,7 +82,7 @@ theorem initS_scrubbed :
   verifiedScrubbedAll (api := Spec.Blake2.initSApi) {
       code := Impl.Blake2.PPC64LE.Stream.init Spec.Blake2.s
       verified := Proof.Blake2.PPC64LE.Stream.initS_verified }
-    0 ⟨false, false, [.r5, .r6, .r9, .r10, .r12], false, [], []⟩
+    ⟨false, false, [.r5, .r6, .r9, .r10, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.initSPost_out 64))
     (by dsimp only; lit_decide)
 
@@ -88,11 +90,11 @@ theorem initS_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem updateS_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blake2.PPC64LE.Fn.updateS
-      (Spec.Blake2.updateSContract PPC64LE.abi (48 + 192 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Blake2.updateSApi) {
+      (Spec.Blake2.updateSContract PPC64LE.abi (288 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Blake2.updateSApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r7 (Impl.Blake2.PPC64LE.Stream.update Spec.Blake2.s)
       verified := Proof.Blake2.PPC64LE.Stream.updateS_framed }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    288
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.updateSPost_out 64))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -101,11 +103,11 @@ theorem updateS_scrubbed :
 its contract in constant time and returns without secret residue. -/
 theorem finalizeS_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blake2.PPC64LE.Fn.finalizeS
-      (Spec.Blake2.finalizeSContract PPC64LE.abi (48 + 192 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Blake2.finalizeSApi) {
+      (Spec.Blake2.finalizeSContract PPC64LE.abi (288 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Blake2.finalizeSApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 (Impl.Blake2.PPC64LE.Stream.finalize Spec.Blake2.s)
       verified := Proof.Blake2.PPC64LE.Stream.finalizeS_framed }
-    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    288
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.finalizeSPost_out 64))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)

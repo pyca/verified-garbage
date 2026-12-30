@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.CmacTripleDes.Stream.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.CmacTripleDes.Stream.PPC64LE.Frame
 import VerifiedGarbage.Proof.CmacTripleDes.StreamScratch
@@ -14,8 +15,8 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 # Streaming TDEA-CMAC on PPC64LE, without secret residue
 
 `vg_cmac_triple_des_stream_init`, `vg_cmac_triple_des_absorb` and
-`vg_cmac_triple_des_finish`, each followed by `Impl.Scrub.PPC64LE.scrubTail`
-(`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the volatile registers they may
+`vg_cmac_triple_des_finish`, each followed by `Impl.Scrub.PPC64LE.clearTail`
+(`PPC64LE.Scrub.sharedScrubbedAll`), which clears the volatile registers they may
 write and the stack their frames used: they keep their working space, the key
 schedule among it, in a frame they do not wipe themselves
 (`withStackScratch`). Their postconditions read the memory on return only
@@ -51,10 +52,10 @@ time and returns without secret residue. -/
 theorem init_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.CmacTripleDes.Stream.PPC64LE.Fn.init
       (Spec.Cmac.tdesStreamInitContract PPC64LE.abi (672 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Cmac.tdesStreamInitApi) {
+  sharedScrubbedAll (api := Spec.Cmac.tdesStreamInitApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 672 .r6 Impl.CmacTripleDes.Stream.PPC64LE.streamInit
       verified := Proof.CmacTripleDes.Stream.PPC64LE.init_framed }
-    672 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    672
     (initOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 0, 16])
@@ -64,11 +65,11 @@ theorem init_scrubbed :
 time and returns without secret residue. -/
 theorem absorb_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.CmacTripleDes.Stream.PPC64LE.Fn.absorb
-      (Spec.Cmac.tdesAbsorbContract PPC64LE.abi (720 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Cmac.tdesAbsorbApi) {
+      (Spec.Cmac.tdesAbsorbContract PPC64LE.abi (736 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Cmac.tdesAbsorbApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 720 .r7 Impl.CmacTripleDes.Stream.PPC64LE.absorb
       verified := Proof.CmacTripleDes.Stream.PPC64LE.absorb_framed }
-    720 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    736
     (absorbOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -79,10 +80,10 @@ time and returns without secret residue. -/
 theorem finish_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.CmacTripleDes.Stream.PPC64LE.Fn.finish
       (Spec.Cmac.tdesFinishContract PPC64LE.abi (672 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Cmac.tdesFinishApi) {
+  sharedScrubbedAll (api := Spec.Cmac.tdesFinishApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 672 .r6 Impl.CmacTripleDes.Stream.PPC64LE.finish
       verified := Proof.CmacTripleDes.Stream.PPC64LE.finish_framed }
-    672 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    672
     (finishOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)

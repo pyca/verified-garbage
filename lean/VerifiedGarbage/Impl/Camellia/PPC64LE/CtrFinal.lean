@@ -59,7 +59,7 @@ def ctrFramed : Prog isa := Impl.StackScratch.PPC64LE.withStackScratchWiped 224 
 `vg_camellia_ctr_final` call: `ctrFramed` and the clearing of the registers
 it leaves. -/
 def ctrFn : Prog isa :=
-  Impl.Scrub.PPC64LE.scrubAll 0 0 modeClear ctrFramed
+  Impl.Scrub.PPC64LE.scrubAll 0 modeClear ctrFramed
 
 /-- A call of `vg_camellia_ctr`'s code, the internal function
 `vg_camellia_ctr_entry` that `vg_camellia_ctr` calls too. -/

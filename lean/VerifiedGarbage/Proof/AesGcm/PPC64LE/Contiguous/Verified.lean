@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.Contiguous.BoundCT
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.Scrub
 import VerifiedGarbage.Proof.AesGcm.Rounds
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubInline
 import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
 import VerifiedGarbage.Proof.AesGcm.Local
 import VerifiedGarbage.Proof.AesGcm.Scratch
@@ -60,7 +61,7 @@ private theorem post_out : PostOut contract 0 := by
     VG.PPC64LE.abi,VG.PPC64LE.argRegs,List.getD,List.range,List.range.loop] at out ⊢
   simpa only [dst,tag] using out
 
-private theorem argsSat : ∃ s, (sealContiguousContract VG.PPC64LE.abi 1720).pre s := by
+private theorem argsSat : ∃ s, (sealContiguousContract VG.PPC64LE.abi 1800).pre s := by
   refine ⟨witness,?_⟩
   sig_pre [sealContiguousContract,sealContiguousSig,Spec.Gcm.sealPre,VG.PPC64LE.abi,VG.PPC64LE.argRegs,
     List.getD,List.range,List.range.loop,witness,Gather.gatherSat,stackArg,stackArgAddr,Mem.readW,Mem.read]
@@ -68,12 +69,12 @@ private theorem argsSat : ∃ s, (sealContiguousContract VG.PPC64LE.abi 1720).pr
   all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)
 
 /-- The function in a frame that holds its frame record and copies of its stack arguments, 168
-bytes more (`framedArgsScrubbedAll`). -/
+bytes more (`inlineArgsScrubbedAll`). -/
 theorem scrubbed [Proof.Gcm.PPC64LE.GhashLaw] [Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] :
-    VerifiedScrubbed target VG.Impl.AesGcm.PPC64LE.Contiguous.code (sealContiguousContract VG.PPC64LE.abi 1720) 0 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.AesGcm.sealContiguous_local VG.PPC64LE.abi)
-    (verifiedScrubbedAll (api := Spec.Gcm.sealContiguousApi) {code := framed,verified := correct}
-      1280 VG.Proof.AesGcm.PPC64LE.Scrub.clearAll post_out hs) hs argsSat)
-    (by dsimp only;lit_decide)
+    VerifiedScrubbed target VG.Impl.AesGcm.PPC64LE.Contiguous.code (sealContiguousContract VG.PPC64LE.abi 1800) 0 :=
+  inlineArgsScrubbedAll (api := Spec.Gcm.sealContiguousApi) {code := framed,verified := correct}
+    (Proof.AesGcm.sealContiguous_local VG.PPC64LE.abi) 1312 .noVsx
+    post_out
+    (by dsimp only;lit_decide) argsSat
 
 end VG.Proof.AesGcm.PPC64LE.Contiguous

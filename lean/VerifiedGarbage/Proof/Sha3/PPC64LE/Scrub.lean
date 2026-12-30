@@ -1,6 +1,7 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Sha3.PPC64LE.Instances
 public import VerifiedGarbage.Proof.Sha3.Instances
@@ -14,10 +15,10 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 Each instance's `update` and `finalize`, and SHAKE's `squeeze`, as emitted
 (`Impl.Sha3.PPC64LE.Fn`): the function followed by its cleanup
-(`Impl.Scrub.PPC64LE.scrubAll`), which zeroes the stack its frames used and
-clears the volatile registers it wrote. Each theorem below states that one
+(`Impl.Scrub.PPC64LE.scrubAllShared`), which zeroes the stack its frames used
+and every volatile register. Each theorem below states that one
 meets its contract in constant time and returns without secret residue
-(`VerifiedScrubbed`, by `PPC64LE.Scrub.verifiedScrubbedAll`, whose condition on
+(`VerifiedScrubbed`, by `PPC64LE.Scrub.sharedScrubbedAll`, whose condition on
 the code the kernel evaluates here), which is what its registration binds.
 Their postconditions read the memory on return only within their buffers:
 the state, through `stateAt` (`Proof/Sha3/PostOut.lean`,
@@ -36,11 +37,11 @@ open VG.PPC64LE VG.PPC64LE.Scrub
 constant time and returns without secret residue. -/
 theorem finalize_sha3_224_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.finalize Spec.Sha3.hashSha3_224.rate Spec.Sha3.hashSha3_224.len)
-      (Spec.Sha3.finalizeContract PPC64LE.abi Spec.Sha3.hashSha3_224 (48 + 704 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Sha3.finalizeSha3_224Api)
+      (Spec.Sha3.finalizeContract PPC64LE.abi Spec.Sha3.hashSha3_224 (800 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Sha3.finalizeSha3_224Api)
     { code := Impl.Sha3.PPC64LE.Instances.finalize Spec.Sha3.hashSha3_224.rate Spec.Sha3.hashSha3_224.len
       verified := Proof.Sha3.PPC64LE.Instances.finalize_sha3_224 }
-    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    800
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.finalizePostOut_local 64 Spec.Sha3.hashSha3_224))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -49,11 +50,11 @@ theorem finalize_sha3_224_scrubbed :
 constant time and returns without secret residue. -/
 theorem finalize_sha3_256_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.finalize Spec.Sha3.hashSha3_256.rate Spec.Sha3.hashSha3_256.len)
-      (Spec.Sha3.finalizeContract PPC64LE.abi Spec.Sha3.hashSha3_256 (48 + 704 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Sha3.finalizeSha3_256Api)
+      (Spec.Sha3.finalizeContract PPC64LE.abi Spec.Sha3.hashSha3_256 (800 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Sha3.finalizeSha3_256Api)
     { code := Impl.Sha3.PPC64LE.Instances.finalize Spec.Sha3.hashSha3_256.rate Spec.Sha3.hashSha3_256.len
       verified := Proof.Sha3.PPC64LE.Instances.finalize_sha3_256 }
-    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    800
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.finalizePostOut_local 64 Spec.Sha3.hashSha3_256))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -62,11 +63,11 @@ theorem finalize_sha3_256_scrubbed :
 constant time and returns without secret residue. -/
 theorem finalize_sha3_384_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.finalize Spec.Sha3.hashSha3_384.rate Spec.Sha3.hashSha3_384.len)
-      (Spec.Sha3.finalizeContract PPC64LE.abi Spec.Sha3.hashSha3_384 (48 + 704 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Sha3.finalizeSha3_384Api)
+      (Spec.Sha3.finalizeContract PPC64LE.abi Spec.Sha3.hashSha3_384 (800 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Sha3.finalizeSha3_384Api)
     { code := Impl.Sha3.PPC64LE.Instances.finalize Spec.Sha3.hashSha3_384.rate Spec.Sha3.hashSha3_384.len
       verified := Proof.Sha3.PPC64LE.Instances.finalize_sha3_384 }
-    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    800
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.finalizePostOut_local 64 Spec.Sha3.hashSha3_384))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -75,11 +76,11 @@ theorem finalize_sha3_384_scrubbed :
 constant time and returns without secret residue. -/
 theorem finalize_sha3_512_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.finalize Spec.Sha3.hashSha3_512.rate Spec.Sha3.hashSha3_512.len)
-      (Spec.Sha3.finalizeContract PPC64LE.abi Spec.Sha3.hashSha3_512 (48 + 704 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Sha3.finalizeSha3_512Api)
+      (Spec.Sha3.finalizeContract PPC64LE.abi Spec.Sha3.hashSha3_512 (800 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Sha3.finalizeSha3_512Api)
     { code := Impl.Sha3.PPC64LE.Instances.finalize Spec.Sha3.hashSha3_512.rate Spec.Sha3.hashSha3_512.len
       verified := Proof.Sha3.PPC64LE.Instances.finalize_sha3_512 }
-    752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    800
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.finalizePostOut_local 64 Spec.Sha3.hashSha3_512))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -88,11 +89,11 @@ theorem finalize_sha3_512_scrubbed :
 constant time and returns without secret residue. -/
 theorem finalize_shake128_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.xofFinalize Spec.Sha3.xofShake128.rate)
-      (Spec.Sha3.xofFinalizeContract PPC64LE.abi Spec.Sha3.xofShake128 (48 + 672 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Sha3.finalizeShake128Api)
+      (Spec.Sha3.xofFinalizeContract PPC64LE.abi Spec.Sha3.xofShake128 (736 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Sha3.finalizeShake128Api)
     { code := Impl.Sha3.PPC64LE.Instances.xofFinalize Spec.Sha3.xofShake128.rate
       verified := Proof.Sha3.PPC64LE.Instances.finalize_shake128 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    736
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.xofFinalizePostOut_local 64 Spec.Sha3.xofShake128))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -101,11 +102,11 @@ theorem finalize_shake128_scrubbed :
 constant time and returns without secret residue. -/
 theorem squeeze_shake128_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.xofSqueeze Spec.Sha3.xofShake128.rate)
-      (Spec.Sha3.xofSqueezeContract PPC64LE.abi Spec.Sha3.xofShake128 (48 + 672 + 56)) 64 :=
-  framedScrubbedAll (api := Spec.Sha3.squeezeShake128Api)
+      (Spec.Sha3.xofSqueezeContract PPC64LE.abi Spec.Sha3.xofShake128 (736 + 56)) 64 :=
+  sharedScrubbedAll (api := Spec.Sha3.squeezeShake128Api)
     { code := Impl.Sha3.PPC64LE.Instances.xofSqueeze Spec.Sha3.xofShake128.rate
       verified := Proof.Sha3.PPC64LE.Instances.squeeze_shake128 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    736
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.xofSqueezePostOut_local 64 Spec.Sha3.xofShake128))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -114,11 +115,11 @@ theorem squeeze_shake128_scrubbed :
 constant time and returns without secret residue. -/
 theorem finalize_shake256_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.xofFinalize Spec.Sha3.xofShake256.rate)
-      (Spec.Sha3.xofFinalizeContract PPC64LE.abi Spec.Sha3.xofShake256 (48 + 672 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Sha3.finalizeShake256Api)
+      (Spec.Sha3.xofFinalizeContract PPC64LE.abi Spec.Sha3.xofShake256 (736 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Sha3.finalizeShake256Api)
     { code := Impl.Sha3.PPC64LE.Instances.xofFinalize Spec.Sha3.xofShake256.rate
       verified := Proof.Sha3.PPC64LE.Instances.finalize_shake256 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    736
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.xofFinalizePostOut_local 64 Spec.Sha3.xofShake256))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -127,11 +128,11 @@ theorem finalize_shake256_scrubbed :
 constant time and returns without secret residue. -/
 theorem squeeze_shake256_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.xofSqueeze Spec.Sha3.xofShake256.rate)
-      (Spec.Sha3.xofSqueezeContract PPC64LE.abi Spec.Sha3.xofShake256 (48 + 672 + 56)) 64 :=
-  framedScrubbedAll (api := Spec.Sha3.squeezeShake256Api)
+      (Spec.Sha3.xofSqueezeContract PPC64LE.abi Spec.Sha3.xofShake256 (736 + 56)) 64 :=
+  sharedScrubbedAll (api := Spec.Sha3.squeezeShake256Api)
     { code := Impl.Sha3.PPC64LE.Instances.xofSqueeze Spec.Sha3.xofShake256.rate
       verified := Proof.Sha3.PPC64LE.Instances.squeeze_shake256 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    736
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.Instances.xofSqueezePostOut_local 64 Spec.Sha3.xofShake256))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -155,11 +156,11 @@ theorem absorb_sha3_224 : Verified PPC64LE.target (Impl.Sha3.PPC64LE.Instances.a
 constant time and returns without secret residue. -/
 theorem update_sha3_224_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.update Spec.Sha3.hashSha3_224.rate)
-      (Spec.Sha3.updateContract PPC64LE.abi Spec.Sha3.hashSha3_224.rate (48 + 672 + 56)) 64 :=
-  framedScrubbedAll (api := Spec.Sha3.updateSha3_224Api)
+      (Spec.Sha3.updateContract PPC64LE.abi Spec.Sha3.hashSha3_224.rate (736 + 56)) 64 :=
+  sharedScrubbedAll (api := Spec.Sha3.updateSha3_224Api)
     { code := Impl.Sha3.PPC64LE.Instances.absorb Spec.Sha3.hashSha3_224.rate
       verified := absorb_sha3_224 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    736
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.PostOut.updatePost_out Spec.Sha3.hashSha3_224.rate 64))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -181,11 +182,11 @@ theorem absorb_sha3_256 : Verified PPC64LE.target (Impl.Sha3.PPC64LE.Instances.a
 constant time and returns without secret residue. -/
 theorem update_sha3_256_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.update Spec.Sha3.hashSha3_256.rate)
-      (Spec.Sha3.updateContract PPC64LE.abi Spec.Sha3.hashSha3_256.rate (48 + 672 + 56)) 64 :=
-  framedScrubbedAll (api := Spec.Sha3.updateSha3_256Api)
+      (Spec.Sha3.updateContract PPC64LE.abi Spec.Sha3.hashSha3_256.rate (736 + 56)) 64 :=
+  sharedScrubbedAll (api := Spec.Sha3.updateSha3_256Api)
     { code := Impl.Sha3.PPC64LE.Instances.absorb Spec.Sha3.hashSha3_256.rate
       verified := absorb_sha3_256 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    736
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.PostOut.updatePost_out Spec.Sha3.hashSha3_256.rate 64))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -207,11 +208,11 @@ theorem absorb_sha3_384 : Verified PPC64LE.target (Impl.Sha3.PPC64LE.Instances.a
 constant time and returns without secret residue. -/
 theorem update_sha3_384_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.update Spec.Sha3.hashSha3_384.rate)
-      (Spec.Sha3.updateContract PPC64LE.abi Spec.Sha3.hashSha3_384.rate (48 + 672 + 56)) 64 :=
-  framedScrubbedAll (api := Spec.Sha3.updateSha3_384Api)
+      (Spec.Sha3.updateContract PPC64LE.abi Spec.Sha3.hashSha3_384.rate (736 + 56)) 64 :=
+  sharedScrubbedAll (api := Spec.Sha3.updateSha3_384Api)
     { code := Impl.Sha3.PPC64LE.Instances.absorb Spec.Sha3.hashSha3_384.rate
       verified := absorb_sha3_384 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    736
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.PostOut.updatePost_out Spec.Sha3.hashSha3_384.rate 64))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -233,11 +234,11 @@ theorem absorb_sha3_512 : Verified PPC64LE.target (Impl.Sha3.PPC64LE.Instances.a
 constant time and returns without secret residue. -/
 theorem update_sha3_512_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.update Spec.Sha3.hashSha3_512.rate)
-      (Spec.Sha3.updateContract PPC64LE.abi Spec.Sha3.hashSha3_512.rate (48 + 672 + 56)) 64 :=
-  framedScrubbedAll (api := Spec.Sha3.updateSha3_512Api)
+      (Spec.Sha3.updateContract PPC64LE.abi Spec.Sha3.hashSha3_512.rate (736 + 56)) 64 :=
+  sharedScrubbedAll (api := Spec.Sha3.updateSha3_512Api)
     { code := Impl.Sha3.PPC64LE.Instances.absorb Spec.Sha3.hashSha3_512.rate
       verified := absorb_sha3_512 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    736
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.PostOut.updatePost_out Spec.Sha3.hashSha3_512.rate 64))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -259,11 +260,11 @@ theorem absorb_shake128 : Verified PPC64LE.target (Impl.Sha3.PPC64LE.Instances.a
 constant time and returns without secret residue. -/
 theorem update_shake128_scrubbed :
     VerifiedScrubbed PPC64LE.target (Impl.Sha3.PPC64LE.Fn.update Spec.Sha3.xofShake128.rate)
-      (Spec.Sha3.updateContract PPC64LE.abi Spec.Sha3.xofShake128.rate (48 + 672 + 56)) 64 :=
-  framedScrubbedAll (api := Spec.Sha3.updateShake128Api)
+      (Spec.Sha3.updateContract PPC64LE.abi Spec.Sha3.xofShake128.rate (736 + 56)) 64 :=
+  sharedScrubbedAll (api := Spec.Sha3.updateShake128Api)
     { code := Impl.Sha3.PPC64LE.Instances.absorb Spec.Sha3.xofShake128.rate
       verified := absorb_shake128 }
-    720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    736
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha3.PostOut.updatePost_out Spec.Sha3.xofShake128.rate 64))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)

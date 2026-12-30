@@ -1095,7 +1095,7 @@ theorem expandKey_verified :
 at `0x1000`, the schedule at `0x2000` and the table at `0x10000`. -/
 def expandKeyFrameSat : State := { keySatC with wr := [⟨0x2000, 4168⟩] }
 
-theorem expandKeyFrameSat_pre {n : Nat} (hn : n = 80 ∨ n = 80 + 56) :
+theorem expandKeyFrameSat_pre {n : Nat} (hn : n = 80 ∨ n = 96 + 56) :
     ∃ s, (Spec.Blowfish.expandKeyContract (abi.withConsts initConsts) n).pre s := by
   refine ⟨expandKeyFrameSat, ?_⟩
   have hl := initWords_length

@@ -16,7 +16,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p521_compress_public_key(out: *mut [u8; 67], public: *const [u8; 133], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -33,9 +33,12 @@ bne %cr0, 20b
 .base64 "AACAOP//hDigDIP4AABgPQAAa2E4C2ORAABgPQAAa2E8C2ORAABgPQAAa2FAC2ORAABgPQBAa2FEC2ORAABgPQAAa2FIC2ORAABgPQAAa2FMC2ORAABgPQAAa2FQC2ORAABgPQAAa2FUC2ORAABgPQAAa2FYC2ORAABgPQAAa2FcC2ORAABgPQAAa2FgC2ORAABgPQAAa2FkC2ORAABgPQAAa2FoC2ORAABgPQAAa2FsC2ORAABgPQAAa2FwC2ORAABgPQAAa2F0C2ORAABgPQAAa2F4C2ORAABgPQAAa2F8C2ORWK5gPYdja2GAC2ORFIBgPU9la2GEC2ORNepgPR+oa2GIC2OR93hgPY+ia2GMC2ORHsRgPRqWa2GQC2ORmoNgPe+5a2GUC2ORnV5gPd/Ya2GYC2ORi71gPWApa2GcC2OR9qhgPUk/a2GgC2ORq/BgPZwMa2GkC2ORx8hgPYR4a2GoC2OR3PlgPURaa2GsC2ORzC1gPYrZa2GwC2ORUXdgPTlta2G0C2ORW9BgPaBCa2G4C2ORyQ9gPRBNa2G8C2ORAABgPU0Aa2HAC2ORAABgPQAAa2HEC2ORAQDMODoAIDkoTAZ9iAkD+TIAIDkoTAZ9kAkD+SoAIDkoTAZ9mAkD+SIAIDkoTAZ9oAkD+RoAIDkoTAZ9qAkD+RIAIDkoTAZ9sAkD+QoAIDkoTAZ9uAkD+QIAIDkoTAZ9wAkD+QAAIDkoTAZ9IIQIecgJA/lCAMY4OgAgOShMBn1gCgP5MgAgOShMBn1oCgP5KgAgOShMBn1wCgP5IgAgOShMBn14CgP5GgAgOShMBn2ACgP5EgAgOShMBn2ICgP5CgAgOShMBn2QCgP5AgAgOShMBn2YCgP5AAAgOShMBn0ghAh5oAoD+QAAjIg="
 bl {vg_ec9_check_peer}
 bl {vg_p521_validate}
-.base64 "oAxD6WAKg+gBAKA4OCiEfAIAhDg4UIR8AACOmIgJg+g4UIR8OwDAOCg1jnyQCYPoOFCEfDMAwDgoNY58mAmD6DhQhHwrAMA4KDWOfKAJg+g4UIR8IwDAOCg1jnyoCYPoOFCEfBsAwDgoNY58sAmD6DhQhHwTAMA4KDWOfLgJg+g4UIR8CwDAOCg1jnzACYPoOFCEfAMAwDgoNY58yAmD6DhQhHwCwoV4AQCumAIAjpgBAIA4OCBEfRAAA+imAwh8AADD6QgA4+t4I4N8AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfCAAITggAIBO""#,
+.base64 "oAxD6WAKg+gBAKA4OCiEfAIAhDg4UIR8AACOmIgJg+g4UIR8OwDAOCg1jnyQCYPoOFCEfDMAwDgoNY58mAmD6DhQhHwrAMA4KDWOfKAJg+g4UIR8IwDAOCg1jnyoCYPoOFCEfBsAwDgoNY58sAmD6DhQhHwTAMA4KDWOfLgJg+g4UIR8CwDAOCg1jnzACYPoOFCEfAMAwDgoNY58yAmD6DhQhHwCwoV4AQCumAIAjpgBAIA4OCBEfRAAA+imAwh8AADD6QgA4+t4I4N8pgKIfKH/IfhAAKA4"
+bl {vg_clear_all}
+.base64 "YAAhOKYDiHwAAIA4xgdjeCIAY3ggACE4IACATg==""#,
         vg_ec9_check_peer = sym super::ec_p521_compressed::vg_ec9_check_peer::vg_ec9_check_peer,
         vg_p521_validate = sym super::ec_p521_compressed::vg_p521_validate::vg_p521_validate,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
         VG_P521_FRAME_CONSTS = sym super::consts::VG_P521_FRAME_CONSTS,
     )
 }
@@ -53,7 +56,7 @@ bl {vg_p521_validate}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p521_decompress_public_key(out: *mut [u8; 133], public: *const [u8; 67], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -101,10 +104,13 @@ bl {vg_p521_mul_mod_p}
 bl {vg_p521_mul_mod_p}
 .base64 "8AqAOMgLoDgQDMA4"
 bl {vg_p521_sub_mod_p}
-.base64 "8Aqj6PgKg+h4I6V8AAuD6HgjpXwIC4PoeCOlfBALg+h4I6V8GAuD6HgjpXwgC4PoeCOlfCgLg+h4I6V8MAuD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHwAAIA4UCClfP//pTigDIPoOCiEfKAMg/hgCoPoQAmj6HgipXwBAIA4OCClfAAAgDhQIEV9AQCqOAAAgDhQIKV8oAyD6DgohHygDIP4oAxD6QQAgDg4UIR8AACOmIgJg+g4UIR8OwDAOCg1jnyQCYPoOFCEfDMAwDgoNY58mAmD6DhQhHwrAMA4KDWOfKAJg+g4UIR8IwDAOCg1jnyoCYPoOFCEfBsAwDgoNY58sAmD6DhQhHwTAMA4KDWOfLgJg+g4UIR8CwDAOCg1jnzACYPoOFCEfAMAwDgoNY58yAmD6DhQhHwCwoV4AQCumAIAjphgCoPoOFCEfH0AwDgoNY58aAqD6DhQhHx1AMA4KDWOfHAKg+g4UIR8bQDAOCg1jnx4CoPoOFCEfGUAwDgoNY58gAqD6DhQhHxdAMA4KDWOfIgKg+g4UIR8VQDAOCg1jnyQCoPoOFCEfE0AwDgoNY58mAqD6DhQhHxFAMA4KDWOfKAKg+g4UIR8AsKFeEMArphEAI6YAQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgACE4IACATg==""#,
+.base64 "8Aqj6PgKg+h4I6V8AAuD6HgjpXwIC4PoeCOlfBALg+h4I6V8GAuD6HgjpXwgC4PoeCOlfCgLg+h4I6V8MAuD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHwAAIA4UCClfP//pTigDIPoOCiEfKAMg/hgCoPoQAmj6HgipXwBAIA4OCClfAAAgDhQIEV9AQCqOAAAgDhQIKV8oAyD6DgohHygDIP4oAxD6QQAgDg4UIR8AACOmIgJg+g4UIR8OwDAOCg1jnyQCYPoOFCEfDMAwDgoNY58mAmD6DhQhHwrAMA4KDWOfKAJg+g4UIR8IwDAOCg1jnyoCYPoOFCEfBsAwDgoNY58sAmD6DhQhHwTAMA4KDWOfLgJg+g4UIR8CwDAOCg1jnzACYPoOFCEfAMAwDgoNY58yAmD6DhQhHwCwoV4AQCumAIAjphgCoPoOFCEfH0AwDgoNY58aAqD6DhQhHx1AMA4KDWOfHAKg+g4UIR8bQDAOCg1jnx4CoPoOFCEfGUAwDgoNY58gAqD6DhQhHxdAMA4KDWOfIgKg+g4UIR8VQDAOCg1jnyQCoPoOFCEfE0AwDgoNY58mAqD6DhQhHxFAMA4KDWOfKAKg+g4UIR8AsKFeEMArphEAI6YAQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfKYCiHyh/yH4QACgOA=="
+bl {vg_clear_all}
+.base64 "YAAhOKYDiHwAAIA4xgdjeCIAY3ggACE4IACATg==""#,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_add_mod_p = sym super::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
         vg_p521_sub_mod_p = sym super::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
         VG_P521_FRAME_CONSTS = sym super::consts::VG_P521_FRAME_CONSTS,
     )
 }

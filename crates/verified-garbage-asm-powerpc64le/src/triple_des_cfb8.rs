@@ -27,8 +27,11 @@ bl {vg_triple_des_block}
 .base64 "AAAfiQACJYl4Sgh9AAAfmSkCBYkoAgWZKgIFiSkCBZkrAgWJKgIFmSwCBYkrAgWZLQIFiSwCBZkuAgWJLQIFmS8CBYkuAgWZAAAfiS8CBZkBAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "eOu/fygCBYEAAB+RLAIFgQQAH5EIAqXrEALF6xgC5esgAgXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+GACITgAAAA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IAAhOCAAgE4=""#,
+.base64 "eOu/fygCBYEAAB+RLAIFgQQAH5EIAqXrEALF6xgC5esgAgXopgMIfGACITimAoh8of0h+EACoDg="
+bl {vg_clear_all}
+.base64 "YAIhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }
 
@@ -56,7 +59,10 @@ bl {vg_triple_des_block}
 .base64 "KQIFiSgCBZkqAgWJKQIFmSsCBYkqAgWZLAIFiSsCBZktAgWJLAIFmS4CBYktAgWZLwIFiS4CBZkAAB+JLwIFmQAAH4kAAiWJeEoIfQAAH5kBAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "eOu/fygCBYEAAB+RLAIFgQQAH5EIAqXrEALF6xgC5esgAgXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+GACITgAAAA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IAAhOCAAgE4=""#,
+.base64 "eOu/fygCBYEAAB+RLAIFgQQAH5EIAqXrEALF6xgC5esgAgXopgMIfGACITimAoh8of0h+EACoDg="
+bl {vg_clear_all}
+.base64 "YAIhOKYDiHwAAIA4AABgOCAAITggAIBO""#,
         vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
+        vg_clear_all = sym super::aes_cbc::vg_clear_all::vg_clear_all,
     )
 }

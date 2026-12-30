@@ -15,8 +15,7 @@ wipe covers the whole of the frame's region (`8 * words = bytes - 32`) and
 runs of it with the same trace end with memories that agree outside the
 buffers (`Exec.agreeWiped`). So it returns without secret residue followed
 only by the clearing of the volatile registers it may write,
-`scrubTail rb [] cl`, which wipes no stack (`Verified.scrubOf` with no
-levels; `PPC64LE.Scrub.verifiedScrubbedWiped`).
+`scrubTail rb cl` (`Verified.scrubOf`; `PPC64LE.Scrub.verifiedScrubbedWiped`).
 
 Inside the frame, the two runs agree outside the buffers and the frame's
 region (`Exec.agree`); the wipe then zeroes the region in both; and the
@@ -147,7 +146,7 @@ structure WipedShape (code : Prog isa) (stack : Nat) where
 
 /-- Two runs of such code from states that agree outside the buffers end
 with the same unknowns and memories that agree outside them, as
-`Verified.scrubOf` asks with no stack wiped. -/
+`Verified.scrubOf` asks. -/
 theorem WipedShape.agree {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
     {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa}
@@ -157,7 +156,7 @@ theorem WipedShape.agree {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
       (sig.contract A pre post wa stack leak).pre s₂ → (sig.contract A pre post wa stack leak).pub s₁ s₂ →
       Outside 0 s₁ s₂ → s₁.unknowns = s₂.unknowns → Exec isa c s₁ t₁ u₁ → Exec isa c s₂ t₂ u₂ →
       u₁.unknowns = u₂.unknowns ∧
-        ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → ¬ Cover [] s₁.sp x → u₁.mem x = u₂.mem x := by
+        ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → u₁.mem x = u₂.mem x := by
   intro s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp ho hun a₁ a₂
   have ht := h.2.1 _ _ _ _ _ _ h₁ h₂ hp a₁ a₂
   have hBs : sh.bytes ≤ s₁.sp.toNat := by
@@ -169,6 +168,6 @@ theorem WipedShape.agree {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
   rw [sh.code_eq] at a₁ a₂
   obtain ⟨hU, hM⟩ := Exec.agreeWiped (R := s₁.rd ++ s₁.wr) sh.hB sh.hw sh.hic sh.hd a₁ a₂ hsp hwr hun
     (fun q hq => List.mem_append_right _ hq) hBs hm ht
-  exact ⟨hU, fun x hx _ => hM x hx⟩
+  exact ⟨hU, hM⟩
 
 end VG.PPC64LE.Scrub

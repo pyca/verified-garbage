@@ -9,7 +9,8 @@ public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Shake
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Sha2
 public import VerifiedGarbage.Impl.SlhDsa.PPC64LE.Fn
 public import VerifiedGarbage.Spec.SlhDsa.Contract
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.XmssCT
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.LevelsCT
@@ -30,7 +31,7 @@ The internal functions of each parameter set, instantiated: `thash4` of the
 family (`T16`, `T32`, `Tsha2`), and `xmssTree` over it with its callees'
 proofs (`xmssV`, `xmssN`). Key generation as emitted
 (`Impl.SlhDsa.PPC64LE.Fn.keyGen`): its code with every volatile register
-cleared (`scrubAll 0 0 Clear.all`), as it uses no stack; the public key's
+cleared (`scrubAll 0 Clear.all`), as it uses no stack; the public key's
 (`Fn.publicKey`), which writes only `r7`, with `r7` cleared. What the
 cleanup needs of the code (`scrubSide`) the kernel evaluates for each
 parameter set, whole (`lit_decide`).
@@ -110,41 +111,41 @@ theorem publicKeyPostOut (p : Params) : PostOut (publicKeyContract p PPC64LE.abi
 /-! ## Key generation -/
 
 theorem keyGen128s_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.keyGen shake_128s fns128s) (keyGenShake_128sApi.contract PPC64LE.abi (0 + 56)) 0 :=
-  framedScrubbedAll (api := keyGenShake_128sApi)
+    VerifiedScrubbed PPC64LE.target (Fn.keyGen shake_128s fns128s) (keyGenShake_128sApi.contract PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := keyGenShake_128sApi)
     { code := Shake.keyGen shake_128s fns128s
       verified := KeyGen.keyGen_verified (.inl (.inl rfl)) (xmssV (KeyGen.Shake6.sz (.inl rfl)) (by decide) T16 _ rfl) (xmssN T16 _ rfl)
         (TreeBase.prepOk_shake rfl) KeyGen.prepCT_shake }
-    0 Clear.all (keyGenPostOut _) (by dsimp only; lit_decide)
+    96 (keyGenPostOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 theorem keyGen128f_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.keyGen shake_128f fns128f) (keyGenShake_128fApi.contract PPC64LE.abi (0 + 56)) 0 :=
-  framedScrubbedAll (api := keyGenShake_128fApi)
+    VerifiedScrubbed PPC64LE.target (Fn.keyGen shake_128f fns128f) (keyGenShake_128fApi.contract PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := keyGenShake_128fApi)
     { code := Shake.keyGen shake_128f fns128f
       verified := KeyGen.keyGen_verified (.inl (.inr (.inl rfl))) (xmssV (KeyGen.Shake6.sz (.inr (.inl rfl))) (by decide) T16 _ rfl)
         (xmssN T16 _ rfl)
         (TreeBase.prepOk_shake rfl) KeyGen.prepCT_shake }
-    0 Clear.all (keyGenPostOut _) (by dsimp only; lit_decide)
+    96 (keyGenPostOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 theorem keyGen256s_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.keyGen shake_256s fns256s) (keyGenShake_256sApi.contract PPC64LE.abi (0 + 56)) 0 :=
-  framedScrubbedAll (api := keyGenShake_256sApi)
+    VerifiedScrubbed PPC64LE.target (Fn.keyGen shake_256s fns256s) (keyGenShake_256sApi.contract PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := keyGenShake_256sApi)
     { code := Shake.keyGen shake_256s fns256s
       verified := KeyGen.keyGen_verified (.inl (.inr (.inr (.inr (.inr (.inl rfl))))))
         (xmssV (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by decide) T32 _ rfl) (xmssN T32 _ rfl)
         (TreeBase.prepOk_shake rfl) KeyGen.prepCT_shake }
-    0 Clear.all (keyGenPostOut _) (by dsimp only; lit_decide)
+    96 (keyGenPostOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 theorem keyGenSha2_128s_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.keyGen sha2_128s fnsSha2) (keyGenSha2_128sApi.contract PPC64LE.abi (0 + 56)) 0 :=
-  framedScrubbedAll (api := keyGenSha2_128sApi)
+    VerifiedScrubbed PPC64LE.target (Fn.keyGen sha2_128s fnsSha2) (keyGenSha2_128sApi.contract PPC64LE.abi (96 + 56)) 0 :=
+  sharedScrubbedAll (api := keyGenSha2_128sApi)
     { code := Shake.keyGen sha2_128s fnsSha2
       verified := KeyGen.keyGen_verified (.inr rfl) (xmssV ⟨by decide, by decide, by decide, .inr rfl⟩ (by decide) Tsha2 _ rfl)
         (xmssN Tsha2 _ rfl) (Sha2Mid.prep_ok rfl rfl) Sha2Mid.prep_ct }
-    0 Clear.all (keyGenPostOut _) (by dsimp only; lit_decide)
+    96 (keyGenPostOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-! ## The public key -/
@@ -153,25 +154,25 @@ theorem publicKey128s_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.publicKey shake_128s) (publicKeyShake_128sApi.contract PPC64LE.abi 0) 0 :=
   verifiedScrubbedAll (api := publicKeyShake_128sApi)
     { code := Fn.publicKeyBody shake_128s, verified := PublicKey.publicKey_verified (.inl (.inl rfl)) }
-    0 ⟨false, false, [.r7], false, [], []⟩ (publicKeyPostOut _) (by dsimp only; lit_decide)
+    ⟨false, false, [.r7], false, [], []⟩ (publicKeyPostOut _) (by dsimp only; lit_decide)
 
 theorem publicKey128f_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.publicKey shake_128f) (publicKeyShake_128fApi.contract PPC64LE.abi 0) 0 :=
   verifiedScrubbedAll (api := publicKeyShake_128fApi)
     { code := Fn.publicKeyBody shake_128f, verified := PublicKey.publicKey_verified (.inl (.inr (.inl rfl))) }
-    0 ⟨false, false, [.r7], false, [], []⟩ (publicKeyPostOut _) (by dsimp only; lit_decide)
+    ⟨false, false, [.r7], false, [], []⟩ (publicKeyPostOut _) (by dsimp only; lit_decide)
 
 theorem publicKey256s_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.publicKey shake_256s) (publicKeyShake_256sApi.contract PPC64LE.abi 0) 0 :=
   verifiedScrubbedAll (api := publicKeyShake_256sApi)
     { code := Fn.publicKeyBody shake_256s
       verified := PublicKey.publicKey_verified (.inl (.inr (.inr (.inr (.inr (.inl rfl)))))) }
-    0 ⟨false, false, [.r7], false, [], []⟩ (publicKeyPostOut _) (by dsimp only; lit_decide)
+    ⟨false, false, [.r7], false, [], []⟩ (publicKeyPostOut _) (by dsimp only; lit_decide)
 
 theorem publicKeySha2_128s_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.publicKey sha2_128s) (publicKeySha2_128sApi.contract PPC64LE.abi 0) 0 :=
   verifiedScrubbedAll (api := publicKeySha2_128sApi)
     { code := Fn.publicKeyBody sha2_128s, verified := PublicKey.publicKey_verified (.inr rfl) }
-    0 ⟨false, false, [.r7], false, [], []⟩ (publicKeyPostOut _) (by dsimp only; lit_decide)
+    ⟨false, false, [.r7], false, [], []⟩ (publicKeyPostOut _) (by dsimp only; lit_decide)
 
 end VG.Proof.SlhDsa.PPC64LE.Scrub

@@ -7,17 +7,14 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Reduce
 /-!
 # The registers PPC64LE code may write
 
-Untrusted: everything here is checked by Lean. Which general-purpose and
-vector registers, and whether CA, code may write, read off its instructions
-(`gWrites`, `vWrites`, `caWrites`): a register no instruction writes keeps
-its value through any run (`Exec.gpr_of`, `Exec.vpr_of`, `Exec.ca_of`), but
-for the registers linkage code may change (`linkRegs`) in code that calls.
-Calls, frames and their release change no vector register and not CA.
+Untrusted: everything here is checked by Lean. A register no instruction of
+the code writes keeps its value through any run (`Exec.gpr_of`,
+`Exec.vpr_ca`, `Exec.fsr`), but for the registers linkage code may change
+(`linkRegs`) in code that calls. Calls, frames and their release change no
+vector register and not CA.
 
-`Clear.of c cs` is what the scrub tail after `c` needs to clear, with the
-levels `cs` of stack: the volatile registers `c` may write, and `r0` and
-`r12`, which the wipe uses, when there are levels (`Clear.of_keep`,
-`Clear.of_wf`).
+`Clear.Keeps cl c` says that `c` keeps what the clearing `cl` after it leaves
+as it is.
 -/
 
 @[expose] public section
@@ -335,45 +332,6 @@ theorem Exec.gpr_of {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, dstOf i �
       ih (fun i hi => hc i (by simp [instrs, hi])) (by simpa [callFree] using hn),
       hg r (hc _ (by simp [instrs]))]
 
-/-! ## What code writes -/
-
-/-- The general-purpose registers code may write: its instructions'
-destinations, and `linkRegs` if it calls. -/
-def gWrites (c : Prog isa) : List Reg :=
-  (instrs c).filterMap dstOf ++ (if callFree c then [] else linkRegs)
-
-/-- The vector registers code may write. -/
-def vWrites (c : Prog isa) : List VReg := (instrs c).filterMap vdstOf
-
-/-- The registers of `vs0`–`vs13` code may write. -/
-def fWrites (c : Prog isa) : List FReg := (instrs c).filterMap fdstOf
-
-/-- Whether code may write CA. -/
-def caWrites (c : Prog isa) : Bool := (instrs c).any writesCa
-
-theorem Exec.gpr_of_gWrites {c : Prog isa} {r : Reg} (hr : r ∉ gWrites c) {s s' : State} {t : List Leak}
-    (h : Exec isa c s t s') : s'.gpr r = s.gpr r := by
-  simp only [gWrites, List.mem_append, List.mem_filterMap, not_or, not_exists, not_and] at hr
-  refine Exec.gpr_of (fun i hi e => hr.1 i hi e) h ?_
-  cases hcf : callFree c
-  · simp only [hcf, Bool.false_eq_true, ite_false] at hr; exact .inr hr.2
-  · exact .inl rfl
-
-theorem Exec.vpr_of_vWrites {c : Prog isa} {v : VReg} (hv : v ∉ vWrites c) {s s' : State}
-    {t : List Leak} (h : Exec isa c s t s') : s'.vpr v = s.vpr v := by
-  simp only [vWrites, List.mem_filterMap, not_exists, not_and] at hv
-  exact (Exec.vpr_ca h).1 v fun i hi e => hv i hi e
-
-theorem Exec.fsr_of_fWrites {c : Prog isa} {f : FReg} (hf : f ∉ fWrites c) {s s' : State}
-    {t : List Leak} (h : Exec isa c s t s') : s'.fsr f = s.fsr f := by
-  simp only [fWrites, List.mem_filterMap, not_exists, not_and] at hf
-  exact Exec.fsr (fun i hi e => hf i hi e) h
-
-theorem Exec.ca_of_caWrites {c : Prog isa} (hc : caWrites c = false) {s s' : State}
-    {t : List Leak} (h : Exec isa c s t s') : s'.ca = s.ca := by
-  simp only [caWrites, List.any_eq_false] at hc
-  exact (Exec.vpr_ca h).2 fun i hi => by simpa using hc i hi
-
 end VG.PPC64LE
 
 namespace VG.Impl.Scrub.PPC64LE
@@ -382,32 +340,16 @@ open VG.PPC64LE
 
 /-! ## What the clearing after code clears -/
 
-/-- The registers the tail after `c`, with the levels `cs` of stack, clears:
-the volatile ones `c` may write, and `r0` and `r12` when there are levels
-(the wipe's zero and base) or `r0` when CA is cleared (`addc r0, r0, r0`). -/
-def Clear.of (c : Prog isa) (cs : List Nat) : Clear :=
-  let g := gWrites c
-  let lv := !cs.isEmpty
-  let ca := caWrites c
-  { r0 := lv || ca || g.contains .r0
-    r3 := g.contains .r3
-    gs := scratchRegs.filter fun r => g.contains r || (lv && r == .r12)
-    ca := ca
-    vs := vregs.filter fun v => (vWrites c).contains v
-    fs := fregs.filter fun f => (fWrites c).contains f }
-
 /-- The general-purpose registers a clearing zeroes. -/
 def Clear.Zeroes (cl : Clear) (r : Reg) : Prop := (r = .r0 ∧ cl.r0 = true) ∨ r ∈ cl.gs
 
 instance (cl : Clear) (r : Reg) : Decidable (cl.Zeroes r) := by
   unfold Clear.Zeroes; infer_instance
 
-/-- What the clearing needs of `cl` to run: `r0` zeroed when there are
-levels or CA to clear, `r12` among those it zeroes when there are levels,
-and only scratch registers among `gs`. -/
-structure Clear.WF (cl : Clear) (cs : List Nat) : Prop where
-  r0 : cs ≠ [] ∨ cl.ca = true → cl.r0 = true
-  r12 : cs ≠ [] → .r12 ∈ cl.gs
+/-- What the clearing needs of `cl` to run: `r0` zeroed when there is CA to
+clear, and only scratch registers among `gs`. -/
+structure Clear.WF (cl : Clear) : Prop where
+  r0 : cl.ca = true → cl.r0 = true
   gs : ∀ r ∈ cl.gs, r ∈ scratchRegs
 
 /-- Code keeps what `cl` does not clear: the volatile registers but `r3`, `r3`
@@ -418,30 +360,5 @@ def Clear.Keeps (cl : Clear) (c : Prog isa) : Prop :=
     (cl.r3 = false → u.gpr .r3 = s.gpr .r3) ∧
     (∀ v, v ∉ cl.vs → u.vpr v = s.vpr v) ∧ (cl.ca = false → u.ca = s.ca) ∧
     (∀ f, f ∉ cl.fs → u.fsr f = s.fsr f)
-
-theorem Clear.of_wf (c : Prog isa) (cs : List Nat) : (Clear.of c cs).WF cs where
-  r0 h := by
-    rcases h with h | h
-    · cases cs with
-      | nil => exact absurd rfl h
-      | cons => simp [Clear.of]
-    · simp only [Clear.of] at h ⊢; simp [h]
-  r12 h := by
-    cases cs with
-    | nil => exact absurd rfl h
-    | cons => simp [Clear.of, scratchRegs]
-  gs r h := by simp only [Clear.of, List.mem_filter] at h; exact h.1
-
-theorem Clear.of_keep (c : Prog isa) (cs : List Nat) : (Clear.of c cs).Keeps c := by
-  intro s t u he
-  refine ⟨fun r h3 hv hz => Exec.gpr_of_gWrites (fun hm => hz ?_) he, fun h => Exec.gpr_of_gWrites ?_ he,
-    fun v hv => Exec.vpr_of_vWrites (fun hm => hv ?_) he, fun h => Exec.ca_of_caWrites h he,
-    fun f hf => Exec.fsr_of_fWrites (fun hm => hf ?_) he⟩
-  · rcases hv with rfl | hv
-    · exact .inl ⟨rfl, by simp [Clear.of, hm]⟩
-    · exact .inr (by simp [Clear.of, List.mem_filter, hv, hm])
-  · intro hm; simp [Clear.of, hm] at h
-  · exact List.mem_filter.mpr ⟨by cases v <;> simp [vregs], by simpa using hm⟩
-  · exact List.mem_filter.mpr ⟨by cases f <;> simp [fregs], by simpa using hm⟩
 
 end VG.Impl.Scrub.PPC64LE

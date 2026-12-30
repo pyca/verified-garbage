@@ -18,7 +18,9 @@ public import VerifiedGarbage.Proof.AesGcm.PPC64LE.OpenTo.CT
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.SealEntry
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.SplitBlocks.Verified
 public import VerifiedGarbage.Proof.AesGcm.RoundsTo
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubInline
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Gather.PPC64LE.LoopCT
@@ -1220,8 +1222,9 @@ end VG.Proof.AesGcm.PPC64LE.DirectGather
 `vg_aes_gcm_init`, `vg_aes_gcm_seal`, `vg_aes_gcm_seal_gather`,
 `vg_aes_gcm_open`, `vg_aes_gcm_open_to` and the streaming functions
 `vg_aes_gcm_stream_init`, `_aad`, `_encrypt`, `_decrypt`, `_finish` and
-`_verify`, each followed by `Impl.Scrub.PPC64LE.scrubTail`
-(`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the volatile registers and the
+`_verify`, each followed by `Impl.Scrub.PPC64LE.clearTail`
+(`PPC64LE.Scrub.sharedScrubbedAll`), or, those of a whole message, by
+`Impl.Scrub.PPC64LE.inlineTail` (`PPC64LE.Scrub.inlineArgsScrubbedAll`), which clears the volatile registers and the
 stack its frames used: each keeps its working space (the padded blocks,
 the saved registers and the tags compared) in a frame it does not wipe
 itself (`withStackScratch`, `withStackScratchArgs`, and the frames of
@@ -1413,12 +1416,11 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.init
-      (Spec.Gcm.initContract PPC64LE.abi (320 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Gcm.initApi) {
+      (Spec.Gcm.initContract PPC64LE.abi (352 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Gcm.initApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r6 Impl.AesGcm.PPC64LE.init
       verified := init_framed }
-    320 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
+    352
     (initOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 16])
@@ -1428,11 +1430,11 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 meets its contract in constant time and returns without secret residue. -/
 theorem streamInit_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamInit
-      (Spec.Gcm.streamInitContract PPC64LE.abi (320 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Gcm.streamInitApi) {
+      (Spec.Gcm.streamInitContract PPC64LE.abi (352 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Gcm.streamInitApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r7 Impl.AesGcm.PPC64LE.streamInit
       verified := streamInit_framed }
-    320 clearAll
+    352
     (streamInitOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1442,11 +1444,11 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 its contract in constant time and returns without secret residue. -/
 theorem streamAad_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamAad
-      (Spec.Gcm.streamAadContract PPC64LE.abi (320 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Gcm.streamAadApi) {
+      (Spec.Gcm.streamAadContract PPC64LE.abi (352 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Gcm.streamAadApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r8 Impl.AesGcm.PPC64LE.streamAad
       verified := streamAad_framed }
-    320 clearAll
+    352
     (streamAadOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1457,11 +1459,11 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 and returns without secret residue. -/
 theorem streamEncrypt_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamEncrypt
-      (Spec.Gcm.streamEncryptContract PPC64LE.abi (320 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Gcm.streamEncryptApi) {
+      (Spec.Gcm.streamEncryptContract PPC64LE.abi (352 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Gcm.streamEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r10 Impl.AesGcm.PPC64LE.streamEncrypt
       verified := Proof.AesGcm.streamEncrypt_keyed streamEncrypt_framed }
-    320 clearAll
+    352
     (streamEncryptOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -1472,11 +1474,11 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 and returns without secret residue. -/
 theorem streamDecrypt_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamDecrypt
-      (Spec.Gcm.streamDecryptContract PPC64LE.abi (320 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Gcm.streamDecryptApi) {
+      (Spec.Gcm.streamDecryptContract PPC64LE.abi (352 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Gcm.streamDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r10 Impl.AesGcm.PPC64LE.streamDecrypt
       verified := Proof.AesGcm.streamDecrypt_keyed streamDecrypt_framed }
-    320 clearAll
+    352
     (streamDecryptOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -1486,11 +1488,11 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 meets its contract in constant time and returns without secret residue. -/
 theorem streamFinish_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamFinish
-      (Spec.Gcm.streamFinishContract PPC64LE.abi (320 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Gcm.streamFinishApi) {
+      (Spec.Gcm.streamFinishContract PPC64LE.abi (352 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Gcm.streamFinishApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r9 Impl.AesGcm.PPC64LE.streamFinish
       verified := Proof.AesGcm.streamFinish_keyed streamFinish_framed }
-    320 clearAll
+    352
     (streamFinishOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -1500,11 +1502,11 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 meets its contract in constant time and returns without secret residue. -/
 theorem streamVerify_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamVerify
-      (Spec.Gcm.streamVerifyContract PPC64LE.abi (320 + 56)) 32 :=
-  framedScrubbedAll (api := Spec.Gcm.streamVerifyApi) {
+      (Spec.Gcm.streamVerifyContract PPC64LE.abi (352 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Gcm.streamVerifyApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r10 Impl.AesGcm.PPC64LE.streamVerify
       verified := Proof.AesGcm.streamVerify_keyed streamVerify_framed }
-    320 clearAll
+    352
     (streamVerifyOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -1512,7 +1514,7 @@ theorem streamVerify_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- A state that meets `vg_aes_gcm_open`'s contract with the stack its frame record and the copies
 of its stack arguments take (`framedArgs`). -/
-theorem openArgsSat : ∃ s, (Spec.Gcm.openContract PPC64LE.abi 1448).pre s := by
+theorem openArgsSat : ∃ s, (Spec.Gcm.openContract PPC64LE.abi 1800).pre s := by
   implies_sat [Spec.Gcm.openContract, Spec.Gcm.openSig, Spec.Gcm.openPre, Spec.Gcm.openLeak,
     PPC64LE.abi, PPC64LE.argRegs, stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
     [openFrameSat, openSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using openFrameSat
@@ -1520,7 +1522,7 @@ theorem openArgsSat : ∃ s, (Spec.Gcm.openContract PPC64LE.abi 1448).pre s := b
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- A state that meets `vg_aes_gcm_seal_gather`'s contract with the stack its frame record and the
 copies of its stack arguments take (`framedArgs`). -/
-theorem sealGatherArgsSat : ∃ s, (Spec.Gcm.sealGatherContract PPC64LE.abi 1736).pre s := by
+theorem sealGatherArgsSat : ∃ s, (Spec.Gcm.sealGatherContract PPC64LE.abi 1816).pre s := by
   sig_implies_sat [Spec.Gcm.sealGatherContract, Spec.Gcm.sealGatherSig, Spec.Gcm.sealGatherPre, PPC64LE.abi,
     PPC64LE.argRegs, Gather.stackArgs_three, List.append_eq]
     [Gather.gatherSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using Gather.gatherSat
@@ -1528,7 +1530,7 @@ theorem sealGatherArgsSat : ∃ s, (Spec.Gcm.sealGatherContract PPC64LE.abi 1736
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- A state that meets `vg_aes_gcm_open_to`'s contract with the stack its frame record and the
 copies of its stack arguments take (`framedArgs`). -/
-theorem openToArgsSat : ∃ s, (Spec.Gcm.openToContract PPC64LE.abi 1496).pre s := by
+theorem openToArgsSat : ∃ s, (Spec.Gcm.openToContract PPC64LE.abi 1816).pre s := by
   implies_sat [Spec.Gcm.openToContract, Spec.Gcm.openToSig, Spec.Gcm.openToPre, Spec.Gcm.openToLeak,
     PPC64LE.abi, PPC64LE.argRegs, stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
     [OpenTo.toSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using OpenTo.toSat
@@ -1538,44 +1540,38 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 contract in constant time and returns without secret residue. -/
 theorem open_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.open
-      (Spec.Gcm.openContract PPC64LE.abi 1448) 32 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.AesGcm.open_local PPC64LE.abi)
-    (verifiedScrubbedAll   (api := Spec.Gcm.openApi) {
+      (Spec.Gcm.openContract PPC64LE.abi 1800) 32 :=
+  inlineArgsScrubbedAll (api := Spec.Gcm.openApi) {
         code := Impl.StackScratch.PPC64LE.withStackScratchArgs 1280 2 Impl.AesGcm.PPC64LE.open
         verified := Proof.AesGcm.open_keyed open_framed }
-      1280 clearAll
-      (openOut _) hs)
-    hs openArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.AesGcm.open_local PPC64LE.abi) 1312 .noVsx
+    (openOut _)
+    (by dsimp only; lit_decide) openArgsSat
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- `vg_aes_gcm_seal_gather` as emitted (`Impl.AesGcm.PPC64LE.Fn.sealGather`)
 meets its contract in constant time and returns without secret residue. -/
 theorem sealGather_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] [Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.sealGather
-      (Spec.Gcm.sealGatherContract PPC64LE.abi 1736) 0 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.AesGcm.sealGather_local PPC64LE.abi)
-    (verifiedScrubbedAll   (api := Spec.Gcm.sealGatherApi) {
+      (Spec.Gcm.sealGatherContract PPC64LE.abi 1816) 0 :=
+  inlineArgsScrubbedAll (api := Spec.Gcm.sealGatherApi) {
         code := Impl.AesGcm.PPC64LE.DirectGather.code
         verified := Proof.AesGcm.sealGather_keyed DirectGather.verified }
-      1280 clearAll
-      (sealGatherOut _) hs)
-    hs sealGatherArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.AesGcm.sealGather_local PPC64LE.abi) 1312 .noVsx
+    (sealGatherOut _)
+    (by dsimp only; lit_decide) sealGatherArgsSat
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- `vg_aes_gcm_open_to` as emitted (`Impl.AesGcm.PPC64LE.Fn.openTo`) meets its
 contract in constant time and returns without secret residue. -/
 theorem openTo_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] [Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.openTo
-      (Spec.Gcm.openToContract PPC64LE.abi 1496) 32 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.AesGcm.openTo_local PPC64LE.abi)
-    (verifiedScrubbedAll   (api := Spec.Gcm.openToApi) {
+      (Spec.Gcm.openToContract PPC64LE.abi 1816) 32 :=
+  inlineArgsScrubbedAll (api := Spec.Gcm.openToApi) {
         code := Impl.AesGcm.PPC64LE.OpenTo.openTo
         verified := Proof.AesGcm.openTo_keyed OpenTo.openTo_verified }
-      1312 clearAll
-      (openToOut _) hs)
-    hs openToArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.AesGcm.openTo_local PPC64LE.abi) 1312 .noVsx
+    (openToOut _)
+    (by dsimp only; lit_decide) openToArgsSat
 
 end VG.Proof.AesGcm.PPC64LE.Scrub
