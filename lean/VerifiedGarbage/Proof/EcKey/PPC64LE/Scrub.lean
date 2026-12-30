@@ -330,7 +330,7 @@ def combSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := pkSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 5392⟩, ⟨0x200000, 8 * (17 * 4)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 2688⟩, ⟨0x200000, 8 * (17 * 4)⟩]
   wr := satState.wr
   syms := pkSyms
 
@@ -966,7 +966,7 @@ def combSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := pkSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 4672⟩, ⟨0x200000, 8 * (17 * 4)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 2320⟩, ⟨0x200000, 8 * (17 * 4)⟩]
   wr := satState.wr
   syms := pkSyms
 
@@ -1347,7 +1347,7 @@ def combSatC : State where
   lr := satState.lr
   sp := satState.sp
   mem := pkSatMem2
-  rd := satState.rd ++ [⟨0x100000, 8 * 5392⟩, ⟨0x200000, 8 * (17 * 4)⟩]
+  rd := satState.rd ++ [⟨0x100000, 8 * 2688⟩, ⟨0x200000, 8 * (17 * 4)⟩]
   wr := satState.wr
   syms := pkSyms
 

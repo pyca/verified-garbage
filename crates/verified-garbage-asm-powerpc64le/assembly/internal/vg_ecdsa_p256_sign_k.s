@@ -129,32 +129,32 @@ vg_ecdsa_p256_sign_k:
 	and %r12, %r12, %r10
 	xor %r11, %r11, %r12
 	std %r11, 24(%r4)
-	lis %r11, -32306
-	ori %r11, %r11, 27991
+	lis %r11, 28606
+	ori %r11, %r11, 10220
 	stw %r11, 608(%r3)
-	lis %r11, -31197
-	ori %r11, %r11, 6814
+	lis %r11, 18628
+	ori %r11, %r11, 4205
 	stw %r11, 612(%r3)
-	lis %r11, 11380
-	ori %r11, %r11, 12477
+	lis %r11, 28650
+	ori %r11, %r11, 18774
 	stw %r11, 616(%r3)
-	lis %r11, 8588
-	ori %r11, %r11, 33449
+	lis %r11, -11761
+	ori %r11, %r11, 26637
 	stw %r11, 620(%r3)
-	lis %r11, 0
-	ori %r11, %r11, 0
+	lis %r11, -1
+	ori %r11, %r11, 65534
 	stw %r11, 624(%r3)
-	lis %r11, -32768
-	ori %r11, %r11, 0
-	stw %r11, 628(%r3)
 	lis %r11, 32767
 	ori %r11, %r11, 65535
+	stw %r11, 628(%r3)
+	lis %r11, -32768
+	ori %r11, %r11, 4
 	stw %r11, 632(%r3)
-	lis %r11, 0
-	ori %r11, %r11, 0
+	lis %r11, 32767
+	ori %r11, %r11, 65531
 	stw %r11, 636(%r3)
 	lis %r11, 0
-	ori %r11, %r11, 0
+	ori %r11, %r11, 12
 	stw %r11, 640(%r3)
 	lis %r11, 0
 	ori %r11, %r11, 0

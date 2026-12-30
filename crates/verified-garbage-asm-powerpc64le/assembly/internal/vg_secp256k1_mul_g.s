@@ -49,16 +49,16 @@ vg_secp256k1_mul_g:
 	std %r4, 3568(%r3)
 	ld %r4, 312(%r3)
 	std %r4, 3576(%r3)
-	li %r30, 2
+	li %r30, 4
 20:
-	addi %r6, %r30, -2
+	addi %r6, %r30, -4
 	cmpldi %cr0, %r6, 0
 	beq %cr0, 21f
 	bl {vg_secp256k1_point_zdbla}
 21:
 	li %r31, 0
-	li %r12, 336
-	li %r4, 4
+	li %r12, 20
+	li %r4, 20
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	add %r4, %r4, %r30
@@ -66,9 +66,18 @@ vg_secp256k1_mul_g:
 	add %r9, %r9, %r9
 	lbz %r5, 859(%r4)
 	add %r9, %r9, %r5
-	lbz %r10, 861(%r4)
+	add %r9, %r9, %r9
+	lbz %r5, 855(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 851(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 847(%r4)
+	add %r9, %r9, %r5
+	lbz %r10, 863(%r4)
 	addi %r10, %r10, -1
-	rldicl %r10, %r10, 1, 63
+	rldicl %r10, %r10, 4, 60
 	xor %r9, %r9, %r10
 	addi %r9, %r9, 1
 	bcl 20, 31, 2f
@@ -76,7 +85,7 @@ vg_secp256k1_mul_g:
 	mflr %r8
 	addis %r8, %r8, ({VG_SECP256K1_HCOMB}
 	addi %r8, %r8, ({VG_SECP256K1_HCOMB}
-	li %r4, 128
+	li %r4, 1024
 	mulld %r4, %r4, %r12
 	add %r8, %r8, %r4
 	vxor %v0, %v0, %v0
@@ -105,7 +114,7 @@ vg_secp256k1_mul_g:
 	addi %r8, %r8, 16
 	vsel %v3, %v3, %v18, %v19
 	addi %r7, %r7, 1
-	addi %r6, %r7, -3
+	addi %r6, %r7, -17
 	cmpldi %cr0, %r6, 0
 	bne %cr0, 22b
 	li %r4, 3424
@@ -198,11 +207,11 @@ vg_secp256k1_mul_g:
 	li %r5, 160
 	li %r6, 3456
 	bl {vg_secp256k1_sub_mod_p}
-	li %r4, 4
+	li %r4, 20
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	add %r4, %r4, %r30
-	lbz %r4, 861(%r4)
+	lbz %r4, 863(%r4)
 	addi %r10, %r4, -1
 	ld %r4, 3456(%r3)
 	ld %r5, 992(%r3)
@@ -228,7 +237,7 @@ vg_secp256k1_mul_g:
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 3480(%r3)
-	addi %r6, %r30, -2
+	addi %r6, %r30, -4
 	cmpldi %cr0, %r6, 0
 	beq %cr0, 23f
 	bl {vg_secp256k1_point_zmadd}
@@ -267,30 +276,30 @@ vg_secp256k1_mul_g:
 	ld %r4, 3512(%r3)
 	std %r4, 3320(%r3)
 24:
-	li %r31, 21
+	li %r31, 10
 25:
 	addi %r31, %r31, -1
-	li %r4, 12
+	li %r4, 24
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	add %r4, %r4, %r30
 	li %r9, 0
 	add %r9, %r9, %r9
-	lbz %r5, 615(%r4)
+	lbz %r5, 623(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
-	lbz %r5, 613(%r4)
+	lbz %r5, 619(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 615(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
 	lbz %r5, 611(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
-	lbz %r5, 609(%r4)
-	add %r9, %r9, %r5
-	add %r9, %r9, %r9
 	lbz %r5, 607(%r4)
 	add %r9, %r9, %r5
-	lbz %r10, 617(%r4)
+	lbz %r10, 627(%r4)
 	addi %r10, %r10, -1
 	rldicl %r10, %r10, 5, 59
 	xor %r9, %r9, %r10
@@ -422,11 +431,11 @@ vg_secp256k1_mul_g:
 	li %r5, 160
 	li %r6, 3456
 	bl {vg_secp256k1_sub_mod_p}
-	li %r4, 12
+	li %r4, 24
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	add %r4, %r4, %r30
-	lbz %r4, 617(%r4)
+	lbz %r4, 627(%r4)
 	addi %r10, %r4, -1
 	ld %r4, 3456(%r3)
 	ld %r5, 992(%r3)

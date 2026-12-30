@@ -1,12 +1,12 @@
 module
 
-public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombS
-public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.MulGSF
+public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombT
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.MulGT
 public import VerifiedGarbage.Impl.Ecdsa.P224.PPC64LEComb
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.LadPow
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Stages
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P224
-public import VerifiedGarbage.Proof.P224.HComb2
+public import VerifiedGarbage.Proof.P224.HComb4T
 import VerifiedGarbage.Proof.P224.Prime
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Weierstrass.Env
@@ -14,15 +14,14 @@ import VerifiedGarbage.Proof.Weierstrass.BytesLen
 public import VerifiedGarbage.Proof.Framework.ConstMem
 
 /-!
-# P-224's Hamburg comb of one accumulator on PPC64LE
+# P-224's Hamburg comb with a top comb on PPC64LE
 
 The configuration the comb's proof takes (on the signature's layout: the
 ladder's `R`, `a` and `3b`, zero at `ZERO`, `-y` in `ACC`, the bits of `B` in
-the fifth table of bits), the scalars its last addition cannot give
-(`comb_last`: `1235` and `n - 1235`, which `vg_p224_mul_g` sets after it), and
-the comb as the generator (`GeneratorPost`) of the signature's and the public
-key's stages, from `k` in `K` (`comb_generator_ok`), and of the verification's,
-from `u` in `XM` (`comb_gen_ok`), from the table's words in memory.
+the ladder's slots from `DX`), and the comb as the generator (`GeneratorPost`)
+of the signature's and the public key's stages, from `k` in `K`
+(`comb_generator_ok`), and of the verification's, from `u` in `XM`
+(`comb_gen_ok`), from the table's words in memory.
 -/
 
 @[expose] public section
@@ -32,7 +31,7 @@ namespace VG.Proof.P224.PPC64LE
 open VG VG.PPC64LE VG.Impl.Weierstrass VG.Impl.Weierstrass.PPC64LE VG.Impl.Ecdsa.PPC64LE VG.Impl.P224
 open VG.Proof.Mont VG.Proof.Weierstrass VG.Proof.Weierstrass.PPC64LE VG.Proof.Weierstrass.PPC64LE.Point
   VG.Proof.Weierstrass.PPC64LE.TComb VG.Proof.Weierstrass.PPC64LE.TCombH VG.Proof.Ecdsa.PPC64LE
-  VG.Proof.Weierstrass.PPC64LE.Mont VG.Proof.Weierstrass.PPC64LE.TCombS
+  VG.Proof.Weierstrass.PPC64LE.Mont VG.Proof.Weierstrass.PPC64LE.TCombT
 open Spec.Weierstrass
 
 theorem comb_layout : Layout p224Comb where
@@ -43,7 +42,7 @@ theorem comb_layout : Layout p224Comb where
   zeroApart := by decide
   qAt := rfl
 
-theorem comb_layoutT : Layout (p224Comb.topK 4) where
+theorem comb_layoutT : Layout (p224Comb.topK 2) where
   point := ladPtLay p224_ok (by decide) (by decide) (gx := GX) (gy := GY) (by decide) (by decide)
   low := by decide
   al := by decide
@@ -51,14 +50,14 @@ theorem comb_layoutT : Layout (p224Comb.topK 4) where
   zeroApart := by decide
   qAt := rfl
 
-theorem comb_spec : Proof.P224.hcomb2Spec = sSpec 6 18 4 := by decide
-
 theorem comb_rows (hC : Law Spec.P224.curve) :
-    GRows Spec.P224.curve (ptN Spec.P224.curve Proof.P224.hcomb2P) (sSpec 6 18 4) hcomb2 := by
-  rw [← comb_spec]; exact Proof.P224.hcomb2Rows hC
+    HambOk Spec.P224.curve (ptN Spec.P224.curve Proof.P224.hcomb4TP) 9 6 4 hcomb4T ∧
+      HRows Spec.P224.curve (zmul (2 ^ (9 * 6 * 4)) (ptN Spec.P224.curve Proof.P224.hcomb4TP)) 1 2 4 [hcomb4TTop] :=
+  Proof.P224.hcomb4TRows hC
 
 theorem comb_top (hC : Law Spec.P224.curve) :
-    STop p224Comb Spec.P224.curve (ptN Spec.P224.curve Proof.P224.hcomb2P) hcomb2 (p224.sl DX) 4 where
+    STopT p224Comb Spec.P224.curve (ptN Spec.P224.curve Proof.P224.hcomb4TP) hcomb4T hcomb4TTop 4
+      (p224.sl DX) 2 where
   cfg := {
     layout := comb_layout
     fieldK := rfl
@@ -66,7 +65,7 @@ theorem comb_top (hC : Law Spec.P224.curve) :
     modulus := modP p224_ok
     odd := p224_ok.p_odd
     unit := unitMod_pow_two p224_ok.p_odd _
-    hamb := hambOk_of_gRowsS (comb_rows hC)
+    hamb := (comb_rows hC).1
     one_lt := Nat.mod_lt _ (by decide)
     one := toM_one (unitMod_pow_two p224_ok.p_odd _)
     w2 := by decide
@@ -94,32 +93,24 @@ theorem comb_top (hC : Law Spec.P224.curve) :
     bitsApart := by decide
     row := by decide }
   lw := rfl
-  rows := comb_rows hC
-  w1 := by decide
-  ww := by decide
-  row15 := by decide
+  row := {
+    rows := (comb_rows hC).2
+    w1 := by decide
+    dvd := by decide
+    row15 := by decide }
 
-theorem comb_words_eq : tableWords p224Comb Spec.P224.curve hcomb2 = p224CombWords := by
+theorem comb_words_eq : tableWords p224Comb Spec.P224.curve (hcomb4T ++ [hcomb4TTop]) = p224CombWords := by
   unfold p224CombWords
   rfl
 
-theorem comb_words_length : p224CombWords.length = 4672 := by
-  have hl : hcomb2.length = 18 + 1 := by decide
-  rw [← comb_words_eq, take_getD_eq (d := []) hl, TCombC.tableWords_append, List.length_append, tableWords, tableWords,
-    tcombWords_length (H := 32) (J := 18) (by decide) (by decide),
-    tcombWords_length (H := 8) (J := 1) rfl (by decide)]
+theorem comb_words_length : p224CombWords.length = 2320 := by
+  rw [← comb_words_eq, TCombC.tableWords_append, List.length_append, tableWords, tableWords,
+    tcombWords_length (H := 32) (J := 9) (by decide) (by decide),
+    tcombWords_length (H := 2) (J := 1) rfl (by decide +kernel)]
   rfl
 
-theorem comb_cover : ∀ w ∈ [(p224.sl DX, 8 * p224.n)] ++ (p224.gAt, 16) ::
-      (hPrepWf p224 ++ (p224.stashAt, 8 * p224.n) :: (writes p224Comb ++ slW p224 [RX, RY, RZ])),
+theorem comb_writes_cover : ∀ w ∈ hPrepWf p224 ++ (p224.gAt, 24) :: writes p224Comb,
     ∃ v ∈ ladWp (ladderAt p224 GX GY) ++ genX p224, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
-
-/-- No scalar below `n` but `1235` and `n - 1235` makes the comb's last
-addition exceptional. -/
-theorem comb_last :
-    evCheckX Spec.P224.curve.n ((2 ^ (2 * (6 * 18 + 4)) - 1 - Spec.P224.curve.n) / 2) 6
-      (fun b => 2 * evDig 6 0 b) ((Spec.P224.curve.n + 1) / 2 : Nat) 1235 = true := by
-  decide +kernel
 
 /-- The comb as a generator, from `k < 2^(8 len)` in the slot `src`, with the
 constants in place. -/
@@ -129,18 +120,14 @@ theorem comb_gen_ok (hC : Law Spec.P224.curve) {s : State} {base : Addr} (hw : W
     (hd : Region.Disjoint ⟨T, 8 * p224CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv p224 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.P224.curve.len)) :
-    WP isa (p224.hGenSFGFrom p224Comb 4 p224Fix src) s (GeneratorPost p224 base k (G Spec.P224.curve) s) := by
+    WP isa (p224.hGenTL p224Comb 2 4 0 src) s (GeneratorPost p224 base k (G Spec.P224.curve) s) := by
   have eC : p224.C = Spec.P224.curve := rfl
-  have ht' : TableMem s T (tableWords p224Comb p224.C hcomb2) := by
+  have ht' : TableMem s T (tableWords p224Comb p224.C (hcomb4T ++ [hcomb4TTop])) := by
     rw [eC, comb_words_eq]; exact ht
-  have hd' : Region.Disjoint ⟨T, 8 * (tableWords p224Comb p224.C hcomb2).length⟩ ⟨base, 8192⟩ := by
+  have hd' : Region.Disjoint ⟨T, 8 * (tableWords p224Comb p224.C (hcomb4T ++ [hcomb4TTop])).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  obtain hT := comb_top hC
-  exact hGenSFGFrom_ok p224_ok (by decide) hT hC
-    (SSafe.of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord Proof.P224.n_prime (by decide) (by decide))
-    (f := p224Fix) (by decide) (by decide) (by decide) (Proof.P224.mul1235 hC) (Proof.P224.mulN1235 hC)
-    (fun k' hk' h1 h2 => lastSafeX_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk' h1 h2)
-    rfl rfl rfl rfl (by decide) (by decide) comb_cover (by decide) (by decide) (by decide) (by decide)
+  exact hGenTL_ok p224_ok (by decide) (comb_top hC) hC Proof.P224.n_prime Proof.P224.hcomb4TSafe (by decide)
+    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide) (by decide)
     hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
     (Nat.lt_of_lt_of_le hkl (by decide))
 
