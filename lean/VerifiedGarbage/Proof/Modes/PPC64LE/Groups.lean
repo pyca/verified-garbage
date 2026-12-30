@@ -166,7 +166,7 @@ theorem blks_wp {blk : List Instr} {φ : BlkFn} (hblk : BlkOk blk φ) {s₁ : St
     (wD : ∀ t < g, InRegions s₁.wr (D + BitVec.ofNat 64 (8 * t)) 8)
     (wE : ∀ t < g, InRegions s₁.wr (E + BitVec.ofNat 64 (8 * t)) 8)
     (dis : Region.Disjoint ⟨D, 8 * g⟩ ⟨E, 8 * g⟩) :
-    WP isa (.loop (.block (blk ++ [.addi .r4 .r4 8, .addi .r6 .r6 8, .subi .r9 .r9 1])) (.nonzero .d .r9)) s₁
+    WP isa (.loop (.block (blk ++ ([.addi .r4 .r4 8, .addi .r6 .r6 8, .subi .r9 .r9 1] : List Instr))) (.nonzero .d .r9)) s₁
       (BlksInv φ s₁ D E g g) := by
   have h0 : BlksInv φ s₁ D E g 0 s₁ :=
     ⟨by rw [h4, Nat.mul_zero, add_zero64], by rw [h6, Nat.mul_zero, add_zero64], rfl, by rw [h9, Nat.sub_zero],
