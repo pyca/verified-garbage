@@ -18,6 +18,8 @@ public import VerifiedGarbage.Impl.Blake2.Arm.CompressB
   further, and back after the loop. The count of rows (columns) left is kept
   in the word at `r3 + 2088`, which moves with `r3`, beyond `out`'s. So the
   code has eight copies of GB, not 128.
+* X XOR Y is stored, and the output written, in two more loops, of 16 words of
+  32 bits an iteration, which move the pointers on and count down in `r6`.
 * Each 64-bit word is a pair of 32-bit words, the low one first (as in
   memory), as in BLAKE2b (`Impl/Blake2/Arm/CompressB.lean`, whose exclusive or
   and rotations this uses). GB loads its four words into `r4`–`r10` and `r12`, computes
@@ -139,12 +141,26 @@ def finishWord (i : Nat) : List Instr :=
   [.ldr .r4 .r3 (1024 + 4 * i), .ldr .r5 .r3 (4 * i), .dp .eor .r4 .r4 (.reg .r5),
     .str .r4 .r2 (4 * i)]
 
-/-- Write the output (`out` loaded), and restore the caller's registers. -/
+/-- Move the pointers `ps` on by 16 words, and count an iteration in `r6`. -/
+def advance (ps : List Reg) : List Instr :=
+  ps.map (fun p => .dp .add p p (.imm 64)) +++ [.subs .r6 .r6 (.imm 1)]
+
+/-- X XOR Y to both halves of scratch, 16 words an iteration. -/
+def init : Prog isa :=
+  .seq (.loop (.block ((List.range 16).flatMap initWord +++ advance [.r0, .r1, .r3])) .ne)
+    (.block [.dp .sub .r3 .r3 (.imm 1024)])
+
+/-- Write the output (`out` loaded), 16 words an iteration. -/
+def finish : Prog isa :=
+  .seq (.block [.mov .r6 (.imm 16)])
+    (.loop (.block ((List.range 16).flatMap finishWord +++ advance [.r2, .r3])) .ne)
+
+/-- Restore `scratch` and the caller's registers. -/
 def epilogue : List Instr :=
-  (List.range 256).flatMap finishWord +++ saved.map (fun p => .ldr p.1 .r3 p.2)
+  .dp .sub .r3 .r3 (.imm 1024) :: saved.map (fun p => .ldr p.1 .r3 p.2)
 
 def compress : Prog isa :=
-  .seq (.block (prologue +++ (List.range 256).flatMap initWord)) <|
-  .seq rounds (.seq (.block [.ldr .r2 .r3 outOff]) (.block epilogue))
+  .seq (.seq (.block (prologue +++ [.mov .r6 (.imm 16)])) init) <|
+  .seq rounds (.seq (.block [.ldr .r2 .r3 outOff]) (.seq finish (.block epilogue)))
 
 end VG.Impl.Argon2.Arm
