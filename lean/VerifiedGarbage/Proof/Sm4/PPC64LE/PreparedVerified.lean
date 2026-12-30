@@ -1,409 +1,188 @@
 module
 
+public import VerifiedGarbage.Impl.Sm4.PPC64LE.Prepared
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
+public import VerifiedGarbage.Proof.Sm4.Contract
+public import VerifiedGarbage.Proof.Sm4.PPC64LE.Blocks
+public import VerifiedGarbage.Proof.Sm4.PPC64LE.Ecb
+public import VerifiedGarbage.Proof.Sm4.Prepared
 public import VerifiedGarbage.TCB.PPC64LE.Target
-import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
-import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
-import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
-import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Sm4.PPC64LE.Lit
-import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Sm4.PPC64LE.LayersLit
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
 import VerifiedGarbage.Proof.Framework.Taint
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
-meta import VerifiedGarbage.TCB.PPC64LE.Target
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.AddrArith
-meta import VerifiedGarbage.Proof.Sm4.PPC64LE.Lit
-meta import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Sm4.PPC64LE.LayersLit
+import VerifiedGarbage.Proof.Sm4.PPC64LE.Lit
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 meta import VerifiedGarbage.Proof.Framework.Taint
-meta import VerifiedGarbage.Proof.Framework.RegSet
-public import VerifiedGarbage.Proof.Sm4.Contract
-public import VerifiedGarbage.Proof.Sm4.Prepared
-meta import VerifiedGarbage.Proof.Sm4.Prepared
-public import VerifiedGarbage.Proof.Sm4.PPC64LE.Ecb
-public import VerifiedGarbage.Impl.Sm4.PPC64LE.Prepared
-import VerifiedGarbage.Proof.Sm4.Planes
-meta import VerifiedGarbage.Proof.Sm4.PPC64LE.Ecb
-meta import VerifiedGarbage.Impl.Sm4.PPC64LE.Prepared
-meta import VerifiedGarbage.Proof.Sm4.Planes
-
-/-! ### `Sm4.PPC64LE.PreparedBody`, which this module and modules that import it used -/
-
-section
+meta import VerifiedGarbage.Proof.Sm4.PPC64LE.Lit
 
 /-!
-# SM4's prepared round keys and batches on PPC64LE: the code
-
-What `vg_sm4_prepare_keys` writes (`layout`, `Proof.Sm4.Prepared.Holds`) is
-the masks and the table that ECB's rounds read (`ReadyAt`), word for word
-(`WordsAt`, `holds_iff_words`, `readyAt_iff_words`): each of the table's
-words is the plane of its round key (`planeOf`, the only words related to
-it by `WordRel`, `wordRel_eq`).
-
-`prepareBody_wp` and `cryptBody_wp` run the two functions' bodies, with their
-working space exactly ECB's scratch buffer: ECB's prologue, the key setup
-(`keys_wp`) or the sixteen blocks (`crypt16_wp`), and the epilogue.
--/
-
-@[expose] public section
-
-namespace VG.Proof.Sm4.PPC64LE
-
-open VG VG.PPC64LE VG.PPC64LE.StraightK VG.Impl.Sm4.PPC64LE
-open VG.Impl.Aes.PPC64LE (sb t0 movR stS)
-open VG.Proof.Sm4 (WordRel specDirPPC64LE)
-
-/-- The masks' slots and the table's, as byte ranges. -/
-def layout : Prepared.Layout where
-  table := [(8 * evenSlot, 24), (8 * tableSlot, 8 * (tableEnd - tableSlot))]
-  encode k d i := (preparedWord k (ofSpecDir d) (i / 8)).extractLsb' (8 * (i % 8)) 8
-  buf := 8 * tailSlot
-  blocks := 16
-  prepScratch := [(0, 8 * slots)]
-  cryptScratch := [(0, 8 * evenSlot), (8 * (grpSlot + 1), 8 * (tableSlot - grpSlot - 1)),
-    (8 * savedSlot, 8 * (slots - savedSlot))]
-  size := 8 * slots
-
-/-! ## The encoding -/
-
-/-- The only planes of the word `x` are `planeOf x`. -/
-theorem wordRel_eq {Q : Nat → BitVec 64} {x : Spec.Sm4.Word} (h : WordRel Q fun _ => x) {j : Nat} (hj : j < 8) :
-    Q j = Impl.Sm4.planeOf x j := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro p hp
-  rw [Proof.Sm4.planeOf_bit x j hp]
-  have := h (p % 16) (by omega_arith) (p / 16) (by omega_arith) j hj
-  rw [show 16 * (p / 16) + p % 16 = p by omega_arith] at this
-  exact this
-
-theorem keyEntry_eq (k : Spec.Sm4.Schedule) (d : Dir) (e : Nat) : keyEntry k d e = dirKeys d k e := by
-  cases d <;> rfl
-
-theorem ofSpecDir_specDirA (d : Dir) : ofSpecDir (specDirPPC64LE d) = d := by cases d <;> rfl
-
-/-- The masks and the table of round keys in the order of `d`: what ECB's
-rounds read. -/
-def ReadyAt (d : Dir) (m : Mem) (B : Addr) (k : Spec.Sm4.Schedule) : Prop :=
-  MasksAt m B ∧ ∀ e < 32, WordRel (entryW m B e) fun _ => dirKeys d k e
-
-/-- The words `vg_sm4_prepare_keys` writes, in the working space at `B`. -/
-def WordsAt (m : Mem) (B : Addr) (k : Spec.Sm4.Schedule) (d : Dir) : Prop :=
-  ∀ w, (evenSlot ≤ w ∧ w ≤ grpSlot) ∨ (tableSlot ≤ w ∧ w < tableEnd) →
-    m.readW (wordAddr B w) 64 = preparedWord k d w
-
-/-- Byte `j` of a word. -/
-theorem byte_of_readW (m : Mem) (a : Addr) {j : Nat} (hj : j < 8) :
-    m (a + BitVec.ofNat 64 j) = (m.readW a 64).extractLsb' (8 * j) 8 := by
-  rw [← Mem.extractLsb'_read m a (n := 8) hj]
-  simp only [Mem.readW]
-  rfl
-
-theorem word_byte_addr (B : Addr) (o : Nat) : B + BitVec.ofNat 64 o = wordAddr B (o / 8) + BitVec.ofNat 64 (o % 8) := by
-  rw [wordAddr, VG.Offset.add_add]
-  congr 2; omega_arith
-
-theorem layout_table : layout.table = [(384, 24), (1024, 2048)] := rfl
-theorem evenSlot_eq : evenSlot = 48 := rfl
-theorem grpSlot_eq : grpSlot = 50 := rfl
-
-theorem table_ranges (o : Nat) :
-    (∃ r ∈ layout.table, ∃ i < r.2, o = r.1 + i) ↔
-      (evenSlot ≤ o / 8 ∧ o / 8 ≤ grpSlot) ∨ (tableSlot ≤ o / 8 ∧ o / 8 < tableEnd) := by
-  rw [layout_table, evenSlot_eq, grpSlot_eq, tableSlot_eq, tableEnd_eq]
-  simp only [List.mem_cons, List.not_mem_nil, or_false]
-  constructor
-  · rintro ⟨r, hr | hr, i, hi, rfl⟩ <;> subst hr <;> dsimp only at hi ⊢ <;> omega_arith
-  · intro h
-    rcases h with h | h
-    · exact ⟨_, .inl rfl, o - 384, by dsimp only; omega_arith, by dsimp only; omega_arith⟩
-    · exact ⟨_, .inr rfl, o - 1024, by dsimp only; omega_arith, by dsimp only; omega_arith⟩
-
-theorem holds_of_words {m : Mem} {B : Addr} {k : Spec.Sm4.Schedule} {d : Spec.Sm4.Direction}
-    (h : WordsAt m B k (ofSpecDir d)) : Proof.Sm4.Prepared.Holds layout m B k d := by
-  intro r hr i hi
-  have hw := (table_ranges (r.1 + i)).1 ⟨r, hr, i, hi, rfl⟩
-  rw [word_byte_addr, byte_of_readW m _ (by omega_arith), h _ hw]
-  rfl
-
-theorem words_of_holds {m : Mem} {B : Addr} {k : Spec.Sm4.Schedule} {d : Spec.Sm4.Direction}
-    (h : Proof.Sm4.Prepared.Holds layout m B k d) : WordsAt m B k (ofSpecDir d) := by
-  intro w hw
-  simp only [Mem.readW, BitVec.setWidth_eq]
-  refine Mem.read_eq_of_bytes fun j hj => ?_
-  obtain ⟨r, hr, i, hi, ho⟩ := (table_ranges (8 * w + j)).2 (by
-    rw [show (8 * w + j) / 8 = w by omega_arith]; exact hw)
-  have := h r hr i hi
-  rw [← ho, word_byte_addr, show (8 * w + j) / 8 = w by omega_arith, show (8 * w + j) % 8 = j by omega_arith] at this
-  rw [this]
-  show (preparedWord k (ofSpecDir d) ((8 * w + j) / 8)).extractLsb' (8 * ((8 * w + j) % 8)) 8 = _
-  rw [show (8 * w + j) / 8 = w by omega_arith, show (8 * w + j) % 8 = j by omega_arith]
-
-theorem entryW_eq (m : Mem) (B : Addr) (e j : Nat) :
-    entryW m B e j = m.readW (wordAddr B (tableSlot + 8 * e + j)) 64 := by
-  rw [entryW, wordAddr, show 8 * (tableSlot + 8 * e + j) = 8 * tableSlot + 64 * e + 8 * j by omega_arith]
-
-theorem preparedWord_entry (k : Spec.Sm4.Schedule) (d : Dir) {e j : Nat} (hj : j < 8) :
-    preparedWord k d (tableSlot + 8 * e + j) = Impl.Sm4.planeOf (dirKeys d k e) j := by
-  have hc : ¬ (tableSlot + 8 * e + j < tableSlot) := by omega_arith
-  simp only [preparedWord, hc, ↓reduceIte, keyEntry_eq]
-  rw [show (tableSlot + 8 * e + j - tableSlot) / 8 = e by omega_arith, show (tableSlot + 8 * e + j - tableSlot) % 8 = j by omega_arith]
-
-theorem preparedWord_mask (k : Spec.Sm4.Schedule) (d : Dir) {kv : Nat × BitVec 64} (hkv : kv ∈ keyMasks) :
-    preparedWord k d kv.1 = kv.2 := by
-  simp only [keyMasks, List.mem_cons, List.not_mem_nil, or_false] at hkv
-  rcases hkv with rfl | rfl | rfl <;> rfl
-
-theorem mask_in {kv : Nat × BitVec 64} (hkv : kv ∈ keyMasks) : evenSlot ≤ kv.1 ∧ kv.1 ≤ grpSlot := by
-  simp only [keyMasks, List.mem_cons, List.not_mem_nil, or_false] at hkv
-  rcases hkv with rfl | rfl | rfl <;> decide
-
-theorem readyAt_of_words {m : Mem} {B : Addr} {k : Spec.Sm4.Schedule} {d : Dir} (h : WordsAt m B k d) :
-    ReadyAt d m B k := by
-  refine ⟨fun kv hkv => by rw [h _ (.inl (mask_in hkv)), preparedWord_mask k d hkv], fun e he => ?_⟩
-  refine (Proof.Sm4.planeOf_rel (dirKeys d k e)).congr fun j hj => ?_
-  rw [entryW_eq, h _ (.inr (by rw [tableSlot_eq, tableEnd_eq]; omega_arith)), preparedWord_entry k d hj]
-
-theorem words_of_readyAt {m : Mem} {B : Addr} {k : Spec.Sm4.Schedule} {d : Dir} (h : ReadyAt d m B k) :
-    WordsAt m B k d := by
-  intro w hw
-  rcases hw with hw | hw
-  · have hkv : ∃ kv ∈ keyMasks, kv.1 = w := by
-      rw [evenSlot_eq, grpSlot_eq] at hw
-      simp only [keyMasks, List.mem_cons, List.not_mem_nil, or_false]
-      rcases (by omega_arith : w = 48 ∨ w = 49 ∨ w = 50) with rfl | rfl | rfl
-      · exact ⟨_, .inl rfl, rfl⟩
-      · exact ⟨_, .inr (.inl rfl), rfl⟩
-      · exact ⟨_, .inr (.inr rfl), rfl⟩
-    obtain ⟨kv, hkv, rfl⟩ := hkv
-    rw [h.1 kv hkv, preparedWord_mask k d hkv]
-  · obtain ⟨e, j, hj, rfl⟩ : ∃ e j, j < 8 ∧ w = tableSlot + 8 * e + j :=
-      ⟨(w - tableSlot) / 8, (w - tableSlot) % 8, by omega_arith, by omega_arith⟩
-    have he : e < 32 := by rw [tableSlot_eq, tableEnd_eq] at hw; omega_arith
-    rw [← entryW_eq, preparedWord_entry k d hj]
-    exact wordRel_eq (h.2 e he) hj
-
-/-! ## The bodies -/
-
-/-- `vg_sm4_prepare_keys`'s body, with its working space at `r5` exactly
-ECB's scratch buffer. -/
-theorem prepareBody_wp {s₀ : State} (hrd : s₀.rd = [⟨s₀.gpr .r3, 128⟩]) (hwr : s₀.wr = [⟨s₀.gpr .r5, 8 * slots⟩])
-    (dSS : Region.Disjoint ⟨s₀.gpr .r3, 128⟩ ⟨s₀.gpr .r5, 8 * slots⟩)
-    (fitK : (s₀.gpr .r3).toNat + 128 ≤ 2 ^ 64) (fitB : (s₀.gpr .r5).toNat + 8 * slots ≤ 2 ^ 64) :
-    WP isa prepareKeys s₀ fun s' => (∀ i < 18, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      WordsAt s'.mem (s₀.gpr .r5) (Spec.Sm4.scheduleAt s₀.mem (s₀.gpr .r3)) (dirOf (s₀.gpr .r4)) ∧ s'.lr=s₀.lr := by
-  let b := s₀.gpr .r5
-  have hwS : (⟨b, 8 * slots⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp [b]
-  have hrK : (⟨s₀.gpr .r3, 128⟩ : Region) ∈ s₀.rd := by rw [hrd]; simp
-  obtain ⟨s₁, e₁, b₁, g₁, sv₁, m₁, f₁, rd₁, wr₁⟩ := prologue_ok (b := b) rfl hwS
-  refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
-  have hk₁ : SchedPre s₁ b (s₀.gpr .r3) :=
-    ⟨b₁, by rw [wr₁]; exact hwS, fitB, List.mem_append_left _ (by rw [rd₁]; exact hrK), fitK, dSS⟩
-  have r3₁ : s₁.gpr .r3 = s₀.gpr .r3 := g₁ _ (by decide) (by decide)
-  have r4₁ : s₁.gpr .r4 = s₀.gpr .r4 := g₁ _ (by decide) (by decide)
-  have hsch : Spec.Sm4.scheduleAt s₁.mem (s₀.gpr .r3) = Spec.Sm4.scheduleAt s₀.mem (s₀.gpr .r3) :=
-    hk₁.sched_eq' (Nat.le_refl _) f₁
-  refine WP.seq (WP.mono (Q := KeysPost s₁ b (s₀.gpr .r3) (dirOf (s₀.gpr .r4))) ?_ fun s₂ k₂ => ?_)
-  · by_cases h0 : s₀.gpr .r4 = 0
-    · have : dirOf (s₀.gpr .r4) = .encrypt := by simp only [dirOf, h0, ite_true]
-      rw [this]
-      refine WP.seq (WP.ite false (by rw [eval_nonzero, r4₁, h0]; rfl) (fun h => by cases h)
-        fun _ => WP.of_runBlock ⟨_, rfl, ?_⟩)
-      exact WP.ite true (by rw [eval_zero, r4₁, h0]; rfl) (fun _ => keys_wp .encrypt hk₁ r3₁ m₁)
-        fun h => by cases h
-    · have : dirOf (s₀.gpr .r4) = .decrypt := by simp only [dirOf, h0, ite_false]
-      rw [this]
-      refine WP.seq (WP.ite true (by rw [eval_nonzero, r4₁]; simpa using h0) (fun _ =>
-        WP.mono (keys_wp .decrypt hk₁ r3₁ m₁) fun s k => ?_) fun h => by cases h)
-      have r4 : s.gpr .r4 = s₀.gpr .r4 := by
-        rw [k.regs .r4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r4₁]
-      exact WP.ite false (by rw [eval_zero, r4]; simpa using h0) (fun h => by cases h) fun _ => WP.of_runBlock ⟨_, rfl, k⟩
-  have base₂ : s₂.gpr sb = b := k₂.pre.base
-  have sv₂ : Saved s₀ b s₂.mem := fun i hi => by
-    rw [← sv₁ i hi]
-    refine k₂.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-    simp only [List.mem_singleton] at hr; subst hr
-    exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by rw [tableEnd_eq, savedSlot_eq]; omega_arith)
-      (by rw [savedSlot_eq]; omega_arith)
-  obtain ⟨s₃, e₃, rg₃, -, m₃, -, -⟩ := restore_ok (by rw [k₂.wr, wr₁]; exact hwS) base₂ sv₂
-  refine WP.of_runBlock ⟨s₃, e₃, rg₃, ?_,
-    (block_lr_of_run e₃ (by lit_decide)).trans (k₂.lr.trans (block_lr_of_run e₁ (by lit_decide)))⟩
-  rw [m₃, ← hsch]
-  exact words_of_readyAt ⟨k₂.masks.at base₂, fun e he => by
-    have := k₂.key.keys e he; rw [base₂] at this; exact this⟩
-
-/-- The rounds with the round keys in the order of `d` are its cipher. -/
-theorem quads_spec (d : Dir) (sch : Spec.Sm4.Schedule) (blk : Spec.Sm4.Block) :
-    Proof.Sm4.outBlock (Proof.Sm4.quads .enc (dirKeys d sch) 8 (Proof.Sm4.ofBlock blk)) =
-      Proof.Sm4.blockFn sch (specDirPPC64LE d) blk := by
-  cases d
-  · simp only [Proof.Sm4.blockFn, specDirPPC64LE, Spec.Sm4.encryptBlock, Proof.Sm4.crypt_eq]; rfl
-  · simp only [Proof.Sm4.blockFn, specDirPPC64LE, Spec.Sm4.decryptBlock, Proof.Sm4.crypt_eq]; rfl
-
-/-- The registers' saves write their slots alone. -/
-theorem save_saved {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr) (hb : s.gpr sb = b) :
-    ∃ s', runBlock isa saveRegs s = some s' ∧ Saved s b s'.mem ∧ s'.gpr = s.gpr ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [⟨b + BitVec.ofNat 64 (8 * savedSlot), 144⟩] s.mem s'.mem := by
-  let L : List (Nat × Reg) := (List.range 18).map fun i => (savedSlot + i, sreg i)
-  have hL : saveRegs = L.map fun x => stS x.1 x.2 := by
-    rw [saveRegs, savedRegs_eq]; simp only [L, List.map_map]; rfl
-  have hslots : L.map (·.1) = (List.range 18).map fun i => savedSlot + i := by
-    simp only [L, List.map_map]; rfl
-  have hw' := hw
-  rw [slots_eq] at hw'
-  obtain ⟨s', e', g', rd', wr', f', -, v'⟩ := stS_list_ok ⟨b + BitVec.ofNat 64 (8 * savedSlot), 144⟩ L s
-    (by rw [hslots]; decide)
-    (fun x hx => by
-      simp only [L, List.mem_map, List.mem_range] at hx
-      obtain ⟨i, hi, rfl⟩ := hx
-      refine ⟨by rw [savedSlot_eq]; omega_arith, ⟨_, hw', ?_⟩, ?_⟩
-      · rw [hb]; exact VG.Offset.contains_base b (by rw [savedSlot_eq]; omega_arith) (by rw [savedSlot_eq]; omega_arith)
-      · rw [hb, wordAddr]
-        exact VG.Offset.contains b (by rw [savedSlot_eq]; omega_arith) (by rw [savedSlot_eq]; omega_arith)
-          (by rw [savedSlot_eq]; omega_arith))
-  refine ⟨s', by rw [hL]; exact e', fun i hi => ?_, g', rd', wr', f'⟩
-  have := v' (savedSlot + i, sreg i) (by simp only [L, List.mem_map, List.mem_range]; exact ⟨i, hi, rfl⟩)
-  simp only [slotW, g', hb] at this
-  exact this
-
-/-- `vg_sm4_crypt_prepared`'s body, with its working space at `r3` ECB's
-scratch buffer, holding the round keys `k` in the order of `d`. -/
-theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .r3, 8 * slots⟩ : Region) ∈ s₀.wr)
-    (fitB : (s₀.gpr .r3).toNat + 8 * slots ≤ 2 ^ 64) {k : Spec.Sm4.Schedule} {d : Dir}
-    (hr : ReadyAt d s₀.mem (s₀.gpr .r3) k) :
-    WP isa cryptPrepared s₀ fun s' => (∀ i < 18, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      ReadyAt d s'.mem (s₀.gpr .r3) k ∧
-      Frame [⟨s₀.gpr .r3, 8 * tableSlot⟩, ⟨s₀.gpr .r3 + BitVec.ofNat 64 (8 * savedSlot), 144⟩] s₀.mem s'.mem ∧
-      s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧
-      ∀ j < 16, Spec.Sm4.blockAt s'.mem (s₀.gpr .r3 + BitVec.ofNat 64 (8 * tailSlot + 16 * j)) =
-        Proof.Sm4.blockFn k (specDirPPC64LE d) (Spec.Sm4.blockAt s₀.mem (s₀.gpr .r3 + BitVec.ofNat 64 (8 * tailSlot + 16 * j))) := by
-  generalize hb : s₀.gpr .r3 = b at hwr fitB hr ⊢
-  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁⟩ := movR_ok s₀ sb .r3
-  have b₁ : s₁.gpr sb = b := r₁.trans hb
-  obtain ⟨s₂, e₂, sv₂, g₂, rd₂, wr₂, f₂⟩ := save_saved (b := b) (by rw [wr₁]; exact hwr) b₁
-  obtain ⟨s₃, e₃, r₃, o₃, m₃, rd₃, wr₃⟩ := slotAddr_ok s₂ .r11 tableEnd (by decide)
-  have b₃ : s₃.gpr sb = b := by rw [o₃ _ (by decide), g₂, b₁]
-  have hfit := fitB
-  rw [slots_eq] at hfit
-  have slot₃ : ∀ w < savedSlot, s₃.mem.readW (wordAddr b w) 64 = s₀.mem.readW (wordAddr b w) 64 := fun w hw => by
-    rw [m₃, ← m₁]
-    refine f₂.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-    simp only [List.mem_singleton] at hr; subst hr
-    exact VG.Offset.disjoint b (.inl (by rw [savedSlot_eq] at hw ⊢; omega_arith)) (by rw [savedSlot_eq] at hw; omega_arith)
-      (by rw [savedSlot_eq]; omega_arith)
-  have hkey : KeyCtx s₃ (dirKeys d k) :=
-    { scr := by rw [b₃, wr₃, wr₂, wr₁]; exact hwr
-      fit := by rw [b₃]; exact fitB
-      keys := fun e he => (hr.2 e he).congr fun j hj => by
-        rw [b₃, entryW_eq, entryW_eq, slot₃ (tableSlot + 8 * e + j) (by rw [tableSlot_eq, savedSlot_eq]; omega_arith)] }
-  have hm₃ : MasksOk s₃ := fun kv hkv => by
-    show s₃.mem.readW (wordAddr (s₃.gpr sb) kv.1) 64 = kv.2
-    rw [b₃, slot₃ _ (by have := mask_in hkv; rw [grpSlot_eq] at this; rw [savedSlot_eq]; omega_arith)]
-    exact hr.1 kv hkv
-  refine WP.seq (WP.of_runBlock ⟨s₃, by
-    rw [runBlock_app, runBlock_app, e₁, Option.bind_some, e₂, Option.bind_some, e₃], ?_⟩)
-  refine WP.seq (WP.mono (crypt16_wp hkey hm₃ (by rw [r₃, b₃, g₂, b₁])) fun s₄ ⟨c₄, o₄⟩ => ?_)
-  have base₄ : s₄.gpr sb = b := by rw [c₄.base, b₃]
-  have f₄ : Frame [⟨b, 8 * tableSlot⟩] s₃.mem s₄.mem := by have := c₄.frame; rw [b₃] at this; exact this
-  have sv₄ : Saved s₁ b s₄.mem := fun i hi => by
-    rw [← sv₂ i hi, ← m₃]
-    refine f₄.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-    simp only [List.mem_singleton] at hr; subst hr
-    exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by rw [tableSlot_eq, savedSlot_eq]; omega_arith)
-      (by rw [savedSlot_eq]; omega_arith)
-  obtain ⟨s₅, e₅, rg₅, -, m₅, rd₅, wr₅⟩ := restore_ok (by rw [c₄.wr, wr₃, wr₂, wr₁]; exact hwr) base₄ sv₄
-  refine WP.of_runBlock ⟨s₅, e₅, fun i hi => by rw [rg₅ i hi, o₁ _ (sreg_ne i hi)], ?_, ?_,
-    by rw [rd₅, c₄.rd, rd₃, rd₂, rd₁], by rw [wr₅, c₄.wr, wr₃, wr₂, wr₁], fun j hj => ?_⟩
-  · refine ⟨fun kv hkv => by rw [m₅]; exact c₄.masks.at base₄ kv hkv, fun e he => (hr.2 e he).congr fun j hj => ?_⟩
-    rw [entryW_eq, entryW_eq, m₅, ← slot₃ (tableSlot + 8 * e + j) (by rw [tableSlot_eq, savedSlot_eq]; omega_arith)]
-    refine f₄.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-    simp only [List.mem_singleton] at hr; subst hr
-    exact VG.Offset.disjoint_base b (by first | omega_arith | (rw [tableSlot_eq]; omega_arith))
-      (by first | omega_arith | (rw [tableSlot_eq]; omega_arith))
-  · rw [m₅]
-    have l₂ : Frame [⟨b, 8 * tableSlot⟩, ⟨b + BitVec.ofNat 64 (8 * savedSlot), 144⟩] s₀.mem s₃.mem := by
-      rw [m₃, ← m₁]
-      exact f₂.sub fun r hr => ⟨⟨b + BitVec.ofNat 64 (8 * savedSlot), 144⟩, by simp, by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact VG.Offset.sub b (d := 8 * savedSlot) (n := 144) (e := 8 * savedSlot) (k := 144) (by omega_arith) (by omega_arith)⟩
-    exact l₂.trans (f₄.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩)
-  · have := o₄ j hj
-    simp only [tailBlock, base₄, b₃] at this
-    rw [m₅, this, quads_spec, m₃]
-    refine congrArg _ (Vector.ext fun i hi => ?_)
-    simp only [Spec.Sm4.blockAt, Vector.getElem_ofFn]
-    rw [VG.Offset.add_add, ← m₁]
-    refine f₂.bytes (R := ⟨b, 8 * savedSlot⟩) (fun r hr => ?_) (by show 8 * savedSlot ≤ 2 ^ 64; rw [savedSlot_eq]; omega_arith)
-      (by show 8 * tailSlot + 16 * j + i < 8 * savedSlot; rw [tailSlot_eq, savedSlot_eq]; omega_arith)
-    simp only [List.mem_singleton] at hr; subst hr
-    exact VG.Offset.base_disjoint b (by omega_arith) (by rw [savedSlot_eq]; omega_arith)
-
-end VG.Proof.Sm4.PPC64LE
-
-end
-
-end
-
-/-!
-# SM4's prepared round keys and batches on PPC64LE meet their contracts
+# SM4's prepared round keys and batches on PPC64LE
 
 `prep_correct` and `crypt_correct`: `vg_sm4_prepare_keys` and
-`vg_sm4_crypt_prepared` against `Proof.Sm4.Prepared`, with `layout`. Each
-body runs from the state narrowed to ECB's scratch buffer (`prepareBody_wp`,
-`cryptBody_wp`) and then from the whole working space (`Exec.widen`), which it
-changes only where the narrowed run may. A batch's blocks are ECB in the
-direction and under the round keys of any table encoding that its working
-space holds: the run from it is the run from the table the precondition
-gives (`Exec.det`).
+`vg_sm4_crypt_prepared` against `Proof.Sm4.Prepared`, with `layout`: the
+table is the round keys in the order the rounds use them (`KeysAt`). A
+batch's loop is eight times four rounds on the four groups
+(`rounds4_run`), whose state after `m` of them is `quads` of the blocks'
+words.
 -/
 
 @[expose] public section
 
 namespace VG.Proof.Sm4.PPC64LE
 
-open VG VG.PPC64LE VG.PPC64LE.StraightK VG.Impl.Sm4.PPC64LE
+open VG VG.PPC64LE VG.PPC64LE.Bytes VG.PPC64LE.RegUpd VG.Impl.Sm4.PPC64LE
 open VG.Proof.Sm4 (specDirPPC64LE)
 open VG.Proof.Sm4.Prepared (Holds Keeps)
 
-/-! ## Narrowing the working space -/
+/-- The table's slots, as a byte range. -/
+def layout : Prepared.Layout where
+  table := [(8 * tableSlot, 128)]
+  encode k d i := (keyEntry k (ofSpecDir d) ((i - 8 * tableSlot) / 4)).extractLsb' (8 * (i % 4)) 8
+  buf := 8 * tailSlot
+  blocks := 16
+  prepScratch := [(8 * tableSlot, 128)]
+  cryptScratch := [(8 * tailSlot, 256)]
+  size := 8 * slots
 
-/-- `s` with its writable region the first `8 * slots` bytes of `ws`. -/
-abbrev narrow (s : State) (ws : Addr) : State := s.withRegions s.rd [⟨ws, 8 * slots⟩]
+theorem size_eq : layout.size = 8 * slots := rfl
 
-theorem narrow_covers (s : State) {ws : Addr} {len : Nat} (hw : s.wr = [⟨ws, len⟩]) (hl : 8 * slots ≤ len) :
-    Covers ((narrow s ws).rd ++ (narrow s ws).wr) (s.rd ++ s.wr) ∧ Covers (narrow s ws).wr s.wr := by
-  have h : Covers [⟨ws, 8 * slots⟩] s.wr := Covers.of_sub fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr
-    exact ⟨⟨ws, len⟩, by rw [hw]; simp, 0, by rw [BitVec.add_zero], by show 0 + 8 * slots ≤ len; omega_using [hl]⟩
-  exact ⟨Covers.append (fun _ _ h => h) h, h⟩
+/-! ## The table -/
 
-/-- A run from the narrowed state is a run from `s`, to the state with `s`'s regions. -/
-theorem exec_widen {c : Prog isa} {s s' : State} {t : List Leak} {ws : Addr} {len : Nat}
-    (hw : s.wr = [⟨ws, len⟩]) (hl : 8 * slots ≤ len) (h : Exec isa c (narrow s ws) t s') :
-    Exec isa c s t (s'.withRegions s.rd s.wr) := by
-  have := Exec.widen h (narrow_covers s hw hl).1 (narrow_covers s hw hl).2
-  rwa [State.withRegions_withRegions, State.withRegions_self] at this
+/-- The round keys `k` in the order of `d`, in the working space at `B`. -/
+def KeysAt (m : Mem) (B : Addr) (k : Spec.Sm4.Schedule) (d : Dir) : Prop :=
+  ∀ e < 32, m.readW (B + BitVec.ofNat 64 (256 + 4 * e)) 32 = keyEntry k d e
 
-/-- The bytes of `ws` from `8 * slots` on keep their values. -/
-theorem keeps_of_frame {m m' : Mem} {ws : Addr} {wsLen : Nat} {rs : List (Nat × Nat)}
-    (hf : Frame [⟨ws, 8 * slots⟩] m m') (fit : ws.toNat + wsLen * 8 ≤ 2 ^ 64)
-    (hrs : ∀ i, (∀ r ∈ rs, i < r.1 ∨ r.1 + r.2 ≤ i) → 8 * slots ≤ i) :
-    Keeps ws wsLen rs m m' := fun i hi hout =>
-  hf _ fun r hr hc => by
-    simp only [List.mem_singleton] at hr; subst hr
-    simp only [Region.Contains] at hc
-    rw [Mem.sub_ofNat_toNat ws (by omega_using [fit, hi])] at hc
-    have := hrs i hout
-    omega_using [hc, this]
+theorem byte_of_readW (m : Mem) (a : Addr) {j : Nat} (hj : j < 4) :
+    m (a + BitVec.ofNat 64 j) = (m.readW a 32).extractLsb' (8 * j) 8 := by
+  rw [← Mem.extractLsb'_read m a (n := 4) hj]
+  simp only [Mem.readW]
+  rfl
+
+theorem holds_of_keys {m : Mem} {B : Addr} {k : Spec.Sm4.Schedule} {d : Spec.Sm4.Direction}
+    (h : KeysAt m B k (ofSpecDir d)) : Holds layout m B k d := by
+  intro r hr i hi
+  rw [List.mem_singleton.mp hr] at hi ⊢
+  replace hi : i < 128 := hi
+  show m (B + BitVec.ofNat 64 (256 + i)) = (keyEntry k (ofSpecDir d) ((256 + i - 256) / 4)).extractLsb' (8 * ((256 + i) % 4)) 8
+  rw [show 256 + i - 256 = i by omega, show (256 + i) % 4 = i % 4 by omega, ← h (i / 4) (by omega),
+    ← byte_of_readW m _ (by omega), VG.Offset.add_add, show 256 + 4 * (i / 4) + i % 4 = 256 + i by omega]
+
+theorem keys_of_holds {m : Mem} {B : Addr} {k : Spec.Sm4.Schedule} {d : Spec.Sm4.Direction}
+    (h : Holds layout m B k d) : KeysAt m B k (ofSpecDir d) := by
+  refine fun e he => ext_bytes32 fun j hj => ?_
+  have := h _ (List.mem_singleton_self _) (4 * e + j) (by show 4 * e + j < 128; omega)
+  replace this : m (B + BitVec.ofNat 64 (256 + (4 * e + j))) =
+    (keyEntry k (ofSpecDir d) ((256 + (4 * e + j) - 256) / 4)).extractLsb' (8 * ((256 + (4 * e + j)) % 4)) 8 := this
+  rw [show (256 + (4 * e + j) - 256) / 4 = e by omega, show (256 + (4 * e + j)) % 4 = j by omega] at this
+  rw [← this, ← byte_of_readW m _ hj, VG.Offset.add_add, Nat.add_assoc]
+
+/-- The half `h` of a doubleword in memory. -/
+theorem readW_half (m : Mem) (a : Addr) {h : Nat} (hh : h < 2) :
+    m.readW (a + BitVec.ofNat 64 (4 * h)) 32 = (m.readW a 64).extractLsb' (32 * h) 32 := by
+  have := read_extract m a (n := 8) (k := 4 * h) (l := 4) (by omega)
+  simp only [Mem.readW, BitVec.setWidth_eq]
+  exact this.symm.trans (by rw [show 8 * (4 * h) = 32 * h by omega])
+
+theorem half_rotr (x : BitVec 64) {h : Nat} (hh : h < 2) :
+    (x.rotateRight 32).extractLsb' (32 * h) 32 = x.extractLsb' (32 * (1 - h)) 32 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, BitVec.getLsbD_rotateRight]
+  rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+  · simp only [show 32 * 0 + i < 64 - 32 % 64 by omega, ite_true]; exact congrArg _ (by omega)
+  · simp only [show ¬ 32 * 1 + i < 64 - 32 % 64 by omega, ite_false, show 32 * 1 + i < 64 by omega, decide_true, Bool.true_and]
+    exact congrArg _ (by omega)
+
+/-- What a pair of round keys is stored as. -/
+def pairOf : Dir → BitVec 64 → BitVec 64
+  | .encrypt, x => x
+  | .decrypt, x => x.rotateRight 32
+
+/-- The doubleword of the schedule that it comes from. -/
+def pairAt : Dir → Nat → Nat
+  | .encrypt, n => n
+  | .decrypt, n => 15 - n
+
+theorem pair_entry (d : Dir) (m : Mem) (p : Addr) {n h : Nat} (hn : n < 16) (hh : h < 2) :
+    (pairOf d (m.readW (p + BitVec.ofNat 64 (8 * pairAt d n)) 64)).extractLsb' (32 * h) 32 =
+      keyEntry (Spec.Sm4.scheduleAt m p) d (2 * n + h) := by
+  cases d
+  · rw [pairOf, ← readW_half _ _ hh, VG.Offset.add_add, pairAt, show 8 * n + 4 * h = 4 * (2 * n + h) by omega,
+      schedule_readW _ _ _ (by omega)]
+    rfl
+  · rw [pairOf, half_rotr _ hh, ← readW_half _ _ (by omega), VG.Offset.add_add, pairAt,
+      show 8 * (15 - n) + 4 * (1 - h) = 4 * (31 - (2 * n + h)) by omega, schedule_readW _ _ _ (by omega)]
+    rfl
+
+theorem keyPair_run (d : Dir) {n : Nat} (hn : n < 16) (s : State)
+    (hr : InRegions (s.rd ++ s.wr) (s.gpr .r3 + BitVec.ofNat 64 (8 * pairAt d n)) 8)
+    (hw : InRegions s.wr (s.gpr .r5 + BitVec.ofNat 64 (256 + 8 * n)) 8) :
+    ∃ t, runBlock isa (keyPair d n) s = some t ∧ Same [.r9] [] s t ∧
+      t.mem = s.mem.writeW (s.gpr .r5 + BitVec.ofNat 64 (256 + 8 * n))
+        (pairOf d (s.mem.readW (s.gpr .r3 + BitVec.ofNat 64 (8 * pairAt d n)) 64)) := by
+  have e8 : 8 * (tableSlot + n) = 256 + 8 * n := by rw [tableSlot_eq]; omega
+  let a := s.write .r9 (s.mem.readW (s.gpr .r3 + BitVec.ofNat 64 (8 * pairAt d n)) 64)
+  have sa : Same [.r9] [] s a := .write _ _ _
+  have fin : ∀ b : State, Same [.r9] [] s b → Same [.r9] [] s
+      { b with mem := b.mem.writeW (b.gpr .r5 + BitVec.ofNat 64 (8 * (tableSlot + n))) (b.gpr .r9) } := fun b h =>
+    ⟨h.gpr, fun x hx => (by cases x <;> rfl : _ = b.readX x).trans (h.vec x hx), h.rd, h.wr, h.sp, h.lr, h.syms⟩
+  cases d
+  · refine ⟨_, by rw [keyPair, runBlock_cons, exec_load_d (off := 8 * n) (by decide) (by omega) hr, runStep_some,
+      runBlock_cons, exec_store_d (by decide) (by omega) (by rw [e8]; exact hw), runStep_some, runBlock_nil]; rfl, fin a sa, ?_⟩
+    rw [e8]
+    exact congrArg (s.mem.writeW _) (gpr_write_self s .r9 _)
+  · let b := a.write .r9 ((a.gpr .r9).rotateRight 32)
+    have sb : Same [.r9] [] s b := sa.trans (.write _ _ _)
+    refine ⟨_, by rw [keyPair, runBlock_cons, exec_load_d (off := 8 * (15 - n)) (by decide) (by omega) hr, runStep_some,
+      runBlock_cons, exec_rotr_d (by decide), runStep_some, runBlock_cons,
+      exec_store_d (by decide) (by omega) (by rw [e8]; exact hw), runStep_some, runBlock_nil]; rfl, fin b sb, ?_⟩
+    rw [e8]
+    refine congrArg (s.mem.writeW _) ((gpr_write_self a .r9 _).trans ?_)
+    rw [gpr_write_self]; rfl
+
+theorem keyPairs_run (d : Dir) (s : State) {ws : Region} (hk : (⟨s.gpr .r3, 128⟩ : Region) ∈ s.rd) (hw : ws ∈ s.wr)
+    (hb : ws.base = s.gpr .r5) (hl : 8 * slots ≤ ws.len) (hd : Region.Disjoint ⟨s.gpr .r3, 128⟩ ws) : ∀ n ≤ 16,
+    ∃ t, runBlock isa ((List.range n).flatMap (keyPair d)) s = some t ∧ Same [.r9] [] s t ∧
+      Frame [⟨s.gpr .r5 + BitVec.ofNat 64 256, 128⟩] s.mem t.mem ∧
+      ∀ m < n, t.mem.readW (s.gpr .r5 + BitVec.ofNat 64 (256 + 8 * m)) 64 =
+        pairOf d (s.mem.readW (s.gpr .r3 + BitVec.ofNat 64 (8 * pairAt d m)) 64) := by
+  have hp : ∀ n < 16, pairAt d n < 16 := fun n hn => by cases d <;> simp only [pairAt] <;> omega
+  intro n
+  induction n with
+  | zero => exact fun _ => ⟨s, rfl, .refl _ _ s, .refl _ _, fun _ h => absurd h (by omega)⟩
+  | succ n ih =>
+    intro hn
+    obtain ⟨a, ea, sa, fa, va⟩ := ih (by omega)
+    have r3 : a.gpr .r3 = s.gpr .r3 := sa.gpr _ (by decide)
+    have r5 : a.gpr .r5 = s.gpr .r5 := sa.gpr _ (by decide)
+    have hpn := hp n (by omega)
+    obtain ⟨b, eb, sb, mb⟩ := keyPair_run d (n := n) (by omega) a
+      (by rw [r3, sa.rd]; exact ⟨_, List.mem_append_left _ hk, VG.Offset.contains_base _ (by omega) (by omega)⟩)
+      (by rw [r5, sa.wr]; refine ⟨_, hw, ?_⟩; rw [← hb]; rw [slots_eq] at hl
+          exact VG.Offset.contains_base ws.base (by omega) (by omega))
+    rw [r3, r5] at mb
+    refine ⟨b, ?_, sa.trans sb, ?_, fun m hm => ?_⟩
+    · rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+      exact run_append ea eb
+    · rw [mb]
+      refine fa.writeW List.mem_cons_self _ ?_
+      exact VG.Offset.contains _ (by omega) (by omega) (by omega)
+    · rw [mb]
+      by_cases e : m = n
+      · subst e
+        rw [Mem.readW_writeW_self64]
+        refine congrArg (pairOf d) (fa.readW (r := ⟨s.gpr .r3, 128⟩) (VG.Offset.contains_base _ (by omega) (by omega)) (fun r hr => ?_) (by decide))
+        rw [List.mem_singleton.mp hr, ← hb]
+        exact hd.sub_right (VG.Offset.sub_base ws.base (by rw [slots_eq] at hl; omega))
+      · rw [← va m (by omega)]
+        exact (Frame.refl [⟨s.gpr .r5 + BitVec.ofNat 64 (256 + 8 * n), 8⟩] a.mem |>.writeW List.mem_cons_self _
+          (Region.contains_self _ _)).readW (Region.contains_self _ _) (fun r hr => by
+            rw [List.mem_singleton.mp hr]; exact VG.Offset.disjoint _ (by omega) (by omega) (by omega)) (by decide)
 
 /-! ## The preparation -/
 
@@ -423,68 +202,48 @@ def prepPPC64LE : Contract PPC64LE.isa where
     s₁.gpr .r3 = s₂.gpr .r3 ∧ s₁.gpr .r4 = s₂.gpr .r4 ∧ s₁.gpr .r5 = s₂.gpr .r5 ∧
       s₁.gpr .r6 = s₂.gpr .r6 ∧ s₁.sp = s₂.sp
 
-theorem size_eq : layout.size = 8 * slots := rfl
+theorem abi_of_same {gs : List Reg} {ch : List VSR} {s t : State} (h : Same gs ch s t) (hg : ∀ r ∈ preserved, r ∉ gs) :
+    abiPreserved s t := ⟨fun r hr => h.gpr r (hg r hr), h.sp, h.lr⟩
 
-/-- The registers the bodies may write. -/
-def bodyWrites : List Reg :=
-  [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .r14, .r15, .r16, .r17, .r18, .r19, .r20,
-   .r21, .r22, .r23, .r24, .r25, .r26, .r27, .r28, .r29, .r30, .r31]
+/-- A frame inside the working space, as the layout says it. -/
+theorem keeps_of_frame {m m' : Mem} {ws : Addr} {wsLen o n : Nat} (hf : Frame [⟨ws + BitVec.ofNat 64 o, n⟩] m m')
+    (fit : 8 * wsLen ≤ 2 ^ 64) (ho : o + n ≤ 2 ^ 64) : Keeps ws wsLen [(o, n)] m m' := fun i hi hout =>
+  hf _ fun r hr hc => by
+    rw [List.mem_singleton.mp hr] at hc
+    have := (VG.Offset.lt_iff (ws + BitVec.ofNat 64 i) ws ho).1 (by simp only [Region.Contains] at hc; omega)
+    rw [Mem.sub_ofNat_toNat ws (by omega)] at this
+    have := hout _ (List.mem_singleton_self _)
+    simp only at this
+    omega
 
-/-- The callee-saved registers, from those the bodies restore and `r2`. -/
-theorem helperAbi_of {c : Prog isa} {s s' : State} {t : List Leak} (he : Exec isa c s t s')
-    (hlr : s'.lr = s.lr) (h₁ : ∀ i < 18, s'.gpr (sreg i) = s.gpr (sreg i)) (h₂ : s'.gpr .r2 = s.gpr .r2) :
-    abiPreserved s s' := by
-  refine ⟨fun r hr => ?_, Exec.sp he, hlr⟩
-  simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl
-  · exact h₂
-  · exact h₁ 0 (by omega_using [])
-  · exact h₁ 1 (by omega_using [])
-  · exact h₁ 2 (by omega_using [])
-  · exact h₁ 3 (by omega_using [])
-  · exact h₁ 4 (by omega_using [])
-  · exact h₁ 5 (by omega_using [])
-  · exact h₁ 6 (by omega_using [])
-  · exact h₁ 7 (by omega_using [])
-  · exact h₁ 8 (by omega_using [])
-  · exact h₁ 9 (by omega_using [])
-  · exact h₁ 10 (by omega_using [])
-  · exact h₁ 11 (by omega_using [])
-  · exact h₁ 12 (by omega_using [])
-  · exact h₁ 13 (by omega_using [])
-  · exact h₁ 14 (by omega_using [])
-  · exact h₁ 15 (by omega_using [])
-  · exact h₁ 16 (by omega_using [])
-  · exact h₁ 17 (by omega_using [])
+theorem ofSpecDir_specDirA (d : Dir) : ofSpecDir (specDirPPC64LE d) = d := by cases d <;> rfl
 
 theorem prep_correct (s : State) (hs : prepPPC64LE.pre s) :
     ∃ t s', Exec isa prepareKeys s t s' ∧ abiPreserved s s' ∧ prepPPC64LE.post s s' := by
   obtain ⟨hrd, hwr, dSS, fitK, fitW, -, hsz⟩ := hs
   rw [size_eq] at hsz
-  have hl : 8 * slots ≤ (s.gpr .r6).toNat * 8 := by omega_using [hsz]
-  have w := prepareBody_wp (s₀ := narrow s (s.gpr .r5)) hrd rfl
-    (dSS.sub_right (Region.sub_prefix hl)) fitK (by show (s.gpr .r5).toNat + 8 * slots ≤ 2 ^ 64; omega_using [fitW, hsz])
-  obtain ⟨t, s', he, h₁, h₂, hlr⟩ := w
-  have hc : writesOnly bodyWrites prepareKeys = true := by lit_decide
-  have h2 := Exec.gpr (c := prepareKeys) (r := .r2) (by
-    intro i hi hd
-    unfold writesOnly at hc
-    rw [Code.allInstrs_eq,List.all_eq_true] at hc
-    have hh := hc i hi
-    rw [hd] at hh
-    exact (by decide : Reg.r2 ∉ bodyWrites) (List.contains_iff_mem.mp hh)) he (.inr (by decide))
-  have f := (Exec.regions he (by lit_decide)).2.2.2
-  have he' := exec_widen hwr hl he
-  refine ⟨t, s'.withRegions s.rd s.wr, he',
-    helperAbi_of he' hlr h₁ h2, ?_,
-    keeps_of_frame f fitW fun i hi => ?_⟩
-  · refine holds_of_words ?_
-    rw [← specDirA_dirOf, ofSpecDir_specDirA]
-    exact h₂
-  · have := hi _ (List.mem_singleton_self _)
-    simp only at this
-    omega_using [this]
+  have key : ∀ d, WP isa (.block ((List.range 16).flatMap (keyPair d))) s fun s' => abiPreserved s s' ∧
+      KeysAt s'.mem (s.gpr .r5) (Spec.Sm4.scheduleAt s.mem (s.gpr .r3)) d ∧
+      Keeps (s.gpr .r5) (s.gpr .r6).toNat layout.prepScratch s.mem s'.mem := fun d => by
+    obtain ⟨t, e, st, f, v⟩ := keyPairs_run d s (ws := ⟨s.gpr .r5, (s.gpr .r6).toNat * 8⟩) (by rw [hrd]; exact List.mem_cons_self)
+      (by rw [hwr]; exact List.mem_cons_self) rfl (by show 8 * slots ≤ (s.gpr .r6).toNat * 8; omega) dSS 16 (by decide)
+    refine WP.of_runBlock ⟨t, e, abi_of_same st (by decide), fun e he => ?_, keeps_of_frame f (by omega) (by decide)⟩
+    have := readW_half t.mem (s.gpr .r5 + BitVec.ofNat 64 (256 + 8 * (e / 2))) (h := e % 2) (by omega)
+    rw [VG.Offset.add_add, show 256 + 8 * (e / 2) + 4 * (e % 2) = 256 + 4 * e by omega, v _ (by omega),
+      pair_entry d _ _ (by omega) (by omega), show 2 * (e / 2) + e % 2 = e by omega] at this
+    exact this
+  have w : WP isa prepareKeys s fun s' => abiPreserved s s' ∧
+      KeysAt s'.mem (s.gpr .r5) (Spec.Sm4.scheduleAt s.mem (s.gpr .r3)) (dirOf (s.gpr .r4)) ∧
+      Keeps (s.gpr .r5) (s.gpr .r6).toNat layout.prepScratch s.mem s'.mem := by
+    by_cases h0 : s.gpr .r4 = 0
+    · rw [show dirOf (s.gpr .r4) = .encrypt by simp only [dirOf, h0, ite_true]]
+      exact WP.ite true (by rw [eval_zero, h0]; rfl) (fun _ => key .encrypt) fun h => by cases h
+    · rw [show dirOf (s.gpr .r4) = .decrypt by simp only [dirOf, h0, ite_false]]
+      exact WP.ite false (by rw [eval_zero]; simpa using h0) (fun h => by cases h) fun _ => key .decrypt
+  obtain ⟨t, s', he, ha, hk, hf⟩ := w
+  refine ⟨t, s', he, ha, holds_of_keys ?_, hf⟩
+  rw [← specDirA_dirOf, ofSpecDir_specDirA]
+  exact hk
 
 /-! ## A batch -/
 
@@ -515,75 +274,278 @@ theorem blocks_of (B : Addr) {m m' : Mem} {k : Spec.Sm4.Schedule} {d : Spec.Sm4.
   simp only [Function.comp_apply, VG.Offset.add_add]
   exact h j hj
 
-/-- The masks' bytes, the same in two working spaces holding tables. -/
-theorem mask_byte {m m' : Mem} {B : Addr} {k k' : Spec.Sm4.Schedule} {d d' : Dir}
-    (h : WordsAt m B k d) (h' : WordsAt m' B k' d') {i : Nat} (hi : 8 * evenSlot ≤ i ∧ i < 8 * (grpSlot + 1)) :
-    m' (B + BitVec.ofNat 64 i) = m (B + BitVec.ofNat 64 i) := by
-  have hw : (evenSlot ≤ i / 8 ∧ i / 8 ≤ grpSlot) ∨ (tableSlot ≤ i / 8 ∧ i / 8 < tableEnd) := .inl (by omega_using [hi])
-  rw [word_byte_addr, byte_of_readW m' (wordAddr B (i / 8)) (j := i % 8) (by omega_using []),
-    byte_of_readW m (wordAddr B (i / 8)) (j := i % 8) (by omega_using []), h _ hw, h' _ hw]
-  have hm : ∀ (k : Spec.Sm4.Schedule) (d : Dir), preparedWord k d (i / 8) =
-      (keyMasks.find? (·.1 = i / 8)).elim 0 (·.2) := fun _ _ => by
-    have hc : i / 8 < tableSlot := by rw [tableSlot_eq]; rw [grpSlot_eq] at hi; omega_using [hi]
-    simp only [preparedWord, hc, ↓reduceIte]
-  rw [hm, hm]
+/-- The words of the sixteen blocks. -/
+def blk (m : Mem) (b : Addr) (j k : Nat) : Spec.Sm4.Block := Spec.Sm4.blockAt m (b + BitVec.ofNat 64 (blockOff j k))
+
+theorem blockOff_eq (j k : Nat) : blockOff j k = 0 + 16 * (4 * j + k) := by rw [blockOff, tailSlot_eq]
+
+/-- The registers a batch writes. -/
+def allX : List VSR := consts ++ bch ++ xs 4
+
+theorem gregs_mem : ∀ j < 4, ∀ x ∈ gregs j, x ∈ xs 4 := by decide
+theorem gregs_sep : ∀ i < 4, ∀ j < 4, i = j ∨ ∀ w < 4, xr (4 * i + w) ∉ gregs j ++ bch := by decide
+
+theorem loadGroups_run (s : State) (h : Ctls s.readX) (hl : Regs .enc s.readX) {len : Nat}
+    (hw : (⟨s.gpr .r3, len⟩ : Region) ∈ s.wr) (hlen : 8 * slots ≤ len) :
+    ∀ n ≤ 4, ∃ t, runBlock isa ((List.range n).flatMap fun j => loadGroup .r3 (blockOff j) j) s = some t ∧
+      Same [.r11] allX s t ∧ t.mem = s.mem ∧ Ctls t.readX ∧ Regs .enc t.readX ∧
+      ∀ j < n, ∀ e < 4, ∀ w < 4, lane t.readX j e w = Proof.Sm4.ofBlock (blk s.mem (s.gpr .r3) j e) w := by
+  intro n
+  induction n with
+  | zero => exact fun _ => ⟨s, rfl, .refl _ _ s, rfl, h, hl, fun _ h => absurd h (by omega)⟩
+  | succ n ih =>
+    intro hn
+    obtain ⟨a, ea, sa, ma, ca, ra, va⟩ := ih (by omega)
+    have r3 : a.gpr .r3 = s.gpr .r3 := sa.gpr _ (by decide)
+    obtain ⟨b, eb, sb, mb, vb⟩ := loadGroup_run (base := .r3) (by decide) (blockOff n) (j := n) (by omega) a ca
+      (fun k hk => by rw [blockOff_eq]; omega) (fun k hk => by
+        rw [slots_eq] at hlen
+        rw [r3, sa.rd, sa.wr, blockOff_eq]
+        exact ⟨_, List.mem_append_right _ hw, VG.Offset.contains_base _ (by omega) (by omega)⟩)
+    have cb : ∀ x ∈ consts, b.readX x = a.readX x := fun x hx => sb.vec x fun hm =>
+      (List.mem_append.mp hm).elim (fun h => (xs_ne (by decide) (gregs_mem n (by omega) x h)).2.1 hx)
+        ((show ∀ x ∈ consts, x ∉ bch by decide) x hx)
+    refine ⟨b, ?_, sa.trans (sb.imp (fun _ h => h) fun x hx => ?_), mb.trans ma, ca.congr cb, ra.congr cb,
+      fun j hj e he w hw => ?_⟩
+    · rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+      exact run_append ea eb
+    · rcases List.mem_append.mp hx with h | h
+      · exact List.mem_append_right _ (gregs_mem n (by omega) x h)
+      · exact List.mem_append_left _ (List.mem_append_right _ h)
+    · by_cases ej : j = n
+      · subst ej; rw [vb e he w hw, ma, r3]; rfl
+      · rw [lane, sb.vec _ ((gregs_sep j (by omega) n (by omega)).resolve_left ej w hw)]
+        exact va j (by omega) e he w hw
+
+/-! ### The rounds -/
+
+/-- After `8 - n` times four rounds, from the state `s` with the round keys `K`. -/
+structure RInv (s : State) (K : Nat → BitVec 32) (n : Nat) (t : State) : Prop where
+  pos : 1 ≤ n ∧ n ≤ 8
+  same : Same [.r10, .r11] allX s t
+  mem : t.mem = s.mem
+  ctls : Ctls t.readX
+  regs : Regs .enc t.readX
+  r10 : t.gpr .r10 = BitVec.ofNat 64 (256 + 16 * (8 - n))
+  r11 : t.gpr .r11 = BitVec.ofNat 64 n
+  lanes : ∀ j < 4, ∀ e < 4, ∀ w < 4, lane t.readX j e w = Proof.Sm4.quads .enc K (8 - n) (lane s.readX j e) w
+
+theorem rch_allX : ∀ x ∈ rch 4, x ∈ allX := by decide
+
+theorem rounds_wp {s : State} {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) ∈ s.wr) (hlen : 8 * slots ≤ len)
+    (hc : Ctls s.readX) (hl : Regs .enc s.readX) {k : Spec.Sm4.Schedule} {d : Dir} (hk : KeysAt s.mem (s.gpr .r3) k d)
+    (h10 : s.gpr .r10 = BitVec.ofNat 64 256) (h11 : s.gpr .r11 = BitVec.ofNat 64 8) :
+    WP isa (.loop (.block cryptBody) (.nonzero .d .r11)) s fun t => Same [.r10, .r11] allX s t ∧ t.mem = s.mem ∧
+      Ctls t.readX ∧ ∀ j < 4, ∀ e < 4, ∀ w < 4,
+        lane t.readX j e w = Proof.Sm4.quads .enc (keyEntry k d) 8 (lane s.readX j e) w := by
+  refine WP.loop (M := isa) (RInv s (keyEntry k d)) (fun n t h => ?_) 8 s
+    ⟨by decide, .refl _ _ s, rfl, hc, hl, h10, h11, fun _ _ _ _ _ _ => rfl⟩
+  obtain ⟨hn, st, mt, ct, rt, t10, t11, lt⟩ := h
+  have hslots := slots_eq
+  have t3 : t.gpr .r3 = s.gpr .r3 := st.gpr _ (by decide)
+  have ea := exec_lxvd2x .v16 .r3 .r10 t (by decide) (by
+    rw [t3, t10, st.rd, st.wr]
+    exact ⟨_, List.mem_append_right _ hw, VG.Offset.contains_base _ (by omega) (by omega)⟩)
+  rw [t3, t10, mt, writeV_eq] at ea
+  let v := swapDwords (s.mem.read (s.gpr .r3 + BitVec.ofNat 64 (256 + 16 * (8 - n))) 16)
+  let a := t.writeX (.v .v16) v
+  have ca : ∀ x ∈ consts, a.readX x = t.readX x := fun x hx =>
+    readX_writeX_of_ne _ _ fun h => by subst h; exact absurd hx (by decide)
+  obtain ⟨b, eb, sb, mb, lb⟩ := (rounds4_run (l := .enc) (n := 4) (by decide) (s := a) (rt.congr ca) (e := (· ^^^ 1))
+    (fun i hi => xor1_lt hi) (K := keyEntry k d) (m := 8 - n) fun i hi => by
+      rw [readX_writeX_self, vword_load _ _ (xor1_lt hi), xor1_xor1, VG.Offset.add_add,
+        show 256 + 16 * (8 - n) + 4 * i = 256 + 4 * (4 * (8 - n) + i) by omega, hk _ (by omega)]).same
+  have cb : ∀ x ∈ consts, b.readX x = t.readX x := fun x hx =>
+    (sb.vec x (rch_consts (by decide) (.inl hx))).trans (ca x hx)
+  let c := b.write .r10 (b.gpr .r10 + BitVec.ofNat 64 16)
+  let u := c.write .r11 (c.gpr .r11 - BitVec.ofNat 64 1)
+  have ma : a.mem = t.mem := (OnlyX.writeX t _ _).mem
+  have b10 : b.gpr .r10 = t.gpr .r10 := (sb.gpr _ (by decide)).trans (congrFun (OnlyX.writeX t _ _).gpr _)
+  have b11 : b.gpr .r11 = t.gpr .r11 := (sb.gpr _ (by decide)).trans (congrFun (OnlyX.writeX t _ _).gpr _)
+  have u10 : u.gpr .r10 = BitVec.ofNat 64 (256 + 16 * (8 - (n - 1))) := by
+    rw [gpr_write_of_ne _ _ (by decide), gpr_write_self, b10, t10, ← BitVec.ofNat_add,
+      show 256 + 16 * (8 - n) + 16 = 256 + 16 * (8 - (n - 1)) by omega]
+  have u11 : u.gpr .r11 = BitVec.ofNat 64 (n - 1) := by
+    rw [gpr_write_self, gpr_write_of_ne _ _ (by decide), b11, t11, VG.Offset.ofNat_sub_ofNat (by omega)]
+  have su : Same [.r10, .r11] allX s u := st.trans (((Same.writeX t _ _).imp nil_sub (by decide)).trans
+    ((sb.imp nil_sub rch_allX).trans (((Same.write b _ _).imp (by decide) nil_sub).trans
+      ((Same.write c _ _).imp (by decide) nil_sub))))
+  have xu : ∀ x, u.readX x = b.readX x := fun x => (readX_write c _ _ x).trans (readX_write b _ _ x)
+  have mu : u.mem = s.mem := mb.trans (ma.trans mt)
+  have lu : ∀ j < 4, ∀ e < 4, ∀ w < 4,
+      lane u.readX j e w = Proof.Sm4.quads .enc (keyEntry k d) (8 - (n - 1)) (lane s.readX j e) w := by
+    intro j hj e he w hw
+    rw [lane, xu, show 8 - (n - 1) = 8 - n + 1 by omega]
+    refine (lb j hj e he w hw).trans (quad_congr _ _ _ (fun w hw => ?_) w hw)
+    rw [lane, readX_writeX_of_ne _ _ (xr_tmps _ (by omega)).2.2.1]
+    exact lt j hj e he w hw
+  have cu : Ctls u.readX := ct.congr fun x hx => (xu x).trans (cb x hx)
+  refine WP.of_runBlock ⟨u, ?_, ?_⟩
+  · refine run_append (run_append (t := a) ?_ eb) ?_
+    · rw [runBlock_cons, ea, runStep_some, runBlock_nil]
+    · rw [runBlock_cons, exec_addi (by decide) (by decide), runStep_some, runBlock_cons, exec_subi (by decide) (by decide),
+        runStep_some, runBlock_nil]
+  · have ev : isa.eval (.nonzero .d .r11) u = some !(BitVec.ofNat 64 (n - 1) == 0) := by rw [eval_nonzero, u11]
+    rcases (by omega : n = 1 ∨ 1 < n) with rfl | h1
+    · exact .inl ⟨ev, su, mu, cu, lu⟩
+    · refine .inr ⟨ev.trans ?_, n - 1, by omega, by omega, su, mu, cu, rt.congr fun x hx => (xu x).trans (cb x hx), u10, u11, lu⟩
+      have : BitVec.ofNat 64 (n - 1) ≠ 0 := fun h => by
+        have := congrArg BitVec.toNat h
+        rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at this
+        simp at this; omega
+      rw [beq_eq_false_iff_ne.mpr this]; rfl
+
+/-! ### The blocks back -/
+
+theorem storeGroup_run {s : State} (h : Ctls s.readX) {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) ∈ s.wr)
+    (hlen : 8 * slots ≤ len) {j : Nat} (hj : j < 4) {z : Nat → Nat → BitVec 32} (hz : Turned s.readX z) : ∀ n ≤ 4,
+    ∃ t, runBlock isa ((List.range n).flatMap fun k => storeBlock .r3 (blockOff j k) k) s = some t ∧
+      Same [.r11] [.v .v16] s t ∧ Frame [⟨s.gpr .r3 + BitVec.ofNat 64 (0 + 64 * j), 16 * n⟩] s.mem t.mem ∧
+      ∀ k < n, blk t.mem (s.gpr .r3) j k = Proof.Sm4.outBlock (z k) := by
+  intro n
+  induction n with
+  | zero => exact fun _ => ⟨s, rfl, .refl _ _ s, .refl _ _, fun _ h => absurd h (by omega)⟩
+  | succ n ih =>
+    intro hn
+    obtain ⟨a, ea, sa, fa, va⟩ := ih (by omega)
+    have r3 : a.gpr .r3 = s.gpr .r3 := sa.gpr _ (by decide)
+    have za : Turned a.readX z := fun e he i hi => by
+      rw [sa.vec _ (by split <;> decide), sa.vec _ (by split <;> decide)]; exact hz e he i hi
+    have hslots := slots_eq
+    obtain ⟨b, eb, sb, fb, vb⟩ := storeBlock_run (base := .r3) (by decide) (off := blockOff j n) (k := n) (by omega)
+      (h.congr fun x hx => sa.vec x fun hm => by rw [List.mem_singleton.mp hm] at hx; exact absurd hx (by decide)) za
+      (by rw [blockOff_eq]; omega)
+      (by rw [r3, sa.wr, blockOff_eq]; exact ⟨_, hw, VG.Offset.contains_base _ (by omega) (by omega)⟩)
+    rw [r3] at fb vb
+    refine ⟨b, ?_, sa.trans sb, ?_, fun k hk => ?_⟩
+    · rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+      exact run_append ea eb
+    · refine (fa.sub fun r hr => ⟨_, List.mem_cons_self, ?_⟩).trans (fb.sub fun r hr => ⟨_, List.mem_cons_self, ?_⟩)
+      · rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by omega)
+      · rw [List.mem_singleton.mp hr, blockOff_eq]; exact VG.Offset.sub _ (by omega) (by omega)
+    · by_cases e : k = n
+      · subst e; exact vb
+      · rw [← va k (by omega), blk, blockOff_eq]
+        rw [blockOff_eq] at fb
+        exact blockAt_frame fb (by omega) (by omega) (by omega)
+
+theorem cryptTail_run {s : State} (h : Ctls s.readX) {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) ∈ s.wr)
+    (hlen : 8 * slots ≤ len) : ∀ n ≤ 4,
+    ∃ t, runBlock isa ((List.range n).flatMap fun j => turnGroup j ++
+        (List.range 4).flatMap fun k => storeBlock .r3 (blockOff j k) k) s = some t ∧
+      Same [.r11] bch s t ∧ Frame [⟨s.gpr .r3 + BitVec.ofNat 64 0, 64 * n⟩] s.mem t.mem ∧
+      ∀ j < n, ∀ k < 4, blk t.mem (s.gpr .r3) j k = Proof.Sm4.outBlock (lane s.readX j k) := by
+  intro n
+  induction n with
+  | zero => exact fun _ => ⟨s, rfl, .refl _ _ s, .refl _ _, fun _ h => absurd h (by omega)⟩
+  | succ n ih =>
+    intro hn
+    obtain ⟨a, ea, sa, fa, va⟩ := ih (by omega)
+    have cx : ∀ x ∈ consts, x ∉ bch := by decide
+    have ca := h.congr fun x hx => sa.vec x (cx x hx)
+    obtain ⟨b, eb, sb, mb, zb⟩ := (turnGroup_run ca (j := n) (by omega)).same
+    have r3 : b.gpr .r3 = s.gpr .r3 := (sb.gpr _ (by decide)).trans (sa.gpr _ (by decide))
+    obtain ⟨c, ec, sc, fc, vc⟩ := storeGroup_run (ca.congr fun x hx => sb.vec x (cx x hx)) (len := len)
+      (by rw [r3, sb.wr, sa.wr]; exact hw) hlen (j := n) (by omega) zb 4 (by decide)
+    rw [r3, mb] at fc
+    rw [r3] at vc
+    refine ⟨c, ?_, sa.trans ((sb.imp nil_sub fun _ h => h).trans (sc.imp (fun _ h => h) (by decide))), ?_,
+      fun j hj k hk => ?_⟩
+    · rw [List.range_succ (n := n), List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+      exact run_append ea (run_append eb ec)
+    · refine (fa.sub fun r hr => ⟨_, List.mem_cons_self, ?_⟩).trans (fc.sub fun r hr => ⟨_, List.mem_cons_self, ?_⟩)
+      · rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by omega)
+      · rw [List.mem_singleton.mp hr]; exact VG.Offset.sub _ (by omega) (by omega)
+    · by_cases e : j = n
+      · subst e
+        rw [vc k hk]
+        refine outBlock_congr fun w hw => ?_
+        rw [lane, sa.vec _ (xr_bch _ (by omega)).1, lane]
+      · rw [← va j (by omega) k hk, blk, blockOff_eq]
+        exact blockAt_frame fc (by omega) (by omega) (by omega)
+
+/-! ### The function -/
+
+/-- The rounds with the round keys in the order of `d` are its cipher. -/
+theorem quads_spec (d : Dir) (sch : Spec.Sm4.Schedule) (blk : Spec.Sm4.Block) :
+    Proof.Sm4.outBlock (Proof.Sm4.quads .enc (keyEntry sch d) 8 (Proof.Sm4.ofBlock blk)) =
+      Proof.Sm4.blockFn sch (specDirPPC64LE d) blk := by
+  cases d
+  · simp only [Proof.Sm4.blockFn, specDirPPC64LE, Spec.Sm4.encryptBlock, Proof.Sm4.crypt_eq]; rfl
+  · simp only [Proof.Sm4.blockFn, specDirPPC64LE, Spec.Sm4.decryptBlock, Proof.Sm4.crypt_eq]; rfl
+
+/-- The registers a batch writes, but for the vectors. -/
+def cryptGs : List Reg := [.r0, .r10, .r11]
+
+theorem cryptBody_wp {s : State} {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) ∈ s.wr) (hlen : 8 * slots ≤ len)
+    {k : Spec.Sm4.Schedule} {d : Dir} (hk : KeysAt s.mem (s.gpr .r3) k d) :
+    WP isa cryptPrepared s fun t => Same cryptGs allX s t ∧
+      Frame [⟨s.gpr .r3 + BitVec.ofNat 64 0, 256⟩] s.mem t.mem ∧
+      ∀ j < 4, ∀ e < 4, blk t.mem (s.gpr .r3) j e = Proof.Sm4.blockFn k (specDirPPC64LE d) (blk s.mem (s.gpr .r3) j e) := by
+  obtain ⟨a, ea, sa, ma, a10⟩ := tableAddr_run s
+  obtain ⟨b, eb, sb, mb, rb, cb⟩ := setup_run .enc a a10
+  have b3 : b.gpr .r3 = s.gpr .r3 := (sb.gpr _ (by decide)).trans (sa.gpr _ (by decide))
+  have bw : b.wr = s.wr := sb.wr.trans sa.wr
+  obtain ⟨c, ec, sc, mc, cc, rc, lc⟩ := loadGroups_run b cb rb (len := len) (by rw [b3, bw]; exact hw) hlen 4 (by decide)
+  let e₁ := c.write .r10 (BitVec.ofNat 64 256)
+  let e₂ := e₁.write .r11 (BitVec.ofNat 64 8)
+  have xe : ∀ x, e₂.readX x = c.readX x := fun x => (readX_write e₁ _ _ x).trans (readX_write c _ _ x)
+  have se : Same cryptGs allX s e₂ := (sa.imp (by decide) nil_sub).trans ((sb.imp (by decide) (by decide)).trans
+    ((sc.imp (by decide) fun _ h => h).trans (((Same.write c _ _).imp (by decide) nil_sub).trans
+      ((Same.write e₁ _ _).imp (by decide) nil_sub))))
+  have e3 : e₂.gpr .r3 = s.gpr .r3 := se.gpr _ (by decide)
+  have me : e₂.mem = s.mem := mc.trans (mb.trans ma)
+  refine WP.seq (WP.of_runBlock ⟨a, ea, WP.seq (WP.of_runBlock ⟨e₂, ?_, ?_⟩)⟩)
+  · refine run_append (run_append eb ec) ?_
+    rw [runBlock_cons, exec_li (by decide), runStep_some, runBlock_cons, exec_li (by decide), runStep_some, runBlock_nil]
+    rfl
+  refine WP.seq (WP.mono (rounds_wp (k := k) (d := d) (len := len) (by rw [e3, se.wr]; exact hw) hlen (cc.congr fun x _ => xe x)
+    (rc.congr fun x _ => xe x) (by rw [me, e3]; exact hk) ((gpr_write_of_ne e₁ _ (by decide)).trans (gpr_write_self c _ _))
+    (gpr_write_self e₁ _ _)) fun f ⟨sf, mf, cf, lf⟩ => ?_)
+  have f3 : f.gpr .r3 = s.gpr .r3 := (sf.gpr _ (by decide)).trans e3
+  obtain ⟨g, eg, sg, fg, bg⟩ := cryptTail_run cf (len := len) (by rw [f3, sf.wr, se.wr]; exact hw) hlen 4 (by decide)
+  rw [f3] at fg bg
+  rw [mf, me] at fg
+  refine WP.of_runBlock ⟨g, eg, se.trans ((sf.imp (by decide) fun _ h => h).trans (sg.imp (by decide) (by decide))), fg,
+    fun j hj e he => ?_⟩
+  rw [bg j hj e he, ← quads_spec]
+  refine outBlock_congr fun w hw => (lf j hj e he w hw).trans (quads_congr _ _ (fun w hw => ?_) 8 w hw)
+  rw [lane, xe]
+  refine (lc j hj e he w hw).trans ?_
+  rw [mb, ma, b3]
 
 theorem crypt_correct (s : State) (hs : cryptPPC64LE.pre s) :
     ∃ t s', Exec isa cryptPrepared s t s' ∧ abiPreserved s s' ∧ cryptPPC64LE.post s s' := by
   obtain ⟨-, hwr, fitW, hsz, k₀, d₀, hH⟩ := hs
   rw [size_eq] at hsz
-  have hl : 8 * slots ≤ (s.gpr .r4).toNat * 8 := by omega_using [hsz]
-  have hwN : (⟨(narrow s (s.gpr .r3)).gpr .r3, 8 * slots⟩ : Region) ∈ (narrow s (s.gpr .r3)).wr := by simp
-  have fitN : ((narrow s (s.gpr .r3)).gpr .r3).toNat + 8 * slots ≤ 2 ^ 64 := by
-    show (s.gpr .r3).toNat + 8 * slots ≤ 2 ^ 64; omega_using [fitW, hsz]
-  have hn : cryptPrepared.noCalls = true := by lit_decide
-  obtain ⟨t, s', he, ⟨h₁, hR, hF, -, -, -⟩, h₃⟩ := WP.keep bodyWrites
-    (cryptBody_wp hwN fitN (readyAt_of_words (words_of_holds hH))) (by lit_decide) hn
-  have he' := exec_widen hwr hl he
-  refine ⟨t, s'.withRegions s.rd s.wr, he', helperAbi_of he' (Exec.lr he' hn (by lit_decide)) h₁ (h₃.gpr (by decide)),
-    fun k d hk => ?_, fun i hi hout => ?_⟩
-  · obtain ⟨t₂, s₂, he₂, -, -, -, -, -, hB₂⟩ := cryptBody_wp hwN fitN (readyAt_of_words (words_of_holds hk))
-    obtain ⟨-, rfl⟩ := Exec.det he he₂
-    refine blocks_of _ fun j hj => ?_
-    have := hB₂ j hj
-    rw [specDirA_ofSpecDir] at this
-    exact this
-  · have hfit := fitW
-    simp only [layout, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hout
-    rw [evenSlot_eq, grpSlot_eq, tableSlot_eq, savedSlot_eq, slots_eq] at hout
-    by_cases hm : 384 ≤ i ∧ i < 408
-    · exact mask_byte (words_of_holds hH) (words_of_readyAt hR) (by rw [evenSlot_eq, grpSlot_eq]; omega_using [hm])
-    · refine hF _ fun r hr hc => ?_
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl <;> simp only [Region.Contains, narrow, State.withRegions_gpr] at hc
-      · rw [Mem.sub_ofNat_toNat _ (by omega_using [fitW, hi]), tableSlot_eq] at hc; omega_using [hout, hm, hc]
-      · rw [VG.Offset.sub_toNat' _ (by rw [savedSlot_eq]; omega_using []) (by omega_using [fitW, hi]), savedSlot_eq] at hc
-        split at hc <;> omega_arith
+  have hw : (⟨s.gpr .r3, (s.gpr .r4).toNat * 8⟩ : Region) ∈ s.wr := by rw [hwr]; exact List.mem_cons_self
+  have wp : ∀ k d, Holds layout s.mem (s.gpr .r3) k d → _ := fun k d hk =>
+    cryptBody_wp hw (by omega) (keys_of_holds hk)
+  obtain ⟨t, s', he, hS, hF, -⟩ := wp k₀ d₀ hH
+  refine ⟨t, s', he, abi_of_same hS (by decide), fun k d hk => ?_, keeps_of_frame hF (by omega) (by decide)⟩
+  obtain ⟨t₂, s₂, he₂, -, -, hB⟩ := wp k d hk
+  obtain ⟨-, rfl⟩ := Exec.det he he₂
+  refine blocks_of _ fun j hj => ?_
+  have := hB (j / 4) (by omega) (j % 4) (by omega)
+  rw [specDirA_ofSpecDir, blk, blk, blockOff, show 4 * (j / 4) + j % 4 = j by omega] at this
+  exact this
 
 /-! ## For the callers -/
 
 /-- The table's offsets: in the functions' slots, outside the tail buffer. -/
 theorem table_off {r : Nat × Nat} (hr : r ∈ layout.table) {i : Nat} (hi : i < r.2) :
     r.1 + i + 1 ≤ 8 * slots ∧ (r.1 + i + 1 ≤ 8 * tailSlot ∨ 8 * tailSlot + 256 ≤ r.1 + i) := by
-  rw [layout_table] at hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rw [slots_eq, tailSlot_eq]
-  rcases hr with rfl | rfl <;> dsimp only at hi ⊢ <;> omega_using [hi]
+  rw [List.mem_singleton.mp hr] at hi ⊢
+  rw [slots_eq, tailSlot_eq, tableSlot_eq]
+  dsimp only at hi ⊢
+  omega
 
 /-- The table survives what a batch keeps. -/
 theorem holds_of_keeps {m m' : Mem} {B : Addr} {k : Spec.Sm4.Schedule} {sd : Spec.Sm4.Direction}
-    (h : Proof.Sm4.Prepared.Holds layout m B k sd)
-    (hk : Proof.Sm4.Prepared.Keeps B slots layout.cryptScratch m m') :
-    Proof.Sm4.Prepared.Holds layout m' B k sd := fun r hr i hi => by
-  have hr' := hr
-  rw [layout_table] at hr'
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
-  rw [hk (r.1 + i) (by rw [slots_eq]; rcases hr' with rfl | rfl <;> dsimp only at hi ⊢ <;> omega_using [hi]) (by
-    simp only [layout, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    rw [evenSlot_eq, grpSlot_eq, tableSlot_eq, savedSlot_eq, slots_eq]
-    rcases hr' with rfl | rfl <;> dsimp only at hi ⊢ <;> omega_using [hi])]
+    (h : Holds layout m B k sd) (hk : Keeps B slots layout.cryptScratch m m') : Holds layout m' B k sd := fun r hr i hi => by
+  have := table_off hr hi
+  rw [hk (r.1 + i) (by omega) fun r' hr' => by rw [List.mem_singleton.mp hr']; dsimp only; omega]
   exact h r hr i hi
-
 
 /-- `vg_sm4_prepare_keys` writes neither `r5` nor `r7`. -/
 theorem prep_keeps : ∀ i ∈ instrs prepareKeys, dstOf i ≠ some .r5 ∧ dstOf i ≠ some .r7 := by
@@ -607,7 +569,6 @@ theorem toNat_slots : (BitVec.ofNat 64 slots).toNat = slots := by rw [BitVec.toN
 
 theorem directionOf_dirBit (d : Dir) : Proof.Sm4.directionOf (BitVec.ofNat 64 (dirBit d)).toNat = specDirPPC64LE d := by
   cases d <;> rfl
-
 
 /-- Block `j` of blocks transformed by ECB. -/
 theorem blockAt_of_ecb {K : Spec.Sm4.Schedule} {d : Spec.Sm4.Direction} {m m' : Mem} {D : Addr} {n : Nat}

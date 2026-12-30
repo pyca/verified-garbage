@@ -59,7 +59,7 @@ theorem toNat64 {n : Nat} (h : n < 2 ^ 64) : (BitVec.ofNat 64 n).toNat = n := by
 /-! ## SM4's counter mode -/
 
 /-- The bytes of SM4's working space. -/
-abbrev sBytes : Nat := 3264
+abbrev sBytes : Nat := 432
 
 theorem scratch_bytes : 8 * (Impl.Sm4.PPC64LE.slots + 6) = sBytes := by
   rw [Proof.Sm4.PPC64LE.slots_eq]
@@ -153,7 +153,7 @@ theorem CT.ctr {I : State → Prop}
 /-! ## SM4's key expansion -/
 
 /-- The bytes of key expansion's working space. -/
-abbrev kBytes : Nat := 3216
+abbrev kBytes : Nat := 384
 
 theorem key_bytes : 8 * Impl.Sm4.PPC64LE.slots = kBytes := by
   rw [Proof.Sm4.PPC64LE.slots_eq]
@@ -236,7 +236,7 @@ end
 Untrusted: everything here is checked by Lean. AES-GCM's `crypt`
 (`Proof/AesGcm/PPC64LE/Crypt.lean`, `CryptOk.lean`) with SM4's counter mode
 inlined (`CtrCall`), from the schedule in the context, with its working
-space `X` of 3264 bytes at `r28`: `XOk` says it fits and lies apart from
+space `X` of 432 bytes at `r28`: `XOk` says it fits and lies apart from
 the context, the state and `W`, and the pieces cover it with
 the permission to write it (`xw`) and keep the data apart from it (`dx`).
 -/

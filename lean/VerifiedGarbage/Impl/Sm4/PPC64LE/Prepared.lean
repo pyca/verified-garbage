@@ -1,29 +1,28 @@
 module
 
 public import VerifiedGarbage.Impl.Sm4.PPC64LE.Ecb
-public import VerifiedGarbage.Impl.Sm4.Planes
 public import VerifiedGarbage.Spec.Sm4.Contract
 
 /-!
-# SM4's round keys prepared once, and batches under them, on PPC64LE
+# SM4's round keys in order, and batches under them, on PPC64LE
 
 `vg_sm4_prepare_keys` and `vg_sm4_crypt_prepared`
-(`Proof/Sm4/Prepared.lean`): ECB's two halves (`Ecb.lean`) as functions of
-the working space, for the modes. As on AArch64
-(`Impl/Sm4/AArch64/Prepared.lean`):
+(`Proof/Sm4/Prepared.lean`), for ECB and the modes:
 
-* `prepareKeys(schedule = r3, decrypt = r4, ws = r5, ws_len = r6)` saves
-  the callee-saved registers in their slots (384–401), sets the masks of
-  the round keys' planes, builds the table of bitsliced round keys in the
-  order `decrypt` selects (public) and restores the registers.
-* `cryptPrepared(ws = r3, ws_len = r4)` saves the registers the same way and
-  transforms the sixteen blocks of the tail buffer (`crypt16`) under the
-  table and the masks.
+* `prepareKeys(schedule = r3, decrypt = r4, ws = r5, ws_len = r6)` copies
+  the round keys to the table at slot `tableSlot`, in the order the rounds
+  use them, which `decrypt` selects (public): `rk₀ … rk₃₁` for encryption,
+  `rk₃₁ … rk₀` for decryption (§7.2), which then runs the same rounds. The
+  copies are unrolled, so that every store is at a known offset of the
+  working space, for the callers' analysis of constant time
+  (`VG.PPC64LE.slotTaint`).
+* `cryptPrepared(ws = r3, ws_len = r4)` transforms the sixteen blocks of the
+  tail buffer, in four groups (`Layers.lean`), eight times four rounds, with
+  the round keys at `r3 + r10` and `r11` counting down.
 
-The working space is ECB's 402 slots (`slots`). The table and the masks
-are what `vg_sm4_crypt_prepared` reads of the preparation (`layout`): each
-plane of a round key is a 64-bit word whose bit `16 i + b` is bit `j` of the
-key's byte `i` (`planeOf`), for every block `b`.
+The working space is `slots` slots, of which the table is what
+`vg_sm4_crypt_prepared` reads of the preparation (`layout`). Neither
+function writes `r3`, `r5` or a callee-saved register.
 -/
 
 @[expose] public section
@@ -32,24 +31,43 @@ namespace VG.Impl.Sm4.PPC64LE
 
 open VG.PPC64LE VG.Impl.Aes.PPC64LE
 
-/-- `vg_sm4_prepare_keys`: the table of the direction `r4` selects. Each
-direction's table is the code a branch skips (its `ite`'s first branch), not
-the code a conditional branch jumps over (the second branch, here empty):
-the unrolled tables are longer than a conditional branch reaches. -/
+/-- Round keys `2 m` and `2 m + 1` of the order `d` to the table. -/
+def keyPair : Dir → Nat → List Instr
+  | .encrypt, m => [.load .d .r9 .r3 (8 * m), .store .d .r9 .r5 (8 * (tableSlot + m))]
+  | .decrypt, m => [.load .d .r9 .r3 (8 * (15 - m)), .rotr .d .r9 .r9 32, .store .d .r9 .r5 (8 * (tableSlot + m))]
+
+/-- `vg_sm4_prepare_keys`: the table of the direction `r4` selects. -/
 def prepareKeys : Prog isa :=
-  .seq (.block ([movR sb .r5] ++ saveRegs ++ setSlots keyMasks))
-    (.seq (.seq (.ite (.nonzero .d .r4) (keys .decrypt) (.block [])) (.ite (.zero .d .r4) (keys .encrypt) (.block [])))
-      (.block restoreRegs))
+  .ite (.zero .d .r4) (.block ((List.range 16).flatMap (keyPair .encrypt)))
+    (.block ((List.range 16).flatMap (keyPair .decrypt)))
+
+/-- Block `4 j + k`'s offset in the working space. -/
+def blockOff (j k : Nat) : Nat := 8 * tailSlot + 16 * (4 * j + k)
+
+/-- The sixteen blocks' words, and the loop's offset and count. -/
+def cryptHead : List Instr :=
+  loadTables ++ setRots .enc ++ (List.range 4).flatMap (fun j => loadGroup .r3 (blockOff j) j) ++
+  [.li .r10 (8 * tableSlot), .li .r11 8]
+
+/-- Four rounds. `lxvd2x` puts the round keys of the pairs in each
+doubleword in reverse. -/
+def cryptBody : List Instr :=
+  [.lxvd2x .v16 .r3 .r10] ++ rounds4 4 .enc (· ^^^ 1) ++ [.addi .r10 .r10 16, .subi .r11 .r11 1]
+
+/-- The words back to the sixteen blocks. -/
+def cryptTail : List Instr :=
+  (List.range 4).flatMap fun j => turnGroup j ++ (List.range 4).flatMap fun k => storeBlock .r3 (blockOff j k) k
 
 /-- `vg_sm4_crypt_prepared`: the sixteen blocks of the tail buffer. -/
 def cryptPrepared : Prog isa :=
-  .seq (.block ([movR sb .r3] ++ saveRegs ++ slotAddr .r11 tableEnd)) (.seq crypt16 (.block restoreRegs))
+  .seq (.block tableAddr) (.seq (.block cryptHead)
+    (.seq (.loop (.block cryptBody) (.nonzero .d .r11)) (.block cryptTail)))
 
 /-! ## ECB
 
 `ecb d(schedule = r3, data = r4, n = r5, scratch = r6)`: `vg_sm4_ecb_encrypt`
 and `vg_sm4_ecb_decrypt` with their working space in the scratch buffer,
-`ecbSlots` slots: the functions' 402 (`slots`), then the caller's `r30` and
+`ecbSlots` slots: the functions' 48 (`slots`), then the caller's `r30` and
 `r31` and the return address, which the function saves there (`ecbEntry`)
 and restores (`ecbExit`).
 
@@ -127,11 +145,5 @@ order of the direction. -/
 def keyEntry (k : Spec.Sm4.Schedule) : Dir → Nat → Spec.Sm4.Word
   | .encrypt, e => k.getD e 0
   | .decrypt, e => k.getD (31 - e) 0
-
-/-- The word of slot `w` of the working space that the preparation writes:
-a mask of the round keys' planes, or plane `w % 8` of the table's entry. -/
-def preparedWord (k : Spec.Sm4.Schedule) (d : Dir) (w : Nat) : BitVec 64 :=
-  if w < tableSlot then (keyMasks.find? (·.1 = w)).elim 0 (·.2)
-  else Impl.Sm4.planeOf (keyEntry k d ((w - tableSlot) / 8)) ((w - tableSlot) % 8)
 
 end VG.Impl.Sm4.PPC64LE

@@ -22,7 +22,7 @@ AES-GCM's functions, which read only the hash subkey.
   `vg_sm4_expand_key_core` (`Impl.Sm4.PPC64LE.expandKey`: `key = r3,
   schedule = r4, scratch = r5`), which `vg_sm4_expand_key` calls too, after
   which `restore` brings back the link register from `W`. Both have their
-  working space `X` of 3264 bytes, the argument after `W` (in a frame of its
+  working space `X` of 432 bytes, the argument after `W` (in a frame of its
   own: a frame is less than a page, too small for both), kept in `r28`. They
   preserve the nonvolatile registers and need no stack, so the functions use
   none but the frames holding `W` and `X`.

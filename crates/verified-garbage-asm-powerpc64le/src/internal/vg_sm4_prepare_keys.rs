@@ -11,52 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_prepare_keys() {
     core::arch::naked_asm!(
-        r#".base64 "eCuofAAMyPkIDOj5EAwI+hgMKPogDEj6KAxo+jAMiPo4DKj6QAzI+kgM6PpQDAj7WAwo+2AMSPtoDGj7cAyI+3gMqPuADMj7iAzo+/8AwD7/ANZixgfWev8A1mb/ANZigAHI+gD/wD4A/9ZixgfWegD/1mYA/9ZiiAHI+gAAwD7//9ZixgfWegAA1mb//9ZikAHI+gAAJCg="
-bne %cr0, 20f
+        r#".base64 "AAAkKA=="
+beq %cr0, 20f
+.base64 "eAAj6QIAKXkAASX5cAAj6QIAKXkIASX5aAAj6QIAKXkQASX5YAAj6QIAKXkYASX5WAAj6QIAKXkgASX5UAAj6QIAKXkoASX5SAAj6QIAKXkwASX5QAAj6QIAKXk4ASX5OAAj6QIAKXlAASX5MAAj6QIAKXlIASX5KAAj6QIAKXlQASX5IAAj6QIAKXlYASX5GAAj6QIAKXlgASX5EAAj6QIAKXloASX5CAAj6QIAKXlwASX5AAAj6QIAKXl4ASX5"
 b 21f
 20:
-.base64 "wAtIOaYCKH0="
-bl {vg_sm4_key_pairs_dec}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_dec}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_dec}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_dec}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_dec}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_dec}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_dec}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_dec}
-.base64 "pgMofQAMaDk="
+.base64 "AAAj6QABJfkIACPpCAEl+RAAI+kQASX5GAAj6RgBJfkgACPpIAEl+SgAI+koASX5MAAj6TABJfk4ACPpOAEl+UAAI+lAASX5SAAj6UgBJflQACPpUAEl+VgAI+lYASX5YAAj6WABJfloACPpaAEl+XAAI+lwASX5eAAj6XgBJfk="
 21:
-.base64 "AAAkKA=="
-beq %cr0, 22f
-b 23f
-22:
-.base64 "AARIOaYCKH0="
-bl {vg_sm4_key_pairs_enc}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_enc}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_enc}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_enc}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_enc}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_enc}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_enc}
-.base64 "pgMofaYCKH0="
-bl {vg_sm4_key_pairs_enc}
-.base64 "pgMofQAMaDk="
-23:
-.base64 "AAzI6QgM6OkQDAjqGAwo6iAMSOooDGjqMAyI6jgMqOpADMjqSAzo6lAMCOtYDCjrYAxI62gMaOtwDIjreAyo64AMyOuIDOjrIACATg==""#,
-        vg_sm4_key_pairs_dec = sym crate::sm4::vg_sm4_key_pairs_dec::vg_sm4_key_pairs_dec,
-        vg_sm4_key_pairs_enc = sym crate::sm4::vg_sm4_key_pairs_enc::vg_sm4_key_pairs_enc,
+.base64 "IACATg==""#,
     )
 }

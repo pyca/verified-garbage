@@ -45,13 +45,16 @@ open VG.Impl.AesCtr.PPC64LE (zeroSlots tailKey)
 open VG.Impl.Modes.PPC64LE (tailByte)
 
 /-- `vg_sm4_ctr`'s code, with its working space on the stack. -/
-def ctrFramed : Prog isa := Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 ctr
+def ctrFramed : Prog isa := Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 ctr
+
+/-- The volatile registers the functions that take sixteen blocks at a time
+write: all but CA. -/
+def wideClear : Impl.Scrub.PPC64LE.Clear := open VG.Impl.Scrub.PPC64LE in ⟨true, true, scratchRegs, false, vregs, fregs⟩
 
 /-- `vg_sm4_ctr` as emitted (`Fn.ctr`): `ctrFramed` and the clearing of the
 registers it leaves. -/
 def ctrFn : Prog isa :=
-  Impl.Scrub.PPC64LE.scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-    [.v0, .v1, .v12, .v13, .v14, .v15], []⟩ ctrFramed
+  Impl.Scrub.PPC64LE.scrubAll 0 0 wideClear ctrFramed
 
 /-- A call of `vg_sm4_ctr`'s code, the internal function `vg_sm4_ctr_entry`
 that `vg_sm4_ctr` calls too. -/

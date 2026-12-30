@@ -177,3 +177,7 @@ pub use vg_sha512_ppc64le_k::VG_SHA512_PPC64LE_K;
 #[rustfmt::skip]
 mod vg_sm4_ppc64le_affine;
 pub use vg_sm4_ppc64le_affine::VG_SM4_PPC64LE_AFFINE;
+
+#[rustfmt::skip]
+mod vg_sm4_ppc64le_key;
+pub use vg_sm4_ppc64le_key::VG_SM4_PPC64LE_KEY;

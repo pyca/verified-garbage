@@ -1,595 +1,459 @@
 module
 
-public import VerifiedGarbage.Proof.Sm4.Bitsliced
-public import VerifiedGarbage.Proof.Framework.PPC64LE.LinearG
-import VerifiedGarbage.Proof.Sm4.PPC64LE.LayersLit
 public import VerifiedGarbage.Impl.Sm4.PPC64LE.Layers
-import VerifiedGarbage.Proof.Framework.Mem
-import VerifiedGarbage.Proof.Framework.RegionsSub
-public import VerifiedGarbage.Impl.Sm4.PPC64LE.Sbox
-public import VerifiedGarbage.Proof.Sm4.SboxTable
-public import VerifiedGarbage.Proof.Framework.PPC64LE.StraightK
-public import VerifiedGarbage.Proof.Aes.Bitsliced
+public import VerifiedGarbage.Proof.Framework.PPC64LE.VSR
+public import VerifiedGarbage.Proof.Framework.PPC64LE.VectorBytes
+public import VerifiedGarbage.Proof.Framework.PPC64LE.VWords
+public import VerifiedGarbage.Proof.Sm4.PPC64LE.SerialSbox
 public import VerifiedGarbage.Proof.Sm4.Rounds
-import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
-
-/-! ### `Sm4.PPC64LE.Linear`, which only this module used -/
-
-section
+import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
+import VerifiedGarbage.Proof.Aes.Vector
+import VerifiedGarbage.Proof.Framework.Interleave
+import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
-# The linear layers of bitsliced SM4 on PPC64LE, by evaluation
+# SM4's rounds on PPC64LE's vector registers
 
-Each linear block is checked by evaluation over the lane domain
-(`Framework/PPC64LE/LinearG.lean`, `linG_ok`): the kernel
-runs it on its input words as atoms and compares every output bit with the
-XOR of input bits given here.
-
-* A round's input (`preX`): the state's planes (slots 64–95) are input
-  words `0 … 31`, the round keys' planes at `kr` words `32 …`.
-* A round's linear layer (`lin`): the S-box's output in the state
-  registers is input words `0 … 7`, the state's planes words `8 … 39`.
-* The transposes (`toBs`, `fromBs`): the tail buffer's sixteen blocks
-  (slots 96–127) are input words `0 … 31`; the state's planes are.
-* A round key's planes (`keyLoad`): the schedule's word at `r3` is input
-  word `0`.
-
-Position `p = 16 i + b` of a plane is byte `i` (from the most significant)
-of the word of block `b`.
+Every word of every vector goes through the same round (`Impl/Sm4/PPC64LE/Layers.lean`).
 -/
 
 @[expose] public section
 
 namespace VG.Proof.Sm4.PPC64LE
 
-open VG VG.PPC64LE VG.PPC64LE.StraightK VG.Bitslice VG.Impl.Sm4.PPC64LE
-open VG.Impl.Aes.PPC64LE (q sb t0 t1)
-open VG.Proof.Sm4 (rotP)
+open VG VG.PPC64LE VG.PPC64LE.Bytes
+open VG.Impl.Sm4.PPC64LE
 open VG.Impl.Sm4 (Lin)
+open VG.Proof.Sm4.PPC64LE.Serial (aff sbox_affine)
 
-/-- The registers `q 0 … q 7` hold input words `0 … 7`. -/
-def qIns : List (Reg × Nat) := (List.range 8).map fun k => (q k, k)
+/-! ## Bytes of words -/
 
-/-- The outputs `q j`, bit `p` the XOR of the input bits `g j p`. -/
-def qOuts (g : Nat → Nat → List Nat) : List (Reg × (Nat → List Nat)) :=
-  (List.range 8).map fun j => (q j, g j)
+theorem vbyte_vword (x : BitVec 128) {i k : Nat} (hi : i < 4) (hk : k < 4) :
+    vbyte x (4 * i + (3 - k)) = (vword x i).extractLsb' (8 * k) 8 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro r hr
+  simp only [vbyte, vword, BitVec.getLsbD_extractLsb', hr, show 8 * k + r < 32 by omega, decide_true, Bool.true_and]
+  exact congrArg _ (by omega)
 
-def keyMaskSlots : List Nat := keyMasks.map (·.1)
+theorem ext_bytes32 {x y : BitVec 32} (h : ∀ k < 4, x.extractLsb' (8 * k) 8 = y.extractLsb' (8 * k) 8) : x = y := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  have e := congrArg (BitVec.getLsbD · (i % 8)) (h (i / 8) (by omega))
+  simp only [BitVec.getLsbD_extractLsb', show i % 8 < 8 by omega, decide_true, Bool.true_and,
+    show 8 * (i / 8) + i % 8 = i by omega] at e
+  exact e
+
+theorem bytes4 (a3 a2 a1 a0 : BitVec 8) :
+    (a3 ++ a2 ++ a1 ++ a0).extractLsb' 0 8 = a0 ∧ (a3 ++ a2 ++ a1 ++ a0).extractLsb' 8 8 = a1 ∧
+    (a3 ++ a2 ++ a1 ++ a0).extractLsb' 16 8 = a2 ∧ (a3 ++ a2 ++ a1 ++ a0).extractLsb' 24 8 = a3 := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;>
+  · apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, hi, decide_true, Bool.true_and]
+    repeat' split
+    all_goals first | omega | (congr 1; omega_using [])
+
+/-- Byte `k` of `τ(w)`. -/
+theorem tau_byte (w : BitVec 32) {k : Nat} (hk : k < 4) :
+    (Spec.Sm4.tau w).extractLsb' (8 * k) 8 = Spec.Sm4.sbox.getD (w.extractLsb' (8 * k) 8).toNat 0 := by
+  obtain e : ∀ j, (w >>> (8 * j)).setWidth 8 = w.extractLsb' (8 * j) 8 := fun j => by
+    apply BitVec.eq_of_getLsbD_eq; intro i hi
+    simp [BitVec.getLsbD_ushiftRight, hi]
+  unfold Spec.Sm4.tau
+  simp only [e]
+  obtain h := bytes4 (Spec.Sm4.sbox.getD (w.extractLsb' (8 * 3) 8).toNat 0)
+    (Spec.Sm4.sbox.getD (w.extractLsb' (8 * 2) 8).toNat 0) (Spec.Sm4.sbox.getD (w.extractLsb' (8 * 1) 8).toNat 0)
+    (Spec.Sm4.sbox.getD (w.extractLsb' (8 * 0) 8).toNat 0)
+  rcases k with _ | _ | _ | _ | k
+  · exact h.1
+  · exact h.2.1
+  · exact h.2.2.1
+  · exact h.2.2.2
+  · omega
+
+/-! ## The instructions' values -/
+
+/-- Every word rotated left by `n`. -/
+def rotV (n : Nat) (x : BitVec 128) : BitVec 128 := ofVWords fun i => (vword x i).rotateLeft n
+
+theorem vword_rotV (n : Nat) (x : BitVec 128) {i : Nat} (hi : i < 4) : vword (rotV n x) i = (vword x i).rotateLeft n :=
+  vword_ofVWords _ hi
+
+theorem vword_xor (x y : BitVec 128) (i : Nat) : vword (x ^^^ y) i = vword x i ^^^ vword y i := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  simp only [vword, BitVec.getLsbD_extractLsb', BitVec.getLsbD_xor, hj, decide_true, Bool.true_and]
+
+/-- The nibble below bit 4 of a rotation by 28 is the one above it. -/
+theorem rot28_nibble (w : BitVec 32) {k : Nat} (hk : k < 4) :
+    (w.rotateLeft 28).extractLsb' (8 * k) 8 &&& 15#8 = w.extractLsb' (8 * k) 8 >>> 4 := by
+  apply BitVec.eq_of_getLsbD_eq; intro r hr
+  have hm : ∀ r < 8, (15#8).getLsbD r = decide (r < 4) := by decide
+  simp only [BitVec.getLsbD_and, BitVec.getLsbD_extractLsb', BitVec.getLsbD_ushiftRight, hr, decide_true, Bool.true_and,
+    hm r hr, BitVec.getLsbD_rotateLeft]
+  by_cases h : r < 4
+  · simp only [h, decide_true, Bool.and_true, show 8 * k + r < 28 % 32 by omega, ite_true, show 4 + r < 8 by omega,
+      Bool.true_and]
+    exact congrArg _ (by omega)
+  · simp only [h, decide_false, Bool.and_false, show ¬ 4 + r < 8 by omega, Bool.false_and]
+
+/-- `vperm` of a table with itself looks up the low nibbles. -/
+theorem vbyte_look {T : BitVec 128} {t : Vector Byte 16} (hT : TabOk T t) (c : BitVec 128) {i : Nat} (hi : i < 16) :
+    vbyte (permV T T c) i = t.getD (vbyte c i &&& 15#8).toNat 0 := by
+  have e : (vbyte c i &&& 15#8).toNat = (vbyte c i).toNat % 16 := by
+    rw [BitVec.toNat_and]; exact Nat.and_two_pow_sub_one_eq_mod _ 4
+  rw [permV, vbyte_packed _ hi, e]
+  simp only
+  split
+  · rw [hT _ (by omega)]; congr 1; omega
+  · rw [hT _ (by omega)]; congr 1; omega
+
+/-- The affine map of the tables `T` and `U`. -/
+def affV (T U x : BitVec 128) : BitVec 128 := permV T T x ^^^ permV U U (rotV 28 x)
+
+theorem vbyte_affV {T U : BitVec 128} {t u : Vector Byte 16} (hT : TabOk T t) (hU : TabOk U u) (x : BitVec 128)
+    {i k : Nat} (hi : i < 4) (hk : k < 4) :
+    vbyte (affV T U x) (4 * i + (3 - k)) = aff t u ((vword x i).extractLsb' (8 * k) 8) := by
+  rw [affV, vbyte_xor', vbyte_look hT _ (by omega), vbyte_look hU _ (by omega), vbyte_vword _ hi hk, vbyte_vword _ hi hk,
+    vword_rotV _ _ hi, rot28_nibble _ hk]
+  rfl
+
+/-- The tables in their registers. -/
+structure Tabs (T U V W : BitVec 128) : Prop where
+  inLo : TabOk T inLo
+  inHi : TabOk U inHi
+  outLo : TabOk V outLo
+  outHi : TabOk W outHi
+
+def sboxV (x : BitVec 128) : BitVec 128 := ofVBytes fun i => VectorCrypto.aesSbox (vbyte x i)
+
+def tauV (T U V W x : BitVec 128) : BitVec 128 := affV V W (sboxV (affV T U x))
+
+theorem vword_tauV {T U V W : BitVec 128} (h : Tabs T U V W) (x : BitVec 128) {i : Nat} (hi : i < 4) :
+    vword (tauV T U V W x) i = Spec.Sm4.tau (vword x i) := by
+  refine ext_bytes32 fun k hk => ?_
+  rw [← vbyte_vword _ hi hk, tauV, vbyte_affV h.outLo h.outHi _ hi hk, ← vbyte_vword _ hi hk, sboxV,
+    vbyte_packed _ (by omega), vbyte_affV h.inLo h.inHi _ hi hk, tau_byte _ hk, Proof.Aes.Vector.sbox_eq, sbox_affine]
+
+/-- `L` or `L'` of `b`, and `a` added, as the code adds them. -/
+def linV : Lin → BitVec 128 → BitVec 128 → BitVec 128
+  | .enc, a, b => (b ^^^ rotV 24 b) ^^^ ((rotV 2 b ^^^ rotV 10 b) ^^^ (rotV 18 b ^^^ a))
+  | .key, a, b => (b ^^^ rotV 23 b) ^^^ (rotV 13 b ^^^ a)
+
+theorem vword_linV (l : Lin) (a b : BitVec 128) {i : Nat} (hi : i < 4) :
+    vword (linV l a b) i = vword a i ^^^ l.fn (vword b i) := by
+  cases l <;> simp only [linV, vword_xor, vword_rotV _ _ hi, Impl.Sm4.Lin.fn, Spec.Sm4.linear, Spec.Sm4.keyLinear] <;> ac_rfl
+
+/-! ## Code on vector registers -/
+
+/-- `is` runs from `s`, changes only the registers `ch`, and ends in `P`. -/
+def VRun (is : List Instr) (s : State) (ch : List VSR) (P : State → Prop) : Prop :=
+  ∃ t, runBlock isa is s = some t ∧ OnlyX s t ∧ (∀ x, x ∉ ch → t.readX x = s.readX x) ∧ P t
+
+theorem VRun.nil {s : State} {ch : List VSR} {P : State → Prop} (h : P s) : VRun [] s ch P :=
+  ⟨s, rfl, .refl s, fun _ _ => rfl, h⟩
+
+theorem VRun.imp {is : List Instr} {s : State} {ch ch' : List VSR} {P Q : State → Prop} (h : VRun is s ch P)
+    (hc : ∀ x ∈ ch, x ∈ ch') (hq : ∀ t, OnlyX s t → (∀ x, x ∉ ch → t.readX x = s.readX x) → P t → Q t) :
+    VRun is s ch' Q := by
+  obtain ⟨t, e, o, f, p⟩ := h
+  exact ⟨t, e, o, fun x hx => f x fun hm => hx (hc x hm), hq t o f p⟩
+
+theorem VRun.append {a b : List Instr} {s : State} {ch : List VSR} {P Q : State → Prop} (h : VRun a s ch P)
+    (k : ∀ t, OnlyX s t → (∀ x, x ∉ ch → t.readX x = s.readX x) → P t → VRun b t ch Q) : VRun (a ++ b) s ch Q := by
+  obtain ⟨t, e, o, f, p⟩ := h
+  obtain ⟨u, e', o', f', q⟩ := k t o f p
+  exact ⟨u, by rw [VG.Interleave.runBlock_append, e, Option.bind_some, e'], o.trans o',
+    fun x hx => (f' x hx).trans (f x hx), q⟩
+
+/-- One instruction that writes `v` to `d`. -/
+theorem VRun.one {i : Instr} {is : List Instr} {s : State} {ch : List VSR} {d : VSR} {v : BitVec 128} {P : State → Prop}
+    (e : exec i s = some (s.writeX d v)) (hd : d ∈ ch) (k : VRun is (s.writeX d v) ch P) : VRun (i :: is) s ch P := by
+  obtain ⟨u, e', o', f', q⟩ := k
+  exact ⟨u, by rw [runBlock_cons, e, runStep_some, e'], (OnlyX.writeX s d v).trans o',
+    fun x hx => (f' x hx).trans (readX_writeX_of_ne _ _ fun h => hx (h ▸ hd)), q⟩
+
+/-- `x` rotates every word by `n`. -/
+def Count (n : Nat) (x : BitVec 128) : Prop := ∀ i < 4, (vword x i).toNat % 32 = n
+
+theorem exec_vrl {s : State} {d n c : VReg} {k : Nat} (h : Count k (s.readX (.v c))) :
+    exec (vrl d n c) s = some (s.writeX (.v d) (rotV k (s.readX (.v n)))) := by
+  show some (s.writeV d (ofVWords fun i => (vword (s.vpr n) i).rotateLeft ((vword (s.vpr c) i).toNat % 32))) = _
+  refine congrArg (fun v => some (s.writeV d v)) (ext_vword fun i hi => ?_)
+  rw [vword_ofVWords _ hi, vword_rotV _ _ hi, show (vword (s.vpr c) i).toNat % 32 = k from h i hi]
+  rfl
+
+theorem exec_perm {s : State} {d n m c : VReg} :
+    exec (vperm d n m c) s = some (s.writeX (.v d) (permV (s.readX (.v n)) (s.readX (.v m)) (s.readX (.v c)))) := rfl
+
+theorem exec_sbox {s : State} {d n : VReg} :
+    exec (.vop (.sbox d n)) s = some (s.writeX (.v d) (sboxV (s.readX (.v n)))) := rfl
+
+theorem exec_xor {s : State} {d n m : VSR} : exec (vxor d n m) s = some (s.writeX d (s.readX n ^^^ s.readX m)) := rfl
+
+theorem exec_mov {s : State} {d n : VSR} : exec (vmov d n) s = some (s.writeX d (s.readX n)) := by
+  show some (s.writeX d (s.readX n ||| s.readX n)) = _
+  rw [BitVec.or_self]
+
+/-- Every word of the result is word `e`. -/
+def splatV (x : BitVec 128) (e : Nat) : BitVec 128 := ofVWords fun _ => vword x e
+
+theorem exec_splat {s : State} {d n : VReg} {e : Nat} (he : e < 4) :
+    exec (.vop (.splat true d n e)) s = some (s.writeX (.v d) (splatV (s.readX (.v n)) e)) := by
+  show (VOp.eval s.vpr (.splat true d n e)).map _ = _
+  simp only [VOp.eval, ite_true, he, Option.map_some]
+  rfl
 
 /-! ## A round -/
 
-/-- The slots below the table; the round keys' 32 words at `kr`. -/
-def layerCfg : Cfg := { base := sb, slots := tableSlot, ext := kr, exts := 32 }
-
-/-- The state's planes, from input word `x`: plane `j` of word `w` is
-input word `x + 8 w + j`. -/
-def stateIns (x : Nat) : List (Nat × Nat) := (List.range 32).map fun k => (64 + k, x + k)
-
-def stateSlots : List Nat := (List.range 32).map (64 + ·)
-
-def preEnv : Env (Nat × Nat) := linEnvG [] (stateIns 0) keyMasks
-
-/-- `preX e b c d`: plane `j` of `X_b ⊕ X_c ⊕ X_d ⊕ rk`, the round key at
-entry `e` of `kr`. -/
-def preG (e b c d j p : Nat) : List Nat :=
-  [64 * (8 * b + j) + p, 64 * (8 * c + j) + p, 64 * (8 * d + j) + p, 64 * (32 + 8 * e + j) + p]
-
-theorem pre0_check :
-    check (lanes 64 12) layerCfg (linExt 32) (preX 0 1 2 3) preEnv
-      (linPostG 12 (qOuts (preG 0 1 2 3)) [] (keyMaskSlots ++ stateSlots) preEnv) = true := by
-  decide +kernel
-
-theorem pre1_check :
-    check (lanes 64 12) layerCfg (linExt 32) (preX 1 2 3 0) preEnv
-      (linPostG 12 (qOuts (preG 1 2 3 0)) [] (keyMaskSlots ++ stateSlots) preEnv) = true := by
-  decide +kernel
-
-theorem pre2_check :
-    check (lanes 64 12) layerCfg (linExt 32) (preX 2 3 0 1) preEnv
-      (linPostG 12 (qOuts (preG 2 3 0 1)) [] (keyMaskSlots ++ stateSlots) preEnv) = true := by
-  decide +kernel
-
-theorem pre3_check :
-    check (lanes 64 12) layerCfg (linExt 32) (preX 3 0 1 2) preEnv
-      (linPostG 12 (qOuts (preG 3 0 1 2)) [] (keyMaskSlots ++ stateSlots) preEnv) = true := by
-  decide +kernel
-
-/-- The slots below the table, without the round keys. -/
-def linCfg : Cfg := { base := sb, slots := tableSlot, ext := kr, exts := 0 }
-
-def linEnv : Env (Nat × Nat) := linEnvG qIns (stateIns 8) keyMasks
-
-/-- Plane `j` of the state's word `a`, XOR the linear layer of the S-box's output. -/
-def linG (l : Lin) (a j p : Nat) : List Nat :=
-  (64 * (8 + 8 * a + j) + p) :: (l.terms j).map fun sm => 64 * sm.1 + rotP p sm.2
-
-/-- The state's planes but word `a`'s, and the masks. -/
-def linKeep (a : Nat) : List Nat :=
-  keyMaskSlots ++ ((List.range 32).filter (· / 8 != a)).map (64 + ·)
-
-def linOuts (l : Lin) (a : Nat) : List (Nat × (Nat → List Nat)) :=
-  (List.range 8).map fun j => (stateSlot a j, linG l a j)
-
-/-- `linG` written out, without `List.map`, whose evaluation by the kernel
-costs most of a check that evaluates `linG` at every bit of every output
-(`linOuts_eq_flat`). -/
-def linGFlat : Lin → Nat → Nat → Nat → List Nat
-  | .enc, a, j, p =>
-    if 2 ≤ j then
-      [64 * (8 + 8 * a + j) + p, 64 * j + rotP p 0, 64 * j + rotP p 3, 64 * (j - 2) + rotP p 0,
-        64 * (j - 2) + rotP p 1, 64 * (j - 2) + rotP p 2]
-    else
-      [64 * (8 + 8 * a + j) + p, 64 * j + rotP p 0, 64 * j + rotP p 3, 64 * (j + 6) + rotP p 1,
-        64 * (j + 6) + rotP p 2, 64 * (j + 6) + rotP p 3]
-  | .key, a, j, p =>
-    [64 * (8 + 8 * a + j) + p, 64 * j + rotP p 0,
-      if 5 ≤ j then 64 * (j - 5) + rotP p 1 else 64 * (j + 3) + rotP p 2,
-      if j = 7 then 64 * 0 + rotP p 2 else 64 * (j + 1) + rotP p 3]
-
-theorem linG_eq_flat : linG = linGFlat := by
-  funext l a j p
-  cases l <;> simp only [linG, linGFlat, Lin.terms, Proof.Sm4.linTerms, Proof.Sm4.keyTerms]
-  · split <;> simp
-  · by_cases h5 : 5 ≤ j <;> by_cases h7 : j = 7 <;> simp [h5, h7]
-
-def linOutsFlat (l : Lin) (a : Nat) : List (Nat × (Nat → List Nat)) :=
-  (List.range 8).map fun j => (stateSlot a j, linGFlat l a j)
-
-theorem linOuts_eq_flat : linOuts = linOutsFlat := by
-  funext l a; simp only [linOuts, linOutsFlat, linG_eq_flat]
-
-theorem linE0_check :
-    check (lanes 64 12) linCfg (linExt 40) (lin .enc 0) linEnv
-      (linPostG 12 [] (linOuts .enc 0) (linKeep 0) linEnv) = true := by
-  rw [linOuts_eq_flat]; decide +kernel
-
-theorem linE1_check :
-    check (lanes 64 12) linCfg (linExt 40) (lin .enc 1) linEnv
-      (linPostG 12 [] (linOuts .enc 1) (linKeep 1) linEnv) = true := by
-  rw [linOuts_eq_flat]; decide +kernel
-
-theorem linE2_check :
-    check (lanes 64 12) linCfg (linExt 40) (lin .enc 2) linEnv
-      (linPostG 12 [] (linOuts .enc 2) (linKeep 2) linEnv) = true := by
-  rw [linOuts_eq_flat]; decide +kernel
-
-theorem linE3_check :
-    check (lanes 64 12) linCfg (linExt 40) (lin .enc 3) linEnv
-      (linPostG 12 [] (linOuts .enc 3) (linKeep 3) linEnv) = true := by
-  rw [linOuts_eq_flat]; decide +kernel
-
-theorem linK0_check :
-    check (lanes 64 12) linCfg (linExt 40) (lin .key 0) linEnv
-      (linPostG 12 [] (linOuts .key 0) (linKeep 0) linEnv) = true := by
-  rw [linOuts_eq_flat]; decide +kernel
-
-theorem linK1_check :
-    check (lanes 64 12) linCfg (linExt 40) (lin .key 1) linEnv
-      (linPostG 12 [] (linOuts .key 1) (linKeep 1) linEnv) = true := by
-  rw [linOuts_eq_flat]; decide +kernel
-
-theorem linK2_check :
-    check (lanes 64 12) linCfg (linExt 40) (lin .key 2) linEnv
-      (linPostG 12 [] (linOuts .key 2) (linKeep 2) linEnv) = true := by
-  rw [linOuts_eq_flat]; decide +kernel
-
-theorem linK3_check :
-    check (lanes 64 12) linCfg (linExt 40) (lin .key 3) linEnv
-      (linPostG 12 [] (linOuts .key 3) (linKeep 3) linEnv) = true := by
-  rw [linOuts_eq_flat]; decide +kernel
-
-/-! ## The transposes -/
-
-/-- The slots below the table, without external words. -/
-def bsCfg : Cfg := { base := sb, slots := tableSlot, ext := sb, exts := 0 }
-
-/-- The tail buffer's 32 words are input words `0 … 31`. -/
-def tailIns : List (Nat × Nat) := (List.range 32).map fun k => (tailSlot + k, k)
-
-def toBsEnv : Env (Nat × Nat) := linEnvG [] tailIns keyMasks
-
-/-- Plane `j` of the state's word `w`, at `p = 16 i + b`: bit `j` of byte
-`4 (w mod 2) + i` of the tail buffer's word `2 b + ⌊w / 2⌋`. -/
-def toBsG (w j p : Nat) : List Nat := [64 * (2 * (p % 16) + w / 2) + 8 * (4 * (w % 2) + p / 16) + j]
-
-def toBsOuts : List (Nat × (Nat → List Nat)) :=
-  (List.range 32).map fun k => (64 + k, toBsG (k / 8) (k % 8))
-
-theorem toBs_check :
-    check (lanes 64 11) bsCfg (linExt 0) toBs toBsEnv
-      (linPostG 11 [] toBsOuts keyMaskSlots toBsEnv) = true := by
-  lit_decide
-
-def fromBsEnv : Env (Nat × Nat) := linEnvG [] (stateIns 0) keyMasks
-
-/-- Bit `8 β + j` of the tail buffer's word `t = 2 b + h`, byte `8 h + β`
-of block `b`, word `w' = 2 h + ⌊β / 4⌋`: plane `j` of the state's word
-`3 - w'` at byte `β mod 4`. -/
-def fromBsG (t k : Nat) : List Nat :=
-  [64 * (8 * (3 - (2 * (t % 2) + k / 32)) + k % 8) + 16 * (k / 8 % 4) + t / 2]
-
-def fromBsOuts : List (Nat × (Nat → List Nat)) :=
-  (List.range 32).map fun t => (tailSlot + t, fromBsG t)
-
-theorem fromBs_check :
-    check (lanes 64 11) bsCfg (linExt 0) fromBs fromBsEnv
-      (linPostG 11 [] fromBsOuts (keyMaskSlots ++ stateSlots) fromBsEnv) = true := by
-  lit_decide
-
-/-! ## The round keys' planes -/
-
-/-- The masks' slots; the schedule's word at `r3`. -/
-def keyCfg : Cfg := { base := sb, slots := 64, ext := .r3, exts := 1 }
-
-def keyEnv : Env (Nat × Nat) := linEnvG [] [] keyMasks
-
-/-- Plane `j` of round key `2 m + h`: bit `16 i + b` is bit `j` of its byte
-`i` from the most significant, bits `32 h + 8 (3 - i) + j` of the word. -/
-def keyBsG (h j p : Nat) : List Nat := [32 * h + 8 * (3 - p / 16) + j]
-
-theorem keyLoad0_check :
-    check (lanes 64 7) keyCfg (linExt 0) (keyLoad 0) keyEnv
-      (linPostG 7 (qOuts (keyBsG 0)) [] keyMaskSlots keyEnv) = true := by
-  decide +kernel
-
-theorem keyLoad1_check :
-    check (lanes 64 7) keyCfg (linExt 0) (keyLoad 1) keyEnv
-      (linPostG 7 (qOuts (keyBsG 1)) [] keyMaskSlots keyEnv) = true := by
-  decide +kernel
-
-/-- The entry at `kr`. -/
-def entryCfg : Cfg := { base := kr, slots := 8, ext := kr, exts := 0 }
-
-def entryEnv : Env (Nat × Nat) := linEnvG qIns [] []
-
-theorem keyStore_check :
-    check (lanes 64 9) entryCfg (linExt 0) keyStore entryEnv
-      (linPostG 9 [] ((List.range 8).map fun j => (j, fun p => [64 * j + p])) [] entryEnv) = true := by
-  decide +kernel
-
-end VG.Proof.Sm4.PPC64LE
-
-end
-
-end
-
-/-! ### `Sm4.PPC64LE.Sbox`, which only this module used -/
-
-section
-
-/-!
-# The bitsliced SM4 S-box on PPC64LE
-
-`sboxCode` only combines words bitwise, so it computes the same Boolean
-function at each of the 64 bit positions: the kernel evaluates it once on
-truth tables of the 256 inputs (`Bitslice.table`) and compares the result
-with the specification's S-box on the same inputs. `sbox_ok` then gives,
-at every bit position `p`, the S-box of the byte formed by bit `p` of the
-eight words.
--/
-
-@[expose] public section
-
-namespace VG.Proof.Sm4.PPC64LE
-
-open VG VG.PPC64LE VG.PPC64LE.StraightK VG.Bitslice VG.Impl.Aes.PPC64LE VG.Impl.Sm4.PPC64LE
-open VG.Proof.Sm4
-open VG.Proof.Aes (bsByte getLsbD_bsByte)
-
-/-- The S-box's memory: its spill slots, at `r8`. -/
-def sboxCfg : Cfg := { base := sb, slots := 48, ext := sb, exts := 0 }
-
-def sboxEnv : Env Nat :=
-  { reg := fun r => ((List.range 8).find? (fun k => q k == r)).map inT, slot := fun _ => none }
-
-def sboxPost (e : Env Nat) : Bool :=
-  (List.range 8).all fun j => e.reg (q j) == some (sboxT j)
-
-theorem sbox_check :
-    check (table 64 256) sboxCfg (fun _ => none) Impl.Sm4.PPC64LE.sboxCode sboxEnv sboxPost = true := by
-  lit_decide
-
-/-- The registers the S-box writes. -/
-def sboxWrites : List Reg := [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7, .r22, .r23, .r24, .r25,
-  .r26, .r27, .r28, .r29, .r30, .r31, .r0, .r9]
-
-/-- The registers outside `sboxWrites`. -/
-def restRegs : List Reg := [.r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10, .r11, .r12]
-
-theorem sbox_writes_rest :
-    restRegs.all (fun r => Impl.Sm4.PPC64LE.sboxCode.all fun i => dstOf i != some r) = true := by
-  lit_decide
-
-theorem not_sboxWrites (r : Reg) (hr : r ∉ sboxWrites) : r ∈ restRegs := by
-  revert hr; cases r <;> decide
-
-theorem sbox_writes (r : Reg) (hr : r ∉ sboxWrites) :
-    (Impl.Sm4.PPC64LE.sboxCode.all fun i => dstOf i != some r) = true :=
-  List.all_eq_true.mp sbox_writes_rest r (not_sboxWrites r hr)
-
-/-- The S-box, at every bit position of the words in `q 0 … q 7`. -/
-theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
-    ∃ s', runBlock isa Impl.Sm4.PPC64LE.sboxCode s = some s' ∧
-      (∀ j < 8, ∀ p < 64,
-        (s'.gpr (q j)).getLsbD p = (sboxB (bsByte (fun k => s.gpr (q k)) p)).getLsbD j) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ (∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r) ∧
-      Frame [slotRegion sboxCfg s] s.mem s'.mem := by
-  obtain ⟨e', he, hpost⟩ := of_check _ _ _ sbox_check
-  have hout : ∀ j < 8, e'.reg (q j) = some (sboxT j) := by
-    intro j hj
-    have := List.all_eq_true.mp hpost j (List.mem_range.mpr hj)
-    simpa using this
-  -- The run at bit position `p`, on the input formed by the bits `p`.
-  have key : ∀ p < 64, ∃ s', runBlock isa Impl.Sm4.PPC64LE.sboxCode s = some s' ∧
-      Post (TableRel p (bsByte (fun k => s.gpr (q k)) p).toNat) sboxCfg (fun _ => none) e' s s'
-        (fun r => (Impl.Sm4.PPC64LE.sboxCode.all fun i => dstOf i != some r) = false) := by
-    intro p hp
-    have hc := (bsByte (fun k => s.gpr (q k)) p).isLt
-    refine run (table_sound hp hc) hok ⟨fun r a h => ?_, (fun _ _ _ h => by cases h),
-      (fun _ _ _ h => by cases h), (fun _ _ h => by cases h)⟩ he
-    simp only [sboxEnv, Option.map_eq_some_iff] at h
-    obtain ⟨k, hk, rfl⟩ := h
-    obtain ⟨hqk, hkr⟩ := List.find?_some hk, List.mem_of_find?_eq_some hk
-    have hk8 := List.mem_range.mp hkr
-    simp only [beq_iff_eq] at hqk
-    subst hqk
-    simp only [TableRel, inT, testBit_tableOf, hc, decide_true, Bool.true_and,
-      BitVec.testBit_toNat, getLsbD_bsByte _ _ hk8]
-  obtain ⟨s', hs', p₀⟩ := key 0 (by omega_using [])
-  refine ⟨s', hs', fun j hj p hp => ?_, p₀.rd, p₀.wr, p₀.sp, fun r hr => p₀.other r ?_, p₀.frame⟩
-  · obtain ⟨s'', hs'', p₁⟩ := key p hp
-    obtain rfl := run_unique hs'' hs'
-    have hc := (bsByte (fun k => s.gpr (q k)) p).isLt
-    have := p₁.rel.reg (q j) _ (hout j hj)
-    simp only [TableRel] at this
-    rw [← this, sboxT, testBit_tableOf]
-    simp [hc, sboxN_eq hc, BitVec.testBit_toNat]
-  · simp [sbox_writes r hr]
-
-end VG.Proof.Sm4.PPC64LE
-
-end
-
-end
-
-
-/-!
-# A round of bitsliced SM4 on PPC64LE
-
-`round_ok`: with the state's four words in their slots (`StRel`) and the
-round key's planes at entry `a` of `kr`, `round l a a b c d` (the other words
-`b`, `c`, `d` the next ones, cyclically) replaces word `a` of every block's
-state with its new value (`sround`), keeping the other words and the masks,
-and writing only the slots below the table. The layers are composed from
-their checks (`Linear.lean`, `Sbox.lean`) and `round_rel`.
--/
-
-@[expose] public section
-
-namespace VG.Proof.Sm4.PPC64LE
-
-open VG VG.PPC64LE VG.PPC64LE.StraightK VG.Bitslice VG.Impl.Sm4.PPC64LE
-open VG.Impl.Aes.PPC64LE (q sb t0 t1)
-open VG.Proof.Sm4 (WordRel rotP round_rel sround)
-open VG.Impl.Sm4 (Lin)
-open VG.Proof.Aes (bsByte termsXor xorBits_map)
-
-/-- The planes in the state registers. -/
-abbrev Qs (s : State) (i : Nat) : BitVec 64 := s.gpr (q i)
-
-/-- Slot `k` of the scratch buffer. -/
-abbrev slotW (s : State) (k : Nat) : BitVec 64 := s.mem.readW (wordAddr (s.gpr sb) k) 64
-
-/-- Word `k` of the table entries at `kr`. -/
-abbrev keyW (s : State) (k : Nat) : BitVec 64 := s.mem.readW (wordAddr (s.gpr kr) k) 64
-
-/-- The masks are in their slots. -/
-def MasksOk (s : State) : Prop := ∀ kv ∈ keyMasks, slotW s kv.1 = kv.2
-
-/-- The planes of the state's word `w`. -/
-def planes (s : State) (w : Nat) : Nat → BitVec 64 := fun j => slotW s (stateSlot w j)
-
-/-- The state's words hold the blocks' states: word `w` of block `b` is `X b w`. -/
-def StRel (s : State) (X : Nat → Nat → Spec.Sm4.Word) : Prop :=
-  ∀ w < 4, WordRel (planes s w) (fun b => X b w)
-
-theorem mask_lt {kv : Nat × BitVec 64} (hkv : kv ∈ keyMasks) : kv.1 < 64 := by
-  simp [keyMasks] at hkv; rcases hkv with h | h | h <;> subst h <;> simp [evenSlot, oddSlot, grpSlot]
-
-theorem ok_sbox {s : State} (h : Ok layerCfg s) : Ok sboxCfg s where
-  slotIn k hk := h.slotIn k (by simp [sboxCfg, layerCfg, tableSlot] at hk ⊢; omega_using [hk])
-  extIn k hk := by simp [sboxCfg] at hk
-  slots := by simp [sboxCfg]
-  sep k _ j hj := by simp [sboxCfg] at hj
-
-/-- The frame of the S-box (its spills) keeps the slots from 48 on. -/
-theorem slot_above {m m' : Mem} {b : Addr} {n k : Nat} (hf : Frame [⟨b, 8 * n⟩] m m') (hk : n ≤ k)
-    (hk' : k < 2 ^ 58) : m'.readW (wordAddr b k) 64 = m.readW (wordAddr b k) 64 :=
-  hf.readW (r := ⟨wordAddr b k, 8⟩) (by simp only [Region.Contains]; simp) (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact VG.Offset.disjoint_base b (by omega_using [hk]) (by omega_using [hk'])) (by decide)
-
-theorem stateIns_mem {x j i : Nat} (h : (j, i) ∈ stateIns x) : ∃ k < 32, j = 64 + k ∧ i = x + k := by
-  simp only [stateIns, List.mem_map, List.mem_range, Prod.mk.injEq] at h
-  obtain ⟨k, hk, rfl, rfl⟩ := h
-  exact ⟨k, hk, rfl, rfl⟩
-
-theorem masks_in {s : State} (hm : MasksOk s) : ∀ kv ∈ keyMasks, kv.1 < layerCfg.slots ∧
-    s.mem.readW (wordAddr (s.gpr layerCfg.base) kv.1) 64 = kv.2 := fun kv hkv =>
-  ⟨by have := mask_lt hkv; simp only [layerCfg, tableSlot]; omega_using [this], hm kv hkv⟩
-
-theorem planes_eq (s : State) (w j : Nat) : planes s w j = slotW s (64 + (8 * w + j)) := by
-  simp only [planes, stateSlot, Nat.add_assoc]
-
-theorem termsXor_congr {W S : Nat → BitVec 64} (hS : ∀ i < 8, W i = S i) :
-    ∀ l : List (Nat × Nat), (∀ wt ∈ l, wt.1 < 8) → termsXor W l = termsXor S l
-  | [], _ => rfl
-  | wt :: l, h => by
-    have ih := termsXor_congr hS l fun x hx => h x (List.mem_cons_of_mem _ hx)
-    simp only [termsXor, List.foldr_cons] at ih ⊢
-    rw [hS wt.1 (h wt List.mem_cons_self), ih]
-
-/-- The linear layer's terms, as the bits of the S-box's output. -/
-theorem xorBits_terms (W S : Nat → BitVec 64) (hS : ∀ i < 8, W i = S i) (l : List (Nat × Nat))
-    (hl : ∀ sm ∈ l, sm.1 < 8) (p : Nat) :
-    xorBits W (l.map fun sm => 64 * sm.1 + rotP p sm.2) =
-      termsXor S (l.map fun sm => (sm.1, rotP p sm.2)) := by
-  rw [show (l.map fun sm => 64 * sm.1 + rotP p sm.2) =
-      ((l.map fun sm => (sm.1, rotP p sm.2)).map fun wt => 64 * wt.1 + wt.2) by simp,
-    xorBits_map W _ (fun wt hwt => by
-      simp only [List.mem_map] at hwt; obtain ⟨sm, _, rfl⟩ := hwt; exact Nat.mod_lt _ (by decide))]
-  exact termsXor_congr hS _ fun wt hwt => by
-    simp only [List.mem_map] at hwt; obtain ⟨sm, hsm, rfl⟩ := hwt; exact hl sm hsm
-
-theorem ok_lin {s : State} (h : Ok layerCfg s) : Ok linCfg s where
-  slotIn k hk := h.slotIn k (by simpa [linCfg, layerCfg] using hk)
-  extIn k hk := by simp [linCfg] at hk
-  slots := by simp [linCfg, tableSlot]
-  sep k _ j hj := by simp [linCfg] at hj
-
-theorem runBlock_app (a b : List Instr) (s : State) :
-    runBlock isa (a ++ b) s = (runBlock isa a s).bind (runBlock isa b) := by
-  induction a generalizing s with
-  | nil => rw [List.nil_append, runBlock_nil]; rfl
-  | cons i is ih =>
-    rw [List.cons_append, runBlock_cons, runBlock_cons]
-    cases exec i s with
-    | none => rfl
-    | some s' => rw [runStep_some, runStep_some, ih]
-
-/-- A round, with the round key at entry `a` of `kr`. -/
-theorem round_ok (l : Lin) {a b c d : Nat} (ha : a < 4)
-    (hb : b = (a + 1) % 4) (hc : c = (a + 2) % 4) (hd : d = (a + 3) % 4)
-    (hpre : check (lanes 64 12) layerCfg (linExt 32) (preX a b c d) preEnv
-      (linPostG 12 (qOuts (preG a b c d)) [] (keyMaskSlots ++ stateSlots) preEnv) = true)
-    (hlin : check (lanes 64 12) linCfg (linExt 40) (lin l a) linEnv
-      (linPostG 12 [] (linOuts l a) (linKeep a) linEnv) = true)
-    (hall : (restRegs.all fun r =>
-      (preX a b c d ++ lin l a).all fun i => dstOf i != some r) = true)
-    {s : State} (hok : Ok layerCfg s) (hm : MasksOk s) {X : Nat → Nat → Spec.Sm4.Word} {k : Spec.Sm4.Word}
-    (hX : StRel s X) (hK : WordRel (fun j => keyW s (8 * a + j)) fun _ => k) :
-    ∃ s', runBlock isa (round l a a b c d) s = some s' ∧
-      StRel s' (fun b' => sround l k a (X b')) ∧ MasksOk s' ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ (∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r) ∧
-      Frame [slotRegion layerCfg s] s.mem s'.mem := by
-  have hall' : ∀ r, r ∉ sboxWrites → ((preX a b c d).all fun i => dstOf i != some r) = true ∧
-      ((lin l a).all fun i => dstOf i != some r) = true := fun r hr => by
-    have := List.all_eq_true.mp hall r (not_sboxWrites r hr)
-    rw [List.all_append, Bool.and_eq_true] at this
-    exact this
-  have hsb : sb ∉ sboxWrites := by decide
-  have hkr : kr ∉ sboxWrites := by decide
-  -- The S-box's input.
-  let W₁ : Nat → BitVec 64 := fun i => if i < 32 then slotW s (64 + i) else keyW s (i - 32)
-  obtain ⟨s₁, h₁, x₁, -, k₁, rd₁, wr₁, sp₁, o₁, f₁, -, -⟩ := linG_ok hpre hok W₁
-    (fun r i hri => by simp at hri)
-    (fun j i hji => by
-      obtain ⟨k, hk, rfl, rfl⟩ := stateIns_mem hji
-      exact ⟨by simp only [layerCfg, tableSlot]; omega_arith, by omega_arith, by simp [W₁, hk]; rfl⟩)
-    (masks_in hm)
-    (fun j hj => by
-      simp only [layerCfg] at hj
-      exact ⟨by omega_arith, by simp [W₁, show ¬ 32 + j < 32 by omega_arith]; rfl⟩)
-  have b₁ : s₁.gpr sb = s.gpr sb := o₁ _ (hall' sb hsb).1
-  have kr₁ : s₁.gpr kr = s.gpr kr := o₁ _ (hall' kr hkr).1
-  have hW₁ : ∀ w < 4, ∀ j < 8, W₁ (8 * w + j) = planes s w j := fun w hw j hj => by
-    simp only [W₁, show 8 * w + j < 32 by omega_arith, ↓reduceIte, planes_eq]
-  have hXb : ∀ j < 8, ∀ p < 64, (Qs s₁ j).getLsbD p =
-      ((((planes s b j).getLsbD p ^^ (planes s c j).getLsbD p) ^^ (planes s d j).getLsbD p) ^^
-        (keyW s (8 * a + j)).getLsbD p) := by
-    intro j hj p hp
-    have hb4 : b < 4 := by omega_arith
-    have hc4 : c < 4 := by omega_arith
-    have hd4 : d < 4 := by omega_arith
-    rw [x₁ (q j) (preG a b c d j) (by simp only [qOuts, List.mem_map, List.mem_range]; exact ⟨j, hj, rfl⟩) p hp,
-      preG, xorBits_cons, xorBits_cons, xorBits_cons, xorBits_cons, xorBits_nil, bitOf_word _ _ _ hp,
-      bitOf_word _ _ _ hp, bitOf_word _ _ _ hp, bitOf_word _ _ _ hp, hW₁ b hb4 j hj, hW₁ c hc4 j hj,
-      hW₁ d hd4 j hj]
-    simp only [W₁, show ¬ 32 + 8 * a + j < 32 by omega_arith, ↓reduceIte, show 32 + 8 * a + j - 32 = 8 * a + j by omega_arith,
-      Bool.xor_false, Bool.xor_assoc]
-  have hok₁ : Ok layerCfg s₁ := hok.congr b₁ kr₁ rd₁ wr₁
-  have keep₁ : ∀ k ∈ keyMaskSlots ++ stateSlots, slotW s₁ k = slotW s k := fun k hk => by
-    have hk' : k < layerCfg.slots := by
-      simp only [keyMaskSlots, stateSlots, keyMasks, List.mem_append, List.mem_map, List.mem_range,
-        List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hk
-      simp only [layerCfg, tableSlot]
-      rcases hk with ((h | h | h) | ⟨x, hx, rfl⟩) <;> (try subst h) <;> (try simp only [evenSlot, oddSlot, grpSlot]) <;> omega_arith
-    have := k₁ k hk hk'
-    simp only [layerCfg] at this
-    rw [slotW, b₁, this]
-  -- The S-box.
-  obtain ⟨s₂, h₂, sx₂, rd₂, wr₂, sp₂, o₂, f₂⟩ := sbox_ok (ok_sbox hok₁)
-  have b₂ : s₂.gpr sb = s.gpr sb := (o₂ sb hsb).trans b₁
-  have kr₂ : s₂.gpr kr = s.gpr kr := (o₂ kr hkr).trans kr₁
-  have hok₂ : Ok layerCfg s₂ := hok₁.congr (o₂ sb hsb) (o₂ kr hkr) rd₂ wr₂
-  have above₂ : ∀ k, 48 ≤ k → k < tableSlot → slotW s₂ k = slotW s₁ k := fun k h1 h2 => by
-    simp only [slotW, o₂ sb hsb]
-    exact slot_above (n := 48) f₂ h1 (by simp [tableSlot] at h2; omega_arith)
-  have keep₂ : ∀ k ∈ keyMaskSlots ++ stateSlots, slotW s₂ k = slotW s k := fun k hk => by
-    have hk' : 48 ≤ k ∧ k < tableSlot := by
-      simp only [keyMaskSlots, stateSlots, keyMasks, List.mem_append, List.mem_map, List.mem_range,
-        List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hk
-      rcases hk with ((h | h | h) | ⟨x, hx, rfl⟩) <;> (try subst h) <;> (try simp only [evenSlot, oddSlot, grpSlot, tableSlot]) <;> omega_arith
-    rw [above₂ k hk'.1 hk'.2, keep₁ k hk]
-  have hm₂ : MasksOk s₂ := fun kv hkv => by
-    rw [keep₂ kv.1 (List.mem_append_left _ (List.mem_map_of_mem hkv))]; exact hm kv hkv
-  have hst₂ : ∀ w < 4, ∀ j < 8, slotW s₂ (64 + (8 * w + j)) = planes s w j := fun w hw j hj => by
-    rw [keep₂ _ (List.mem_append_right _ (by
-      simp only [stateSlots, List.mem_map, List.mem_range]; exact ⟨8 * w + j, by omega_arith, rfl⟩)), planes_eq]
-  -- The linear layer, into word `a`.
-  let W₃ : Nat → BitVec 64 := fun i => if i < 8 then Qs s₂ i else slotW s₂ (64 + (i - 8))
-  obtain ⟨s₃, h₃, -, y₃, k₃, rd₃, wr₃, sp₃, o₃, f₃, -, -⟩ := linG_ok hlin (ok_lin hok₂) W₃
-    (fun r i hri => by
-      simp only [qIns, List.mem_map, List.mem_range, Prod.mk.injEq] at hri
-      obtain ⟨i, hi, rfl, rfl⟩ := hri
-      exact ⟨by omega_arith, by simp [W₃, hi]⟩)
-    (fun j i hji => by
-      obtain ⟨k, hk, rfl, rfl⟩ := stateIns_mem hji
-      exact ⟨by simp only [linCfg, tableSlot]; omega_arith, by omega_arith, by
-        simp [W₃, show ¬ 8 + k < 8 by omega_arith]; rfl⟩)
-    (fun kv hkv => ⟨by have := mask_lt hkv; simp only [linCfg, tableSlot]; omega_arith, hm₂ kv hkv⟩)
-    (fun j hj => by simp [linCfg] at hj)
-  have b₃ : s₃.gpr sb = s.gpr sb := (o₃ _ ((hall' sb hsb).2)).trans b₂
-  have hA' : ∀ j < 8, ∀ p < 64, (planes s₃ a j).getLsbD p =
-      ((planes s a j).getLsbD p ^^ termsXor (Qs s₂) ((l.terms j).map fun sm => (sm.1, rotP p sm.2))) := by
-    intro j hj p hp
-    have := y₃ (stateSlot a j) (linG l a j) (by simp only [linOuts, List.mem_map, List.mem_range]; exact ⟨j, hj, rfl⟩)
-      (by simp [stateSlot, linCfg, tableSlot]; omega_arith) p hp
-    simp only [linCfg] at this
-    rw [planes, slotW, b₃, ← b₂, this, linG, xorBits_cons, bitOf_word _ _ _ hp,
-      xorBits_terms W₃ (Qs s₂) (fun i hi => by simp [W₃, hi]) _ (Proof.Sm4.terms_lt l j hj)]
-    simp only [W₃, show ¬ 8 + 8 * a + j < 8 by omega_arith, ↓reduceIte, show 64 + (8 + 8 * a + j - 8) = 64 + (8 * a + j) by omega_arith,
-      hst₂ a ha j hj]
-  have keep₃ : ∀ k ∈ linKeep a, slotW s₃ k = slotW s₂ k := fun k hk => by
-    have hk' : k < linCfg.slots := by
-      simp only [linKeep, keyMaskSlots, keyMasks, List.mem_append, List.mem_map, List.mem_filter, List.mem_range,
-        List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hk
-      simp only [linCfg, tableSlot]
-      rcases hk with ((h | h | h) | ⟨x, ⟨hx, -⟩, rfl⟩) <;> (try subst h) <;> (try simp only [evenSlot, oddSlot, grpSlot]) <;> omega_arith
-    have := k₃ k hk hk'
-    simp only [linCfg] at this
-    rw [slotW, b₃, ← b₂, this]
-  refine ⟨s₃, ?_, fun w hw => ?_, fun kv hkv => ?_, by rw [rd₃, rd₂, rd₁], by rw [wr₃, wr₂, wr₁],
-    by rw [sp₃, sp₂, sp₁], fun r hr => ?_, ?_⟩
-  · rw [round, runBlock_app, runBlock_app, h₁, Option.bind_some, h₂, Option.bind_some, h₃]
-  · by_cases hwa : w = a
-    · subst hwa
-      have hr := round_rel l (hX b (by omega_arith)) (hX c (by omega_arith)) (hX d (by omega_arith)) hK (hX w hw) hXb sx₂ hA'
-      refine hr.congr_right fun b' _ => ?_
-      simp only [sround, ↓reduceIte, hb, hc, hd]
-    · refine (hX w hw).congr (fun j hj => ?_) |>.congr_right fun b' _ => by simp only [sround, hwa, ↓reduceIte]
-      show planes s₃ w j = planes s w j
-      rw [planes_eq, planes_eq, keep₃ _ (List.mem_append_right _ (by
-        simp only [List.mem_map, List.mem_filter, List.mem_range]
-        exact ⟨8 * w + j, ⟨by omega_arith, by simp; omega_arith⟩, rfl⟩)), hst₂ w hw j hj, planes_eq]
-  · rw [keep₃ kv.1 (List.mem_append_left _ (List.mem_map_of_mem hkv))]; exact hm₂ kv hkv
-  · rw [o₃ r (hall' r hr).2, o₂ r hr, o₁ r (hall' r hr).1]
-  · have e₁ : slotRegion layerCfg s₁ = slotRegion layerCfg s := by simp only [slotRegion, layerCfg, b₁]
-    have e₂ : slotRegion linCfg s₂ = slotRegion layerCfg s := by simp only [slotRegion, linCfg, layerCfg, b₂]
-    refine f₁.trans ((f₂.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩).trans (e₂ ▸ f₃))
-    simp only [List.mem_singleton] at hr; subst hr
-    simp only [slotRegion, sboxCfg, layerCfg, b₁]
-    exact Region.sub_prefix (by simp [tableSlot])
+/-- The rotations' counts, and their registers. -/
+def cnt : Lin → List (VReg × Nat)
+  | .enc => [(.v7, 28), (.v8, 2), (.v9, 10), (.v10, 18), (.v11, 24)]
+  | .key => [(.v7, 28), (.v8, 13), (.v9, 23)]
+
+/-- The registers a round only reads. -/
+structure Regs (l : Lin) (f : VSR → BitVec 128) : Prop where
+  tabs : Tabs (f (.v .v12)) (f (.v .v13)) (f (.v .v14)) (f (.v .v15))
+  counts : ∀ p ∈ cnt l, Count p.2 (f (.v p.1))
+
+/-- The temporaries. -/
+def tmps : List VSR := [.v .v0, .v .v1, .v .v2]
+
+/-- The registers of `Regs`. -/
+def consts : List VSR :=
+  [.v .v3, .v .v4, .v .v5, .v .v6, .v .v7, .v .v8, .v .v9, .v .v10, .v .v11, .v .v12, .v .v13, .v .v14, .v .v15]
+
+theorem Regs.congr {l : Lin} {f g : VSR → BitVec 128} (h : Regs l f) (e : ∀ x ∈ consts, g x = f x) : Regs l g := by
+  refine ⟨?_, fun p hp => ?_⟩
+  · rw [e _ (by decide), e _ (by decide), e _ (by decide), e _ (by decide)]; exact h.tabs
+  · rw [e _ ?_]
+    · exact h.counts p hp
+    · cases l <;> (simp only [cnt, List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl | rfl | rfl | rfl) <;>
+        decide
+
+theorem affine_run {s : State} {lo hi : VReg} (hc : Count 28 (s.readX (.v .v7)))
+    (h0 : lo ≠ .v0 ∧ lo ≠ .v1) (h1 : hi ≠ .v0 ∧ hi ≠ .v1) :
+    VRun (affine lo hi) s tmps fun t =>
+      t.readX (.v .v0) = affV (s.readX (.v lo)) (s.readX (.v hi)) (s.readX (.v .v0)) := by
+  refine .one (exec_vrl hc) (by decide) (.one exec_perm (by decide) (.one exec_perm (by decide)
+    (.one exec_xor (by decide) (.nil ?_))))
+  simp only [readX_writeX, VSR.v.injEq, reduceCtorEq, ite_true, ite_false, h0, h1, affV]
+
+theorem tau_run {l : Lin} {s : State} (h : Regs l s.readX) :
+    VRun tau s tmps fun t => ∀ i < 4, vword (t.readX (.v .v0)) i = Spec.Sm4.tau (vword (s.readX (.v .v0)) i) := by
+  have hc : Count 28 (s.readX (.v .v7)) := h.counts (.v7, 28) (by cases l <;> decide)
+  rw [tau, List.append_assoc]
+  refine .append (affine_run hc (by decide) (by decide)) fun t _ f e => .one exec_sbox (by decide) ?_
+  have g : ∀ x ∈ consts, (t.writeX (.v .v0) (sboxV (t.readX (.v .v0)))).readX x = s.readX x := fun x hx =>
+    (readX_writeX_of_ne _ _ fun h => by subst h; exact absurd hx (by decide)).trans
+      (f x fun h => absurd hx ((show ∀ x ∈ tmps, x ∉ consts by decide) x h))
+  refine (affine_run (by rw [g _ (by decide)]; exact hc) (by decide) (by decide)).imp (fun _ h => h) fun u _ _ e' i hi => ?_
+  rw [e', readX_writeX_self, g _ (by decide), g _ (by decide), e]
+  exact vword_tauV h.tabs _ hi
+
+theorem lin_run {l : Lin} {s : State} (h : Regs l s.readX) {a : VSR} (ha : a ∉ tmps) :
+    VRun (lin l a) s (a :: tmps) fun t => t.readX a = linV l (s.readX a) (s.readX (.v .v0)) := by
+  have h0 : a ≠ .v .v0 := fun e => ha (e ▸ by decide)
+  have h1 : a ≠ .v .v1 := fun e => ha (e ▸ by decide)
+  have h2 : a ≠ .v .v2 := fun e => ha (e ▸ by decide)
+  have m0 : VSR.v .v0 ∈ a :: tmps := List.mem_cons_of_mem _ (by decide)
+  have m1 : VSR.v .v1 ∈ a :: tmps := List.mem_cons_of_mem _ (by decide)
+  have m2 : VSR.v .v2 ∈ a :: tmps := List.mem_cons_of_mem _ (by decide)
+  have rd : ∀ (u : State) (d : VSR) (v : BitVec 128) (r : VReg) (k : Nat), Count k (u.readX (.v r)) → .v r ≠ d →
+      Count k ((u.writeX d v).readX (.v r)) := fun u d v r k h e => by rw [readX_writeX_of_ne _ _ e]; exact h
+  cases l
+  · have c8 := h.counts (.v8, 2) (by decide)
+    have c9 := h.counts (.v9, 10) (by decide)
+    have c10 := h.counts (.v10, 18) (by decide)
+    have c11 := h.counts (.v11, 24) (by decide)
+    refine .one (exec_vrl c8) m1 (.one (exec_vrl (k := 10) ?_) m2 (.one exec_xor m1
+      (.one (exec_vrl (k := 18) ?_) m2 (.one exec_xor m2 (.one exec_xor m1 (.one (exec_vrl (k := 24) ?_) m2
+        (.one exec_xor m0 (.one exec_xor List.mem_cons_self (.nil ?_)))))))))
+    · exact rd _ _ _ _ _ c9 (by decide)
+    · exact rd _ _ _ _ _ (rd _ _ _ _ _ (rd _ _ _ _ _ c10 (by decide)) (by decide)) (by decide)
+    · exact rd _ _ _ _ _ (rd _ _ _ _ _ (rd _ _ _ _ _ (rd _ _ _ _ _ (rd _ _ _ _ _ (rd _ _ _ _ _ c11 (by decide))
+        (by decide)) (by decide)) (by decide)) (by decide)) (by decide)
+    · simp only [readX_writeX, VSR.v.injEq, reduceCtorEq, ite_true, ite_false, h0, h1, h2, linV]
+  · have c8 := h.counts (.v8, 13) (by decide)
+    have c9 := h.counts (.v9, 23) (by decide)
+    refine .one (exec_vrl c8) m1 (.one (exec_vrl (k := 23) ?_) m2 (.one exec_xor m1
+      (.one exec_xor m0 (.one exec_xor List.mem_cons_self (.nil ?_)))))
+    · exact rd _ _ _ _ _ c9 (by decide)
+    · simp only [readX_writeX, VSR.v.injEq, reduceCtorEq, ite_true, ite_false, h0, h1, h2, linV]
+
+theorem vround_run {l : Lin} {s : State} (h : Regs l s.readX) {a b c d : VSR} (ha : a ∉ tmps) (hc : c ∉ tmps)
+    (hd : d ∉ tmps) :
+    VRun (vround l a b c d) s (a :: tmps) fun t => ∀ i < 4, vword (t.readX a) i =
+      vword (s.readX a) i ^^^ l.t (vword (s.readX b) i ^^^ vword (s.readX c) i ^^^ vword (s.readX d) i ^^^
+        vword (s.readX (.v .v17)) i) := by
+  have sub : ∀ x ∈ tmps, x ∈ a :: tmps := fun x hx => List.mem_cons_of_mem _ hx
+  have dj : ∀ x ∈ consts, x ∉ tmps := by decide
+  have n0 : ∀ x, x ∉ tmps → x ≠ .v .v0 := fun x hx e => hx (e ▸ by decide)
+  have x3 : VRun [vxor (.v .v0) (.v .v17) b, vxor (.v .v0) (.v .v0) c, vxor (.v .v0) (.v .v0) d] s tmps fun t =>
+      t.readX (.v .v0) = s.readX (.v .v17) ^^^ s.readX b ^^^ s.readX c ^^^ s.readX d := by
+    refine .one exec_xor (by decide) (.one exec_xor (by decide) (.one exec_xor (by decide) (.nil ?_)))
+    simp only [readX_writeX, ite_true, n0 c hc, n0 d hd, ite_false]
+  rw [vround, List.append_assoc]
+  refine .append (x3.imp sub fun t _ f e => And.intro f e) fun t _ _ ⟨f, e⟩ => ?_
+  have ht := h.congr fun x hx => f x (dj x hx)
+  refine .append ((tau_run ht).imp sub fun t _ f e => And.intro f e) fun u _ _ ⟨f', e'⟩ => ?_
+  refine (lin_run (ht.congr fun x hx => f' x (dj x hx)) ha).imp (fun _ h => h) fun v _ _ e'' i hi => ?_
+  rw [e'', vword_linV _ _ _ hi, e' i hi, e, f' a ha, f a ha]
+  simp only [vword_xor, Impl.Sm4.Lin.t]
+  refine congrArg _ (congrArg _ (congrArg _ ?_))
+  ac_rfl
+
+/-! ## Rounds of the groups -/
+
+/-- Word `w` of block `e` of group `j`. -/
+def lane (f : VSR → BitVec 128) (j e w : Nat) : BitVec 32 := vword (f (xr (4 * j + w))) e
+
+/-- The registers of the words of the first `n` groups. -/
+def xs (n : Nat) : List VSR := (List.range (4 * n)).map xr
+
+theorem xr_inj : ∀ a < 16, ∀ b < 16, xr a = xr b → a = b := by decide
+theorem xr_tmps : ∀ a < 16, xr a ∉ tmps ∧ xr a ∉ consts ∧ xr a ≠ .v .v16 ∧ xr a ≠ .v .v17 := by decide
+
+theorem groupRound_run {l : Lin} {s : State} (h : Regs l s.readX) (i : Nat) {j : Nat} (hj : j < 4) :
+    VRun (groupRound l i j) s (xr (4 * j + i % 4) :: tmps) fun t => ∀ e < 4, ∀ w < 4,
+      lane t.readX j e w = sround l (vword (s.readX (.v .v17)) e) (i % 4) (lane s.readX j e) w := by
+  have m : ∀ k, k % 4 < 4 := fun k => Nat.mod_lt _ (by decide)
+  have b : ∀ k, xr (4 * j + k % 4) ∉ tmps := fun k => (xr_tmps _ (by have := m k; omega)).1
+  refine (vround_run h (b _) (b _) (b _)).imp (fun _ h => h) fun t _ f e x hx w hw => ?_
+  by_cases hi : w = i % 4
+  · subst hi
+    rw [lane, e x hx]
+    simp only [sround, ite_true, lane, Nat.mod_add_mod]
+  · rw [lane, f _ ?_]
+    · simp only [sround, hi, ite_false, lane]
+    · intro hm
+      rcases List.mem_cons.mp hm with hm | hm
+      · exact hi (by have := xr_inj _ (by omega) _ (by have := m i; omega) hm; omega)
+      · exact (xr_tmps _ (by omega)).1 hm
+
+theorem xs_mem {n k : Nat} (h : k < 4 * n) : xr k ∈ xs n := List.mem_map.mpr ⟨k, List.mem_range.mpr h, rfl⟩
+
+theorem xs_not_mem {n k : Nat} (hn : n ≤ 4) (hk : k < 16) (h : 4 * n ≤ k) : xr k ∉ xs n := fun hm => by
+  obtain ⟨i, hi, e⟩ := List.mem_map.mp hm
+  have hi := List.mem_range.mp hi
+  have := xr_inj i (by omega) k hk e
+  omega
+
+theorem xs_ne {n : Nat} (hn : n ≤ 4) {x : VSR} (h : x ∈ xs n) :
+    x ∉ tmps ∧ x ∉ consts ∧ x ≠ .v .v16 ∧ x ≠ .v .v17 := by
+  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp h
+  exact xr_tmps i (by have := List.mem_range.mp hi; omega)
+
+/-- The registers that rounds of `n` groups write. -/
+def rch (n : Nat) : List VSR := .v .v17 :: (xs n ++ tmps)
+
+theorem rch_consts {n : Nat} (hn : n ≤ 4) {x : VSR} (h : x ∈ consts ∨ x = .v .v16) : x ∉ rch n := fun hm => by
+  rcases List.mem_cons.mp hm with rfl | hm
+  · rcases h with h | h <;> exact absurd h (by decide)
+  · rcases List.mem_append.mp hm with hm | hm
+    · obtain ⟨-, a, b, -⟩ := xs_ne hn hm
+      exact h.elim a b
+    · rcases h with h | rfl
+      · exact (show ∀ x ∈ consts, x ∉ tmps by decide) x h hm
+      · exact absurd hm (by decide)
+
+theorem rounds1_run {l : Lin} {s : State} (h : Regs l s.readX) (i : Nat) : ∀ n ≤ 4,
+    VRun (rounds1 n l i) s (xs n ++ tmps) fun t => ∀ j < n, ∀ e < 4, ∀ w < 4,
+      lane t.readX j e w = sround l (vword (s.readX (.v .v17)) e) (i % 4) (lane s.readX j e) w := by
+  intro n
+  induction n with
+  | zero => exact fun _ => .nil fun _ h => absurd h (by omega)
+  | succ n ih =>
+    intro hn
+    have hi : i % 4 < 4 := Nat.mod_lt _ (by decide)
+    have er : rounds1 (n + 1) l i = rounds1 n l i ++ groupRound l i n := by
+      simp only [rounds1, List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    rw [er]
+    refine .append ((ih (by omega)).imp (ch' := xs (n + 1) ++ tmps) (fun x hx => ?_) fun t _ f p => And.intro f p) fun t _ _ ⟨f, p⟩ => ?_
+    · rcases List.mem_append.mp hx with hx | hx
+      · obtain ⟨k, hk, rfl⟩ := List.mem_map.mp hx
+        exact List.mem_append_left _ (xs_mem (by have := List.mem_range.mp hk; omega))
+      · exact List.mem_append_right _ hx
+    · have fk : ∀ k < 16, 4 * n ≤ k → t.readX (xr k) = s.readX (xr k) := fun k hk h4 => f _ fun hm =>
+        (List.mem_append.mp hm).elim (xs_not_mem (by omega) hk h4) (xr_tmps k hk).1
+      have ft : ∀ x, x ∈ consts ∨ x = .v .v17 → t.readX x = s.readX x := fun x hx => f x fun hm =>
+        (List.mem_append.mp hm).elim (fun hm => hx.elim (xs_ne (by omega) hm).2.1 (xs_ne (by omega) hm).2.2.2)
+          (fun hm => hx.elim (fun h => (show ∀ x ∈ consts, x ∉ tmps by decide) x h hm)
+            fun h => by subst h; exact absurd hm (by decide))
+      refine (groupRound_run (h.congr fun x hx => ft x (.inl hx)) i (show n < 4 by omega)).imp (fun x hx => ?_)
+        fun u _ g q j hj e he w hw => ?_
+      · rcases List.mem_cons.mp hx with rfl | hx
+        · exact List.mem_append_left _ (xs_mem (by omega))
+        · exact List.mem_append_right _ hx
+      · by_cases hjn : j = n
+        · subst hjn
+          rw [q e he w hw, ft _ (.inr rfl)]
+          have hl : ∀ w < 4, lane t.readX j e w = lane s.readX j e w := fun w hw => by
+            rw [lane, fk _ (by omega) (by omega), lane]
+          simp only [sround, hl _ hi, hl _ (Nat.mod_lt _ (by decide)), hl w hw]
+        · rw [← p j (by omega) e he w hw, lane, g _ ?_, lane]
+          intro hm
+          rcases List.mem_cons.mp hm with hm | hm
+          · have := xr_inj _ (by omega) _ (by omega) hm; omega
+          · exact (xr_tmps _ (by omega)).1 hm
+
+theorem sround_congr (l : Lin) (k : BitVec 32) {a : Nat} {x y : Nat → BitVec 32} (ha : a < 4) (h : ∀ j < 4, x j = y j) :
+    ∀ w < 4, sround l k a x w = sround l k a y w := by
+  intro w hw
+  have m : ∀ k, k % 4 < 4 := fun k => Nat.mod_lt _ (by decide)
+  simp only [sround, h a ha, h _ (m _), h w hw]
+
+theorem quad_congr (l : Impl.Sm4.Lin) (K : Nat → BitVec 32) (m : Nat) {x y : Nat → BitVec 32} (h : ∀ j < 4, x j = y j) :
+    ∀ w < 4, Proof.Sm4.quad l K m x w = Proof.Sm4.quad l K m y w :=
+  sround_congr l _ (by decide) (sround_congr l _ (by decide) (sround_congr l _ (by decide) (sround_congr l _ (by decide) h)))
+
+theorem quads_congr (l : Impl.Sm4.Lin) (K : Nat → BitVec 32) {x y : Nat → BitVec 32} (h : ∀ j < 4, x j = y j) :
+    ∀ n, ∀ w < 4, Proof.Sm4.quads l K n x w = Proof.Sm4.quads l K n y w
+  | 0 => h
+  | n + 1 => quad_congr l K n (quads_congr l K h n)
+
+theorem outBlock_congr {x y : Nat → BitVec 32} (h : ∀ w < 4, x w = y w) : Proof.Sm4.outBlock x = Proof.Sm4.outBlock y := by
+  simp only [Proof.Sm4.outBlock, h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide)]
+
+/-- A round with its key from a word of `v16`. -/
+theorem splatRound_run {l : Lin} {n : Nat} (hn : n ≤ 4) {s : State} (h : Regs l s.readX) (i : Nat) {e : Nat} (he : e < 4) :
+    VRun ([.vop (.splat true .v17 .v16 e)] ++ rounds1 n l i) s (rch n) fun t => ∀ j < n, ∀ b < 4, ∀ w < 4,
+      lane t.readX j b w = sround l (vword (s.readX (.v .v16)) e) (i % 4) (lane s.readX j b) w := by
+  refine .one (exec_splat he) List.mem_cons_self ?_
+  have c : ∀ x, x ≠ .v .v17 → (s.writeX (.v .v17) (splatV (s.readX (.v .v16)) e)).readX x = s.readX x :=
+    fun x hx => readX_writeX_of_ne _ _ hx
+  refine (rounds1_run (h.congr fun x hx => c x fun h => by subst h; exact absurd hx (by decide)) i n hn).imp
+    (fun x hx => List.mem_cons_of_mem _ hx) fun t _ _ p j hj b hb w hw => ?_
+  have es : vword (splatV (s.readX (.v .v16)) e) b = vword (s.readX (.v .v16)) e := vword_ofVWords _ hb
+  rw [p j hj b hb w hw, readX_writeX_self, es]
+  exact sround_congr l _ (Nat.mod_lt _ (by decide)) (fun w hw => by
+    rw [lane, c _ (xr_tmps _ (by omega)).2.2.2, lane]) w hw
+
+theorem rounds4_run {l : Lin} {n : Nat} (hn : n ≤ 4) {s : State} (h : Regs l s.readX) {e : Nat → Nat} (he : ∀ i < 4, e i < 4)
+    {K : Nat → BitVec 32} {m : Nat} (hK : ∀ i < 4, K (4 * m + i) = vword (s.readX (.v .v16)) (e i)) :
+    VRun (rounds4 n l e) s (rch n) fun t => ∀ j < n, ∀ b < 4, ∀ w < 4,
+      lane t.readX j b w = Proof.Sm4.quad l K m (lane s.readX j b) w := by
+  have e4 : rounds4 n l e = ([.vop (.splat true .v17 .v16 (e 0))] ++ rounds1 n l 0) ++
+      (([.vop (.splat true .v17 .v16 (e 1))] ++ rounds1 n l 1) ++ (([.vop (.splat true .v17 .v16 (e 2))] ++ rounds1 n l 2) ++
+        ([.vop (.splat true .v17 .v16 (e 3))] ++ rounds1 n l 3))) := by
+    simp only [rounds4, show List.range 4 = [0, 1, 2, 3] from rfl, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+  rw [e4]
+  refine .append ((splatRound_run hn h 0 (he 0 (by decide))).imp (fun _ h => h) fun t _ f p => And.intro f p) fun t _ _ ⟨f, p⟩ => ?_
+  have h1 := h.congr fun x hx => f x (rch_consts hn (.inl hx))
+  have k1 := f _ (rch_consts hn (.inr rfl))
+  refine .append ((splatRound_run hn h1 1 (he 1 (by decide))).imp (fun _ h => h) fun t _ f p => And.intro f p) fun u _ _ ⟨g, q⟩ => ?_
+  have h2 := h1.congr fun x hx => g x (rch_consts hn (.inl hx))
+  have k2 := (g _ (rch_consts hn (.inr rfl))).trans k1
+  refine .append ((splatRound_run hn h2 2 (he 2 (by decide))).imp (fun _ h => h) fun t _ f p => And.intro f p) fun v _ _ ⟨o, r⟩ => ?_
+  have h3 := h2.congr fun x hx => o x (rch_consts hn (.inl hx))
+  have k3 := (o _ (rch_consts hn (.inr rfl))).trans k2
+  refine (splatRound_run hn h3 3 (he 3 (by decide))).imp (fun _ h => h) fun z _ _ y j hj b hb w hw => ?_
+  rw [y j hj b hb w hw, k3, ← hK 3 (by decide)]
+  refine sround_congr l _ (by decide) (fun w hw => (r j hj b hb w hw).trans ?_) w hw
+  rw [k2, ← hK 2 (by decide)]
+  refine sround_congr l _ (by decide) (fun w hw => (q j hj b hb w hw).trans ?_) w hw
+  rw [k1, ← hK 1 (by decide)]
+  refine sround_congr l _ (by decide) (fun w hw => (p j hj b hb w hw).trans ?_) w hw
+  rw [← hK 0 (by decide)]
+  rfl
 
 end VG.Proof.Sm4.PPC64LE

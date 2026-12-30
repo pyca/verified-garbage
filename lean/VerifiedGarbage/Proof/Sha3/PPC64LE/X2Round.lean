@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.PPC64LE.VSR
 public import VerifiedGarbage.Proof.Sha3.Forms
 public import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Impl.Sha3.PPC64LE.X2
@@ -110,19 +111,6 @@ def Rel (env : Nat → Nat → BitVec 64) (e : File) (s : State) : Prop :=
 def CfgOk (c : Cfg) (s : State) : Prop :=
   (∀ p ∈ c.bases, s.gpr p.1 = s.syms p.2) ∧ ∀ b o, c.offs.lookup b = some o → s.gpr b = BitVec.ofNat 64 o
 
-/-- Only vector-scalar registers differ. -/
-def OnlyX (s s' : State) : Prop := ∃ v f, s' = { s with vpr := v, fsr := f }
-
-theorem OnlyX.refl (s : State) : OnlyX s s := ⟨s.vpr, s.fsr, rfl⟩
-
-theorem OnlyX.trans {s t u : State} : OnlyX s t → OnlyX t u → OnlyX s u := by
-  rintro ⟨v, f, rfl⟩ ⟨w, g, rfl⟩; exact ⟨w, g, rfl⟩
-
-theorem OnlyX.writeX (s : State) (d : VSR) (x : BitVec 128) : OnlyX s (s.writeX d x) := by
-  cases d
-  · exact ⟨s.vpr, _, rfl⟩
-  · exact ⟨_, s.fsr, rfl⟩
-
 theorem CfgOk.only {c : Cfg} {s s' : State} (h : CfgOk c s) (o : OnlyX s s') : CfgOk c s' := by
   obtain ⟨v, f, rfl⟩ := o; exact h
 
@@ -134,10 +122,6 @@ theorem ofIndex_index : ∀ x : VSR, ofIndex x.index = x := by
 
 theorem index_inj {x y : VSR} (h : x.index = y.index) : x = y := by
   rw [← ofIndex_index x, h, ofIndex_index]
-
-theorem readX_writeX (s : State) (d x : VSR) (v : BitVec 128) :
-    (s.writeX d v).readX x = if x = d then v else s.readX x := by
-  cases d <;> cases x <;> simp [State.writeX, State.readX, State.writeV]
 
 theorem getD_set (e : File) (i j : Nat) (x : Option Val) :
     (e.set i x).getD j none = if i = j ∧ i < e.length then x else e.getD j none := by

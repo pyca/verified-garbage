@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 public import VerifiedGarbage.TCB.PPC64LE.Target
 import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratchWipe
 import VerifiedGarbage.Proof.Framework.PPC64LE.Keep
+import VerifiedGarbage.Proof.Framework.Interleave
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.Offset
@@ -51,12 +52,12 @@ meta import VerifiedGarbage.Proof.Framework.RegSet
 is copied to the tail buffer, transformed by `vg_sm4_crypt_prepared`
 (`ecbCrypt_wp`, from `cryptPPC64LE`) and copied back (`ecbGroup_wp`), and the
 caller's `r30`, `r31` and return address come back from their slots, past the
-functions' 402. It is constant time by the analysis with public slots
+functions' 48. It is constant time by the analysis with public slots
 (`slotTaint`), which analyses the two functions' code at the calls: the
 pointers, `n` and the stack pointer are public, and so is everything the
 code computes from them, which it keeps in registers, the scratch buffer's
 address in `r7`, which no call writes. `ecb_framed` runs it with its working
-space on the stack, zeroed on return: 3280 bytes, for the 406 words of the
+space on the stack, zeroed on return: 448 bytes, for the 52 words of the
 scratch buffer.
 -/
 
@@ -94,7 +95,7 @@ open VG.Proof.Sm4.Prepared (Holds)
 open VG.Impl.Aes.PPC64LE (sb movR)
 open VG.PPC64LE.StraightK (wordAddr slot_sep)
 
-theorem ecbSlots_eq : ecbSlots = 406 := rfl
+theorem ecbSlots_eq : ecbSlots = 52 := rfl
 
 /-! ## The calls -/
 
@@ -334,7 +335,7 @@ theorem ecbGroup_wp {m₀ : Mem} {S : State} {b D : Addr} {n : Nat} {K : Spec.Sm
   obtain g₂ : ∀ r, r ≠ .r6 → r ≠ .r10 → r ≠ .r3 → r ≠ .r12 → r ≠ .r9 → s₂.gpr r = s.gpr r :=
     fun r h1 h2 h3 h4 h5 => by rw [o₂ r h3, o₂b r h2, o₂a r h1, o₁ r h4 h5]
   refine WP.seq (WP.of_runBlock ⟨s₂, by
-    rw [runBlock_app, runBlock_app, e₂a, Option.bind_some, e₂b, Option.bind_some, e₂], ?_⟩)
+    rw [VG.Interleave.runBlock_append, VG.Interleave.runBlock_append, e₂a, Option.bind_some, e₂b, Option.bind_some, e₂], ?_⟩)
   refine WP.mono (copy_wp (X := A) (Y := T) hc0 hc16
     (by rw [o₂ _ (by decide), o₂b _ (by decide), r₂a, o₁ _ (by decide) (by decide), hi.r31])
     (by rw [o₂ _ (by decide), r₂b, o₂a _ (by decide), o₁ _ (by decide) (by decide), hi.base])
@@ -365,9 +366,9 @@ theorem ecbGroup_wp {m₀ : Mem} {S : State} {b D : Addr} {n : Nat} {K : Spec.Sm
   obtain ⟨s₈b, e₈b, r₈b, o₈b, m₈b, rd₈b, wr₈b⟩ := movR_ok s₈a .r10 .r31
   obtain ⟨s₈, e₈, r₈, o₈, m₈, rd₈, wr₈⟩ := movR_ok s₈b .r3 .r12
   refine WP.seq (WP.of_runBlock ⟨s₈, by
-    rw [runBlock_app, e₈a, Option.bind_some,
+    rw [VG.Interleave.runBlock_append, e₈a, Option.bind_some,
       show ([movR .r10 .r31, movR .r3 .r12] : List Instr) = [movR .r10 .r31] ++ [movR .r3 .r12] from rfl,
-      runBlock_app, e₈b, Option.bind_some, e₈], ?_⟩)
+      VG.Interleave.runBlock_append, e₈b, Option.bind_some, e₈], ?_⟩)
   obtain mem₈ : s₈.mem = s₅.mem := by rw [m₈, m₈b, m₈a, m₇]
   obtain wr₈' : s₈.wr = s.wr := by rw [wr₈, wr₈b, wr₈a, wr₇, wr₅']
   obtain rd₈' : s₈.rd = s.rd := by rw [rd₈, rd₈b, rd₈a, rd₇, rd₅']
@@ -453,7 +454,7 @@ theorem ecbGroup_wp {m₀ : Mem} {S : State} {b D : Addr} {n : Nat} {K : Spec.Sm
   obtain ⟨s₁₁, e₁₁, r₁₁, o₁₁, m₁₁, rd₁₁, wr₁₁⟩ := addI_ok s₁₀ .r31 .r31 (imm := 256) (by decide)
   refine WP.of_runBlock ⟨s₁₁, by
     rw [show ([Instr.sub .r5 .r5 .r12, .addi .r31 .r31 256] : List Instr) =
-      [.sub .r5 .r5 .r12] ++ [.addi .r31 .r31 256] from rfl, runBlock_app, e₁₀,
+      [.sub .r5 .r5 .r12] ++ [.addi .r31 .r31 256] from rfl, VG.Interleave.runBlock_append, e₁₀,
       Option.bind_some, e₁₁], ?_⟩
   obtain hm : s₁₁.mem = s₉.mem := by rw [m₁₁, m₁₀]
   obtain r5₁₁ : s₁₁.gpr .r5 = BitVec.ofNat 64 (v - c) := by
@@ -504,7 +505,7 @@ theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbPPC64LE dir).pre s₀) :
   obtain hwS : (⟨b, 8 * ecbSlots⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp [b]
   obtain hwD : (⟨D, 16 * n⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp [D, n]
   obtain hrK : (⟨K, 128⟩ : Region) ∈ s₀.rd := by rw [hrd]; simp [K]
-  obtain fitB' : b.toNat + 8 * 406 ≤ 2 ^ 64 := by rw [← ecbSlots_eq]; exact fitB
+  obtain fitB' : b.toNat + 8 * 52 ≤ 2 ^ 64 := by rw [← ecbSlots_eq]; exact fitB
   obtain fb : b.toNat + 8 * slots ≤ 2 ^ 64 := by rw [slots_eq]; omega_arith
   obtain inS : ∀ j, slots ≤ j → j < ecbSlots → InRegions s₀.wr (wordAddr b j) 8 := fun j _ hj =>
     ⟨_, hwS, VG.Offset.contains_base b (by rw [ecbSlots_eq] at hj ⊢; omega_arith) (by rw [ecbSlots_eq] at hj; omega_arith)⟩
@@ -693,14 +694,14 @@ def ecbSat : State where
   sp := 0x8000
   mem _ := 0
   rd := [⟨0x1000, 128⟩]
-  wr := [⟨0x3000, 16⟩, ⟨0x4000, 8 * 406⟩]
+  wr := [⟨0x3000, 16⟩, ⟨0x4000, 8 * 52⟩]
 
 theorem ecb_verified (dir : Dir) :
     Verified target (ecb dir) (Proof.Sm4.ecbScratchContract abi (specDirPPC64LE dir) ecbSlots) :=
   Verified.of_correct (ecb_correct dir) (ecb_ct dir) (by
     cases dir <;>
     sig_implies [Proof.Sm4.ecbScratchContract, Proof.Sm4.ecbScratchSig, Spec.Sm4.ecbPost, ecbPPC64LE, specDirPPC64LE,
-      abi, argRegs, ecbSlots, slots, savedSlot, tableEnd, tableSlot] [ecbSat] using ecbSat)
+      abi, argRegs, ecbSlots, slots] [ecbSat] using ecbSat)
 
 /-- A state satisfying the ECB functions' precondition: the schedule at
 `0x1000`, one block at `0x3000`. -/
@@ -714,17 +715,17 @@ def ecbFrameSat : State where
   wr := [⟨0x3000, 16⟩]
 
 theorem ecbFrameSat_pre (d : Spec.Sm4.Direction) :
-    ∃ s, (Spec.Sm4.ecbContract abi d 3280).pre s := by
+    ∃ s, (Spec.Sm4.ecbContract abi d 448).pre s := by
   implies_sat [Spec.Sm4.ecbContract, Spec.Sm4.ecbSig, Spec.Sm4.ecbPost, abi, argRegs]
     [ecbFrameSat] using ecbFrameSat
 
 /-- ECB in the direction `dir`, with its working space on the stack. -/
 theorem ecb_framed (dir : Dir) :
-    Verified target (Impl.StackScratch.PPC64LE.withStackScratchWiped 3280 .r6 406 (ecb dir))
-      (Spec.Sm4.ecbContract abi (specDirPPC64LE dir) 3280) :=
+    Verified target (Impl.StackScratch.PPC64LE.withStackScratchWiped 448 .r6 52 (ecb dir))
+      (Spec.Sm4.ecbContract abi (specDirPPC64LE dir) 448) :=
   Verified.stackScratchWiped (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
-    (n := 406) (post := Spec.Sm4.ecbPost (specDirPPC64LE dir) abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 3280) (words := 406) (ecb_verified dir) (by decide) (by decide) (by decide)
+    (n := 52) (post := Spec.Sm4.ecbPost (specDirPPC64LE dir) abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 448) (words := 52) (ecb_verified dir) (by decide) (by decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Sm4.ecbPost_local _ _)
     (Proof.Sm4.ecbPostOut_local _ _) (ecbFrameSat_pre _)
 

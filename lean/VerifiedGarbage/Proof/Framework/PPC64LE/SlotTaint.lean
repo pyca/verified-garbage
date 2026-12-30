@@ -37,8 +37,9 @@ address in both runs, and keeps them).
 `addi` and `subi` of a register with a known base move the base; `mr` (`or d,
 n, n`) copies it. Frames (`push`, `pop`, `alloc`, `free`) are not analysed.
 The vector registers are not tracked, so all are secret: a vector
-instruction keeps the taint, `mfvsrd` writes a secret register, and a table
-load (`lxvd2xTbl`) needs a public offset, its one address.
+instruction keeps the taint, `mfvsrd` writes a secret register, a table
+load (`lxvd2xTbl`) needs a public offset, its one address, and a vector
+store forgets every public slot.
 -/
 
 @[expose] public section
@@ -180,8 +181,10 @@ def step (τ : T) : Instr → Option T
   | .vop _ | .mtvsrd .. | .xxlogic .. => some τ
   | .mfvsrd d _ => some (wr τ d false)
   | .lxvd2xTbl _ _ b .. => if pub τ b then some τ else none
+  | .lxvd2x _ a b => if pub τ a && pub τ b then some τ else none
+  | .stxvd2x _ a b => if pub τ a && pub τ b then some { τ with slots := [] } else none
   | .adrSym d _ => some (wr τ d false)
-  | .push _ | .pop _ | .alloc _ | .free _ | .allocDyn .. | .freeDyn | .pushLr | .popLr | .bctrl | .lxvd2x .. | .stxvd2x .. | .dcbz .. => none
+  | .push _ | .pop _ | .alloc _ | .free _ | .allocDyn .. | .freeDyn | .pushLr | .popLr | .bctrl | .dcbz .. => none
 
 def condPub (τ : T) : Cond → Bool
   | .zero _ r | .nonzero _ r => pub τ r
@@ -589,7 +592,29 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     (hs : step τ i = some τ') (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') :
     addrs i s₁ = addrs i s₂ ∧ Agree τ' s₁' s₂' := by
   cases i with
-  | push | pop | alloc | free | allocDyn | freeDyn | pushLr | popLr | bctrl | lxvd2x | stxvd2x | dcbz => simp only [step, reduceCtorEq] at hs
+  | push | pop | alloc | free | allocDyn | freeDyn | pushLr | popLr | bctrl | dcbz => simp only [step, reduceCtorEq] at hs
+  | lxvd2x d a b =>
+    simp only [step] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    simp only [Bool.and_eq_true] at hn
+    refine ⟨by simp only [addrs, ha.reg hn.1, ha.reg hn.2], ?_⟩
+    simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
+    obtain ⟨_, -, _, -, rfl⟩ := e₁
+    obtain ⟨_, -, _, -, rfl⟩ := e₂
+    exact ha.of_same rfl rfl rfl rfl rfl rfl rfl rfl
+  | stxvd2x n a b =>
+    simp only [step] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    simp only [Bool.and_eq_true] at hn
+    refine ⟨by simp only [addrs, ha.reg hn.1, ha.reg hn.2], ?_⟩
+    simp only [reduceExec, Option.bind_eq_some_iff, State.store] at e₁ e₂
+    obtain ⟨a₁, ha₁, e₁⟩ := e₁; obtain ⟨a₂, ha₂, e₂⟩ := e₂
+    split at e₁ <;> [skip; cases e₁]
+    split at e₂ <;> [skip; cases e₂]
+    cases e₁; cases e₂
+    exact ha.storeAny (by rw [addrX_eq ha₁, addrX_eq ha₂, ha.reg hn.1, ha.reg hn.2]) (p := false) fun h => by cases h
   | vop op =>
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
@@ -964,8 +989,10 @@ def stepK (τ : T) : Instr → Option T
   | .vop _ | .mtvsrd .. | .xxlogic .. => some τ
   | .mfvsrd d _ => some (wrK τ d false)
   | .lxvd2xTbl _ _ b .. => bif pub τ b then some τ else none
+  | .lxvd2x _ a b => bif pub τ a && pub τ b then some τ else none
+  | .stxvd2x _ a b => bif pub τ a && pub τ b then some { τ with slots := [] } else none
   | .adrSym d _ => some (wrK τ d false)
-  | .push _ | .pop _ | .alloc _ | .free _ | .allocDyn .. | .freeDyn | .pushLr | .popLr | .bctrl | .lxvd2x .. | .stxvd2x .. | .dcbz .. => none
+  | .push _ | .pop _ | .alloc _ | .free _ | .allocDyn .. | .freeDyn | .pushLr | .popLr | .bctrl | .dcbz .. => none
 
 theorem wrK_eq (τ : T) (d : Reg) (p : Bool) : wrK τ d p = wr τ d p := by
   simp only [wrK, wr, killK_eq]
