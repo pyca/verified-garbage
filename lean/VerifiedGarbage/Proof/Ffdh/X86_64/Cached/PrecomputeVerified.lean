@@ -506,7 +506,7 @@ def S2 (q : PcP × Addr) (t : State) : Prop := ∃ s u, CR q s ∧ EntryDone s u
 def S3 (q : PcP × Addr) (v : State) : Prop := ∃ s, CR q s ∧ StartPost s v
 
 theorem scan_stage_ct : RelCT isa (Two S1)
-    (VG.Impl.Ffdh.X86_64.VettedValidation.scan VG.Impl.Ffdh.VettedGroups.groups 0) fun _ _ => True := by
+    VG.Impl.Ffdh.X86_64.VettedValidation.scan fun _ _ => True := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨q, ⟨a₁, h₁, hu₁⟩, ⟨a₂, h₂, hu₂⟩⟩ e₁ e₂
   have g₁ := pcG_of h₁.1
   have g₂ := pcG_of h₂.1
@@ -516,12 +516,7 @@ theorem scan_stage_ct : RelCT isa (Two S1)
   rw [h₂.2.1] at c₂
   rw [hu₁.2.2.2, h₁.2.2] at t₁'
   rw [hu₂.2.2.2, h₂.2.2] at t₂'
-  exact VG.Proof.Ffdh.X86_64.VettedValidation.scan_ct (table := q.2) _ 0
-    (by simpa only [Nat.zero_add, VG.Impl.Ffdh.VettedGroups.tableBytes] using
-      (Nat.le_of_eq VG.Proof.Ffdh.VettedTableFacts.tableBytes_length))
-    (fun g hg => by
-      simp only [VG.Impl.Ffdh.VettedGroups.groups, List.mem_cons, List.not_mem_nil, or_false] at hg
-      rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+  exact VG.Proof.Ffdh.X86_64.VettedValidation.scan_ct (table := q.2)
     _ _ _ _ _ _ ⟨⟨c₁, by rw [hu₁.2.2.2, h₁.2.2], t₁'⟩, ⟨c₂, by rw [hu₂.2.2.2, h₂.2.2], t₂'⟩⟩ e₁ e₂
 
 theorem body_ct (Mo : Mont) (R : R2Impl Mo) :

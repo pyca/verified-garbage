@@ -151,7 +151,7 @@ def main : Prog isa := seqs (GenerateKey.bound ++ [byteBits, .block (width ++ me
   table mul ++ [.block [leave, .mov32 .rax (.imm 1)]])
 
 def body : Prog isa :=
-  .seq (.block entry) (.seq (VettedValidation.scan VettedGroups.groups 0)
+  .seq (.block entry) (.seq VettedValidation.scan
     (.seq (.block (afterScan ++ domHead)) (.ite .ne (ret 0) (main mul r2))))
 
 def code : Prog isa := .seq (body mul r2) (.block exit)
