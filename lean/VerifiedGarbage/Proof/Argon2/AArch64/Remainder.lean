@@ -146,11 +146,11 @@ theorem setup_ok (s : State) (hn : (s.gpr .x0).toNat < 2 ^ 32) :
       simp only [RegUpd.gpr_write, hr.1, hr.2.1, ite_false]
     all_goals rfl
 
-theorem code_ok (s : State) (hn : (s.gpr .x0).toNat < 2 ^ 32)
+theorem division_ok (s : State) (hn : (s.gpr .x0).toNat < 2 ^ 32)
     (hd : 0 < (s.gpr .x1).toNat) (hd' : (s.gpr .x1).toNat < 2 ^ 32) :
-    WP isa code s fun t =>
+    WP isa division s fun t =>
       (t.gpr .x4).toNat = (s.gpr .x0).toNat % (s.gpr .x1).toNat ∧ Keeps changed s t := by
-  rw [code, WP.block_append_iff]
+  rw [division, WP.block_append_iff]
   refine (setup_ok s hn).mono ?_
   rintro u ⟨hu, ku⟩
   refine (steps_ok _ _ hd hd' 0 32 rfl u hu).mono ?_
@@ -158,10 +158,102 @@ theorem code_ok (s : State) (hn : (s.gpr .x0).toNat < 2 ^ 32)
   refine ⟨?_, ku.trans kt⟩
   rw [ht.remainder, Nat.sub_self, Nat.pow_zero, Nat.div_one]
 
-/-- A secret numerator and divisor do not affect the trace. -/
-theorem code_secret_rel : RelCT isa (fun s t => s.sp = t.sp) code (fun s t => s.sp = t.sp) :=
-  (RelCT.taintRegs (τ := Taint.ofRegs [])
-    (fun _ _ h => ⟨h, by simp [Taint.mem_ofRegs]⟩) [] (by taint_decide)).mono
+theorem test_ok (s : State) : WP isa (.block test) s fun t =>
+    t.gpr .x4 = s.gpr .x1 - 1 ∧ t.gpr .x9 = s.gpr .x1 &&& (s.gpr .x1 - 1) ∧
+    t.gpr .x0 = s.gpr .x0 ∧ Keeps changed s t := by
+  apply WP.of_runBlock
+  simp only [test, runBlock_cons, runStep_some, runBlock_nil, exec, State.read,
+    RegUpd.gpr_write, Size.bits, BitVec.setWidth_eq,
+    show 1 < 4096 from by decide, reduceCtorEq, ite_true, ite_false,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨rfl, rfl, trivial, ?_⟩
+  constructor
+  · intro r hr
+    simp only [changed, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_write, hr.2.1, hr.2.2, ite_false]
+  all_goals rfl
+
+theorem mask_ok (s : State) : WP isa (.block mask) s fun t =>
+    t.gpr .x4 = s.gpr .x0 &&& s.gpr .x4 ∧ Keeps changed s t := by
+  apply WP.of_runBlock
+  simp only [mask, runBlock_cons, runStep_some, runBlock_nil, exec, State.read,
+    RegUpd.gpr_write, Size.bits, BitVec.setWidth_eq,
+    ite_true, Option.some.injEq, exists_eq_left']
+  refine ⟨trivial, ?_⟩
+  constructor
+  · intro r hr
+    simp only [changed, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_write, hr.2.1, ite_false]
+  all_goals rfl
+
+/-- When `l + 1` and `l` share no bit, masking with `l` is the remainder by `l + 1`. -/
+theorem and_eq_mod (l : Nat) (h : (l + 1) &&& l = 0) (n : Nat) : n &&& l = n % (l + 1) := by
+  induction l using Nat.strongRecOn generalizing n with
+  | _ l ih =>
+    rcases Nat.mod_two_eq_zero_or_one l with even | odd
+    · have half : (l + 1) / 2 = l / 2 := by omega
+      have low : l / 2 = 0 := by
+        have := congrArg (· / 2) h
+        simpa only [Nat.and_div_two, half, Nat.and_self, Nat.zero_div] using this
+      have : l = 0 := by omega
+      subst this
+      rw [Nat.and_zero, Nat.mod_one]
+    · have half : (l + 1) / 2 = l / 2 + 1 := by omega
+      have rest : (l / 2 + 1) &&& (l / 2) = 0 := by
+        have := congrArg (· / 2) h
+        simpa only [Nat.and_div_two, half, Nat.zero_div] using this
+      have key := ih (l / 2) (by omega) rest (n / 2)
+      rw [← Nat.and_div_two] at key
+      have bit : (n &&& l) % 2 = n % 2 := by
+        have := Nat.and_mod_two_pow (a := n) (b := l) (n := 1)
+        rw [Nat.pow_one, odd, Nat.and_one_is_mod, Nat.mod_mod] at this
+        exact this
+      have size : l + 1 = 2 * (l / 2 + 1) := by omega
+      rw [size, Nat.mod_mul]
+      omega
+
+/-- Masking with `l - 1` is the remainder when `l` and `l - 1` share no bit. -/
+theorem mask_eq_mod (n l : BitVec 64) (hl : 0 < l.toNat) (h : l &&& (l - 1) = 0) :
+    (n &&& (l - 1)).toNat = n.toNat % l.toNat := by
+  have pred : (l - 1).toNat = l.toNat - 1 := by
+    rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def]; exact hl)]; rfl
+  have hz := congrArg BitVec.toNat h
+  rw [BitVec.toNat_and, pred] at hz
+  have next : l.toNat - 1 + 1 = l.toNat := Nat.sub_add_cancel hl
+  rw [BitVec.toNat_and, pred, and_eq_mod _ (by rw [next]; exact hz), next]
+
+theorem code_ok (s : State) (hn : (s.gpr .x0).toNat < 2 ^ 32)
+    (hd : 0 < (s.gpr .x1).toNat) (hd' : (s.gpr .x1).toNat < 2 ^ 32) :
+    WP isa code s fun t =>
+      (t.gpr .x4).toNat = (s.gpr .x0).toNat % (s.gpr .x1).toNat ∧ Keeps changed s t := by
+  unfold code
+  refine WP.seq ((test_ok s).mono ?_)
+  rintro a ⟨h4, h9, h0, ka⟩
+  have h1 := ka.regs .x1 (by decide)
+  refine WP.ite (decide (a.gpr .x9 = 0))
+    (by simp only [eval, State.read, Size.bits, BitVec.setWidth_eq, Bool.beq_eq_decide_eq]) ?_ ?_
+  · intro hz
+    refine (mask_ok a).mono ?_
+    rintro t ⟨ht, kt⟩
+    refine ⟨?_, ka.trans kt⟩
+    rw [ht, h0, h4]
+    exact mask_eq_mod _ _ hd (h9.symm.trans (of_decide_eq_true hz))
+  · intro _
+    refine (division_ok a (by rw [h0]; exact hn) (by rw [h1]; exact hd)
+      (by rw [h1]; exact hd')).mono ?_
+    rintro t ⟨ht, kt⟩
+    exact ⟨by rw [ht, h0, h1], ka.trans kt⟩
+
+/-- The trace depends on the divisor, which is public, and not on a secret
+numerator. -/
+theorem code_secret_rel : RelCT isa (fun s t => s.sp = t.sp ∧ s.gpr .x1 = t.gpr .x1) code
+    (fun s t => s.sp = t.sp) :=
+  (RelCT.taintRegs (τ := Taint.ofRegs [.x1])
+    (fun _ _ h => ⟨h.1, by
+      intro r hr
+      simp only [Taint.mem_ofRegs, List.mem_singleton] at hr
+      subst r
+      exact h.2⟩) [] (by taint_decide)).mono
     (fun _ _ h => h) (fun _ _ h => h.1)
 
 end VG.Proof.Argon2.AArch64.Remainder

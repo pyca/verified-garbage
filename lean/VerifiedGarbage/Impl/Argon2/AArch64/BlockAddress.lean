@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.Argon2.AArch64.Instructions
 
 /-! Lane-major matrix addressing. The matrix base is in `x4`, the lane
 in `x8`, the column in `x3`, and the lane length in `x20`. The resulting
-block pointer is returned in `x8`. Scalar multiplication and ten doublings
+block pointer is returned in `x8`. Scalar multiplication and a shift
 work on the baseline ISA, including when the reference coordinates are secret.
 -/
 
@@ -17,7 +17,7 @@ open VG.Impl.Argon2.AArch64.Instructions
 
 def flatten : List Instr := [mul .x20, add .x8 .x3].flatten
 
-def scale : List Instr := (List.replicate 10 (add .x8 .x8)).flatten
+def scale : List Instr := [.lsl .x .x8 .x8 10]
 
 def code : Prog isa :=
   .seq (.block flatten) (.seq (.block scale) (.block [add .x8 .x4].flatten))

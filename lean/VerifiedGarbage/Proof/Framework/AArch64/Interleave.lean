@@ -100,7 +100,7 @@ def VOp.fp : VOp → Option Fp
 def fp (xb : Reg) : Instr → Option Fp
   | .add _ d n m | .sub _ d n m | .logic _ _ d n m | .extr _ d n m _ | .mul _ d n m
   | .umulh d n m => some (regFp (gbit n ||| gbit m) (gbit d))
-  | .smulh d n m => some (regFp (gbit n ||| gbit m) (gbit d))
+  | .smulh d n m | .umull d n m => some (regFp (gbit n ||| gbit m) (gbit d))
   | .adds _ d n m | .subs _ d n m => some ⟨gbit n ||| gbit m, gbit d, 0, 0, false, true, 0, 0, false⟩
   | .adcs _ d n m | .sbcs _ d n m => some ⟨gbit n ||| gbit m, gbit d, 0, 0, true, true, 0, 0, false⟩
   | .adc _ d n m | .sbc _ d n m | .csel _ d n m =>
@@ -108,7 +108,7 @@ def fp (xb : Reg) : Instr → Option Fp
   | .logicRor _ _ d n m _ | .bicRor _ d n m _ => some (regFp (gbit n ||| gbit m) (gbit d))
   | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .lsr _ d n _ | .lsl _ d n _ | .ror _ d n _
   | .rev32 d n | .rev d n => some (regFp (gbit n) (gbit d))
-  | .madd _ d n m a => some (regFp (gbit n ||| gbit m ||| gbit a) (gbit d))
+  | .madd _ d n m a | .umaddl d n m a => some (regFp (gbit n ||| gbit m ||| gbit a) (gbit d))
   | .movz _ d _ _ | .movn _ d _ _ => some (regFp 0 (gbit d))
   | .movk _ d _ _ => some (regFp (gbit d) (gbit d))
   | .ldr sz t n off =>
@@ -607,6 +607,28 @@ theorem det_smulh {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb (.smulh d n
 
 theorem det_madd {sz : Size} {d : Reg} {n : Reg} {m : Reg} {a : Reg} {F : Fp} (hf : fp xb (.madd sz d n m a) = some F) :
     Det xb (.madd sz d n m a) F := by
+  intro s t h s' he
+  have hg := h.gpr
+  (unfold_step fp at hf; simp only [Option.some.injEq] at hf)
+  subst hf
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, Option.some.injEq] at he
+  subst he
+  refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
+  rfl
+
+theorem det_umull {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb (.umull d n m) = some F) :
+    Det xb (.umull d n m) F := by
+  intro s t h s' he
+  have hg := h.gpr
+  (unfold_step fp at hf; simp only [Option.some.injEq] at hf)
+  subst hf
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, State.read, hg, Option.some.injEq] at he
+  subst he
+  refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
+  rfl
+
+theorem det_umaddl {d : Reg} {n : Reg} {m : Reg} {a : Reg} {F : Fp} (hf : fp xb (.umaddl d n m a) = some F) :
+    Det xb (.umaddl d n m a) F := by
   intro s t h s' he
   have hg := h.gpr
   (unfold_step fp at hf; simp only [Option.some.injEq] at hf)
@@ -1194,6 +1216,8 @@ theorem det {i : Instr} {F : Fp} (hf : fp xb i = some F) : Det xb i F := by
   case umulh => exact det_umulh hf
   case smulh => exact det_smulh hf
   case madd => exact det_madd hf
+  case umull => exact det_umull hf
+  case umaddl => exact det_umaddl hf
   case logic => exact det_logic hf
   case adc => exact det_adc hf
   case sbc => exact det_sbc hf

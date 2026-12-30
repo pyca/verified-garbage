@@ -179,7 +179,7 @@ macro_rules! slhdsa_tests {
         /// Each function once, with as little work as it can do, for a CPU
         /// that is emulated (`ci/cpu_tests.py`'s `slhdsa_once`), on which the
         /// other tests take too long: key generation; signing, both
-        /// deterministic and hedged, if `$sign_once` (otherwise it only
+        /// deterministic and hedged, if `$sign_once` (otherwise each only
         /// refuses a context string that is too long); and verification, of
         /// that signature or of one that is not valid.
         #[test]
@@ -189,6 +189,10 @@ macro_rules! slhdsa_tests {
             let long = [0u8; 256];
             assert_eq!(
                 key.sign_deterministic(b"", &long),
+                Err(SlhDsaError::ContextTooLong)
+            );
+            assert_eq!(
+                key.sign_with_randomness(b"", &long, &[7; $n]),
                 Err(SlhDsaError::ContextTooLong)
             );
             if $sign_once {
