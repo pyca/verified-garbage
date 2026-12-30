@@ -223,14 +223,9 @@ vg_ffdh_check_public:
 	li %r0, 0
 	std %r0, 0(%r14)
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 210:
@@ -239,24 +234,15 @@ vg_ffdh_check_public:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 210b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	addi %r8, %r10, 0
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -289,12 +275,9 @@ vg_ffdh_check_public:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 5
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 212:
@@ -303,15 +286,12 @@ vg_ffdh_check_public:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 212b
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r8, 4
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
@@ -336,17 +316,12 @@ vg_ffdh_check_public:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r26, %r20, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 5
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 214:
@@ -365,19 +340,12 @@ vg_ffdh_check_public:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 7
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 215:
@@ -396,18 +364,12 @@ vg_ffdh_check_public:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 6
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 216:
@@ -441,10 +403,9 @@ vg_ffdh_check_public:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	ld %r0, 0(%r10)
 	ld %r12, 0(%r10)
 	mulld %r3, %r0, %r12
@@ -556,10 +517,9 @@ vg_ffdh_check_public:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -585,14 +545,9 @@ vg_ffdh_check_public:
 	bl {vg_bignum_pow_win}
 	mtlr %r25
 	addi %r31, %r23, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 228:
@@ -601,29 +556,17 @@ vg_ffdh_check_public:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 228b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 7
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 229:
@@ -1141,14 +1084,9 @@ vg_ffdh_check_domain:
 	li %r0, 0
 	std %r0, 0(%r14)
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 264:
@@ -1157,24 +1095,15 @@ vg_ffdh_check_domain:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 264b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	addi %r8, %r10, 0
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -1207,12 +1136,9 @@ vg_ffdh_check_domain:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 5
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 266:
@@ -1221,15 +1147,12 @@ vg_ffdh_check_domain:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 266b
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r8, 4
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
@@ -1254,17 +1177,12 @@ vg_ffdh_check_domain:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r26, %r20, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 5
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 268:
@@ -1283,19 +1201,12 @@ vg_ffdh_check_domain:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 7
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 269:
@@ -1314,18 +1225,12 @@ vg_ffdh_check_domain:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 6
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 270:
@@ -1389,14 +1294,9 @@ vg_ffdh_check_domain:
 	li %r0, 0
 	std %r0, 0(%r14)
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 275:
@@ -1405,24 +1305,15 @@ vg_ffdh_check_domain:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 275b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	addi %r8, %r10, 0
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -1455,12 +1346,9 @@ vg_ffdh_check_domain:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 5
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 277:
@@ -1469,15 +1357,12 @@ vg_ffdh_check_domain:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 277b
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r8, 4
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
@@ -1502,17 +1387,12 @@ vg_ffdh_check_domain:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r26, %r20, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 5
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 279:
@@ -1531,19 +1411,12 @@ vg_ffdh_check_domain:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 7
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 280:
@@ -1562,18 +1435,12 @@ vg_ffdh_check_domain:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 6
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 281:
@@ -1645,10 +1512,9 @@ vg_ffdh_check_domain:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 287:
 	lbz %r24, 0(%r30)
 	rldicr %r24, %r24, 56, 7
@@ -1719,14 +1585,9 @@ vg_ffdh_check_domain:
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 287b
 	addi %r31, %r23, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 292:
@@ -1735,26 +1596,16 @@ vg_ffdh_check_domain:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 292b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	addi %r14, %r10, 0
 	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r15, 7
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 293:
@@ -1829,14 +1680,9 @@ vg_ffdh_check_domain:
 	li %r0, 0
 	std %r0, 0(%r14)
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 298:
@@ -1845,24 +1691,15 @@ vg_ffdh_check_domain:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 298b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	addi %r8, %r10, 0
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -1895,12 +1732,9 @@ vg_ffdh_check_domain:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 5
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 2100:
@@ -1909,15 +1743,12 @@ vg_ffdh_check_domain:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 2100b
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r8, 4
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
@@ -1942,17 +1773,12 @@ vg_ffdh_check_domain:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r26, %r20, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 5
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 2102:
@@ -1971,19 +1797,12 @@ vg_ffdh_check_domain:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 7
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 2103:
@@ -2002,18 +1821,12 @@ vg_ffdh_check_domain:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 6
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 2104:
@@ -2040,10 +1853,9 @@ vg_ffdh_check_domain:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	ld %r0, 0(%r10)
 	ld %r12, 0(%r10)
 	mulld %r3, %r0, %r12
@@ -2155,10 +1967,9 @@ vg_ffdh_check_domain:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -2184,14 +1995,9 @@ vg_ffdh_check_domain:
 	bl {vg_bignum_pow_win}
 	mtlr %r25
 	addi %r31, %r23, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 2114:
@@ -2200,29 +2006,17 @@ vg_ffdh_check_domain:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 2114b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 7
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 2115:
@@ -2438,10 +2232,9 @@ vg_ffdh_exchange:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	ld %r0, 0(%r10)
 	ld %r12, 0(%r10)
 	mulld %r3, %r0, %r12
@@ -2553,10 +2346,9 @@ vg_ffdh_exchange:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -2569,14 +2361,9 @@ vg_ffdh_exchange:
 	bl {vg_bignum_pow_win}
 	mtlr %r25
 	addi %r31, %r23, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 216:
@@ -2585,24 +2372,15 @@ vg_ffdh_exchange:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 216b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	addi %r8, %r10, 0
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -2635,12 +2413,9 @@ vg_ffdh_exchange:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 5
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 218:
@@ -2651,17 +2426,12 @@ vg_ffdh_exchange:
 	bne %cr0, 218b
 	li %r26, 0
 	addi %r26, %r26, -1
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 5
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 219:
@@ -2680,19 +2450,12 @@ vg_ffdh_exchange:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 7
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 220:
@@ -2711,18 +2474,12 @@ vg_ffdh_exchange:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 6
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 221:
@@ -2742,11 +2499,9 @@ vg_ffdh_exchange:
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
 	ld %r27, 80(%r23)
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r15, 4
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	add %r15, %r15, %r28
 	addi %r15, %r15, -1
 	addi %r16, %r27, 0
@@ -2936,14 +2691,9 @@ vg_ffdh_derive_public:
 	li %r0, 0
 	std %r0, 0(%r14)
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 210:
@@ -2952,24 +2702,15 @@ vg_ffdh_derive_public:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 210b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	addi %r8, %r10, 0
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -3002,12 +2743,9 @@ vg_ffdh_derive_public:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 5
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 212:
@@ -3016,15 +2754,12 @@ vg_ffdh_derive_public:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 212b
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r8, 4
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	rldicr %r0, %r28, 1, 62
 	add %r0, %r0, %r28
 	subf %r0, %r0, %r27
@@ -3091,17 +2826,12 @@ vg_ffdh_derive_public:
 	subf %r20, %r0, %r3
 	addi %r26, %r20, 0
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 5
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 218:
@@ -3161,10 +2891,9 @@ vg_ffdh_derive_public:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	ld %r0, 0(%r10)
 	ld %r12, 0(%r10)
 	mulld %r3, %r0, %r12
@@ -3276,10 +3005,9 @@ vg_ffdh_derive_public:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -3292,14 +3020,9 @@ vg_ffdh_derive_public:
 	bl {vg_bignum_pow_win}
 	mtlr %r25
 	addi %r31, %r23, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 229:
@@ -3308,24 +3031,15 @@ vg_ffdh_derive_public:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 229b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	addi %r8, %r10, 0
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -3358,12 +3072,9 @@ vg_ffdh_derive_public:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 5
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 231:
@@ -3374,17 +3085,12 @@ vg_ffdh_derive_public:
 	bne %cr0, 231b
 	li %r26, 0
 	addi %r26, %r26, -1
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 5
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 232:
@@ -3403,19 +3109,12 @@ vg_ffdh_derive_public:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 7
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 233:
@@ -3434,18 +3133,12 @@ vg_ffdh_derive_public:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 6
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 234:
@@ -3465,11 +3158,9 @@ vg_ffdh_derive_public:
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
 	ld %r27, 80(%r23)
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r15, 4
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	add %r15, %r15, %r28
 	addi %r15, %r15, -1
 	addi %r16, %r27, 0
@@ -3491,11 +3182,9 @@ vg_ffdh_derive_public:
 	b 220f
 219:
 	ld %r27, 80(%r23)
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r15, 4
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	add %r15, %r15, %r28
 	addi %r15, %r15, -1
 	addi %r16, %r27, 0
@@ -3684,14 +3373,9 @@ vg_ffdh_check_private:
 	li %r0, 0
 	std %r0, 0(%r14)
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 210:
@@ -3700,24 +3384,15 @@ vg_ffdh_check_private:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 210b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	addi %r8, %r10, 0
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -3750,12 +3425,9 @@ vg_ffdh_check_private:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 5
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 212:
@@ -3764,15 +3436,12 @@ vg_ffdh_check_private:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 212b
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r8, 4
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	rldicr %r0, %r28, 1, 62
 	add %r0, %r0, %r28
 	subf %r0, %r0, %r27
@@ -3839,17 +3508,12 @@ vg_ffdh_check_private:
 	subf %r20, %r0, %r3
 	addi %r26, %r20, 0
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 5
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 218:
@@ -3909,10 +3573,9 @@ vg_ffdh_check_private:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	ld %r0, 0(%r10)
 	ld %r12, 0(%r10)
 	mulld %r3, %r0, %r12
@@ -4024,10 +3687,9 @@ vg_ffdh_check_private:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -4041,14 +3703,9 @@ vg_ffdh_check_private:
 	mtlr %r25
 	ld %r12, 80(%r23)
 	addi %r31, %r23, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 229:
@@ -4057,24 +3714,15 @@ vg_ffdh_check_private:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 229b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	addi %r8, %r10, 0
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -4107,12 +3755,9 @@ vg_ffdh_check_private:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 5
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 231:
@@ -4123,17 +3768,12 @@ vg_ffdh_check_private:
 	bne %cr0, 231b
 	li %r26, 0
 	addi %r26, %r26, -1
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 5
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 232:
@@ -4152,19 +3792,12 @@ vg_ffdh_check_private:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 7
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 233:
@@ -4183,18 +3816,12 @@ vg_ffdh_check_private:
 	subf %r19, %r3, %r0
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 6
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 234:
@@ -4245,20 +3872,12 @@ vg_ffdh_check_private:
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 236b
 	addi %r10, %r23, 256
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 4
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 8
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 237:
@@ -4819,10 +4438,9 @@ vg_ffdh_generate_key_precompute:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r14, %r5, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
@@ -4952,14 +4570,9 @@ vg_ffdh_generate_key_precompute:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 271b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 272:
@@ -4968,42 +4581,27 @@ vg_ffdh_generate_key_precompute:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 272b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 6
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	addi %r6, %r10, 0
 	add %r6, %r6, %r29
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
+	li %r7, 7
+	mulld %r7, %r7, %r29
+	add %r7, %r10, %r7
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -5014,13 +4612,9 @@ vg_ffdh_generate_key_precompute:
 	add %r8, %r30, %r9
 	addi %r8, %r8, 24
 	addi %r14, %r8, 0
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r15, 6
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 273:
 	ld %r0, 0(%r15)
@@ -5083,26 +4677,20 @@ vg_ffdh_generate_key_precompute:
 	rldicl %r12, %r12, 32, 32
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
+	li %r5, 5
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
+	li %r6, 4
+	mulld %r6, %r6, %r29
+	add %r6, %r10, %r6
 	addi %r7, %r10, 0
 	add %r7, %r7, %r29
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -5113,12 +4701,9 @@ vg_ffdh_generate_key_precompute:
 	add %r8, %r30, %r9
 	addi %r8, %r8, 24
 	addi %r14, %r8, 0
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r15, 5
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 276:
 	ld %r0, 0(%r15)
@@ -5130,25 +4715,15 @@ vg_ffdh_generate_key_precompute:
 	bne %cr0, 276b
 	li %r20, 0
 	addi %r20, %r20, -1
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r8, 5
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 5
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
+	li %r5, 6
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
@@ -5172,34 +4747,21 @@ vg_ffdh_generate_key_precompute:
 279:
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
+	li %r5, 6
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
+	li %r6, 6
+	mulld %r6, %r6, %r29
+	add %r6, %r10, %r6
+	li %r7, 6
+	mulld %r7, %r7, %r29
+	add %r7, %r10, %r7
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -5213,13 +4775,9 @@ vg_ffdh_generate_key_precompute:
 	add %r8, %r30, %r9
 	addi %r8, %r8, 24
 	addi %r14, %r8, 0
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r15, 6
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 280:
 	ld %r0, 0(%r15)
@@ -5238,12 +4796,9 @@ vg_ffdh_generate_key_precompute:
 	add %r8, %r30, %r9
 	addi %r8, %r8, 24
 	addi %r15, %r8, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 5
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 282:
 	ld %r0, 0(%r15)
@@ -5255,32 +4810,21 @@ vg_ffdh_generate_key_precompute:
 	bne %cr0, 282b
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
-	add %r7, %r7, %r29
+	li %r5, 5
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
+	li %r6, 5
+	mulld %r6, %r6, %r29
+	add %r6, %r10, %r6
+	li %r7, 6
+	mulld %r7, %r7, %r29
+	add %r7, %r10, %r7
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -5292,12 +4836,9 @@ vg_ffdh_generate_key_precompute:
 	add %r8, %r30, %r9
 	addi %r8, %r8, 24
 	addi %r14, %r8, 0
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r15, 5
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 283:
 	ld %r0, 0(%r15)

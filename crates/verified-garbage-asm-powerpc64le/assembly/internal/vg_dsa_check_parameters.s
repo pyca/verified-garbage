@@ -248,10 +248,9 @@ vg_dsa_check_parameters:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 229:
 	lbz %r24, 0(%r30)
 	rldicr %r24, %r24, 56, 7
@@ -322,14 +321,9 @@ vg_dsa_check_parameters:
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 229b
 	addi %r31, %r23, 0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 234:
@@ -338,26 +332,16 @@ vg_dsa_check_parameters:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 234b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 7
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	li %r0, 1
 	stw %r0, 0(%r14)
 	addi %r14, %r10, 0
 	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r15, 7
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
 235:

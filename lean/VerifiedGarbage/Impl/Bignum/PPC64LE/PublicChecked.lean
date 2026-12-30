@@ -84,9 +84,14 @@ def checkE : List Instr :=
     .logic .and .r0 .r0 .r3, .lsl .r3 .r4 33, .sub .r3 .r24 .r3, .lsr .d .r3 .r3 63,
     .logic .and .r0 .r0 .r3, .li .r3 0, .sub .r26 .r3 .r0, .lsl .r24 .r24 31]
 
-/-- `rd :=` the base of array `j`: array 0's plus `j` arrays. -/
-def base (rd : Reg) (j : Nat) : List Instr :=
+/-- `rd := r10 + j r29`, by additions. -/
+def baseAdd (rd : Reg) (j : Nat) : List Instr :=
   .addi rd .r10 0 :: List.replicate j (.add rd rd .r29)
+
+/-- `rd :=` the base of array `j`: array 0's plus `j` arrays, by a
+multiplication where that is shorter (it needs `rd ≠ r10`). -/
+def base (rd : Reg) (j : Nat) : List Instr :=
+  if rd ≠ .r10 ∧ 3 ≤ j ∧ j < 2 ^ 15 then [.li rd j, .mul rd rd .r29, .add rd .r10 rd] else baseAdd rd j
 
 /-- `n` (`w` words at `pre`, `r5`) into array 0 and `R² mod n` (the next `w`)
 into array 1. -/

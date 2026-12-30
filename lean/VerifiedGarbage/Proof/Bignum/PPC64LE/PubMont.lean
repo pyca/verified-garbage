@@ -22,29 +22,48 @@ namespace VG.Proof.Bignum.PPC64LE.Pub
 open VG VG.PPC64LE VG.Proof.Mont VG.Impl.Bignum VG.Impl.Bignum.PPC64LE VG.Impl.Bignum.PPC64LE.PublicChecked
 open VG.Proof.Bignum.PPC64LE
 
-theorem base_cons (rd : Reg) (j : Nat) :
-    base rd (j + 1) = base rd j ++ ([.add rd rd .r29] : List Instr) := by
-  simp only [base, List.replicate_succ', List.cons_append]
+theorem baseAdd_cons (rd : Reg) (j : Nat) :
+    baseAdd rd (j + 1) = baseAdd rd j ++ ([.add rd rd .r29] : List Instr) := by
+  simp only [baseAdd, List.replicate_succ', List.cons_append]
 
-/-- `base rd j`, array 0 at `r10` and the arrays' size in `r29`. -/
-theorem base_ok {t : State} {B : Addr} {w : Nat} {rd : Reg} (hrd : rd ≠ .r0) (hrd29 : rd ≠ .r29)
+/-- `baseAdd rd j`, array 0 at `r10` and the arrays' size in `r29`. -/
+theorem baseAdd_ok {t : State} {B : Addr} {w : Nat} {rd : Reg} (hrd : rd ≠ .r0) (hrd29 : rd ≠ .r29)
     (h10 : t.gpr .r10 = off B (slot w 0)) (h29 : t.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2))) :
-    ∀ j, WP isa (.block (base rd j)) t fun t' =>
+    ∀ j, WP isa (.block (baseAdd rd j)) t fun t' =>
       (t'.gpr rd = off B (slot w j) ∧ t'.mem = t.mem) ∧ Keep [rd] t t'
   | 0 => by
     apply WP.of_runBlock
-    simp only [base, List.replicate_zero, runBlock_cons, exec_addi (show Reg.r10 ≠ .r0 by decide)
+    simp only [baseAdd, List.replicate_zero, runBlock_cons, exec_addi (show Reg.r10 ≠ .r0 by decide)
       (show 0 < 2 ^ 15 by decide), runStep_some, runBlock_nil, BitVec.add_zero, h10]
     exact ⟨_, rfl, ⟨by simp [gpr_write], rfl⟩, Keep.write _ _ _⟩
   | j + 1 => by
-    rw [base_cons, WP.block_append_iff]
-    refine WP.mono (base_ok hrd hrd29 h10 h29 j) fun t₁ ⟨⟨h1, m1⟩, k1⟩ => ?_
+    rw [baseAdd_cons, WP.block_append_iff]
+    refine WP.mono (baseAdd_ok hrd hrd29 h10 h29 j) fun t₁ ⟨⟨h1, m1⟩, k1⟩ => ?_
     apply WP.of_runBlock
     simp only [runBlock_cons, exec_add, runStep_some, runBlock_nil, h1,
       (k1.gpr .r29 (by simpa using Ne.symm hrd29)).trans h29]
     refine ⟨_, rfl, ⟨?_, m1⟩, (k1.trans (Keep.write _ _ _)).mono (by simp)⟩
     rw [gpr_write, ite_eq_left_iff.mpr fun e => absurd rfl e, off_add, show slot w (j + 1) = slot w j + 8 * (w + 2) by
       unfold slot; rw [Nat.add_mul, Nat.one_mul]; omega_using []]
+
+/-- `base rd j`, array 0 at `r10` and the arrays' size in `r29`. -/
+theorem base_ok {t : State} {B : Addr} {w : Nat} {rd : Reg} (hrd : rd ≠ .r0) (hrd29 : rd ≠ .r29)
+    (h10 : t.gpr .r10 = off B (slot w 0)) (h29 : t.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2)))
+    (j : Nat) : WP isa (.block (base rd j)) t fun t' =>
+      (t'.gpr rd = off B (slot w j) ∧ t'.mem = t.mem) ∧ Keep [rd] t t' := by
+  unfold base
+  split
+  · rename_i h
+    obtain ⟨hrd10, -, hj⟩ := h
+    apply WP.of_runBlock
+    simp only [runBlock_cons, exec_li hj, exec_mul, exec_add, runStep_some, runBlock_nil, gpr_write, ↓reduceIte,
+      Ne.symm hrd29, Ne.symm hrd10, h10, h29]
+    refine ⟨_, rfl, ⟨?_, rfl⟩, ((Keep.write _ _ _).trans (Keep.write _ _ _)).trans (Keep.write _ _ _) |>.mono (by simp)⟩
+    rw [gpr_write, ite_eq_left_iff.mpr fun e => absurd rfl e, ← BitVec.ofNat_mul, off_add]
+    congr 1
+    unfold slot
+    rw [Nat.zero_mul, Nat.add_zero]
+  · exact baseAdd_ok hrd hrd29 h10 h29 j
 
 /-- A call (`bl`) of code that keeps `LR`: the code runs from the state the
 call enters it in (`State.callEntry`), and returns. -/
