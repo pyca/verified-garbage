@@ -5,6 +5,10 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Spec.Rc4.Contract
 public import VerifiedGarbage.TCB.X86_64.Target
 import VerifiedGarbage.Proof.Rc4.X86_64.Lit
+import VerifiedGarbage.Proof.Rc4.Qword
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.StraightX
+import VerifiedGarbage.Proof.Framework.X86_64.Sse
 public import VerifiedGarbage.Impl.Rc4.X86_64
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.Framework.Contract
@@ -28,7 +32,6 @@ public import VerifiedGarbage.Proof.Rc4.Memory
 meta import VerifiedGarbage.Proof.Rc4.Memory
 public import VerifiedGarbage.Proof.Rc4.Identity
 public import VerifiedGarbage.Proof.Rc4.Schedule
-import VerifiedGarbage.Proof.Rc4.Qword
 public import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.TCB.Mem
@@ -36,7 +39,6 @@ public import Init.Data.BitVec.Basic
 public import VerifiedGarbage.TCB.X86_64.State
 meta import VerifiedGarbage.Proof.Rc4.Identity
 meta import VerifiedGarbage.Proof.Rc4.Schedule
-meta import VerifiedGarbage.Proof.Rc4.Qword
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.TCB.Mem
@@ -47,11 +49,7 @@ meta import VerifiedGarbage.TCB.X86_64.State
 
 section
 
-/-! ### `Rc4.X86_64.Lookup`, which this module and modules that import it used -/
-
-section
-
-/-! # RC4 on x86-64: the table lookup, a quadword at a time -/
+/-! # RC4 on x86-64: the table's lookup and replacement, a row of sixteen bytes at a time -/
 
 @[expose] public section
 
@@ -81,370 +79,379 @@ macro_rules
   | `(tactic| rrun) => `(tactic| rrun [])
   | `(tactic| rrun [$ls,*]) => `(tactic| (
       try unfold imm at *
-      xrun [BitVec.xor_self, BitVec.setWidth_zero, eaAt, eaIdx, sx 0, sx 1, sx 7, sx 8, sx 255, sx 256, List.cons_append,
+      xrun [BitVec.xor_self, BitVec.setWidth_zero, eaAt, eaIdx, sx 0, sx 1, sx 16, sx 255, sx 256, List.cons_append,
         List.nil_append, $ls,*]))
 
-/-! ## Visiting the quadwords -/
+/-! ## Bytes of a vector -/
 
-/-- The quadword holding byte `n`, once quadwords `0, …, k - 1` are visited. -/
-def gather (m : Mem) (p : Addr) (n k : Nat) : BitVec 64 :=
-  if n / 8 < k then m.readW (p + BitVec.ofNat 64 (8 * (n / 8))) 64 else 0
+theorem byte_ofBytes (f : Nat → BitVec 8) {i : Nat} (hi : i < 16) : byte (ofBytes f) i = f i := by
+  apply BitVec.eq_of_getLsbD_eq; intro r hr
+  simp only [byte, BitVec.getLsbD_extractLsb', decide_eq_true hr, Bool.true_and]
+  exact getLsbD_ofBytes f hi hr
 
-theorem gather_succ (m : Mem) (p : Addr) (n k : Nat) :
-    gather m p n k ||| (if n / 8 = k then m.readW (p + BitVec.ofNat 64 (8 * k)) 64 else 0) =
-      gather m p n (k + 1) := by
-  unfold gather
-  by_cases h0 : n / 8 < k
-  · simp [h0, show ¬ n / 8 = k by omega_using [h0], show n / 8 < k + 1 by omega_using [h0]]
-  · by_cases h1 : n / 8 = k
-    · subst h1; simp
-    · simp [h0, h1, show ¬ n / 8 < k + 1 by omega_using [h0, h1]]
+theorem eq_ofBytes {v : BitVec 128} {f : Nat → BitVec 8} (h : ∀ i < 16, byte v i = f i) : v = ofBytes f := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  have hb := congrArg (·.getLsbD (j % 8)) (h (j / 8) (by omega_using [hj]))
+  have hr : j % 8 < 8 := Nat.mod_lt _ (by decide)
+  simp only [byte, BitVec.getLsbD_extractLsb', decide_eq_true hr, Bool.true_and] at hb
+  rw [show j = 8 * (j / 8) + j % 8 by omega_using [], getLsbD_ofBytes f (by omega_using [hj]) hr]
+  exact hb
 
-/-- The mask `rowMask` leaves. -/
-theorem row_mask (idx : Byte) {k : Nat} (hk : k < 32) (y : BitVec 64) :
-    (0#64 - (BitVec.ofBool (decide ((idx.setWidth 64 ^^^ BitVec.ofNat 64 (8 * k)).toNat <
-      (BitVec.ofNat 64 8).toNat))).setWidth 64) &&& y = if idx.toNat / 8 = k then y else 0 := by
-  rw [borrow_mask, show (BitVec.ofNat 64 8).toNat = 8 from rfl]
-  by_cases h : idx.toNat / 8 = k
-  · rw [decide_eq_true ((row_hit idx hk).mpr h), ite_eq_left rfl, BitVec.allOnes_and, ite_eq_left h]
-  · rw [decide_eq_false (fun h' => h ((row_hit idx hk).mp h')), ite_eq_right (by decide), ite_eq_right h]
-    exact BitVec.zero_and
+theorem byte_and (a b : BitVec 128) (i : Nat) : byte (a &&& b) i = byte a i &&& byte b i := BitVec.extractLsb'_and ..
+theorem byte_or (a b : BitVec 128) (i : Nat) : byte (a ||| b) i = byte a i ||| byte b i := BitVec.extractLsb'_or ..
+theorem byte_xor (a b : BitVec 128) (i : Nat) : byte (a ^^^ b) i = byte a i ^^^ byte b i := BitVec.extractLsb'_xor ..
 
-/-- The mask `laneMask` leaves. -/
-theorem lane_mask (idx : Byte) {j : Nat} (hj : j < 8) (y : BitVec 64) :
-    (0#64 - (BitVec.ofBool (decide (((idx.setWidth 64 &&& BitVec.ofNat 64 7) ^^^
-      BitVec.ofNat 64 j).toNat < (BitVec.ofNat 64 1).toNat))).setWidth 64) &&& y =
-      if idx.toNat % 8 = j then y else 0 := by
-  rw [borrow_mask, show (BitVec.ofNat 64 1).toNat = 1 from rfl]
-  by_cases h : idx.toNat % 8 = j
-  · rw [decide_eq_true ((lane_hit idx hj).mpr h), ite_eq_left rfl, BitVec.allOnes_and, ite_eq_left h]
-  · rw [decide_eq_false (fun h' => h ((lane_hit idx hj).mp h')), ite_eq_right (by decide), ite_eq_right h]
-    exact BitVec.zero_and
+theorem byte_readW (m : Mem) (a : Addr) {i : Nat} (hi : i < 16) :
+    byte (m.readW a 128) i = m (a + BitVec.ofNat 64 i) := by
+  rw [← Mem.extractLsb'_read m a (n := 16) hi]
+  simp only [byte, Mem.readW]
+  rfl
 
-theorem gather_step (s : State) (idx : Byte) {k : Nat} (hk : k < 32)
-    (h9 : s.gpr .r9 = idx.setWidth 64)
-    (hr : InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (8 * k)) 8) :
-    WP isa (.block (gatherStep k)) s fun t =>
-      t.gpr .r11 = s.gpr .r11 |||
-        (if idx.toNat / 8 = k then s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (8 * k)) 64 else 0) ∧
-      t.gpr .r9 = s.gpr .r9 ∧ t.gpr .rdi = s.gpr .rdi ∧ t.mem = s.mem ∧ t.rd = s.rd ∧
-      t.wr = s.wr := by
-  unfold gatherStep rowMask
-  rrun [h9, hr, sx (8 * k) (by omega_using [hk])]
-  rw [row_mask idx hk]
+/-- The byte `b` in every lane. -/
+def all (b : Byte) : BitVec 128 := ofBytes fun _ => b
 
-def GInv (s₀ : State) (idx : Byte) (k : Nat) (t : State) : Prop :=
-  t.gpr .r11 = gather s₀.mem (s₀.gpr .rdi) idx.toNat k ∧ t.gpr .r9 = s₀.gpr .r9 ∧
-    t.gpr .rdi = s₀.gpr .rdi ∧ t.mem = s₀.mem ∧ t.rd = s₀.rd ∧ t.wr = s₀.wr
+theorem splat_eq : ∀ b : Byte,
+    shufDwords ((0 : BitVec 64) ++ (BitVec.ofInt 32 (((b.setWidth 64).setWidth 32).toInt * (0x01010101 : BitVec 32).toInt)).setWidth 64) 0 = all b := by
+  decide +kernel
 
-theorem flatMap_succ {α : Type} (f : Nat → List α) (n : Nat) :
-    (List.range (n + 1)).flatMap f = (List.range n).flatMap f ++ f n := by
-  rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+/-- The numbers of row `k`'s bytes. -/
+def nums (k : Nat) : BitVec 128 := ofBytes fun i => BitVec.ofNat 8 (16 * k + i)
 
-theorem gather_steps (s₀ : State) (idx : Byte) (h9 : s₀.gpr .r9 = idx.setWidth 64)
-    (hr : InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rdi) 256) :
-    ∀ n ≤ 32, ∀ s, GInv s₀ idx 0 s →
-      WP isa (.block ((List.range n).flatMap gatherStep)) s (GInv s₀ idx n) := by
-  intro n hn
-  induction n with
-  | zero => intro s h; exact WP.block_nil h
-  | succ n ih =>
-    intro s h
-    rw [flatMap_succ, WP.block_append_iff]
-    refine WP.mono (ih (by omega_using [hn]) s h) fun t ht => ?_
-    obtain ⟨h11, h9', hdi, hm, hrd, hwr⟩ := ht
-    have hq : InRegions (t.rd ++ t.wr) (t.gpr .rdi + BitVec.ofNat 64 (8 * n)) 8 := by
-      rw [hrd, hwr, hdi]
-      exact region_offset _ _ _ _ _ (by omega_using [hn]) (by omega_using [hn]) hr
-    refine WP.mono (gather_step t idx (by omega_using [hn]) (h9'.trans h9) hq) fun u hu => ?_
-    obtain ⟨u11, u9, udi, um, urd, uwr⟩ := hu
-    refine ⟨?_, u9.trans h9', udi.trans hdi, um.trans hm, urd.trans hrd, uwr.trans hwr⟩
-    rw [u11, h11, hdi, hm, gather_succ]
+/-- The lane of the byte `n` with `c` in it, once rows `0, …, k - 1` are visited. -/
+def hit (n : Nat) (c : Byte) (k : Nat) : BitVec 128 :=
+  ofBytes fun i => if n < 16 * k ∧ n % 16 = i then c else 0
 
-/-! ## Picking the byte of the quadword -/
+theorem nums_succ (k : Nat) : XBinOp.eval .paddb (nums k) (all 16) = nums (k + 1) := by
+  apply eq_ofBytes; intro i hi
+  rw [show XBinOp.eval .paddb (nums k) (all 16) = ofBytes (fun i => byte (nums k) i + byte (all 16) i) from rfl,
+    byte_ofBytes _ hi, nums, all, byte_ofBytes _ hi, byte_ofBytes _ hi]
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, show (16 : Byte).toNat = 16 from rfl]
+  omega_using []
 
-/-- The quadword shifted to byte `L`, once bytes `0, …, j - 1` are visited. -/
-def pick (q : BitVec 64) (L j : Nat) : BitVec 64 := if L < j then q >>> (8 * L) else 0
+/-- The mask of row `k`: all ones in the lane of the byte `idx`. -/
+theorem mask_byte (idx : Byte) {k i : Nat} (hk : k < 16) (hi : i < 16) (y : Byte) :
+    byte (XBinOp.eval .pcmpeqb (nums k) (all idx)) i &&& y = if 16 * k + i = idx.toNat then y else 0 := by
+  rw [show XBinOp.eval .pcmpeqb (nums k) (all idx) =
+      ofBytes (fun i => if byte (nums k) i = byte (all idx) i then 0xFF else 0) from rfl,
+    byte_ofBytes _ hi, nums, all, byte_ofBytes _ hi, byte_ofBytes _ hi]
+  have h : BitVec.ofNat 8 (16 * k + i) = idx ↔ 16 * k + i = idx.toNat := by
+    rw [← BitVec.toNat_inj, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk, hi])]
+  simp only [h]
+  split
+  · exact BitVec.allOnes_and
+  · exact BitVec.zero_and
 
-theorem pick_succ (q : BitVec 64) (L j : Nat) :
-    pick q L j ||| (if L = j then q >>> (8 * j) else 0) = pick q L (j + 1) := by
-  unfold pick
-  by_cases h0 : L < j
-  · simp [h0, show ¬ L = j by omega_using [h0], show L < j + 1 by omega_using [h0]]
-  · by_cases h1 : L = j
-    · subst h1; simp
-    · simp [h0, h1, show ¬ L < j + 1 by omega_using [h0, h1]]
+theorem hit_zero (n : Nat) (c : Byte) : hit n c 0 = 0 := by
+  simp only [hit, Nat.mul_zero, Nat.not_lt_zero, false_and, ite_false]
+  decide
 
-theorem pick_step (s : State) (idx : Byte) {j : Nat} (hj : j < 8)
-    (h9 : s.gpr .r9 = idx.setWidth 64) :
-    WP isa (.block (pickStep j)) s fun t =>
-      t.gpr .rax = s.gpr .rax ||| (if idx.toNat % 8 = j then s.gpr .r11 else 0) ∧
-      t.gpr .r11 = s.gpr .r11 >>> 8 ∧
-      t.gpr .r9 = s.gpr .r9 ∧ t.gpr .rdi = s.gpr .rdi ∧ t.mem = s.mem ∧ t.rd = s.rd ∧
-      t.wr = s.wr := by
-  unfold pickStep laneMask
-  rrun [h9, sx j (by omega_using [hj])]
-  rw [lane_mask idx hj]
+theorem hit_succ (n : Nat) (c : Byte) (k : Nat) (v : BitVec 128)
+    (h : ∀ i < 16, byte v i = if 16 * k + i = n then c else 0) : hit n c k ||| v = hit n c (k + 1) := by
+  apply eq_ofBytes; intro i hi
+  rw [byte_or, h i hi, hit, byte_ofBytes _ hi]
+  by_cases h1 : 16 * k + i = n
+  · rw [ite_eq_right (by omega_using [h1]), ite_eq_left h1, ite_eq_left (by omega_using [h1, hi])]
+    exact BitVec.zero_or
+  · rw [ite_eq_right h1, BitVec.ofNat_eq_ofNat, BitVec.or_zero]
+    by_cases h2 : n < 16 * k ∧ n % 16 = i
+    · rw [ite_eq_left h2, ite_eq_left (by omega_using [h2])]
+    · rw [ite_eq_right h2, ite_eq_right (by omega_using [h1, h2, hi])]
 
-def PInv (s₀ : State) (q : BitVec 64) (L j : Nat) (t : State) : Prop :=
-  t.gpr .rax = pick q L j ∧ t.gpr .r11 = q >>> (8 * j) ∧ t.gpr .r9 = s₀.gpr .r9 ∧
-    t.gpr .rdi = s₀.gpr .rdi ∧ t.mem = s₀.mem ∧ t.rd = s₀.rd ∧ t.wr = s₀.wr
+theorem fold_high (a b : BitVec 64) :
+    ((a ++ b : BitVec 128) ||| shufDwords (a ++ b) 0xee).extractLsb' 0 64 = b ||| a := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  have hs : shufDwords (a ++ b) 0xee = ofDwords (dword (a ++ b) 2) (dword (a ++ b) 3) (dword (a ++ b) 2)
+      (dword (a ++ b) 3) := rfl
+  rw [hs]
+  simp only [ofDwords, dword, BitVec.getLsbD_or, BitVec.getLsbD_append,
+    BitVec.getLsbD_extractLsb', Nat.zero_add, hj, decide_true, Bool.true_and]
+  congr 1
+  by_cases h : j < 32
+  · simp only [h, ite_true, decide_true, Bool.true_and, show ¬ 32 * 2 + j < 64 by omega_using [], ite_false,
+      show 32 * 2 + j - 64 = j by omega_using []]
+  · simp only [h, ite_false, show j - 32 < 32 by omega_using [hj, h], ite_true, decide_true, Bool.true_and,
+      show ¬ 32 * 3 + (j - 32) < 64 by omega_using [], show 32 * 3 + (j - 32) - 64 = j by omega_using [h]]
 
-theorem pick_steps (s₀ : State) (idx : Byte) (q : BitVec 64) (h9 : s₀.gpr .r9 = idx.setWidth 64) :
-    ∀ n ≤ 8, ∀ s, PInv s₀ q (idx.toNat % 8) 0 s →
-      WP isa (.block ((List.range n).flatMap pickStep)) s (PInv s₀ q (idx.toNat % 8) n) := by
-  intro n hn
-  induction n with
-  | zero => intro s h; exact WP.block_nil h
-  | succ n ih =>
-    intro s h
-    rw [flatMap_succ, WP.block_append_iff]
-    refine WP.mono (ih (by omega_using [hn]) s h) fun t ht => ?_
-    obtain ⟨hax, h11, h9', hdi, hm, hrd, hwr⟩ := ht
-    refine WP.mono (pick_step t idx (by omega_using [hn]) (h9'.trans h9)) fun u hu => ?_
-    obtain ⟨uax, u11, u9, udi, um, urd, uwr⟩ := hu
-    refine ⟨?_, ?_, u9.trans h9', udi.trans hdi, um.trans hm, urd.trans hrd, uwr.trans hwr⟩
-    · rw [uax, hax, h11, pick_succ]
-    · rw [u11, h11, shr_byte]
+theorem sad_hit {n : Nat} (hn : n < 256) (c : Byte) {q : Nat} (hq : q < 2) :
+    sadBytes (hit n c 16) 0 q = if n % 16 / 8 = q then c.setWidth 64 else 0 := by
+  have hb (j : Nat) (hj : j < 8) :
+      ((if (byte (hit n c 16) (8 * q + j)).ult (byte 0 (8 * q + j)) then
+          byte 0 (8 * q + j) - byte (hit n c 16) (8 * q + j)
+        else byte (hit n c 16) (8 * q + j) - byte 0 (8 * q + j)).setWidth 64 : BitVec 64) =
+        if n % 16 = 8 * q + j then c.setWidth 64 else 0 := by
+    have h0 : byte 0 (8 * q + j) = 0#8 := BitVec.extractLsb'_zero ..
+    rw [h0, hit, byte_ofBytes _ (by omega_using [hq, hj])]
+    simp only [BitVec.ult, BitVec.toNat_zero, Nat.not_lt_zero, decide_false, Bool.false_eq_true, ite_false,
+      BitVec.sub_zero, show n < 16 * 16 from hn, true_and]
+    split <;> rfl
+  simp only [sadBytes]
+  rw [hb 0 (by decide), hb 1 (by decide), hb 2 (by decide), hb 3 (by decide), hb 4 (by decide), hb 5 (by decide),
+    hb 6 (by decide), hb 7 (by decide)]
+  generalize c.setWidth 64 = d
+  have hl : n % 16 < 16 := Nat.mod_lt _ (by decide)
+  generalize n % 16 = l at hl
+  have h2 : ∀ q < 2, ∀ l < 16, ∀ (d : BitVec 64),
+      (if l = 8 * q + 0 then d else 0) + (if l = 8 * q + 1 then d else 0) + (if l = 8 * q + 2 then d else 0) +
+        (if l = 8 * q + 3 then d else 0) + (if l = 8 * q + 4 then d else 0) + (if l = 8 * q + 5 then d else 0) +
+        (if l = 8 * q + 6 then d else 0) + (if l = 8 * q + 7 then d else 0) = if l / 8 = q then d else 0 := by
+    intro q _ l _ d
+    by_cases h : l / 8 = q
+    · obtain ⟨j, hj, rfl⟩ : ∃ j < 8, l = 8 * q + j := ⟨l % 8, Nat.mod_lt _ (by decide), by omega_using [h]⟩
+      rw [ite_eq_left h]
+      match j, hj with
+      | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ | 7, _ =>
+        simp only [Nat.add_left_cancel_iff, Nat.reduceEqDiff, reduceCtorEq, ↓reduceIte, BitVec.ofNat_eq_ofNat,
+          BitVec.add_zero, BitVec.zero_add]
+    · have hne (j : Nat) (hj : j < 8) : ¬ l = 8 * q + j := by omega_using [h, hj]
+      rw [ite_eq_right h, ite_eq_right (hne 0 (by decide)), ite_eq_right (hne 1 (by decide)),
+        ite_eq_right (hne 2 (by decide)), ite_eq_right (hne 3 (by decide)), ite_eq_right (hne 4 (by decide)),
+        ite_eq_right (hne 5 (by decide)), ite_eq_right (hne 6 (by decide)), ite_eq_right (hne 7 (by decide))]
+      rfl
+  exact h2 q hq l hl d
 
-/-! ## The lookup -/
+/-- What `found` leaves in `rax`. -/
+theorem found_eq {n : Nat} (hn : n < 256) (c : Byte) :
+    (XBinOp.eval .psadbw (hit n c 16) 0 ||| shufDwords (XBinOp.eval .psadbw (hit n c 16) 0) 0xee).extractLsb' 0 64 =
+      c.setWidth 64 := by
+  rw [show XBinOp.eval .psadbw (hit n c 16) 0 = sadBytes (hit n c 16) 0 1 ++ sadBytes (hit n c 16) 0 0 from rfl,
+    fold_high, sad_hit hn c (by decide), sad_hit hn c (by decide)]
+  have h := Nat.div_lt_of_lt_mul (show n % 16 < 8 * 2 from Nat.mod_lt _ (by decide))
+  by_cases h0 : n % 16 / 8 = 0
+  · rw [ite_eq_left h0, ite_eq_right (by omega_using [h0])]; exact BitVec.or_zero
+  · rw [ite_eq_right h0, ite_eq_left (by omega_using [h0, h])]; exact BitVec.zero_or
+
+/-! ## The rows -/
+
+theorem xmm_setReg (s : State) (r : Reg) (v : BitVec 64) : (s.setReg r v).xmm = s.xmm := rfl
+theorem xmm_setFlags (s : State) (c z n o : Option Bool) : (s.setFlags c z n o).xmm = s.xmm := rfl
+
+/-- Steps a block of the scans. -/
+syntax "srun" (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
+macro_rules
+  | `(tactic| srun) => `(tactic| srun [])
+  | `(tactic| srun [$ls,*]) => `(tactic| (
+      try unfold x at *
+      rrun [XOp.exec, VG.X86_64.StraightX.xmm_setXmm, RegUpd.gpr_setXmm, RegUpd.mem_setXmm, RegUpd.rd_setXmm, RegUpd.wr_setXmm,
+        xmm_setReg, xmm_setFlags, State.load128, State.store128, $ls,*]))
+
+/-- Before row `k` of a scan for the byte `idx`. -/
+def Rows (s₀ : State) (idx : Byte) (k : Nat) (t : State) : Prop :=
+  t.xmm .xmm0 = nums k ∧ t.xmm .xmm1 = all idx ∧ t.xmm .xmm2 = all 16 ∧ t.gpr .r10 = BitVec.ofNat 64 (16 * k) ∧
+    t.gpr .rdi = s₀.gpr .rdi ∧ t.rd = s₀.rd ∧ t.wr = s₀.wr
+
+theorem offset_succ (k : Nat) : BitVec.ofNat 64 (16 * k) + 16#64 = BitVec.ofNat 64 (16 * (k + 1)) :=
+  (BitVec.ofNat_add ..).symm
+
+theorem start_ok (s : State) (idx : Byte) (h9 : s.gpr .r9 = idx.setWidth 64) :
+    WP isa (.block start) s fun t => Rows s idx 0 t ∧ t.xmm .xmm3 = 0 ∧ t.xmm .xmm6 = s.xmm .xmm6 ∧
+      t.gpr .r11 = s.gpr .r11 ∧ t.mem = s.mem := by
+  unfold start splat Rows
+  srun [h9, execImul32Imm]
+  exact ⟨splat_eq idx, BitVec.xor_self⟩
+
+/-- Sixteen rows, `I k` before row `k`. -/
+theorem rows_loop {body : Prog isa} (I : Nat → State → Prop)
+    (step : ∀ k < 16, ∀ s, I k s → WP isa body s fun t => I (k + 1) t ∧
+      t.zf = some (BitVec.ofNat 64 (16 * (k + 1)) - BitVec.ofNat 64 256 == 0#64)) (s : State) (h : I 0 s) :
+    WP isa (.loop body .ne) s (I 16) := by
+  refine WP.loop (M := isa) (fun rem t => ∃ j, j < 16 ∧ rem = 16 - j ∧ I j t) ?_ 16 s ⟨0, by decide, rfl, h⟩
+  intro rem t ⟨j, hj, hrem, ht⟩
+  refine WP.mono (step j hj t ht) fun u ⟨hu, hz⟩ => ?_
+  by_cases hend : j + 1 = 16
+  · left
+    refine ⟨?_, hend ▸ hu⟩
+    simp only [eval, hz, hend, Option.map_some]
+    rfl
+  · right
+    have hnz : BitVec.ofNat 64 (16 * (j + 1)) - BitVec.ofNat 64 256 ≠ 0#64 := by
+      intro h0
+      have h1 := congrArg BitVec.toNat (BitVec.sub_eq_iff_eq_add.mp h0)
+      simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at h1
+      omega_using [h1, hj, hend]
+    refine ⟨?_, 16 - (j + 1), by omega_using [hj, hrem], j + 1, by omega_using [hj, hend], rfl, hu⟩
+    simp only [eval, hz, Option.map_some, beq_eq_false_iff_ne.mpr hnz, Bool.not_false]
+
+theorem row_region {rs : List Region} {p : Addr} {k : Nat} (hk : k < 16) (h : InRegions rs p 256) :
+    InRegions rs (p + BitVec.ofNat 64 (16 * k)) 16 :=
+  region_offset _ _ _ _ _ (by omega_using [hk]) (by omega_using [hk]) h
+
+theorem lookupRow_ok (s₀ s : State) (idx : Byte) {k : Nat} (hk : k < 16)
+    (hr : InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rdi) 256) (h : Rows s₀ idx k s) :
+    WP isa (.block lookupRow) s fun t => Rows s₀ idx (k + 1) t ∧
+      t.xmm .xmm3 = s.xmm .xmm3 ||| (XBinOp.eval .pcmpeqb (nums k) (all idx) &&&
+        s.mem.readW (s₀.gpr .rdi + BitVec.ofNat 64 (16 * k)) 128) ∧ t.mem = s.mem ∧
+      t.zf = some (BitVec.ofNat 64 (16 * (k + 1)) - BitVec.ofNat 64 256 == 0#64) := by
+  obtain ⟨h0, h1, h2, h10, hdi, hrd, hwr⟩ := h
+  have hq := row_region hk hr
+  unfold lookupRow nextRow Rows
+  srun [h0, h1, h2, h10, hdi, hrd, hwr, hq]
+  exact ⟨⟨nums_succ k, offset_succ k⟩, rfl, congrArg (· - 256#64 == 0) (offset_succ k)⟩
+
+theorem found_ok (s : State) (n : Nat) (hn : n < 256) (c : Byte) (h : s.xmm .xmm3 = hit n c 16) :
+    WP isa (.block found) s fun t => t.gpr .rax = c.setWidth 64 ∧ t.gpr .r11 = s.gpr .r11 ∧ t.mem = s.mem := by
+  unfold found
+  srun [h]
+  rw [show XBinOp.eval .pxor (s.xmm .xmm4) (s.xmm .xmm4) = 0 from BitVec.xor_self]
+  exact found_eq hn c
 
 theorem lookup_core (s : State) (idx : Byte) (h9 : s.gpr .r9 = idx.setWidth 64)
     (hr : InRegions (s.rd ++ s.wr) (s.gpr .rdi) 256) :
-    WP isa (.block lookup) s fun t =>
+    WP isa lookup s fun t =>
       t.gpr .rax = (s.mem (s.gpr .rdi + BitVec.ofNat 64 idx.toNat)).setWidth 64 ∧
       t.mem = s.mem := by
-  have hn := idx.isLt
-  simp only [lookup, List.append_assoc]
-  rw [WP.block_append_iff]
-  have h0 : WP isa (.block [.alu32 .xor .r11 (.reg .r11)]) s (GInv s idx 0) := by
-    rrun [GInv, gather, Nat.not_lt_zero]
-  refine WP.mono h0 fun t ht => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (gather_steps s idx h9 hr 32 (by decide) t ht) fun u hu => ?_
-  obtain ⟨u11, u9, udi, um, urd, uwr⟩ := hu
-  let q := s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (8 * (idx.toNat / 8))) 64
-  have hq : u.gpr .r11 = q := by
-    rw [u11]; unfold gather; rw [ite_eq_left (by omega_using [])]
-  rw [WP.block_append_iff]
-  have h1 : WP isa (.block [.alu32 .xor .rax (.reg .rax)]) u (PInv s q (idx.toNat % 8) 0) := by
-    rrun [PInv, pick, hq, u9, udi, um, urd, uwr, Nat.mul_zero, BitVec.ushiftRight_zero,
-      Nat.not_lt_zero]
-  refine WP.mono h1 fun v hv => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (pick_steps s idx q h9 8 (by decide) v hv) fun w hw => ?_
-  obtain ⟨wax, _, _, _, wm, _, _⟩ := hw
-  have hL : idx.toNat % 8 < 8 := Nat.mod_lt _ (by decide)
-  rrun [wax, wm]
-  unfold pick
-  rw [ite_eq_left hL, qword_byte _ _ hL, row_lane]
-
-end VG.Proof.Rc4.X86_64
-
-end
-
-end
-
-/-! ### `Rc4.X86_64.Replace`, which this module and modules that import it used -/
-
-section
-
-/-! # RC4 on x86-64: replacing a secret-indexed byte of the table -/
-
-@[expose] public section
-
-namespace VG.Proof.Rc4.X86_64
-open VG VG.X86_64 VG.Impl.Rc4.X86_64 VG.Proof.Rc4
-open VG.Proof.MlKem.X86_64 (Keep WP.keep writesOnly)
-
-/-! ## Moving the difference to the byte's lane -/
-
-/-- The difference `c`, once lanes `7, …, jj` are visited: shifted to lane `L`
-by the lanes visited below it. -/
-def spread (c : Byte) (L jj : Nat) : BitVec 64 :=
-  if jj ≤ L then (c.setWidth 64) <<< (8 * (L - jj)) else 0
-
-theorem zero_xor' (x : BitVec 64) : (0 : BitVec 64) ^^^ x = x := BitVec.zero_xor
-theorem or_zero' (x : BitVec 64) : x ||| (0 : BitVec 64) = x := BitVec.or_zero
-theorem zero_or' (x : BitVec 64) : (0 : BitVec 64) ||| x = x := BitVec.zero_or
-theorem rot_zero : (0 : BitVec 64).rotateRight 56 = 0 := by decide
-
-theorem spread_succ (c : Byte) {L j : Nat} (hL : L < 8) :
-    (spread c L (j + 1)).rotateRight 56 ||| (if L = j then c.setWidth 64 else 0) =
-      spread c L j := by
-  unfold spread
-  by_cases h1 : j + 1 ≤ L
-  · rw [ite_eq_left h1, rot_byte c (by omega_using [hL]), ite_eq_right (show ¬ L = j by omega_using [h1]),
-      or_zero', ite_eq_left (show j ≤ L by omega_using [h1]), show L - (j + 1) + 1 = L - j by omega_using [h1]]
-  · rw [ite_eq_right h1, rot_zero, zero_or']
-    by_cases h2 : L = j
-    · rw [ite_eq_left h2, ite_eq_left (show j ≤ L by omega_using [h2]), h2, Nat.sub_self, Nat.mul_zero,
-        BitVec.shiftLeft_zero]
-    · rw [ite_eq_right h2, ite_eq_right (show ¬ j ≤ L by omega_using [h1, h2])]
-
-theorem spread_step (s : State) (idx c : Byte) {j : Nat} (hj : j < 8)
-    (h9 : s.gpr .r9 = idx.setWidth 64) (hax : s.gpr .rax = c.setWidth 64)
-    (h11 : s.gpr .r11 = spread c (idx.toNat % 8) (j + 1)) :
-    WP isa (.block (spreadStep j)) s fun t =>
-      t.gpr .r11 = spread c (idx.toNat % 8) j ∧ t.gpr .rax = s.gpr .rax ∧
-      t.gpr .r9 = s.gpr .r9 ∧ t.mem = s.mem := by
-  unfold spreadStep laneMask
-  rrun [h9, hax, h11, sx j (by omega_using [hj]), sx 56]
-  rw [lane_mask idx hj, spread_succ c (Nat.mod_lt _ (by decide))]
-
-theorem spread_steps (s₀ : State) (idx c : Byte) (h9 : s₀.gpr .r9 = idx.setWidth 64)
-    (hax : s₀.gpr .rax = c.setWidth 64) :
-    ∀ n ≤ 8, ∀ s, s.gpr .r11 = spread c (idx.toNat % 8) n → s.gpr .rax = s₀.gpr .rax →
-      s.gpr .r9 = s₀.gpr .r9 → s.mem = s₀.mem →
-      WP isa (.block ((List.range n).reverse.flatMap spreadStep)) s fun t =>
-        t.gpr .r11 = spread c (idx.toNat % 8) 0 ∧ t.gpr .rax = s₀.gpr .rax ∧ t.mem = s₀.mem := by
-  intro n hn
-  induction n with
-  | zero => intro s h11 hax' _ hm; exact WP.block_nil ⟨h11, hax', hm⟩
-  | succ n ih =>
-    intro s h11 hax' h9' hm
-    rw [List.range_succ, List.reverse_append, List.reverse_cons, List.reverse_nil,
-      List.nil_append, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
-      List.append_nil, WP.block_append_iff]
-    refine WP.mono (spread_step s idx c (by omega_using [hn]) (h9'.trans h9) (hax'.trans hax) h11)
-      fun t ⟨t11, tax, t9, tm⟩ => ?_
-    exact ih (by omega_using [hn]) t t11 (tax.trans hax') (t9.trans h9') (tm.trans hm)
-
-theorem lanesDown_eq : lanesDown = (List.range 8).reverse := rfl
-
-/-! ## Storing back every quadword -/
-
-/-- The memory once quadwords `0, …, k - 1` are stored back, XORed with `d`
-where they hold byte `n`. -/
-def scatter (m : Mem) (p : Addr) (n : Nat) (d : BitVec 64) (k : Nat) : Mem :=
-  if n / 8 < k then
-    m.writeW (p + BitVec.ofNat 64 (8 * (n / 8)))
-      (m.readW (p + BitVec.ofNat 64 (8 * (n / 8))) 64 ^^^ d)
-  else m
-
-theorem scatter_succ (m : Mem) (p : Addr) (n : Nat) (d : BitVec 64) (k : Nat) :
-    (scatter m p n d k).writeW (p + BitVec.ofNat 64 (8 * k))
-      ((if n / 8 = k then d else 0) ^^^
-        (scatter m p n d k).readW (p + BitVec.ofNat 64 (8 * k)) 64) = scatter m p n d (k + 1) := by
-  unfold scatter
-  by_cases h0 : n / 8 < k
-  · rw [ite_eq_left h0, ite_eq_right (show ¬ n / 8 = k by omega_using [h0]), zero_xor', writeW_readW,
-      ite_eq_left (show n / 8 < k + 1 by omega_using [h0])]
-  · rw [ite_eq_right h0]
-    by_cases h1 : n / 8 = k
-    · rw [ite_eq_left h1, ite_eq_left (show n / 8 < k + 1 by omega_using [h1]), BitVec.xor_comm, h1]
-    · rw [ite_eq_right h1, zero_xor', writeW_readW,
-        ite_eq_right (show ¬ n / 8 < k + 1 by omega_using [h0, h1])]
-
-theorem scatter_step (s : State) (idx : Byte) {k : Nat} (hk : k < 32)
-    (h9 : s.gpr .r9 = idx.setWidth 64)
-    (hw : InRegions s.wr (s.gpr .rdi + BitVec.ofNat 64 (8 * k)) 8) :
-    WP isa (.block (scatterStep k)) s fun t =>
-      t.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 (8 * k))
-        ((if idx.toNat / 8 = k then s.gpr .r11 else 0) ^^^
-          s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (8 * k)) 64) ∧
-      t.gpr .r11 = s.gpr .r11 ∧ t.gpr .r9 = s.gpr .r9 ∧ t.gpr .rdi = s.gpr .rdi ∧
-      t.rd = s.rd ∧ t.wr = s.wr := by
-  have hr : InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (8 * k)) 8 := by
-    obtain ⟨r, hr, hc⟩ := hw
-    exact ⟨r, List.mem_append_right _ hr, hc⟩
-  unfold scatterStep rowMask
-  rrun [h9, hr, hw, sx (8 * k) (by omega_using [hk])]
-  rw [row_mask idx hk]
-
-theorem scatter_steps (s₀ : State) (idx : Byte) (d : BitVec 64)
-    (h9 : s₀.gpr .r9 = idx.setWidth 64) (hw : InRegions s₀.wr (s₀.gpr .rdi) 256) :
-    ∀ n ≤ 32, ∀ s, s.gpr .r11 = d → s.gpr .r9 = s₀.gpr .r9 → s.gpr .rdi = s₀.gpr .rdi →
-      s.wr = s₀.wr → s.mem = s₀.mem →
-      WP isa (.block ((List.range n).flatMap scatterStep)) s fun t =>
-        t.mem = scatter s₀.mem (s₀.gpr .rdi) idx.toNat d n ∧ t.gpr .r11 = d ∧
-        t.gpr .r9 = s₀.gpr .r9 ∧ t.gpr .rdi = s₀.gpr .rdi ∧ t.wr = s₀.wr := by
-  intro n hn
-  induction n with
-  | zero =>
-    intro s h11 h9' hdi hwr hm
-    refine WP.block_nil ⟨?_, h11, h9', hdi, hwr⟩
-    rw [hm]; unfold scatter; rw [ite_eq_right (Nat.not_lt_zero _)]
-  | succ n ih =>
-    intro s h11 h9' hdi hwr hm
-    rw [flatMap_succ, WP.block_append_iff]
-    refine WP.mono (ih (by omega_using [hn]) s h11 h9' hdi hwr hm) fun t ⟨tm, t11, t9, tdi, twr⟩ => ?_
-    have hq : InRegions t.wr (t.gpr .rdi + BitVec.ofNat 64 (8 * n)) 8 := by
-      rw [twr, tdi]
-      exact region_offset _ _ _ _ _ (by omega_using [hn]) (by omega_using [hn]) hw
-    refine WP.mono (scatter_step t idx (by omega_using [hn]) (t9.trans h9) hq)
-      fun u ⟨um, u11, u9, udi, _, uwr⟩ => ?_
-    refine ⟨?_, u11.trans t11, u9.trans t9, udi.trans tdi, uwr.trans twr⟩
-    rw [um, tm, t11, tdi, scatter_succ]
+  unfold lookup
+  refine WP.seq (WP.mono (start_ok s idx h9) fun t ⟨tr, t3, _, _, tm⟩ => ?_)
+  have hloop := rows_loop (body := .block lookupRow) (fun k t => Rows s idx k t ∧
+      t.xmm .xmm3 = hit idx.toNat (s.mem (s.gpr .rdi + BitVec.ofNat 64 idx.toNat)) k ∧ t.mem = s.mem)
+    (fun k hk u ⟨ur, u3, um⟩ => by
+      refine WP.mono (lookupRow_ok s u idx hk hr ur) fun v ⟨vr, v3, vm, vz⟩ => ⟨⟨vr, ?_, vm.trans um⟩, vz⟩
+      rw [v3, u3, um]
+      refine hit_succ _ _ _ _ fun i hi => ?_
+      rw [byte_and, mask_byte idx hk hi, byte_readW _ _ hi, Offset.add_ofNat_add_ofNat]
+      split
+      · next h => rw [h]
+      · rfl)
+    t ⟨tr, by rw [t3, hit_zero], tm⟩
+  refine WP.seq (WP.mono hloop fun u ⟨_, u3, um⟩ => ?_)
+  exact WP.mono (found_ok u _ idx.isLt _ u3) fun v ⟨vax, _, vm⟩ => ⟨vax, vm.trans um⟩
 
 /-! ## The replacement -/
+
+/-- The memory once rows `0, …, k - 1` are stored back, with `v` for the table's byte `n`. -/
+def replaced (m : Mem) (p : Addr) (n : Nat) (v : Byte) (k : Nat) : Mem :=
+  if n < 16 * k then m.write (p + BitVec.ofNat 64 n) 1 v else m
+
+/-- The bits that a row's store changes. -/
+def change (m : Mem) (p : Addr) (idx v : Byte) (k : Nat) : BitVec 128 :=
+  XBinOp.eval .pcmpeqb (nums k) (all idx) &&& (m.readW (p + BitVec.ofNat 64 (16 * k)) 128 ^^^ all v)
+
+theorem byte_change (m : Mem) (p : Addr) (idx v : Byte) {k i : Nat} (hk : k < 16) (hi : i < 16) :
+    byte (change m p idx v k) i =
+      if 16 * k + i = idx.toNat then m (p + BitVec.ofNat 64 (16 * k + i)) ^^^ v else 0 := by
+  rw [change, byte_and, mask_byte idx hk hi, byte_xor, byte_readW _ _ hi, Offset.add_ofNat_add_ofNat, all,
+    byte_ofBytes _ hi]
+
+theorem at_ofNat {p x : Addr} {n : Nat} (hn : n < 2 ^ 64) : x = p + BitVec.ofNat 64 n ↔ (x - p).toNat = n := by
+  constructor
+  · intro h; rw [h, Mem.sub_ofNat_toNat p hn]
+  · intro h
+    rw [← h, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel]
+
+/-- Row `k` stored back. -/
+theorem replaced_succ (m : Mem) (p : Addr) (idx v : Byte) {k : Nat} (hk : k < 16) :
+    (replaced m p idx.toNat v k).writeW (p + BitVec.ofNat 64 (16 * k))
+      ((replaced m p idx.toNat v k).readW (p + BitVec.ofNat 64 (16 * k)) 128 ^^^
+        change (replaced m p idx.toNat v k) p idx v k) = replaced m p idx.toNat v (k + 1) := by
+  have hidx := idx.isLt
+  funext x
+  have hx : x = p + BitVec.ofNat 64 (x - p).toNat := (at_ofNat (x - p).isLt).mpr rfl
+  have hoff (i : Nat) (hi : i < 16) : (x - (p + BitVec.ofNat 64 (16 * k))).toNat = i ↔ (x - p).toNat = 16 * k + i := by
+    rw [← at_ofNat (by omega_using [hi]), Offset.add_ofNat_add_ofNat, at_ofNat (by omega_using [hi, hk])]
+  have hsame (h : ¬ (x - p).toNat = idx.toNat) (k : Nat) : replaced m p idx.toNat v k x = m x := by
+    unfold replaced
+    split
+    · rw [write_byte, ite_eq_right fun h' => h ((at_ofNat (by omega_using [hidx])).mp h')]
+    · rfl
+  by_cases hd : (x - (p + BitVec.ofNat 64 (16 * k))).toNat < 16
+  · have hxi := (hoff _ hd).mp rfl
+    rw [show ∀ (m : Mem) (a : Addr) (w : BitVec 128), m.writeW a w x =
+        if (x - a).toNat < 16 then byte w (x - a).toNat else m x from fun m a w => by
+          simp only [Mem.writeW, Mem.write, byte]; rfl, ite_eq_left hd]
+    generalize (x - (p + BitVec.ofNat 64 (16 * k))).toNat = i at hd hxi
+    rw [byte_xor, byte_change _ _ _ _ hk hd, byte_readW _ _ hd, Offset.add_ofNat_add_ofNat, ← hxi, ← hx]
+    by_cases h : (x - p).toNat = idx.toNat
+    · rw [ite_eq_left h, ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
+      unfold replaced
+      rw [ite_eq_left (by omega_using [h, hxi, hd]), write_byte, ite_eq_left ((at_ofNat (by omega_using [hidx])).mpr h)]
+    · rw [ite_eq_right h, hsame h, hsame h]; exact BitVec.xor_zero
+  · rw [show ∀ (m : Mem) (a : Addr) (w : BitVec 128), m.writeW a w x =
+        if (x - a).toNat < 16 then byte w (x - a).toNat else m x from fun m a w => by
+          simp only [Mem.writeW, Mem.write, byte]; rfl, ite_eq_right hd]
+    by_cases h : (x - p).toNat = idx.toNat
+    · unfold replaced
+      have hne : ¬ (16 * k ≤ idx.toNat ∧ idx.toNat < 16 * k + 16) := fun ⟨h1, h2⟩ =>
+        hd (((hoff (idx.toNat - 16 * k) (by omega_using [h1, h2])).mpr (by omega_using [h, h1])) ▸
+          (by omega_using [h1, h2]))
+      by_cases hl : idx.toNat < 16 * k
+      · rw [ite_eq_left hl, ite_eq_left (by omega_using [hl])]
+      · rw [ite_eq_right hl, ite_eq_right (by omega_using [hl, hne])]
+    · rw [hsame h, hsame h]
+
+theorem replaceRow_ok (s₀ s : State) (idx v : Byte) {k : Nat} (hk : k < 16)
+    (hw : InRegions s₀.wr (s₀.gpr .rdi) 256) (h : Rows s₀ idx k s) (h6 : s.xmm .xmm6 = all v) :
+    WP isa (.block replaceRow) s fun t => Rows s₀ idx (k + 1) t ∧ t.xmm .xmm6 = all v ∧
+      t.gpr .r11 = s.gpr .r11 ∧
+      t.xmm .xmm3 = s.xmm .xmm3 ||| change s.mem (s₀.gpr .rdi) idx v k ∧
+      t.mem = s.mem.writeW (s₀.gpr .rdi + BitVec.ofNat 64 (16 * k))
+        (s.mem.readW (s₀.gpr .rdi + BitVec.ofNat 64 (16 * k)) 128 ^^^ change s.mem (s₀.gpr .rdi) idx v k) ∧
+      t.zf = some (BitVec.ofNat 64 (16 * (k + 1)) - BitVec.ofNat 64 256 == 0#64) := by
+  obtain ⟨h0, h1, h2, h10, hdi, hrd, hwr⟩ := h
+  have hq := row_region hk hw
+  have hq' : InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rdi + BitVec.ofNat 64 (16 * k)) 16 := by
+    obtain ⟨r, hr, hc⟩ := hq
+    exact ⟨r, List.mem_append_right _ hr, hc⟩
+  unfold replaceRow nextRow Rows
+  srun [h0, h1, h2, h6, h10, hdi, hrd, hwr, hq, hq']
+  exact ⟨⟨nums_succ k, offset_succ k⟩, rfl, rfl, congrArg (· - 256#64 == 0) (offset_succ k)⟩
 
 theorem xor_byte (a b : Byte) : a.setWidth 64 ^^^ b.setWidth 64 = (a ^^^ b).setWidth 64 := by
   rw [BitVec.setWidth_xor]
 
 theorem replace_core (s : State) (idx ii : Byte) (h9 : s.gpr .r9 = idx.setWidth 64)
     (hcx : s.gpr .rcx = ii.setWidth 64) (hw : InRegions s.wr (s.gpr .rdi) 256) :
-    WP isa (.block replace) s fun t =>
+    WP isa replace s fun t =>
       t.gpr .rax = (s.mem (s.gpr .rdi + BitVec.ofNat 64 idx.toNat)).setWidth 64 ∧
       t.mem = s.mem.write (s.gpr .rdi + BitVec.ofNat 64 idx.toNat) 1
         (s.mem (s.gpr .rdi + BitVec.ofNat 64 ii.toNat)) := by
-  have hn := idx.isLt
-  have hr : InRegions (s.rd ++ s.wr) (s.gpr .rdi) 256 := by
-    obtain ⟨r, hr, hc⟩ := hw
+  have hi : InRegions (s.rd ++ s.wr) (s.gpr .rdi + ii.setWidth 64) 1 := by
+    obtain ⟨r, hr, hc⟩ := region_offset _ _ _ ii.toNat 1 (by have := ii.isLt; omega_using [])
+      (by have := ii.isLt; omega_using []) hw
+    rw [byte_addr]
     exact ⟨r, List.mem_append_right _ hr, hc⟩
-  have hi : InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 ii.toNat) 1 :=
-    region_offset _ _ _ _ _ (by have := ii.isLt; omega_using []) (by have := ii.isLt; omega_using []) hr
-  let p := s.gpr .rdi
-  let b := s.mem (p + BitVec.ofNat 64 idx.toNat)
-  let v := s.mem (p + BitVec.ofNat 64 ii.toNat)
-  simp only [replace, List.append_assoc]
+  generalize hv : s.mem (s.gpr .rdi + BitVec.ofNat 64 ii.toNat) = v
+  have hv' : s.mem (s.gpr .rdi + ii.setWidth 64) = v := by rw [byte_addr]; exact hv
+  generalize hb : s.mem (s.gpr .rdi + BitVec.ofNat 64 idx.toNat) = b
+  unfold replace
+  rw [List.append_assoc]
+  refine WP.seq ?_
+  rw [← List.append_assoc, WP.block_append_iff]
+  have hbefore : WP isa (.block ([.movzx8 .r11 (atIdx .rdi .rcx)] ++ splat .xmm6 .r11)) s fun t =>
+      t.xmm .xmm6 = all v ∧ t.gpr .r11 = v.setWidth 64 ∧ t.gpr .r9 = s.gpr .r9 ∧ t.gpr .rdi = s.gpr .rdi ∧
+        t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+    unfold splat
+    srun [hcx, hi, hv', execImul32Imm]
+    exact splat_eq v
+  refine WP.mono hbefore fun a ⟨a6, a11, a9, adi, am, ard, awr⟩ => ?_
+  refine WP.mono (start_ok a idx (a9.trans h9)) fun t ⟨tr, t3, t6, t11, tm⟩ => ?_
+  have hloop := rows_loop (body := .block replaceRow) (fun k t => Rows a idx k t ∧ t.xmm .xmm6 = all v ∧
+      t.gpr .r11 = v.setWidth 64 ∧ t.xmm .xmm3 = hit idx.toNat (b ^^^ v) k ∧
+      t.mem = replaced s.mem (s.gpr .rdi) idx.toNat v k)
+    (fun k hk u ⟨ur, u6, u11, u3, um⟩ => by
+      refine WP.mono (replaceRow_ok a u idx v hk (by rw [awr, adi]; exact hw) ur u6)
+        fun w ⟨wr, w6, w11, w3, wm, wz⟩ => ⟨⟨wr, w6, w11.trans u11, ?_, ?_⟩, wz⟩
+      · rw [w3, u3]
+        refine hit_succ _ _ _ _ fun i hi => ?_
+        rw [byte_change _ _ _ _ hk hi]
+        split
+        · next h =>
+          rw [h, um, adi, ← hb]
+          unfold replaced
+          rw [ite_eq_right (by omega_using [h])]
+        · rfl
+      · rw [wm, adi, um, replaced_succ _ _ _ _ hk])
+    t ⟨tr, t6.trans a6, t11.trans a11, by rw [t3, hit_zero], by
+      rw [tm, am]; unfold replaced; rw [ite_eq_right (by omega_using [])]⟩
+  refine WP.seq (WP.mono hloop fun u ⟨_, _, u11, u3, um⟩ => ?_)
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .r10, .r11] (lookup_core s idx h9 hr) (by decide +kernel))
-    fun t ⟨⟨tax, tm⟩, tk⟩ => ?_
-  have t9 : t.gpr .r9 = s.gpr .r9 := tk.gpr (by decide)
-  have tdi : t.gpr .rdi = s.gpr .rdi := tk.gpr (by decide)
-  have tcx : t.gpr .rcx = s.gpr .rcx := tk.gpr (by decide)
-  have hit : InRegions (s.rd ++ s.wr) (s.gpr .rdi + s.gpr .rcx) 1 := by
-    rw [hcx, byte_addr]; exact hi
-  rw [WP.block_append_iff]
-  have h1 : WP isa (.block [.movzx8 .r11 (atIdx .rdi .rcx), .alu .xor .rax (.reg .r11),
-      .alu32 .xor .r11 (.reg .r11)]) t fun u =>
-      u.gpr .rax = (b ^^^ v).setWidth 64 ∧ u.gpr .r11 = 0 ∧ u.gpr .r9 = s.gpr .r9 ∧
-        u.gpr .rdi = s.gpr .rdi ∧ u.gpr .rcx = s.gpr .rcx ∧ u.mem = s.mem ∧ u.rd = s.rd ∧
-        u.wr = s.wr := by
-    rrun [hit, tax, tm, t9, tdi, tcx, tk.2.1, tk.2.2]
-    rw [hcx, byte_addr ii, xor_byte]
-  refine WP.mono h1 fun u ⟨uax, u11, u9, udi, ucx, um, urd, uwr⟩ => ?_
-  rw [WP.block_append_iff]
-  have hsp := spread_steps u idx (b ^^^ v) (u9.trans h9) uax 8 (by decide) u
-    (by rw [u11]; unfold spread; rw [ite_eq_right (by omega_using [])]) rfl rfl rfl
-  rw [← lanesDown_eq] at hsp
-  refine WP.mono (WP.keep [.r10, .r11] hsp (by decide +kernel)) fun w ⟨⟨w11, wax, wm⟩, wk⟩ => ?_
-  have w9 : w.gpr .r9 = s.gpr .r9 := (wk.gpr (by decide)).trans u9
-  have wdi : w.gpr .rdi = s.gpr .rdi := (wk.gpr (by decide)).trans udi
-  have wcx : w.gpr .rcx = s.gpr .rcx := (wk.gpr (by decide)).trans ucx
-  have wrd : w.rd = s.rd := wk.2.1.trans urd
-  have wwr : w.wr = s.wr := wk.2.2.trans uwr
-  have hiw : InRegions (s.rd ++ s.wr) (s.gpr .rdi + s.gpr .rcx) 1 := by
-    rw [hcx, byte_addr]; exact hi
-  rw [WP.block_append_iff]
-  have h2 : WP isa (.block [.movzx8 .r10 (atIdx .rdi .rcx), .alu .xor .rax (.reg .r10)]) w
-      fun x => x.gpr .rax = b.setWidth 64 ∧ x.gpr .r11 = w.gpr .r11 ∧ x.gpr .r9 = s.gpr .r9 ∧
-        x.gpr .rdi = s.gpr .rdi ∧ x.mem = s.mem ∧ x.wr = s.wr := by
-    rrun [hiw, wax, uax, wm, um, w9, wdi, wcx, wwr, wrd]
-    rw [hcx, byte_addr ii, xor_byte, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
-  refine WP.mono h2 fun x ⟨xax, x11, x9, xdi, xm, xwr⟩ => ?_
-  refine WP.mono (WP.keep [.r10] (scatter_steps s idx _ h9 hw 32 (by decide) x rfl x9 xdi xwr xm)
-    (by decide +kernel)) fun y ⟨⟨ym, _⟩, yk⟩ => ?_
-  refine ⟨(yk.gpr (by decide)).trans xax, ?_⟩
-  rw [ym, x11, w11]
-  unfold scatter spread
-  rw [ite_eq_left (by omega_using []), ite_eq_left (Nat.zero_le _), Nat.sub_zero, writeW_byte,
-    ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
+  refine WP.mono (found_ok u _ idx.isLt _ u3) fun w ⟨wax, w11, wm⟩ => ?_
+  srun [wax, w11, u11, wm, um]
+  refine ⟨?_, ?_⟩
+  · rw [xor_byte, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+  · unfold replaced
+    rw [ite_eq_left (by have := idx.isLt; omega_using [])]
 
 end VG.Proof.Rc4.X86_64
-
-end
 
 end
 
@@ -589,7 +596,7 @@ theorem schedule_step (s : State) (i j : Byte)
     let a := s.mem (s.gpr .rdi + BitVec.ofNat 64 i.toNat)
     let jj := j + a + s.mem (s.gpr .rsi + s.gpr .r8)
     let b := s.mem (s.gpr .rdi + BitVec.ofNat 64 jj.toNat)
-    WP isa (.block scheduleStep) s fun t =>
+    WP isa scheduleStep s fun t =>
       t.mem = (s.mem.write (s.gpr .rdi + BitVec.ofNat 64 jj.toNat) 1 a).write
         (s.gpr .rdi + BitVec.ofNat 64 i.toNat) 1 b ∧
       t.gpr .r8 = (if (s.gpr .r8 + 1#64).toNat < (s.gpr .rdx).toNat then s.gpr .r8 + 1#64
@@ -602,13 +609,14 @@ theorem schedule_step (s : State) (i j : Byte)
     obtain ⟨r, hr, hc⟩ := hp
     exact ⟨r, List.mem_append_right _ hr, hc⟩
   unfold scheduleStep
-  rw [WP.block_append_iff, WP.block_append_iff]
+  apply WP.seq
   refine WP.mono (schedule_before s i j hcx h9 hr hk) fun t ⟨t9, tk, tm⟩ => ?_
   have tcx : t.gpr .rcx = i.setWidth 64 := (tk.gpr (by decide)).trans hcx
   have tdi : t.gpr .rdi = s.gpr .rdi := tk.gpr (by decide)
   have tr8 : t.gpr .r8 = s.gpr .r8 := tk.gpr (by decide)
   have tdx : t.gpr .rdx = s.gpr .rdx := tk.gpr (by decide)
   have htp : InRegions t.wr (t.gpr .rdi) 256 := by rw [tk.2.2, tdi]; exact hp
+  apply WP.seq
   refine WP.mono (WP.keep [.rax, .r10, .r11] (replace_core t jj i t9 tcx htp) (by decide +kernel))
     fun u ⟨⟨uax, um⟩, uk⟩ => ?_
   have ucx : u.gpr .rcx = i.setWidth 64 := (uk.gpr (by decide)).trans tcx
@@ -646,7 +654,7 @@ theorem schedule_inv_step (s₀ s : State) {r : Nat} (hr : r < 256)
     (hk : InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rsi) (s₀.gpr .rdx).toNat)
     (hs : Mem.Sep (s₀.gpr .rsi) (s₀.gpr .rdx).toNat (s₀.gpr .rdi) 256)
     (h : ScheduleInv s₀ r s) :
-    WP isa (.block scheduleStep) s fun t => ScheduleInv s₀ (r + 1) t ∧
+    WP isa scheduleStep s fun t => ScheduleInv s₀ (r + 1) t ∧
       t.zf = some (BitVec.ofNat 64 (r + 1) - BitVec.ofNat 64 256 == 0#64) := by
   let key := keyAt s₀
   let st := schedulePrefix key r
@@ -697,7 +705,7 @@ theorem schedule_loop (s₀ s : State) {r : Nat} (hr : r < 256)
     (hk : InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rsi) (s₀.gpr .rdx).toNat)
     (hs : Mem.Sep (s₀.gpr .rsi) (s₀.gpr .rdx).toNat (s₀.gpr .rdi) 256)
     (h : ScheduleInv s₀ r s) :
-    WP isa (.loop (.block scheduleStep) .ne) s (ScheduleInv s₀ 256) := by
+    WP isa (.loop scheduleStep .ne) s (ScheduleInv s₀ 256) := by
   refine WP.loop (M := isa) (fun rem t => ∃ j, j < 256 ∧ rem = 256 - j ∧ ScheduleInv s₀ j t)
     ?_ (256 - r) s ⟨r, hr, rfl, h⟩
   intro rem t ⟨j, hj, hrem, ht⟩
@@ -969,7 +977,7 @@ theorem apply_step (s : State) (i j : Byte)
     let swapped := (s.mem.write (s.gpr .rdi + BitVec.ofNat 64 jj.toNat) 1 a).write
       (s.gpr .rdi + BitVec.ofNat 64 ii.toNat) 1 b
     let k := swapped (s.gpr .rdi + BitVec.ofNat 64 (a + b).toNat)
-    WP isa (.block applyStep) s fun t =>
+    WP isa applyStep s fun t =>
       t.mem = swapped.write (s.gpr .rsi) 1 (swapped (s.gpr .rsi) ^^^ k) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.gpr .rdi = s.gpr .rdi ∧
       t.gpr .rsi = s.gpr .rsi + 1#64 ∧ t.gpr .rdx = s.gpr .rdx - 1#64 ∧
@@ -979,14 +987,14 @@ theorem apply_step (s : State) (i j : Byte)
   have hr : InRegions (s.rd ++ s.wr) (s.gpr .rdi) 256 := by
     obtain ⟨r, hr, hc⟩ := hp
     exact ⟨r, List.mem_append_right _ hr, hc⟩
-  simp only [applyStep, List.append_assoc]
-  rw [WP.block_append_iff]
+  unfold applyStep
+  apply WP.seq
   refine WP.mono (apply_before s i j hcx h8 hr) fun t ⟨tcx, t8, t9, tk, tm⟩ => ?_
   have tdi : t.gpr .rdi = s.gpr .rdi := tk.gpr (by decide)
   have tsi : t.gpr .rsi = s.gpr .rsi := tk.gpr (by decide)
   have tdx : t.gpr .rdx = s.gpr .rdx := tk.gpr (by decide)
   have htp : InRegions t.wr (t.gpr .rdi) 256 := by rw [tk.2.2, tdi]; exact hp
-  rw [WP.block_append_iff]
+  apply WP.seq
   refine WP.mono (WP.keep [.rax, .r10, .r11] (replace_core t jj ii t9 tcx htp) (by decide +kernel))
     fun u ⟨⟨uax, um⟩, uk⟩ => ?_
   rw [tm, tdi] at uax um
@@ -1000,7 +1008,7 @@ theorem apply_step (s : State) (i j : Byte)
   have hw : InRegions u.wr (u.gpr .rdi + BitVec.ofNat 64 ii.toNat) 1 := by
     rw [uwr, udi]
     exact region_offset _ _ _ _ _ (by have := ii.isLt; omega_using []) (by have := ii.isLt; omega_using []) hp
-  rw [WP.block_append_iff]
+  apply WP.seq
   refine WP.mono (apply_middle u ii b ucx uax hw) fun v ⟨vm, v9, vk⟩ => ?_
   have ha : u.mem (u.gpr .rdi + BitVec.ofNat 64 ii.toNat) = a := by
     rw [um, udi, write_byte]
@@ -1013,7 +1021,7 @@ theorem apply_step (s : State) (i j : Byte)
   have vrd : v.rd = s.rd := vk.2.1.trans urd
   have vwr : v.wr = s.wr := vk.2.2.trans uwr
   have hvp : InRegions (v.rd ++ v.wr) (v.gpr .rdi) 256 := by rw [vrd, vwr, vdi]; exact hr
-  rw [WP.block_append_iff]
+  apply WP.seq
   refine WP.mono (WP.keep [.rax, .r10, .r11] (lookup_core v (a + b) v9' hvp) (by decide +kernel))
     fun w ⟨⟨wax, wm⟩, wk⟩ => ?_
   rw [hvm, vdi] at wax
@@ -1054,7 +1062,7 @@ theorem apply_step_table (s : State) (i j : Byte)
     (hp : InRegions s.wr (s.gpr .rdi) 256) (hd : InRegions s.wr (s.gpr .rsi) 1)
     (hs : Mem.Sep (s.gpr .rdi) 256 (s.gpr .rsi) 1) :
     let next := step { table := (contextAt s.mem (s.gpr .rdi)).table, i, j }
-    WP isa (.block applyStep) s fun t =>
+    WP isa applyStep s fun t =>
       (contextAt t.mem (s.gpr .rdi)).table = next.1.table ∧
       t.gpr .rcx = next.1.i.setWidth 64 ∧ t.gpr .r8 = next.1.j.setWidth 64 ∧
       t.mem (s.gpr .rsi) = s.mem (s.gpr .rsi) ^^^ next.2 ∧
@@ -1090,7 +1098,7 @@ theorem apply_step_tail (s : State) (i j : Byte) (n : Nat)
     (hcx : s.gpr .rcx = i.setWidth 64) (h8 : s.gpr .r8 = j.setWidth 64)
     (hp : InRegions s.wr (s.gpr .rdi) 256) (hd : InRegions s.wr (s.gpr .rsi) 1)
     (hs : Mem.Sep (s.gpr .rdi) 256 (s.gpr .rsi) (n + 1)) :
-    WP isa (.block applyStep) s fun t =>
+    WP isa applyStep s fun t =>
       bytesAt t.mem (s.gpr .rsi + 1#64) n = bytesAt s.mem (s.gpr .rsi + 1#64) n := by
   refine WP.mono (apply_step s i j hcx h8 hp hd) fun t ht => ?_
   rw [ht.1]
@@ -1119,7 +1127,7 @@ theorem apply_loop (n : Nat) (s : State) (ctx : Context)
     (hp : InRegions s.wr (s.gpr .rdi) 256)
     (hd : InRegions s.wr (s.gpr .rsi) (n + 1))
     (hs : Mem.Sep (s.gpr .rdi) 256 (s.gpr .rsi) (n + 1)) :
-    WP isa (.loop (.block applyStep) .ne) s (LoopPost s ctx (n + 1)) := by
+    WP isa (.loop applyStep .ne) s (LoopPost s ctx (n + 1)) := by
   induction n generalizing s ctx with
   | zero =>
     have hd1 : InRegions s.wr (s.gpr .rsi) 1 := hd
