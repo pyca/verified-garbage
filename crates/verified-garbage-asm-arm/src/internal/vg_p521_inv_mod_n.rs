@@ -57,12 +57,14 @@ mov r0, r12
 movw r1, #2152
 movw r2, #2152
 movw r3, #2152
-bl {vg_p521_mul_mod_n}
+ldr r12, [sp, #20]
+blx r12
 mov r0, r12
 movw r1, #2224
 movw r2, #2152
 movw r3, #2728
-bl {vg_p521_mul_mod_n}
+ldr r12, [sp, #20]
+blx r12
 add r4, r12, r10
 add r4, r4, #4096
 ldrb r4, [r4, #1152]
@@ -182,6 +184,5 @@ ldr lr, [r12, #2080]
 ldr r10, [r12, #2084]
 bx lr
 .p2align 6",
-        vg_p521_mul_mod_n = sym crate::ec_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
     )
 }

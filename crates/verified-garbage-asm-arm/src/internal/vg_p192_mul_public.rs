@@ -74,102 +74,122 @@ mov r0, r12
 movw r1, #616
 movw r2, #448
 movw r3, #448
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #640
 movw r2, #424
 movw r3, #424
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #640
 movw r2, #640
 movw r3, #640
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #664
 movw r2, #400
 movw r3, #640
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #688
 movw r2, #400
 movw r3, #616
-bl {vg_p192_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r0, r12
 movw r1, #472
 movw r2, #400
 movw r3, #616
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #688
 movw r2, #688
 movw r3, #472
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #472
 movw r2, #688
 movw r3, #688
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #688
 movw r2, #472
 movw r3, #688
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #664
 movw r2, #664
 movw r3, #664
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #520
 movw r2, #424
 movw r3, #448
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #520
 movw r2, #520
 movw r3, #520
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #472
 movw r2, #688
 movw r3, #688
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #472
 movw r2, #472
 movw r3, #664
-bl {vg_p192_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r0, r12
 movw r1, #472
 movw r2, #472
 movw r3, #664
-bl {vg_p192_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r0, r12
 movw r1, #496
 movw r2, #664
 movw r3, #472
-bl {vg_p192_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r0, r12
 movw r1, #496
 movw r2, #688
 movw r3, #496
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #640
 movw r2, #640
 movw r3, #640
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #640
 movw r2, #640
 movw r3, #640
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #496
 movw r2, #496
 movw r3, #640
-bl {vg_p192_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 movw r5, #4096
 add r5, r12, r5
 ldr r4, [r12, #472]
@@ -499,102 +519,122 @@ mov r0, r12
 movw r1, #616
 movw r2, #448
 movw r3, #448
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #640
 movw r2, #424
 movw r3, #424
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #640
 movw r2, #640
 movw r3, #640
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #664
 movw r2, #400
 movw r3, #640
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #688
 movw r2, #400
 movw r3, #616
-bl {vg_p192_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r0, r12
 movw r1, #472
 movw r2, #400
 movw r3, #616
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #688
 movw r2, #688
 movw r3, #472
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #472
 movw r2, #688
 movw r3, #688
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #688
 movw r2, #472
 movw r3, #688
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #664
 movw r2, #664
 movw r3, #664
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #520
 movw r2, #424
 movw r3, #448
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #520
 movw r2, #520
 movw r3, #520
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #472
 movw r2, #688
 movw r3, #688
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #472
 movw r2, #472
 movw r3, #664
-bl {vg_p192_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r0, r12
 movw r1, #472
 movw r2, #472
 movw r3, #664
-bl {vg_p192_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r0, r12
 movw r1, #496
 movw r2, #664
 movw r3, #472
-bl {vg_p192_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r0, r12
 movw r1, #496
 movw r2, #688
 movw r3, #496
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #640
 movw r2, #640
 movw r3, #640
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #640
 movw r2, #640
 movw r3, #640
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #496
 movw r2, #496
 movw r3, #640
-bl {vg_p192_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 movw r4, #4096
 add r4, r12, r4
 add r4, r4, r10
@@ -691,22 +731,26 @@ mov r0, r12
 movw r1, #472
 movw r2, #400
 movw r3, #448
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #616
 movw r2, #448
 movw r3, #448
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #520
 movw r2, #616
 movw r3, #448
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #496
 movw r2, #424
 movw r3, #136
-bl {vg_p192_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 ldr r4, [r12, #472]
 str r4, [r12, #400]
 ldr r4, [r12, #476]
@@ -807,9 +851,6 @@ ldr r10, [r12, #1168]
 ldr lr, [r12, #1176]
 bx lr
 .p2align 6",
-        vg_p192_mul_mod_p = sym crate::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
-        vg_p192_add_mod_p = sym crate::ec_p192::vg_p192_add_mod_p::vg_p192_add_mod_p,
-        vg_p192_sub_mod_p = sym crate::ec_p192::vg_p192_sub_mod_p::vg_p192_sub_mod_p,
         vg_p192_mul_public_add = sym crate::ecdsa_p192::vg_p192_mul_public_add::vg_p192_mul_public_add,
     )
 }

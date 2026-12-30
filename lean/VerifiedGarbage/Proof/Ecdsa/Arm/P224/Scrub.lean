@@ -6,7 +6,7 @@ public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.P224Comb
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.Scrub
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.P224.Comb
-public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Scrub
+public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Shared
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -14,6 +14,7 @@ public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P224
 import VerifiedGarbage.Proof.Ecdsa.Arm.P224.CombGenerator
 import VerifiedGarbage.Proof.Ecdsa.Arm.P224.CombLit
+import VerifiedGarbage.Proof.Ecdsa.Verify.Curves
 import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
@@ -21,25 +22,21 @@ meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 /-!
 # ECDSA over P224 on 32-bit ARM, without secret residue
 
-`vg_ecdsa_p224_verify` and its `_umaal` variant keep the hash's working
-values in a frame of 96 bytes and make no indirect call (the kernel's
-evaluation of the code, with the literal of the verification core), and
-their postcondition does not read the memory on return
-(`Proof/Ecdsa/Verify/Arm/Scrub.lean`): each is emitted followed by a
-wipe of that stack (`Impl.Ecdsa.Arm.Fn`), and `Fn` below has its theorem
-(`Arm.Scrub.verifiedScrubbedAll`).
-`vg_ecdsa_p224_sign` and its `_umaal` variant call indirectly only the HMAC
+Both variants of `vg_ecdsa_p224_verify` share one body, which calls the
+field operations by their addresses, from a frame that holds those within the hash's
+frame: it has no frame of its own (`verify_flat`), and
+`Verify.Arm.Hash.framedVerify` proves the rest for any curve.
+Those of `vg_ecdsa_p224_sign` share the body of their core in the same way
+(`Rfc6979.Arm.p224Core`), and otherwise call indirectly only the HMAC
 functions of their table, from frames within the stack their contract
 reserves, and their postcondition reads the memory on return only at
-`out` (`Proof/Ecdsa/Rfc6979/Arm/Scrub.lean`): each is emitted followed
-by a wipe of that stack (`Impl.Ecdsa.Arm.Fn`), and `Fn` below has its theorem
-(`Arm.Scrub.verifiedScrubbedAll`). What the cleanup needs of
-signing's code follows, for any curve, from `Rfc6979.Arm.Scrub.sign_okT` and
-from what the core states of its own code (`signCore_ok`, by `lit_decide`);
-`signCode_eq` is that the code `cfgT` builds is that of
+`out`: what the cleanup needs of signing's code follows, for any curve, from
+`Rfc6979.Arm.Scrub.sign_okT` and from what the core states of its own code
+(`signCore_ok`); `signCode_eq` is that the code `cfgT` builds is that of
 `Impl.Ecdsa.Arm.Fn.signCfgP224`, written without the group law that the curve's
 `RfcCurve` carries proofs of.
-All are then followed by instructions that set the registers a callee may
+All are emitted followed by a wipe of the stack their contract reserves and
+by instructions that set the registers a callee may
 change, but the result, and the flags to constants.
 -/
 
@@ -47,51 +44,38 @@ change, but the result, and the flags to constants.
 
 namespace VG.Proof.Ecdsa.Arm.P224.Scrub
 
-open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack
-open VG.Proof.Ecdsa.Rfc6979.Arm (signCodeT innerCodeT p224CombCurve p224T_verified
-  p224CombCurveU p224UT_verified stackT)
+open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Arm.Rec
+open VG.Proof.Ecdsa.Rfc6979.Arm (signCodeT innerCodeT p224CombCurveWith p224Core p224_comb_core_flat)
+open VG.Proof.Rsa.Arm.Scrub (CodeOkT)
 open VG.Proof.HmacTable.Arm (tables vars)
 
-/-- Verification's code, with the comb, with `umaal` if `u`. -/
-abbrev verifyCode (u : Bool) : Prog isa :=
-  Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false
-    (bif u then Impl.Ecdsa.Arm.verifyP224CombU else Impl.Ecdsa.Arm.verifyP224Comb)
-
-theorem verify_code : armStack (verifyCode false) ≤ 96 ∧ calleeOk (verifyCode false) = true := by
-  show armStack (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false
-      Impl.Ecdsa.Arm.verifyP224Comb) ≤ 96 ∧
-    calleeOk (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false
-      Impl.Ecdsa.Arm.verifyP224Comb) = true
+theorem verifyF_flat : flat (Impl.Ecdsa.Arm.VerifyHash.hashed 28 false Impl.Ecdsa.Arm.verifyP224Comb) = true := by
   lit_decide
 
-theorem verifyU_code : armStack (verifyCode true) ≤ 96 ∧ calleeOk (verifyCode true) = true := by
-  show armStack (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false
-      Impl.Ecdsa.Arm.verifyP224CombU) ≤ 96 ∧
-    calleeOk (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false
-      Impl.Ecdsa.Arm.verifyP224CombU) = true
+theorem verifyU_flat : flat (Impl.Ecdsa.Arm.VerifyHash.hashed 28 false Impl.Ecdsa.Arm.verifyP224CombU) = true := by
   lit_decide
 
-theorem frameOk_96 : FrameOk 96 := by decide
+/-- Verification's code after the frame of the hash's buffer has no frames. -/
+theorem verify_flat (u : Bool) :
+    flat (Impl.Ecdsa.Arm.VerifyHash.hashed 28 false (Impl.Ecdsa.Arm.verifyP224CombWith u)) = true := by
+  cases u <;> [exact verifyF_flat; exact verifyU_flat]
 
-theorem signCore_ok : CodeOk Impl.Ecdsa.Arm.signP224Comb 16 := by lit_decide
+/-- What the cleanup needs of the core: the frame of its slots, and indirect calls only of the field operations. -/
+theorem signCore_ok (u : Bool) : CodeOkT (p224Core u) 32 (Impl.Ecdsa.Arm.p224With u).signFns := by
+  have hb := flat_renameCalls (Impl.Ecdsa.Arm.p224With u).sharedName (p224_comb_core_flat u)
+  obtain ⟨-, h2, h3⟩ := flat_facts hb
+  refine ⟨Nat.le_of_eq ?_, ?_, fpOk_slotFrame (flat_fpOk hb)⟩
+  · rw [p224Core, Impl.Ecdsa.Arm.Cfg.shared, armStack_slotFrame, h2]
+  · rw [List.all_eq_true]
+    exact fun f hf => decide_eq_true (inames_slotFrame h3 f hf)
 
-theorem signCoreU_ok : CodeOk Impl.Ecdsa.Arm.signP224CombU 16 := by lit_decide
+theorem signCode_eq (hC : Weierstrass.Law Spec.P224.curve) (u : Bool) :
+    signCodeT (p224CombCurveWith hC u) Spec.Ecdsa.Rfc6979.Curves.p224.tries vars =
+      (Impl.Ecdsa.Arm.Fn.signCfgP224 (Proof.HmacTable.Arm.fnsOf vars) u).sign := rfl
 
-theorem signCode_eq (hC : Weierstrass.Law Spec.P224.curve) :
-    signCodeT (p224CombCurve hC) Spec.Ecdsa.Rfc6979.Curves.p224.tries vars =
-      (Impl.Ecdsa.Arm.Fn.signCfgP224 (Proof.HmacTable.Arm.fnsOf vars) false).sign := rfl
-
-theorem innerCode_eq (hC : Weierstrass.Law Spec.P224.curve) :
-    innerCodeT (p224CombCurve hC) Spec.Ecdsa.Rfc6979.Curves.p224.tries vars =
-      (Impl.Ecdsa.Arm.Fn.signCfgP224 (Proof.HmacTable.Arm.fnsOf vars) false).inner := rfl
-
-theorem signCodeU_eq (hC : Weierstrass.Law Spec.P224.curve) :
-    signCodeT (p224CombCurveU hC) Spec.Ecdsa.Rfc6979.Curves.p224.tries vars =
-      (Impl.Ecdsa.Arm.Fn.signCfgP224 (Proof.HmacTable.Arm.fnsOf vars) true).sign := rfl
-
-theorem innerCodeU_eq (hC : Weierstrass.Law Spec.P224.curve) :
-    innerCodeT (p224CombCurveU hC) Spec.Ecdsa.Rfc6979.Curves.p224.tries vars =
-      (Impl.Ecdsa.Arm.Fn.signCfgP224 (Proof.HmacTable.Arm.fnsOf vars) true).inner := rfl
+theorem innerCode_eq (hC : Weierstrass.Law Spec.P224.curve) (u : Bool) :
+    innerCodeT (p224CombCurveWith hC u) Spec.Ecdsa.Rfc6979.Curves.p224.tries vars =
+      (Impl.Ecdsa.Arm.Fn.signCfgP224 (Proof.HmacTable.Arm.fnsOf vars) u).inner := rfl
 
 end VG.Proof.Ecdsa.Arm.P224.Scrub
 
@@ -99,57 +83,41 @@ namespace VG.Proof.Ecdsa.Arm.Fn
 
 open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
-/-- `vg_ecdsa_p224_verify`, given the group law. -/
-theorem verifyP224 (hC : Weierstrass.Law Spec.P224.curve) :
-    VerifiedScrubbed target Impl.Ecdsa.Arm.Fn.verifyP224
+/-- A state that satisfies verification's precondition with `n` bytes of stack. -/
+theorem verifyP224_sat (u : Bool) {n : Nat} (hn : n = 128 ∨ n = 144) :
+    ∃ s, (Spec.Ecdsa.P224.inst.verifyHashContract
+      (abi.withConsts (Proof.Ecdsa.Verify.Arm.P224.combVerifyK u)) n).pre s := by
+  rcases hn with rfl | rfl <;> cases u <;>
+    arm_frame_sat tables (tablesOk_two (by decide) Proof.P224.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length
+        _) (by decide))
+
+/-- `vg_ecdsa_p224_verify`, or with `u` `vg_ecdsa_p224_verify_umaal`, given the group law. -/
+theorem verifyP224 (hC : Weierstrass.Law Spec.P224.curve) (u : Bool) :
+    VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.verifyP224 u)
       (Spec.Ecdsa.P224.inst.verifyHashContract
-        (abi.withConsts (Proof.Ecdsa.Verify.Arm.P224.combVerifyK false)) (96 + 16)) 32 :=
-  framedAll (K := fun n => Spec.Ecdsa.P224.inst.verifyHashContract (abi.withConsts _) n)
-    (api := Spec.Ecdsa.P224.verifyHashApi)
-    { code := P224.Scrub.verifyCode false
-      verified := Proof.Ecdsa.Verify.Arm.P224.verifyHash_verified hC }
-    (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.P224.inst
-      (Proof.Ecdsa.Verify.Arm.P224.combVerifyK false) 96)
-    (scrubSideF_of P224.Scrub.verify_code P224.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
-    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P224.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+        ((abi.withConsts (Proof.Ecdsa.Verify.Arm.P224.combVerifyK u)).withFns (Impl.Ecdsa.Arm.p224With u).verifyFns)
+        144) 32 :=
+  Proof.Ecdsa.Verify.Arm.Hash.framedVerify (I := Spec.Ecdsa.P224.inst) (F := 32) (off := 8)
+    Proof.Ecdsa.Verify.p224_len (by decide)
+    (by cases u; exacts [Proof.Ecdsa.Verify.Arm.P224.combVerify_verified hC,
+      Proof.Ecdsa.Verify.Arm.P224.combVerifyU_verified hC])
+    Proof.Ecdsa.Verify.Arm.P224.convert_taint (P224.Scrub.verify_flat u)
+    (Proof.Ecdsa.Verify.Arm.P224.hash_sat u) (verifyP224_sat u (.inl rfl)) (verifyP224_sat u (.inr rfl))
+    (by cases u <;> decide)
 
-/-- `vg_ecdsa_p224_verify_umaal`, given the group law. -/
-theorem verifyP224U (hC : Weierstrass.Law Spec.P224.curve) :
-    VerifiedScrubbed target Impl.Ecdsa.Arm.Fn.verifyP224U
-      (Spec.Ecdsa.P224.inst.verifyHashContract
-        (abi.withConsts (Proof.Ecdsa.Verify.Arm.P224.combVerifyK true)) (96 + 16)) 32 :=
-  framedAll (K := fun n => Spec.Ecdsa.P224.inst.verifyHashContract (abi.withConsts _) n)
-    (api := Spec.Ecdsa.P224.verifyHashApi)
-    { code := P224.Scrub.verifyCode true
-      verified := Proof.Ecdsa.Verify.Arm.P224.verifyHashU_verified hC }
-    (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.P224.inst
-      (Proof.Ecdsa.Verify.Arm.P224.combVerifyK true) 96)
-    (scrubSideF_of P224.Scrub.verifyU_code P224.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
-    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P224.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
-
-
-/-- `vg_ecdsa_p224_sign`, given the group law. -/
-theorem signP224 (hC : Weierstrass.Law Spec.P224.curve) :
-    VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.signP224 (HmacTable.Arm.fnsOf HmacTable.Arm.vars))
-      (Ecdsa.Rfc6979.Arm.specK Spec.Ecdsa.Rfc6979.Curves.p224
-        (Ecdsa.Rfc6979.Arm.p224CombCurve hC).coreConsts HmacTable.Arm.vars
-        (Ecdsa.Rfc6979.Arm.p224CombCurve hC).coreN 576) 32 :=
-  have hs := Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P224.Scrub.signCode_eq hC) rfl P224.Scrub.signCore_ok
-  Ecdsa.Rfc6979.Arm.Scrub.framedSign (P224.Scrub.signCode_eq hC)
-    (Ecdsa.Rfc6979.Arm.p224T_verified hC
-      (Ecdsa.Rfc6979.Arm.Scrub.inner_stack_of (P224.Scrub.innerCode_eq hC) rfl P224.Scrub.signCore_ok))
-    hs
-
-/-- `vg_ecdsa_p224_sign_umaal`, given the group law. -/
-theorem signP224U (hC : Weierstrass.Law Spec.P224.curve) :
-    VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.signP224U (HmacTable.Arm.fnsOf HmacTable.Arm.vars))
-      (Ecdsa.Rfc6979.Arm.specK Spec.Ecdsa.Rfc6979.Curves.p224
-        (Ecdsa.Rfc6979.Arm.p224CombCurveU hC).coreConsts HmacTable.Arm.vars
-        (Ecdsa.Rfc6979.Arm.p224CombCurveU hC).coreN 576) 32 :=
-  have hs := Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P224.Scrub.signCodeU_eq hC) rfl P224.Scrub.signCoreU_ok
-  Ecdsa.Rfc6979.Arm.Scrub.framedSign (P224.Scrub.signCodeU_eq hC)
-    (Ecdsa.Rfc6979.Arm.p224UT_verified hC
-      (Ecdsa.Rfc6979.Arm.Scrub.inner_stack_of (P224.Scrub.innerCodeU_eq hC) rfl P224.Scrub.signCoreU_ok))
-    hs
+/-- `vg_ecdsa_p224_sign`, or with `u` `vg_ecdsa_p224_sign_umaal`, given the group law. -/
+theorem signP224 (hC : Weierstrass.Law Spec.P224.curve) (u : Bool) :
+    VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.signP224 (HmacTable.Arm.fnsOf HmacTable.Arm.vars) u)
+      (Ecdsa.Rfc6979.Arm.specK Spec.Ecdsa.Rfc6979.Curves.p224 (P224.combSignK u) HmacTable.Arm.vars
+        (Ecdsa.Rfc6979.Arm.p224CombCurveWith hC u).coreN 584 (Impl.Ecdsa.Arm.p224With u).signFns) 32 := by
+  have h₁ := Ecdsa.Rfc6979.Arm.Scrub.inner_stack_ofF (x := 8) (vs := HmacTable.Arm.vars) rfl (.inr rfl)
+      (P224.Scrub.signCore_ok u)
+    (P224.Scrub.innerCode_eq hC u)
+  have h₂ := Ecdsa.Rfc6979.Arm.Scrub.sign_fns_ofF (x := 8) (vs := HmacTable.Arm.vars) rfl (.inr rfl)
+      (P224.Scrub.signCore_ok u)
+    (P224.Scrub.signCode_eq hC u)
+  have h₃ := Ecdsa.Rfc6979.Arm.p224T_verified hC u h₁
+  have h₄ := Ecdsa.Rfc6979.Arm.Scrub.framedSignF (x := 8) (.inr rfl) (P224.Scrub.signCode_eq hC u) h₃ h₂
+  exact h₄
 
 end VG.Proof.Ecdsa.Arm.Fn

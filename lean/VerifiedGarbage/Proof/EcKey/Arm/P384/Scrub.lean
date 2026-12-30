@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Ecdsa.Arm.P384.CombGenerator
 public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
@@ -55,6 +56,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.Arm.P384.Lit
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P384.Umaal
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -304,10 +306,11 @@ end
 `vg_ec_p384_public_key`, `_compress_public_key` and
 `_decompress_public_key`, with and without `umaal`, have no frames: they keep
 the registers they save in their scratch buffer, and the field functions they
-call do too (`Code.noFrames`, evaluated by `lit_decide` on their literals).
-Each is emitted with its cleanup (`Impl.EcKey.Arm.Fn`), and `Fn` below has the
-theorem of each, that it meets its contract and returns without secret residue
-(`Arm.Scrub.verifiedScrubbed`), which is what its registration binds.
+call do too (`flat`, evaluated by `lit_decide` on their literals).
+Each is emitted as the call of a body that both variants share, with its
+cleanup (`Impl.EcKey.Arm.Fn`), and `Fn` below has the theorem of each that its
+registrations bind: that it meets its contract, with the addresses of its field
+operations public, and returns without secret residue (`Arm.Rec.framedSlots`).
 -/
 
 @[expose] public section
@@ -316,17 +319,26 @@ namespace VG.Proof.EcKey.Arm.P384.Scrub
 
 open VG VG.Arm VG.Arm.Rec
 
-theorem publicKey_flat : flat Impl.Ecdsa.Arm.publicKeyP384Comb = true := by lit_decide
+theorem publicKeyF_flat : flat Impl.Ecdsa.Arm.publicKeyP384Comb = true := by lit_decide
 
 theorem publicKeyU_flat : flat Impl.Ecdsa.Arm.publicKeyP384CombU = true := by lit_decide
 
-theorem compress_flat : flat Proof.EcKey.Compressed.Arm.P384.code = true := by lit_decide
+theorem publicKey_flat (u : Bool) : flat (Impl.Ecdsa.Arm.publicKeyP384CombWith u) = true := by
+  cases u <;> [exact publicKeyF_flat; exact publicKeyU_flat]
+
+theorem compressF_flat : flat Proof.EcKey.Compressed.Arm.P384.code = true := by lit_decide
 
 theorem compressU_flat : flat Proof.EcKey.Compressed.Arm.P384.codeU = true := by lit_decide
 
-theorem decompress_flat : flat Proof.EcKey.Compressed.Arm.P384Decompress.code = true := by lit_decide
+theorem compress_flat (u : Bool) : flat (Impl.EcKey.Compressed.Arm.compress (Impl.Ecdsa.Arm.p384With u)) = true := by
+  cases u <;> [exact compressF_flat; exact compressU_flat]
+
+theorem decompressF_flat : flat Proof.EcKey.Compressed.Arm.P384Decompress.code = true := by lit_decide
 
 theorem decompressU_flat : flat Proof.EcKey.Compressed.Arm.P384Decompress.codeU = true := by lit_decide
+
+theorem decompress_flat (u : Bool) : flat (Impl.EcKey.Compressed.Arm.decompress (Impl.Ecdsa.Arm.p384With u)) = true := by
+  cases u <;> [exact decompressF_flat; exact decompressU_flat]
 
 end VG.Proof.EcKey.Arm.P384.Scrub
 
@@ -334,68 +346,67 @@ namespace VG.Proof.EcKey.Arm.Fn
 
 open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
-/-- `vg_ec_p384_public_key`, given the group law. -/
-theorem publicKeyP384 (hL : Proof.Weierstrass.Law Spec.P384.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP384
-      (Proof.EcKey.Arm.P384.combPkSpec false 8) 32 :=
-  framedFlat (K := fun n => Proof.EcKey.Arm.P384.combPkSpec false n) (api := Spec.EcKey.P384.publicKeyApi)
-    { code := Impl.Ecdsa.Arm.publicKeyP384Comb
-      verified := Proof.EcKey.Arm.P384.combPk_verified hL }
-    P384.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
-    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P384.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+/-- `vg_ec_p384_public_key`, or with `u` `vg_ec_p384_public_key_umaal`, given the group law. -/
+theorem publicKeyP384 (hL : Proof.Weierstrass.Law Spec.P384.curve) (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.publicKeyP384 u)
+      (Spec.EcKey.P384.inst.publicKeyContract ((abi.withConsts (Proof.EcKey.Arm.P384.combPkK u)).withFns
+          (Impl.Ecdsa.Arm.p384With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.P384.inst.publicKeyContract ((abi.withConsts (Proof.EcKey.Arm.P384.combPkK
+      u)).withFns (Impl.Ecdsa.Arm.p384With u).fieldFns) n)
+    (Proof.EcKey.publicKey_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Arm.P384.combPk_verified hL,
+        Proof.EcKey.Arm.P384.combPkU_verified hL]))
+    (P384.Scrub.publicKey_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.P384.inst.publicKeyContract (abi.withConsts (Proof.EcKey.Arm.P384.combPkK u)) 32).pre s
+      cases u <;> arm_frame_sat tables (tablesOk_two (by decide) Proof.P384.Arm.comb_words_length
+          (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+    (by
+      change ∃ s, (Spec.EcKey.P384.inst.publicKeyContract (abi.withConsts (Proof.EcKey.Arm.P384.combPkK u)) 24).pre s
+      cases u <;> arm_frame_sat tables (tablesOk_two (by decide) Proof.P384.Arm.comb_words_length
+          (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
-/-- `vg_ec_p384_public_key_umaal`, given the group law. -/
-theorem publicKeyP384U (hL : Proof.Weierstrass.Law Spec.P384.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP384U
-      (Proof.EcKey.Arm.P384.combPkSpec true 8) 32 :=
-  framedFlat (K := fun n => Proof.EcKey.Arm.P384.combPkSpec true n) (api := Spec.EcKey.P384.publicKeyApi)
-    { code := Impl.Ecdsa.Arm.publicKeyP384CombU
-      verified := Proof.EcKey.Arm.P384.combPkU_verified hL }
-    P384.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
-    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P384.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+/-- `vg_ec_p384_compress_public_key`, or with `u` its `_umaal` variant. -/
+theorem compressP384 (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.compressP384 u)
+      (Spec.EcKey.P384.inst.compressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.p384With u).constsK).withFns
+          (Impl.Ecdsa.Arm.p384With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.P384.inst.compressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.p384With
+      u).constsK).withFns (Impl.Ecdsa.Arm.p384With u).fieldFns) n)
+    (Proof.EcKey.compress_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Compressed.Arm.P384.verified,
+        Proof.EcKey.Compressed.Arm.P384.verifiedU]))
+    (P384.Scrub.compress_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.P384.inst.compressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p384With
+          u).constsK) 32).pre s
+      cases u <;> arm_frame_sat)
+    (by
+      change ∃ s, (Spec.EcKey.P384.inst.compressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p384With
+          u).constsK) 24).pre s
+      cases u <;> arm_frame_sat)
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
-/-- `vg_ec_p384_compress_public_key`. -/
-theorem compressP384 :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressP384
-      (Spec.EcKey.P384.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p384With false).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P384.inst.compressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P384.inst.compressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P384.code
-      verified := Proof.EcKey.Compressed.Arm.P384.verified }
-    P384.Scrub.compress_flat (Proof.EcKey.compress_local _ _)
-
-/-- `vg_ec_p384_compress_public_key_umaal`. -/
-theorem compressP384U :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressP384U
-      (Spec.EcKey.P384.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p384With true).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P384.inst.compressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P384.inst.compressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P384.codeU
-      verified := Proof.EcKey.Compressed.Arm.P384.verifiedU }
-    P384.Scrub.compressU_flat (Proof.EcKey.compress_local _ _)
-
-/-- `vg_ec_p384_decompress_public_key`, given the group law. -/
-theorem decompressP384 (hL : Proof.Weierstrass.Law Spec.P384.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressP384
-      (Spec.EcKey.P384.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p384With false).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P384.inst.decompressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P384.inst.decompressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P384Decompress.code
-      verified := Proof.EcKey.Compressed.Arm.P384Decompress.verified hL }
-    P384.Scrub.decompress_flat (Proof.EcKey.decompress_local _ _)
-
-/-- `vg_ec_p384_decompress_public_key_umaal`, given the group law. -/
-theorem decompressP384U (hL : Proof.Weierstrass.Law Spec.P384.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressP384U
-      (Spec.EcKey.P384.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p384With true).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P384.inst.decompressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P384.inst.decompressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P384Decompress.codeU
-      verified := Proof.EcKey.Compressed.Arm.P384Decompress.verifiedU hL }
-    P384.Scrub.decompressU_flat (Proof.EcKey.decompress_local _ _)
+/-- `vg_ec_p384_decompress_public_key`, or with `u` its `_umaal` variant, given the group law. -/
+theorem decompressP384 (hL : Proof.Weierstrass.Law Spec.P384.curve) (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.decompressP384 u)
+      (Spec.EcKey.P384.inst.decompressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.p384With u).constsK).withFns
+          (Impl.Ecdsa.Arm.p384With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.P384.inst.decompressPublicKeyContract ((abi.withConsts
+      (Impl.Ecdsa.Arm.p384With u).constsK).withFns (Impl.Ecdsa.Arm.p384With u).fieldFns) n)
+    (Proof.EcKey.decompress_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Compressed.Arm.P384Decompress.verified hL,
+        Proof.EcKey.Compressed.Arm.P384Decompress.verifiedU hL]))
+    (P384.Scrub.decompress_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.P384.inst.decompressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p384With
+          u).constsK) 32).pre s
+      cases u <;> arm_frame_sat)
+    (by
+      change ∃ s, (Spec.EcKey.P384.inst.decompressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p384With
+          u).constsK) 24).pre s
+      cases u <;> arm_frame_sat)
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
 end VG.Proof.EcKey.Arm.Fn

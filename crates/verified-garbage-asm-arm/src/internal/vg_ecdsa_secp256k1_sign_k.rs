@@ -11,321 +11,53 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_secp256k1_sign_k() {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
-str r4, [r12, #0]
-str r5, [r12, #4]
-str r6, [r12, #8]
-str r7, [r12, #12]
-str r8, [r12, #16]
-str r9, [r12, #20]
-str r10, [r12, #24]
-str lr, [r12, #32]
-str r0, [r12, #36]
-ldr r4, [r3, #28]
-rev r4, r4
-str r4, [r12, #1056]
-ldr r4, [r3, #24]
-rev r4, r4
-str r4, [r12, #1060]
-ldr r4, [r3, #20]
-rev r4, r4
-str r4, [r12, #1064]
-ldr r4, [r3, #16]
-rev r4, r4
-str r4, [r12, #1068]
-ldr r4, [r3, #12]
-rev r4, r4
-str r4, [r12, #1072]
-ldr r4, [r3, #8]
-rev r4, r4
-str r4, [r12, #1076]
-ldr r4, [r3, #4]
-rev r4, r4
-str r4, [r12, #1080]
-ldr r4, [r3, #0]
-rev r4, r4
-str r4, [r12, #1084]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1088]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1092]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1096]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1100]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1104]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1108]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1112]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1116]
-ldr r4, [r2, #28]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r2, #24]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r2, #20]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r2, #16]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r2, #12]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r2, #8]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r2, #4]
-rev r4, r4
-str r4, [r12, #1144]
-ldr r4, [r2, #0]
-rev r4, r4
-str r4, [r12, #1148]
-movw lr, #:lower16:({VG_SECP256K1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt lr, #:upper16:({VG_SECP256K1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+        r"sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+str lr, [r12, #28]
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+movw lr, #:lower16:({vg_secp256k1_mul_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_secp256k1_mul_mod_p} - (2f + 2 * (3f - 2f)))
 2:
 add lr, pc
 3:
-mov r9, r12
-mov r10, #17
-20:
-sub r10, r10, #1
-ldr r4, [lr, #0]
-ldr r5, [lr, #4]
-str r4, [r9, #64]
-str r5, [r9, #68]
-ldr r4, [lr, #8]
-ldr r5, [lr, #12]
-str r4, [r9, #72]
-str r5, [r9, #76]
-ldr r4, [lr, #16]
-ldr r5, [lr, #20]
-str r4, [r9, #80]
-str r5, [r9, #84]
-ldr r4, [lr, #24]
-ldr r5, [lr, #28]
-str r4, [r9, #88]
-str r5, [r9, #92]
-add lr, lr, #32
-add r9, r9, #32
-cmp r10, #0
-bne 20b
-mov r4, #0
-sub r4, r4, #1
-str r4, [r12, #1472]
-mov r8, r12
-bl {vg_ec256_bit_tables}
-mov r0, r12
-bl {vg_secp256k1_mul_g}
-mov r0, r12
-bl {vg_secp256k1_inv_mod_p}
-mov r0, r12
-movw r1, #1152
-movw r2, #512
-movw r3, #992
-bl {vg_secp256k1_mul_mod_p}
-mov r0, r12
-movw r1, #1184
-movw r2, #1152
-movw r3, #192
-bl {vg_secp256k1_mul_mod_p}
-mov r0, r12
-movw r1, #1216
-movw r2, #1184
-movw r3, #160
-bl {vg_secp256k1_add_mod_n}
-mov r0, r12
-movw r1, #1248
-movw r2, #1056
-movw r3, #384
-bl {vg_secp256k1_mul_mod_n}
-mov r0, r12
-bl {vg_ec256_check_range_d}
-mov r0, r12
-bl {vg_ec256_check_range_k}
-ldr r5, [r12, #1216]
-ldr r4, [r12, #1220]
-orr r5, r5, r4
-ldr r4, [r12, #1224]
-orr r5, r5, r4
-ldr r4, [r12, #1228]
-orr r5, r5, r4
-ldr r4, [r12, #1232]
-orr r5, r5, r4
-ldr r4, [r12, #1236]
-orr r5, r5, r4
-ldr r4, [r12, #1240]
-orr r5, r5, r4
-ldr r4, [r12, #1244]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-mov r0, r12
-bl {vg_secp256k1_inv_mod_n}
-mov r0, r12
-movw r1, #1280
-movw r2, #1216
-movw r3, #384
-bl {vg_secp256k1_mul_mod_n}
-mov r0, r12
-movw r1, #1312
-movw r2, #1088
-movw r3, #384
-bl {vg_secp256k1_mul_mod_n}
-mov r0, r12
-movw r1, #1344
-movw r2, #1120
-movw r3, #384
-bl {vg_secp256k1_mul_mod_n}
-mov r0, r12
-movw r1, #1376
-movw r2, #1280
-movw r3, #1312
-bl {vg_secp256k1_mul_mod_n}
-mov r0, r12
-movw r1, #1376
-movw r2, #1376
-movw r3, #1344
-bl {vg_secp256k1_add_mod_n}
-mov r0, r12
-movw r1, #1408
-movw r2, #992
-movw r3, #1376
-bl {vg_secp256k1_mul_mod_n}
-mov r0, r12
-movw r1, #1440
-movw r2, #1408
-movw r3, #192
-bl {vg_secp256k1_mul_mod_n}
-ldr r5, [r12, #1440]
-ldr r4, [r12, #1444]
-orr r5, r5, r4
-ldr r4, [r12, #1448]
-orr r5, r5, r4
-ldr r4, [r12, #1452]
-orr r5, r5, r4
-ldr r4, [r12, #1456]
-orr r5, r5, r4
-ldr r4, [r12, #1460]
-orr r5, r5, r4
-ldr r4, [r12, #1464]
-orr r5, r5, r4
-ldr r4, [r12, #1468]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-ldr lr, [r12, #36]
-ldr r10, [r12, #1472]
-ldr r4, [r12, #1216]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #28]
-ldr r4, [r12, #1220]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #24]
-ldr r4, [r12, #1224]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #20]
-ldr r4, [r12, #1228]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #16]
-ldr r4, [r12, #1232]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #12]
-ldr r4, [r12, #1236]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #8]
-ldr r4, [r12, #1240]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #4]
-ldr r4, [r12, #1244]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #0]
-ldr r4, [r12, #1440]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #60]
-ldr r4, [r12, #1444]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #56]
-ldr r4, [r12, #1448]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #52]
-ldr r4, [r12, #1452]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #48]
-ldr r4, [r12, #1456]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #44]
-ldr r4, [r12, #1460]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #40]
-ldr r4, [r12, #1464]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #36]
-ldr r4, [r12, #1468]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #32]
-and r0, r10, #1
-ldr r4, [r12, #0]
-ldr r5, [r12, #4]
-ldr r6, [r12, #8]
-ldr r7, [r12, #12]
-ldr r8, [r12, #16]
-ldr r9, [r12, #20]
-ldr r10, [r12, #24]
-ldr lr, [r12, #32]
+str lr, [r12, #8]
+movw lr, #:lower16:({vg_secp256k1_add_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_secp256k1_add_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #12]
+movw lr, #:lower16:({vg_secp256k1_sub_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_secp256k1_sub_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #16]
+movw lr, #:lower16:({vg_secp256k1_mul_mod_n} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_secp256k1_mul_mod_n} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #20]
+movw lr, #:lower16:({vg_secp256k1_add_mod_n} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_secp256k1_add_mod_n} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #24]
+bl {vg_ecdsa_secp256k1_sign_k_core}
+ldr lr, [sp, #28]
+add sp, sp, #32
 bx lr
 .p2align 6",
-        vg_ec256_bit_tables = sym crate::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
-        vg_secp256k1_mul_g = sym crate::ec_secp256k1::vg_secp256k1_mul_g::vg_secp256k1_mul_g,
-        vg_secp256k1_inv_mod_p = sym crate::ec_secp256k1::vg_secp256k1_inv_mod_p::vg_secp256k1_inv_mod_p,
+        vg_ecdsa_secp256k1_sign_k_core = sym crate::ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_k_core::vg_ecdsa_secp256k1_sign_k_core,
         vg_secp256k1_mul_mod_p = sym crate::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
-        vg_secp256k1_add_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_add_mod_n::vg_secp256k1_add_mod_n,
+        vg_secp256k1_add_mod_p = sym crate::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,
+        vg_secp256k1_sub_mod_p = sym crate::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
         vg_secp256k1_mul_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_mul_mod_n::vg_secp256k1_mul_mod_n,
-        vg_ec256_check_range_d = sym crate::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
-        vg_ec256_check_range_k = sym crate::ecdsa_brainpoolp224r1::vg_ec256_check_range_k::vg_ec256_check_range_k,
-        vg_secp256k1_inv_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_inv_mod_n::vg_secp256k1_inv_mod_n,
-        VG_SECP256K1_FRAME_CONSTS = sym crate::consts::VG_SECP256K1_FRAME_CONSTS,
+        vg_secp256k1_add_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_add_mod_n::vg_secp256k1_add_mod_n,
     )
 }

@@ -37,12 +37,14 @@ mov r0, r12
 movw r1, #992
 movw r2, #992
 movw r3, #992
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #1024
 movw r2, #992
 movw r3, #576
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 add r4, r12, r10
 add r4, r4, #4096
 ldrb r4, [r4, #256]
@@ -102,6 +104,5 @@ ldr lr, [r12, #960]
 ldr r10, [r12, #964]
 bx lr
 .p2align 6",
-        vg_secp256k1_mul_mod_p = sym crate::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
     )
 }

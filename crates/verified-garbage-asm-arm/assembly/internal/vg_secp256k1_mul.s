@@ -198,132 +198,158 @@ vg_secp256k1_mul:
 	movw r1, #800
 	movw r2, #608
 	movw r3, #512
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #832
 	movw r2, #640
 	movw r3, #544
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #512
 	movw r3, #544
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #608
 	movw r3, #640
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #928
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #800
 	movw r3, #832
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #928
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #544
 	movw r3, #672
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #928
 	movw r3, #640
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #736
 	movw r2, #512
 	movw r3, #672
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #736
 	movw r2, #736
 	movw r3, #608
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #704
 	movw r2, #800
 	movw r3, #800
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #800
 	movw r2, #704
 	movw r3, #800
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #288
 	movw r3, #672
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #768
 	movw r2, #832
 	movw r3, #864
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #832
 	movw r2, #832
 	movw r3, #864
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #736
 	movw r2, #288
 	movw r3, #736
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #704
 	movw r2, #928
 	movw r3, #736
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #896
 	movw r3, #832
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #704
 	movw r2, #864
 	movw r3, #704
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #736
 	movw r2, #736
 	movw r3, #800
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #832
 	movw r2, #832
 	movw r3, #768
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #736
 	movw r2, #832
 	movw r3, #736
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #800
 	movw r2, #800
 	movw r3, #896
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #768
 	movw r2, #768
 	movw r3, #928
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #768
 	movw r2, #768
 	movw r3, #800
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r4, #96
 	mul r4, r4, r10
 	movw r5, #4960
@@ -483,234 +509,280 @@ vg_secp256k1_mul:
 	movw r1, #608
 	movw r2, #512
 	movw r3, #576
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #800
 	movw r2, #576
 	movw r3, #576
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #640
 	movw r2, #544
 	movw r3, #800
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #672
 	movw r2, #576
 	movw r3, #160
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	add r10, r10, #131072
 23:
 	mov r0, r12
 	movw r1, #800
 	movw r2, #608
 	movw r3, #608
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #832
 	movw r2, #640
 	movw r3, #640
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #832
 	movw r3, #832
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #608
 	movw r3, #832
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #896
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #800
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #864
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #896
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #800
 	movw r3, #800
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #928
 	movw r3, #800
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #768
 	movw r2, #640
 	movw r3, #672
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #768
 	movw r2, #768
 	movw r3, #768
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #704
 	movw r2, #928
 	movw r3, #928
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #704
 	movw r2, #704
 	movw r3, #896
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #704
 	movw r2, #704
 	movw r3, #896
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #736
 	movw r2, #896
 	movw r3, #704
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #736
 	movw r2, #928
 	movw r3, #736
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #864
 	movw r3, #864
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #864
 	movw r3, #864
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #864
 	movw r3, #864
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #736
 	movw r2, #736
 	movw r3, #864
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #800
 	movw r2, #704
 	movw r3, #704
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #832
 	movw r2, #736
 	movw r3, #736
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #832
 	movw r3, #832
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #704
 	movw r3, #832
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #896
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #800
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #864
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #896
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #800
 	movw r3, #800
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #928
 	movw r3, #800
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #672
 	movw r2, #736
 	movw r3, #768
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #672
 	movw r2, #672
 	movw r3, #672
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #608
 	movw r2, #928
 	movw r3, #928
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #608
 	movw r2, #608
 	movw r3, #896
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #608
 	movw r2, #608
 	movw r3, #896
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #640
 	movw r2, #896
 	movw r3, #608
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #640
 	movw r2, #928
 	movw r3, #640
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #864
 	movw r3, #864
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #864
 	movw r3, #864
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #864
 	movw r3, #864
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #640
 	movw r2, #640
 	movw r3, #864
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	sub r10, r10, #65536
 	lsr r4, r10, #16
 	cmp r4, #0
@@ -719,22 +791,26 @@ vg_secp256k1_mul:
 	movw r1, #512
 	movw r2, #608
 	movw r3, #672
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #800
 	movw r2, #672
 	movw r3, #672
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #576
 	movw r2, #800
 	movw r3, #672
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #544
 	movw r2, #640
 	movw r3, #160
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	ldr r5, [r12, #576]
 	ldr r4, [r12, #580]
 	orr r5, r5, r4
@@ -1001,167 +1077,200 @@ vg_secp256k1_mul:
 	movw r1, #800
 	movw r2, #512
 	movw r3, #704
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #832
 	movw r2, #544
 	movw r3, #736
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #576
 	movw r3, #768
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #512
 	movw r3, #544
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #704
 	movw r3, #736
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #928
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #800
 	movw r3, #832
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #896
 	movw r2, #896
 	movw r3, #928
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #544
 	movw r3, #576
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #608
 	movw r2, #736
 	movw r3, #768
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #928
 	movw r3, #608
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #608
 	movw r2, #832
 	movw r3, #864
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #928
 	movw r3, #608
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #608
 	movw r2, #512
 	movw r3, #576
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #640
 	movw r2, #704
 	movw r3, #768
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #608
 	movw r2, #608
 	movw r3, #640
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #640
 	movw r2, #800
 	movw r3, #864
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #640
 	movw r2, #608
 	movw r3, #640
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #608
 	movw r2, #800
 	movw r3, #800
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #800
 	movw r2, #608
 	movw r3, #800
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #288
 	movw r3, #864
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #672
 	movw r2, #832
 	movw r3, #864
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #832
 	movw r2, #832
 	movw r3, #864
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #640
 	movw r2, #288
 	movw r3, #640
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #608
 	movw r2, #928
 	movw r3, #640
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #864
 	movw r2, #896
 	movw r3, #832
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #608
 	movw r2, #864
 	movw r3, #608
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #640
 	movw r2, #640
 	movw r3, #800
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #832
 	movw r2, #832
 	movw r3, #672
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #640
 	movw r2, #832
 	movw r3, #640
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #800
 	movw r2, #800
 	movw r3, #896
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #672
 	movw r2, #672
 	movw r3, #928
-	bl {vg_secp256k1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #672
 	movw r2, #672
 	movw r3, #800
-	bl {vg_secp256k1_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	ldr r4, [r12, #608]
 	str r4, [r12, #512]
 	ldr r4, [r12, #612]

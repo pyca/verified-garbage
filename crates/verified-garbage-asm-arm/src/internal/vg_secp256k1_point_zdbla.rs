@@ -17,102 +17,118 @@ mov r0, r12
 movw r1, #3648
 movw r2, #3360
 movw r3, #3360
-bl {vg_secp256k1_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #3680
 movw r2, #3648
 movw r3, #3648
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3808
 movw r2, #3648
 movw r3, #3680
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3712
 movw r2, #3808
 movw r3, #3360
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3296
 movw r2, #3808
 movw r3, #3296
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3744
 movw r2, #3328
 movw r3, #3680
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3776
 movw r2, #3328
 movw r3, #3328
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3648
 movw r2, #3776
 movw r3, #3776
-bl {vg_secp256k1_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #3776
 movw r2, #3648
 movw r3, #3776
-bl {vg_secp256k1_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #3648
 movw r2, #3392
 movw r3, #3392
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3648
 movw r2, #3520
 movw r3, #3648
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3776
 movw r2, #3776
 movw r3, #3648
-bl {vg_secp256k1_add_mod_p}
+ldr r12, [sp, #12]
+blx r12
 mov r0, r12
 movw r1, #3392
 movw r2, #3680
 movw r3, #3392
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3328
 movw r2, #3776
 movw r3, #3776
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3328
 movw r2, #3328
 movw r3, #3744
-bl {vg_secp256k1_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r0, r12
 movw r1, #3328
 movw r2, #3328
 movw r3, #3744
-bl {vg_secp256k1_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r0, r12
 movw r1, #3744
 movw r2, #3744
 movw r3, #3328
-bl {vg_secp256k1_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r0, r12
 movw r1, #3744
 movw r2, #3776
 movw r3, #3744
-bl {vg_secp256k1_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3360
 movw r2, #3744
 movw r3, #3712
-bl {vg_secp256k1_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 ldr lr, [r12, #3584]
 bx lr
 .p2align 6",
-        vg_secp256k1_add_mod_p = sym crate::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,
-        vg_secp256k1_mul_mod_p = sym crate::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
-        vg_secp256k1_sub_mod_p = sym crate::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
     )
 }

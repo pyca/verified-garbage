@@ -617,7 +617,8 @@ vg_secp256k1_mul_g:
 	movw r1, #992
 	movw r2, #160
 	movw r3, #3456
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r4, #4
 	and lr, r10, #255
 	mul r4, r4, lr
@@ -1005,7 +1006,8 @@ vg_secp256k1_mul_g:
 	movw r1, #992
 	movw r2, #160
 	movw r3, #3456
-	bl {vg_secp256k1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r4, #12
 	and lr, r10, #255
 	mul r4, r4, lr

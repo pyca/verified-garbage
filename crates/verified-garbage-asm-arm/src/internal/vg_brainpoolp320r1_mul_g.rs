@@ -761,7 +761,8 @@ mov r0, r12
 movw r1, #1224
 movw r2, #184
 movw r3, #3312
-bl {vg_brainpoolp320r1_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r4, #8
 and lr, r10, #255
 mul r4, r4, lr
@@ -1234,7 +1235,8 @@ mov r0, r12
 movw r1, #1224
 movw r2, #184
 movw r3, #3312
-bl {vg_brainpoolp320r1_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r4, #12
 and lr, r10, #255
 mul r4, r4, lr
@@ -1506,7 +1508,6 @@ ldr r10, [r12, #1888]
 ldr lr, [r12, #1896]
 bx lr
 .p2align 6",
-        vg_brainpoolp320r1_sub_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p::vg_brainpoolp320r1_sub_mod_p,
         vg_brainpoolp320r1_point_zmadd = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_point_zmadd::vg_brainpoolp320r1_point_zmadd,
         vg_brainpoolp320r1_point_zdbla = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_point_zdbla::vg_brainpoolp320r1_point_zdbla,
         vg_brainpoolp320r1_point_ztoh = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_point_ztoh::vg_brainpoolp320r1_point_ztoh,

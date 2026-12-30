@@ -1,0 +1,477 @@
+// The functions of `src/internal/vg_ecdh_brainpoolp320r1_core.rs` of `verified-garbage-asm-arm`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_ecdh_brainpoolp320r1_core:
+	mov r12, r3
+	str r4, [r12, #0]
+	str r5, [r12, #4]
+	str r6, [r12, #8]
+	str r7, [r12, #12]
+	str r8, [r12, #16]
+	str r9, [r12, #20]
+	str r10, [r12, #24]
+	str lr, [r12, #32]
+	str r0, [r12, #36]
+	ldr r4, [r1, #36]
+	rev r4, r4
+	str r4, [r12, #1304]
+	ldr r4, [r1, #32]
+	rev r4, r4
+	str r4, [r12, #1308]
+	ldr r4, [r1, #28]
+	rev r4, r4
+	str r4, [r12, #1312]
+	ldr r4, [r1, #24]
+	rev r4, r4
+	str r4, [r12, #1316]
+	ldr r4, [r1, #20]
+	rev r4, r4
+	str r4, [r12, #1320]
+	ldr r4, [r1, #16]
+	rev r4, r4
+	str r4, [r12, #1324]
+	ldr r4, [r1, #12]
+	rev r4, r4
+	str r4, [r12, #1328]
+	ldr r4, [r1, #8]
+	rev r4, r4
+	str r4, [r12, #1332]
+	ldr r4, [r1, #4]
+	rev r4, r4
+	str r4, [r12, #1336]
+	ldr r4, [r1, #0]
+	rev r4, r4
+	str r4, [r12, #1340]
+	ldr r4, [r1, #36]
+	rev r4, r4
+	str r4, [r12, #1344]
+	ldr r4, [r1, #32]
+	rev r4, r4
+	str r4, [r12, #1348]
+	ldr r4, [r1, #28]
+	rev r4, r4
+	str r4, [r12, #1352]
+	ldr r4, [r1, #24]
+	rev r4, r4
+	str r4, [r12, #1356]
+	ldr r4, [r1, #20]
+	rev r4, r4
+	str r4, [r12, #1360]
+	ldr r4, [r1, #16]
+	rev r4, r4
+	str r4, [r12, #1364]
+	ldr r4, [r1, #12]
+	rev r4, r4
+	str r4, [r12, #1368]
+	ldr r4, [r1, #8]
+	rev r4, r4
+	str r4, [r12, #1372]
+	ldr r4, [r1, #4]
+	rev r4, r4
+	str r4, [r12, #1376]
+	ldr r4, [r1, #0]
+	rev r4, r4
+	str r4, [r12, #1380]
+	ldr r4, [r1, #36]
+	rev r4, r4
+	str r4, [r12, #1384]
+	ldr r4, [r1, #32]
+	rev r4, r4
+	str r4, [r12, #1388]
+	ldr r4, [r1, #28]
+	rev r4, r4
+	str r4, [r12, #1392]
+	ldr r4, [r1, #24]
+	rev r4, r4
+	str r4, [r12, #1396]
+	ldr r4, [r1, #20]
+	rev r4, r4
+	str r4, [r12, #1400]
+	ldr r4, [r1, #16]
+	rev r4, r4
+	str r4, [r12, #1404]
+	ldr r4, [r1, #12]
+	rev r4, r4
+	str r4, [r12, #1408]
+	ldr r4, [r1, #8]
+	rev r4, r4
+	str r4, [r12, #1412]
+	ldr r4, [r1, #4]
+	rev r4, r4
+	str r4, [r12, #1416]
+	ldr r4, [r1, #0]
+	rev r4, r4
+	str r4, [r12, #1420]
+	movw lr, #:lower16:({VG_BRAINPOOLP320R1_FRAME_CONSTS}
+	movt lr, #:upper16:({VG_BRAINPOOLP320R1_FRAME_CONSTS}
+2:
+	add lr, pc
+3:
+	mov r9, r12
+	mov r10, #17
+20:
+	sub r10, r10, #1
+	ldr r4, [lr, #0]
+	ldr r5, [lr, #4]
+	str r4, [r9, #64]
+	str r5, [r9, #68]
+	ldr r4, [lr, #8]
+	ldr r5, [lr, #12]
+	str r4, [r9, #72]
+	str r5, [r9, #76]
+	ldr r4, [lr, #16]
+	ldr r5, [lr, #20]
+	str r4, [r9, #80]
+	str r5, [r9, #84]
+	ldr r4, [lr, #24]
+	ldr r5, [lr, #28]
+	str r4, [r9, #88]
+	str r5, [r9, #92]
+	ldr r4, [lr, #32]
+	ldr r5, [lr, #36]
+	str r4, [r9, #96]
+	str r5, [r9, #100]
+	add lr, lr, #40
+	add r9, r9, #40
+	cmp r10, #0
+	bne 20b
+	mov r4, #0
+	sub r4, r4, #1
+	str r4, [r12, #1824]
+	mov r8, r12
+	bl {vg_ec320_bit_tables}
+	movw r4, #21241
+	movt r4, #29755
+	str r4, [r12, #1624]
+	movw r4, #59530
+	movt r4, #39246
+	str r4, [r12, #1628]
+	movw r4, #30959
+	movt r4, #36969
+	str r4, [r12, #1632]
+	movw r4, #35469
+	movt r4, #49735
+	str r4, [r12, #1636]
+	movw r4, #46710
+	movt r4, #12485
+	str r4, [r12, #1640]
+	movw r4, #34847
+	movt r4, #8012
+	str r4, [r12, #1644]
+	movw r4, #54994
+	movt r4, #58900
+	str r4, [r12, #1648]
+	movw r4, #43364
+	movt r4, #21589
+	str r4, [r12, #1652]
+	movw r4, #37458
+	movt r4, #27693
+	str r4, [r12, #1656]
+	movw r4, #47690
+	movt r4, #41561
+	str r4, [r12, #1660]
+	movw r4, #56090
+	movt r4, #49137
+	str r4, [r12, #1664]
+	movw r4, #22776
+	movt r4, #51502
+	str r4, [r12, #1668]
+	movw r4, #31493
+	movt r4, #8324
+	str r4, [r12, #1672]
+	movw r4, #48094
+	movt r4, #5306
+	str r4, [r12, #1676]
+	movw r4, #36601
+	movt r4, #38493
+	str r4, [r12, #1680]
+	movw r4, #57818
+	movt r4, #6230
+	str r4, [r12, #1684]
+	movw r4, #269
+	movt r4, #8861
+	str r4, [r12, #1688]
+	movw r4, #40050
+	movt r4, #37242
+	str r4, [r12, #1692]
+	movw r4, #21352
+	movt r4, #10632
+	str r4, [r12, #1696]
+	movw r4, #45002
+	movt r4, #37686
+	str r4, [r12, #1700]
+	add r6, r2, #1
+	ldr r4, [r6, #36]
+	rev r4, r4
+	str r4, [r12, #1384]
+	ldr r4, [r6, #32]
+	rev r4, r4
+	str r4, [r12, #1388]
+	ldr r4, [r6, #28]
+	rev r4, r4
+	str r4, [r12, #1392]
+	ldr r4, [r6, #24]
+	rev r4, r4
+	str r4, [r12, #1396]
+	ldr r4, [r6, #20]
+	rev r4, r4
+	str r4, [r12, #1400]
+	ldr r4, [r6, #16]
+	rev r4, r4
+	str r4, [r12, #1404]
+	ldr r4, [r6, #12]
+	rev r4, r4
+	str r4, [r12, #1408]
+	ldr r4, [r6, #8]
+	rev r4, r4
+	str r4, [r12, #1412]
+	ldr r4, [r6, #4]
+	rev r4, r4
+	str r4, [r12, #1416]
+	ldr r4, [r6, #0]
+	rev r4, r4
+	str r4, [r12, #1420]
+	add r6, r6, #40
+	ldr r4, [r6, #36]
+	rev r4, r4
+	str r4, [r12, #1504]
+	ldr r4, [r6, #32]
+	rev r4, r4
+	str r4, [r12, #1508]
+	ldr r4, [r6, #28]
+	rev r4, r4
+	str r4, [r12, #1512]
+	ldr r4, [r6, #24]
+	rev r4, r4
+	str r4, [r12, #1516]
+	ldr r4, [r6, #20]
+	rev r4, r4
+	str r4, [r12, #1520]
+	ldr r4, [r6, #16]
+	rev r4, r4
+	str r4, [r12, #1524]
+	ldr r4, [r6, #12]
+	rev r4, r4
+	str r4, [r12, #1528]
+	ldr r4, [r6, #8]
+	rev r4, r4
+	str r4, [r12, #1532]
+	ldr r4, [r6, #4]
+	rev r4, r4
+	str r4, [r12, #1536]
+	ldr r4, [r6, #0]
+	rev r4, r4
+	str r4, [r12, #1540]
+	ldrb r4, [r2, #0]
+	eor r4, r4, #4
+	sub r4, r4, #1
+	lsr r4, r4, #31
+	mov r5, #0
+	sub r5, r5, r4
+	ldr r4, [r12, #1824]
+	and r4, r4, r5
+	str r4, [r12, #1824]
+	add r9, r12, #0
+	mov r0, r12
+	bl {vg_ec320_check_lt_p}
+	add r9, r12, #120
+	mov r0, r12
+	bl {vg_ec320_check_lt_p}
+	mov r0, r12
+	movw r1, #1424
+	movw r2, #1384
+	movw r3, #1624
+	ldr r12, [sp, #8]
+	blx r12
+	mov r0, r12
+	movw r1, #1464
+	movw r2, #1504
+	movw r3, #1624
+	ldr r12, [sp, #8]
+	blx r12
+	mov r0, r12
+	movw r1, #1544
+	movw r2, #1464
+	movw r3, #1464
+	ldr r12, [sp, #8]
+	blx r12
+	mov r0, r12
+	movw r1, #1704
+	movw r2, #1424
+	movw r3, #1424
+	ldr r12, [sp, #8]
+	blx r12
+	mov r0, r12
+	movw r1, #1744
+	movw r2, #1704
+	movw r3, #1424
+	ldr r12, [sp, #8]
+	blx r12
+	mov r0, r12
+	movw r1, #1704
+	movw r2, #304
+	movw r3, #1424
+	ldr r12, [sp, #8]
+	blx r12
+	mov r0, r12
+	movw r1, #1584
+	movw r2, #1744
+	movw r3, #1704
+	ldr r12, [sp, #12]
+	blx r12
+	mov r0, r12
+	movw r1, #1744
+	movw r2, #1584
+	movw r3, #1664
+	ldr r12, [sp, #12]
+	blx r12
+	mov r0, r12
+	movw r1, #1704
+	movw r2, #1544
+	movw r3, #1744
+	ldr r12, [sp, #16]
+	blx r12
+	mov r0, r12
+	bl {vg_ec320_select_on_curve}
+	ldr r4, [r12, #1584]
+	str r4, [r12, #624]
+	ldr r4, [r12, #1588]
+	str r4, [r12, #628]
+	ldr r4, [r12, #1592]
+	str r4, [r12, #632]
+	ldr r4, [r12, #1596]
+	str r4, [r12, #636]
+	ldr r4, [r12, #1600]
+	str r4, [r12, #640]
+	ldr r4, [r12, #1604]
+	str r4, [r12, #644]
+	ldr r4, [r12, #1608]
+	str r4, [r12, #648]
+	ldr r4, [r12, #1612]
+	str r4, [r12, #652]
+	ldr r4, [r12, #1616]
+	str r4, [r12, #656]
+	ldr r4, [r12, #1620]
+	str r4, [r12, #660]
+	ldr r4, [r12, #1784]
+	str r4, [r12, #664]
+	ldr r4, [r12, #1788]
+	str r4, [r12, #668]
+	ldr r4, [r12, #1792]
+	str r4, [r12, #672]
+	ldr r4, [r12, #1796]
+	str r4, [r12, #676]
+	ldr r4, [r12, #1800]
+	str r4, [r12, #680]
+	ldr r4, [r12, #1804]
+	str r4, [r12, #684]
+	ldr r4, [r12, #1808]
+	str r4, [r12, #688]
+	ldr r4, [r12, #1812]
+	str r4, [r12, #692]
+	ldr r4, [r12, #1816]
+	str r4, [r12, #696]
+	ldr r4, [r12, #1820]
+	str r4, [r12, #700]
+	mov r0, r12
+	bl {vg_brainpoolp320r1_mul}
+	mov r0, r12
+	bl {vg_brainpoolp320r1_inv_mod_p}
+	mov r0, r12
+	movw r1, #1424
+	movw r2, #624
+	movw r3, #1224
+	ldr r12, [sp, #8]
+	blx r12
+	mov r0, r12
+	movw r1, #1464
+	movw r2, #1424
+	movw r3, #224
+	ldr r12, [sp, #8]
+	blx r12
+	mov r0, r12
+	bl {vg_ec320_check_range_d}
+	ldr r5, [r12, #704]
+	ldr r4, [r12, #708]
+	orr r5, r5, r4
+	ldr r4, [r12, #712]
+	orr r5, r5, r4
+	ldr r4, [r12, #716]
+	orr r5, r5, r4
+	ldr r4, [r12, #720]
+	orr r5, r5, r4
+	ldr r4, [r12, #724]
+	orr r5, r5, r4
+	ldr r4, [r12, #728]
+	orr r5, r5, r4
+	ldr r4, [r12, #732]
+	orr r5, r5, r4
+	ldr r4, [r12, #736]
+	orr r5, r5, r4
+	ldr r4, [r12, #740]
+	orr r5, r5, r4
+	mov r4, #0
+	sub r4, r4, r5
+	orr r4, r4, r5
+	lsr r4, r4, #31
+	mov r5, #0
+	sub r5, r5, r4
+	ldr r4, [r12, #1824]
+	and r4, r4, r5
+	str r4, [r12, #1824]
+	ldr lr, [r12, #36]
+	ldr r10, [r12, #1824]
+	ldr r4, [r12, #1464]
+	and r4, r4, r10
+	rev r4, r4
+	str r4, [lr, #36]
+	ldr r4, [r12, #1468]
+	and r4, r4, r10
+	rev r4, r4
+	str r4, [lr, #32]
+	ldr r4, [r12, #1472]
+	and r4, r4, r10
+	rev r4, r4
+	str r4, [lr, #28]
+	ldr r4, [r12, #1476]
+	and r4, r4, r10
+	rev r4, r4
+	str r4, [lr, #24]
+	ldr r4, [r12, #1480]
+	and r4, r4, r10
+	rev r4, r4
+	str r4, [lr, #20]
+	ldr r4, [r12, #1484]
+	and r4, r4, r10
+	rev r4, r4
+	str r4, [lr, #16]
+	ldr r4, [r12, #1488]
+	and r4, r4, r10
+	rev r4, r4
+	str r4, [lr, #12]
+	ldr r4, [r12, #1492]
+	and r4, r4, r10
+	rev r4, r4
+	str r4, [lr, #8]
+	ldr r4, [r12, #1496]
+	and r4, r4, r10
+	rev r4, r4
+	str r4, [lr, #4]
+	ldr r4, [r12, #1500]
+	and r4, r4, r10
+	rev r4, r4
+	str r4, [lr, #0]
+	and r0, r10, #1
+	ldr r4, [r12, #0]
+	ldr r5, [r12, #4]
+	ldr r6, [r12, #8]
+	ldr r7, [r12, #12]
+	ldr r8, [r12, #16]
+	ldr r9, [r12, #20]
+	ldr r10, [r12, #24]
+	ldr lr, [r12, #32]
+	bx lr
+	.p2align 6

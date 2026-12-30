@@ -22,21 +22,21 @@ open VG.Proof.BrainpoolP512r1.Arm (hasLaw)
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.Ecdsa.BrainpoolP512r1.verifyHashApi.artifact Arm.target {
-    code := Impl.Ecdsa.Arm.Fn.verifyBrainpoolP512r1
-    verified := Proof.Ecdsa.Arm.Fn.verifyBrainpoolP512r1 hasLaw.law },
+    code := Impl.Ecdsa.Arm.Fn.verifyBrainpoolP512r1 false
+    verified := Proof.Ecdsa.Arm.Fn.verifyBrainpoolP512r1 hasLaw.law false },
   Spec.Ecdsa.BrainpoolP512r1.verifyHashApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.Ecdsa.Arm.Fn.verifyBrainpoolP512r1U
-    verified := Proof.Ecdsa.Arm.Fn.verifyBrainpoolP512r1U hasLaw.law },
+    code := Impl.Ecdsa.Arm.Fn.verifyBrainpoolP512r1 true
+    verified := Proof.Ecdsa.Arm.Fn.verifyBrainpoolP512r1 hasLaw.law true },
   Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1SignApi.artifact Arm.target {
     tables := [("hmac", Proof.HmacTable.Arm.tables Proof.HmacTable.Arm.vars)]
-    code := Impl.Ecdsa.Arm.Fn.signBrainpoolP512r1 (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars)
-    verified := Proof.Ecdsa.Arm.Fn.signBrainpoolP512r1 hasLaw.law },
+    code := Impl.Ecdsa.Arm.Fn.signBrainpoolP512r1 (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars) false
+    verified := Proof.Ecdsa.Arm.Fn.signBrainpoolP512r1 hasLaw.law false },
   Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1SignApi.artifact Arm.target {
     suffix := "_umaal"
     tables := [("hmac", Proof.HmacTable.Arm.tables Proof.HmacTable.Arm.vars)]
-    code := Impl.Ecdsa.Arm.Fn.signBrainpoolP512r1U (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars)
-    verified := Proof.Ecdsa.Arm.Fn.signBrainpoolP512r1U hasLaw.law }]
+    code := Impl.Ecdsa.Arm.Fn.signBrainpoolP512r1 (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars) true
+    verified := Proof.Ecdsa.Arm.Fn.signBrainpoolP512r1 hasLaw.law true }]
 
 spec_apis artifacts
 

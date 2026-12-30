@@ -927,7 +927,8 @@ mov r0, r12
 movw r1, #1456
 movw r2, #208
 movw r3, #3168
-bl {vg_p384_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r4, #24
 and lr, r10, #255
 mul r4, r4, lr
@@ -1348,7 +1349,6 @@ ldr r10, [r12, #2248]
 ldr lr, [r12, #2256]
 bx lr
 .p2align 6",
-        vg_p384_sub_mod_p = sym crate::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
         vg_p384_point_zmadd = sym crate::ec_p384::vg_p384_point_zmadd::vg_p384_point_zmadd,
         vg_p384_point_zdbl = sym crate::ec_p384::vg_p384_point_zdbl::vg_p384_point_zdbl,
         vg_p384_point_ztoh = sym crate::ec_p384::vg_p384_point_ztoh::vg_p384_point_ztoh,

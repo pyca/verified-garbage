@@ -18,26 +18,26 @@ open VG.Proof.BrainpoolP256r1.Arm (hasLaw)
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.EcKey.BrainpoolP256r1.publicKeyApi.artifact Arm.target {
-    code := Impl.EcKey.Arm.Fn.publicKeyBrainpoolP256r1
-    verified := Proof.EcKey.Arm.Fn.publicKeyBrainpoolP256r1 hasLaw.law },
+    code := Impl.EcKey.Arm.Fn.publicKeyBrainpoolP256r1 false
+    verified := Proof.EcKey.Arm.Fn.publicKeyBrainpoolP256r1 hasLaw.law false },
   Spec.EcKey.BrainpoolP256r1.publicKeyApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.EcKey.Arm.Fn.publicKeyBrainpoolP256r1U
-    verified := Proof.EcKey.Arm.Fn.publicKeyBrainpoolP256r1U hasLaw.law },
+    code := Impl.EcKey.Arm.Fn.publicKeyBrainpoolP256r1 true
+    verified := Proof.EcKey.Arm.Fn.publicKeyBrainpoolP256r1 hasLaw.law true },
   Spec.EcKey.BrainpoolP256r1.inst.compressPublicKeyApi.artifact Arm.target {
-    code := Impl.EcKey.Arm.Fn.compressBrainpoolP256r1
-    verified := Proof.EcKey.Arm.Fn.compressBrainpoolP256r1 },
+    code := Impl.EcKey.Arm.Fn.compressBrainpoolP256r1 false
+    verified := Proof.EcKey.Arm.Fn.compressBrainpoolP256r1 false },
   Spec.EcKey.BrainpoolP256r1.inst.decompressPublicKeyApi.artifact Arm.target {
-    code := Impl.EcKey.Arm.Fn.decompressBrainpoolP256r1
-    verified := Proof.EcKey.Arm.Fn.decompressBrainpoolP256r1 hasLaw.law },
+    code := Impl.EcKey.Arm.Fn.decompressBrainpoolP256r1 false
+    verified := Proof.EcKey.Arm.Fn.decompressBrainpoolP256r1 hasLaw.law false },
   Spec.EcKey.BrainpoolP256r1.inst.compressPublicKeyApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.EcKey.Arm.Fn.compressBrainpoolP256r1U
-    verified := Proof.EcKey.Arm.Fn.compressBrainpoolP256r1U },
+    code := Impl.EcKey.Arm.Fn.compressBrainpoolP256r1 true
+    verified := Proof.EcKey.Arm.Fn.compressBrainpoolP256r1 true },
   Spec.EcKey.BrainpoolP256r1.inst.decompressPublicKeyApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.EcKey.Arm.Fn.decompressBrainpoolP256r1U
-    verified := Proof.EcKey.Arm.Fn.decompressBrainpoolP256r1U hasLaw.law }]
+    code := Impl.EcKey.Arm.Fn.decompressBrainpoolP256r1 true
+    verified := Proof.EcKey.Arm.Fn.decompressBrainpoolP256r1 hasLaw.law true }]
 
 spec_apis artifacts
 

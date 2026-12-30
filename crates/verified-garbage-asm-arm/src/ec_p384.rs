@@ -16,340 +16,50 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p384_public_key(out: *mut [u8; 97], d: *const [u8; 48], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r11, lr}}
 add r11, sp, #0
-mov r12, r2
-str r4, [r12, #0]
-str r5, [r12, #4]
-str r6, [r12, #8]
-str r7, [r12, #12]
-str r8, [r12, #16]
-str r9, [r12, #20]
-str r10, [r12, #24]
-str lr, [r12, #32]
-str r0, [r12, #36]
-ldr r4, [r1, #44]
-rev r4, r4
-str r4, [r12, #1552]
-ldr r4, [r1, #40]
-rev r4, r4
-str r4, [r12, #1556]
-ldr r4, [r1, #36]
-rev r4, r4
-str r4, [r12, #1560]
-ldr r4, [r1, #32]
-rev r4, r4
-str r4, [r12, #1564]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1568]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1572]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1576]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1580]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1584]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1588]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1592]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1596]
-ldr r4, [r1, #44]
-rev r4, r4
-str r4, [r12, #1600]
-ldr r4, [r1, #40]
-rev r4, r4
-str r4, [r12, #1604]
-ldr r4, [r1, #36]
-rev r4, r4
-str r4, [r12, #1608]
-ldr r4, [r1, #32]
-rev r4, r4
-str r4, [r12, #1612]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1616]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1620]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1624]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1628]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1632]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1636]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1640]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1644]
-ldr r4, [r1, #44]
-rev r4, r4
-str r4, [r12, #1648]
-ldr r4, [r1, #40]
-rev r4, r4
-str r4, [r12, #1652]
-ldr r4, [r1, #36]
-rev r4, r4
-str r4, [r12, #1656]
-ldr r4, [r1, #32]
-rev r4, r4
-str r4, [r12, #1660]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1664]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1668]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1672]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1676]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1680]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1684]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1688]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1692]
-movw lr, #:lower16:({VG_P384_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt lr, #:upper16:({VG_P384_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+str lr, [r12, #20]
+movw lr, #:lower16:({vg_p384_mul_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p384_mul_mod_p} - (2f + 2 * (3f - 2f)))
 2:
 add lr, pc
 3:
-mov r9, r12
-mov r10, #17
-20:
-sub r10, r10, #1
-ldr r4, [lr, #0]
-ldr r5, [lr, #4]
-str r4, [r9, #64]
-str r5, [r9, #68]
-ldr r4, [lr, #8]
-ldr r5, [lr, #12]
-str r4, [r9, #72]
-str r5, [r9, #76]
-ldr r4, [lr, #16]
-ldr r5, [lr, #20]
-str r4, [r9, #80]
-str r5, [r9, #84]
-ldr r4, [lr, #24]
-ldr r5, [lr, #28]
-str r4, [r9, #88]
-str r5, [r9, #92]
-ldr r4, [lr, #32]
-ldr r5, [lr, #36]
-str r4, [r9, #96]
-str r5, [r9, #100]
-ldr r4, [lr, #40]
-ldr r5, [lr, #44]
-str r4, [r9, #104]
-str r5, [r9, #108]
-add lr, lr, #48
-add r9, r9, #48
-cmp r10, #0
-bne 20b
-mov r4, #0
-sub r4, r4, #1
-str r4, [r12, #2176]
-mov r8, r12
-bl {vg_ec384_bit_tables}
-mov r0, r12
-bl {vg_p384_mul_g}
-mov r0, r12
-bl {vg_p384_inv_mod_p}
-mov r0, r12
-movw r1, #1696
-movw r2, #736
-movw r3, #1456
-bl {vg_p384_mul_mod_p}
-mov r0, r12
-movw r1, #1744
-movw r2, #1696
-movw r3, #256
-bl {vg_p384_mul_mod_p}
-mov r0, r12
-movw r1, #1888
-movw r2, #784
-movw r3, #1456
-bl {vg_p384_mul_mod_p}
-mov r0, r12
-movw r1, #2128
-movw r2, #1888
-movw r3, #256
-bl {vg_p384_mul_mod_p}
-mov r0, r12
-bl {vg_ec384_check_range_d}
-ldr r5, [r12, #832]
-ldr r4, [r12, #836]
-orr r5, r5, r4
-ldr r4, [r12, #840]
-orr r5, r5, r4
-ldr r4, [r12, #844]
-orr r5, r5, r4
-ldr r4, [r12, #848]
-orr r5, r5, r4
-ldr r4, [r12, #852]
-orr r5, r5, r4
-ldr r4, [r12, #856]
-orr r5, r5, r4
-ldr r4, [r12, #860]
-orr r5, r5, r4
-ldr r4, [r12, #864]
-orr r5, r5, r4
-ldr r4, [r12, #868]
-orr r5, r5, r4
-ldr r4, [r12, #872]
-orr r5, r5, r4
-ldr r4, [r12, #876]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #2176]
-and r4, r4, r5
-str r4, [r12, #2176]
-ldr lr, [r12, #36]
-ldr r10, [r12, #2176]
-mov r4, #4
-and r4, r4, r10
-strb r4, [lr, #0]
-ldr r4, [r12, #1744]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #45]
-ldr r4, [r12, #1748]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #41]
-ldr r4, [r12, #1752]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #37]
-ldr r4, [r12, #1756]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #33]
-ldr r4, [r12, #1760]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #29]
-ldr r4, [r12, #1764]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #25]
-ldr r4, [r12, #1768]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #21]
-ldr r4, [r12, #1772]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #17]
-ldr r4, [r12, #1776]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #13]
-ldr r4, [r12, #1780]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #9]
-ldr r4, [r12, #1784]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #5]
-ldr r4, [r12, #1788]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #1]
-ldr r4, [r12, #2128]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #93]
-ldr r4, [r12, #2132]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #89]
-ldr r4, [r12, #2136]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #85]
-ldr r4, [r12, #2140]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #81]
-ldr r4, [r12, #2144]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #77]
-ldr r4, [r12, #2148]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #73]
-ldr r4, [r12, #2152]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #69]
-ldr r4, [r12, #2156]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #65]
-ldr r4, [r12, #2160]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #61]
-ldr r4, [r12, #2164]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #57]
-ldr r4, [r12, #2168]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #53]
-ldr r4, [r12, #2172]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #49]
-and r0, r10, #1
-ldr r4, [r12, #0]
-ldr r5, [r12, #4]
-ldr r6, [r12, #8]
-ldr r7, [r12, #12]
-ldr r8, [r12, #16]
-ldr r9, [r12, #20]
-ldr r10, [r12, #24]
-ldr lr, [r12, #32]
+str lr, [r12, #8]
+movw lr, #:lower16:({vg_p384_add_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p384_add_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #12]
+movw lr, #:lower16:({vg_p384_sub_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p384_sub_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #16]
+bl {vg_ec_p384_public_key_core}
+ldr lr, [sp, #20]
+add sp, sp, #24
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+mov r2, #0
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #24
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -358,12 +68,10 @@ cmp r2, r2
 ldr r11, [sp], #8
 bx lr
 .p2align 6",
-        vg_ec384_bit_tables = sym super::ec_brainpoolp384r1::vg_ec384_bit_tables::vg_ec384_bit_tables,
-        vg_p384_mul_g = sym super::ec_p384::vg_p384_mul_g::vg_p384_mul_g,
-        vg_p384_inv_mod_p = sym super::ec_p384::vg_p384_inv_mod_p::vg_p384_inv_mod_p,
+        vg_ec_p384_public_key_core = sym super::ec_p384::vg_ec_p384_public_key_core::vg_ec_p384_public_key_core,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_ec384_check_range_d = sym super::ec_brainpoolp384r1::vg_ec384_check_range_d::vg_ec384_check_range_d,
-        VG_P384_FRAME_CONSTS = sym super::consts::VG_P384_FRAME_CONSTS,
+        vg_p384_add_mod_p = sym super::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
+        vg_p384_sub_mod_p = sym super::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
     )
 }
 
@@ -384,7 +92,7 @@ pub const VG_EC_P384_PUBLIC_KEY_UMAAL_FEATURES: verified_garbage_cpu::Features =
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
@@ -392,334 +100,44 @@ pub(crate) unsafe extern "C" fn vg_ec_p384_public_key_umaal(out: *mut [u8; 97], 
     core::arch::naked_asm!(
         r"push {{r11, lr}}
 add r11, sp, #0
-mov r12, r2
-str r4, [r12, #0]
-str r5, [r12, #4]
-str r6, [r12, #8]
-str r7, [r12, #12]
-str r8, [r12, #16]
-str r9, [r12, #20]
-str r10, [r12, #24]
-str lr, [r12, #32]
-str r0, [r12, #36]
-ldr r4, [r1, #44]
-rev r4, r4
-str r4, [r12, #1552]
-ldr r4, [r1, #40]
-rev r4, r4
-str r4, [r12, #1556]
-ldr r4, [r1, #36]
-rev r4, r4
-str r4, [r12, #1560]
-ldr r4, [r1, #32]
-rev r4, r4
-str r4, [r12, #1564]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1568]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1572]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1576]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1580]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1584]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1588]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1592]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1596]
-ldr r4, [r1, #44]
-rev r4, r4
-str r4, [r12, #1600]
-ldr r4, [r1, #40]
-rev r4, r4
-str r4, [r12, #1604]
-ldr r4, [r1, #36]
-rev r4, r4
-str r4, [r12, #1608]
-ldr r4, [r1, #32]
-rev r4, r4
-str r4, [r12, #1612]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1616]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1620]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1624]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1628]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1632]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1636]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1640]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1644]
-ldr r4, [r1, #44]
-rev r4, r4
-str r4, [r12, #1648]
-ldr r4, [r1, #40]
-rev r4, r4
-str r4, [r12, #1652]
-ldr r4, [r1, #36]
-rev r4, r4
-str r4, [r12, #1656]
-ldr r4, [r1, #32]
-rev r4, r4
-str r4, [r12, #1660]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1664]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1668]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1672]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1676]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1680]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1684]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1688]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1692]
-movw lr, #:lower16:({VG_P384_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt lr, #:upper16:({VG_P384_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+str lr, [r12, #20]
+movw lr, #:lower16:({vg_p384_mul_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p384_mul_mod_p_umaal} - (2f + 2 * (3f - 2f)))
 2:
 add lr, pc
 3:
-mov r9, r12
-mov r10, #17
-20:
-sub r10, r10, #1
-ldr r4, [lr, #0]
-ldr r5, [lr, #4]
-str r4, [r9, #64]
-str r5, [r9, #68]
-ldr r4, [lr, #8]
-ldr r5, [lr, #12]
-str r4, [r9, #72]
-str r5, [r9, #76]
-ldr r4, [lr, #16]
-ldr r5, [lr, #20]
-str r4, [r9, #80]
-str r5, [r9, #84]
-ldr r4, [lr, #24]
-ldr r5, [lr, #28]
-str r4, [r9, #88]
-str r5, [r9, #92]
-ldr r4, [lr, #32]
-ldr r5, [lr, #36]
-str r4, [r9, #96]
-str r5, [r9, #100]
-ldr r4, [lr, #40]
-ldr r5, [lr, #44]
-str r4, [r9, #104]
-str r5, [r9, #108]
-add lr, lr, #48
-add r9, r9, #48
-cmp r10, #0
-bne 20b
-mov r4, #0
-sub r4, r4, #1
-str r4, [r12, #2176]
-mov r8, r12
-bl {vg_ec384_bit_tables}
-mov r0, r12
-bl {vg_p384_mul_g_umaal}
-mov r0, r12
-bl {vg_p384_inv_mod_p_umaal}
-mov r0, r12
-movw r1, #1696
-movw r2, #736
-movw r3, #1456
-bl {vg_p384_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1744
-movw r2, #1696
-movw r3, #256
-bl {vg_p384_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1888
-movw r2, #784
-movw r3, #1456
-bl {vg_p384_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #2128
-movw r2, #1888
-movw r3, #256
-bl {vg_p384_mul_mod_p_umaal}
-mov r0, r12
-bl {vg_ec384_check_range_d}
-ldr r5, [r12, #832]
-ldr r4, [r12, #836]
-orr r5, r5, r4
-ldr r4, [r12, #840]
-orr r5, r5, r4
-ldr r4, [r12, #844]
-orr r5, r5, r4
-ldr r4, [r12, #848]
-orr r5, r5, r4
-ldr r4, [r12, #852]
-orr r5, r5, r4
-ldr r4, [r12, #856]
-orr r5, r5, r4
-ldr r4, [r12, #860]
-orr r5, r5, r4
-ldr r4, [r12, #864]
-orr r5, r5, r4
-ldr r4, [r12, #868]
-orr r5, r5, r4
-ldr r4, [r12, #872]
-orr r5, r5, r4
-ldr r4, [r12, #876]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #2176]
-and r4, r4, r5
-str r4, [r12, #2176]
-ldr lr, [r12, #36]
-ldr r10, [r12, #2176]
-mov r4, #4
-and r4, r4, r10
-strb r4, [lr, #0]
-ldr r4, [r12, #1744]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #45]
-ldr r4, [r12, #1748]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #41]
-ldr r4, [r12, #1752]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #37]
-ldr r4, [r12, #1756]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #33]
-ldr r4, [r12, #1760]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #29]
-ldr r4, [r12, #1764]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #25]
-ldr r4, [r12, #1768]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #21]
-ldr r4, [r12, #1772]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #17]
-ldr r4, [r12, #1776]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #13]
-ldr r4, [r12, #1780]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #9]
-ldr r4, [r12, #1784]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #5]
-ldr r4, [r12, #1788]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #1]
-ldr r4, [r12, #2128]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #93]
-ldr r4, [r12, #2132]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #89]
-ldr r4, [r12, #2136]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #85]
-ldr r4, [r12, #2140]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #81]
-ldr r4, [r12, #2144]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #77]
-ldr r4, [r12, #2148]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #73]
-ldr r4, [r12, #2152]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #69]
-ldr r4, [r12, #2156]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #65]
-ldr r4, [r12, #2160]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #61]
-ldr r4, [r12, #2164]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #57]
-ldr r4, [r12, #2168]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #53]
-ldr r4, [r12, #2172]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #49]
-and r0, r10, #1
-ldr r4, [r12, #0]
-ldr r5, [r12, #4]
-ldr r6, [r12, #8]
-ldr r7, [r12, #12]
-ldr r8, [r12, #16]
-ldr r9, [r12, #20]
-ldr r10, [r12, #24]
-ldr lr, [r12, #32]
+str lr, [r12, #8]
+movw lr, #:lower16:({vg_p384_add_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p384_add_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #12]
+movw lr, #:lower16:({vg_p384_sub_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p384_sub_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #16]
+bl {vg_ec_p384_public_key_core}
+ldr lr, [sp, #20]
+add sp, sp, #24
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+mov r2, #0
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #24
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -728,14 +146,24 @@ cmp r2, r2
 ldr r11, [sp], #8
 bx lr
 .p2align 6",
-        vg_ec384_bit_tables = sym super::ec_brainpoolp384r1::vg_ec384_bit_tables::vg_ec384_bit_tables,
-        vg_p384_mul_g_umaal = sym super::ec_p384::vg_p384_mul_g_umaal::vg_p384_mul_g_umaal,
-        vg_p384_inv_mod_p_umaal = sym super::ec_p384::vg_p384_inv_mod_p_umaal::vg_p384_inv_mod_p_umaal,
+        vg_ec_p384_public_key_core = sym super::ec_p384::vg_ec_p384_public_key_core::vg_ec_p384_public_key_core,
         vg_p384_mul_mod_p_umaal = sym super::ec_p384::vg_p384_mul_mod_p_umaal::vg_p384_mul_mod_p_umaal,
-        vg_ec384_check_range_d = sym super::ec_brainpoolp384r1::vg_ec384_check_range_d::vg_ec384_check_range_d,
-        VG_P384_FRAME_CONSTS = sym super::consts::VG_P384_FRAME_CONSTS,
+        vg_p384_add_mod_p_umaal = sym super::ec_p384::vg_p384_add_mod_p_umaal::vg_p384_add_mod_p_umaal,
+        vg_p384_sub_mod_p_umaal = sym super::ec_p384::vg_p384_sub_mod_p_umaal::vg_p384_sub_mod_p_umaal,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec_p384_compress_public_key_core.rs"]
+pub(crate) mod vg_ec_p384_compress_public_key_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec_p384_decompress_public_key_core.rs"]
+pub(crate) mod vg_ec_p384_decompress_public_key_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec_p384_public_key_core.rs"]
+pub(crate) mod vg_ec_p384_public_key_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_add_mod_p.rs"]
@@ -750,16 +178,8 @@ pub(crate) mod vg_p384_add_mod_p_umaal;
 pub(crate) mod vg_p384_inv_mod_p;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_inv_mod_p_umaal.rs"]
-pub(crate) mod vg_p384_inv_mod_p_umaal;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_mul_g.rs"]
 pub(crate) mod vg_p384_mul_g;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_mul_g_umaal.rs"]
-pub(crate) mod vg_p384_mul_g_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul_mod_p.rs"]
@@ -774,24 +194,12 @@ pub(crate) mod vg_p384_mul_mod_p_umaal;
 pub(crate) mod vg_p384_point_zdbl;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_point_zdbl_umaal.rs"]
-pub(crate) mod vg_p384_point_zdbl_umaal;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_point_zmadd.rs"]
 pub(crate) mod vg_p384_point_zmadd;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_point_zmadd_umaal.rs"]
-pub(crate) mod vg_p384_point_zmadd_umaal;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_point_ztoh.rs"]
 pub(crate) mod vg_p384_point_ztoh;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_point_ztoh_umaal.rs"]
-pub(crate) mod vg_p384_point_ztoh_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_sub_mod_p.rs"]

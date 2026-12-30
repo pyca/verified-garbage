@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP512r1.CombGenerator
 public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
@@ -59,6 +60,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -309,10 +311,11 @@ end
 `vg_ec_brainpoolp512r1_public_key`, `_compress_public_key` and
 `_decompress_public_key`, with and without `umaal`, have no frames: they keep
 the registers they save in their scratch buffer, and the field functions they
-call do too (`Code.noFrames`, evaluated by `lit_decide` on their literals).
-Each is emitted with its cleanup (`Impl.EcKey.Arm.Fn`), and `Fn` below has the
-theorem of each, that it meets its contract and returns without secret residue
-(`Arm.Scrub.verifiedScrubbed`), which is what its registration binds.
+call do too (`flat`, evaluated by `lit_decide` on their literals).
+Each is emitted as the call of a body that both variants share, with its
+cleanup (`Impl.EcKey.Arm.Fn`), and `Fn` below has the theorem of each that its
+registrations bind: that it meets its contract, with the addresses of its field
+operations public, and returns without secret residue (`Arm.Rec.framedSlots`).
 -/
 
 @[expose] public section
@@ -321,17 +324,26 @@ namespace VG.Proof.EcKey.Arm.BrainpoolP512r1.Scrub
 
 open VG VG.Arm VG.Arm.Rec
 
-theorem publicKey_flat : flat Impl.Ecdsa.Arm.publicKeyBrainpoolP512r1Comb = true := by lit_decide
+theorem publicKeyF_flat : flat Impl.Ecdsa.Arm.publicKeyBrainpoolP512r1Comb = true := by lit_decide
 
 theorem publicKeyU_flat : flat Impl.Ecdsa.Arm.publicKeyBrainpoolP512r1CombU = true := by lit_decide
 
-theorem compress_flat : flat Proof.EcKey.Compressed.Arm.BrainpoolP512r1.code = true := by lit_decide
+theorem publicKey_flat (u : Bool) : flat (Impl.Ecdsa.Arm.publicKeyBrainpoolP512r1CombWith u) = true := by
+  cases u <;> [exact publicKeyF_flat; exact publicKeyU_flat]
+
+theorem compressF_flat : flat Proof.EcKey.Compressed.Arm.BrainpoolP512r1.code = true := by lit_decide
 
 theorem compressU_flat : flat Proof.EcKey.Compressed.Arm.BrainpoolP512r1.codeU = true := by lit_decide
 
-theorem decompress_flat : flat Proof.EcKey.Compressed.Arm.BrainpoolP512r1Decompress.code = true := by lit_decide
+theorem compress_flat (u : Bool) : flat (Impl.EcKey.Compressed.Arm.compress (Impl.Ecdsa.Arm.brainpoolp512r1With u)) = true := by
+  cases u <;> [exact compressF_flat; exact compressU_flat]
+
+theorem decompressF_flat : flat Proof.EcKey.Compressed.Arm.BrainpoolP512r1Decompress.code = true := by lit_decide
 
 theorem decompressU_flat : flat Proof.EcKey.Compressed.Arm.BrainpoolP512r1Decompress.codeU = true := by lit_decide
+
+theorem decompress_flat (u : Bool) : flat (Impl.EcKey.Compressed.Arm.decompress (Impl.Ecdsa.Arm.brainpoolp512r1With u)) = true := by
+  cases u <;> [exact decompressF_flat; exact decompressU_flat]
 
 end VG.Proof.EcKey.Arm.BrainpoolP512r1.Scrub
 
@@ -339,68 +351,67 @@ namespace VG.Proof.EcKey.Arm.Fn
 
 open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
-/-- `vg_ec_brainpoolp512r1_public_key`, given the group law. -/
-theorem publicKeyBrainpoolP512r1 (hL : Proof.Weierstrass.Law Spec.BrainpoolP512r1.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyBrainpoolP512r1
-      (Proof.EcKey.Arm.BrainpoolP512r1.combPkSpec false 8) 32 :=
-  framedFlat (K := fun n => Proof.EcKey.Arm.BrainpoolP512r1.combPkSpec false n) (api := Spec.EcKey.BrainpoolP512r1.publicKeyApi)
-    { code := Impl.Ecdsa.Arm.publicKeyBrainpoolP512r1Comb
-      verified := Proof.EcKey.Arm.BrainpoolP512r1.combPk_verified hL }
-    BrainpoolP512r1.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
-    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP512r1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+/-- `vg_ec_brainpoolp512r1_public_key`, or with `u` `vg_ec_brainpoolp512r1_public_key_umaal`, given the group law. -/
+theorem publicKeyBrainpoolP512r1 (hL : Proof.Weierstrass.Law Spec.BrainpoolP512r1.curve) (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.publicKeyBrainpoolP512r1 u)
+      (Spec.EcKey.BrainpoolP512r1.inst.publicKeyContract ((abi.withConsts (Proof.EcKey.Arm.BrainpoolP512r1.combPkK u)).withFns
+          (Impl.Ecdsa.Arm.brainpoolp512r1With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.BrainpoolP512r1.inst.publicKeyContract ((abi.withConsts (Proof.EcKey.Arm.BrainpoolP512r1.combPkK
+      u)).withFns (Impl.Ecdsa.Arm.brainpoolp512r1With u).fieldFns) n)
+    (Proof.EcKey.publicKey_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Arm.BrainpoolP512r1.combPk_verified hL,
+        Proof.EcKey.Arm.BrainpoolP512r1.combPkU_verified hL]))
+    (BrainpoolP512r1.Scrub.publicKey_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.BrainpoolP512r1.inst.publicKeyContract (abi.withConsts (Proof.EcKey.Arm.BrainpoolP512r1.combPkK u)) 32).pre s
+      cases u <;> arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP512r1.Arm.comb_words_length
+          (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+    (by
+      change ∃ s, (Spec.EcKey.BrainpoolP512r1.inst.publicKeyContract (abi.withConsts (Proof.EcKey.Arm.BrainpoolP512r1.combPkK u)) 24).pre s
+      cases u <;> arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP512r1.Arm.comb_words_length
+          (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
-/-- `vg_ec_brainpoolp512r1_public_key_umaal`, given the group law. -/
-theorem publicKeyBrainpoolP512r1U (hL : Proof.Weierstrass.Law Spec.BrainpoolP512r1.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyBrainpoolP512r1U
-      (Proof.EcKey.Arm.BrainpoolP512r1.combPkSpec true 8) 32 :=
-  framedFlat (K := fun n => Proof.EcKey.Arm.BrainpoolP512r1.combPkSpec true n) (api := Spec.EcKey.BrainpoolP512r1.publicKeyApi)
-    { code := Impl.Ecdsa.Arm.publicKeyBrainpoolP512r1CombU
-      verified := Proof.EcKey.Arm.BrainpoolP512r1.combPkU_verified hL }
-    BrainpoolP512r1.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
-    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP512r1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+/-- `vg_ec_brainpoolp512r1_compress_public_key`, or with `u` its `_umaal` variant. -/
+theorem compressBrainpoolP512r1 (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.compressBrainpoolP512r1 u)
+      (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.brainpoolp512r1With u).constsK).withFns
+          (Impl.Ecdsa.Arm.brainpoolp512r1With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.brainpoolp512r1With
+      u).constsK).withFns (Impl.Ecdsa.Arm.brainpoolp512r1With u).fieldFns) n)
+    (Proof.EcKey.compress_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Compressed.Arm.BrainpoolP512r1.verified,
+        Proof.EcKey.Compressed.Arm.BrainpoolP512r1.verifiedU]))
+    (BrainpoolP512r1.Scrub.compress_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp512r1With
+          u).constsK) 32).pre s
+      cases u <;> arm_frame_sat)
+    (by
+      change ∃ s, (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp512r1With
+          u).constsK) 24).pre s
+      cases u <;> arm_frame_sat)
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
-/-- `vg_ec_brainpoolp512r1_compress_public_key`. -/
-theorem compressBrainpoolP512r1 :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressBrainpoolP512r1
-      (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp512r1With false).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.BrainpoolP512r1.code
-      verified := Proof.EcKey.Compressed.Arm.BrainpoolP512r1.verified }
-    BrainpoolP512r1.Scrub.compress_flat (Proof.EcKey.compress_local _ _)
-
-/-- `vg_ec_brainpoolp512r1_compress_public_key_umaal`. -/
-theorem compressBrainpoolP512r1U :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressBrainpoolP512r1U
-      (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp512r1With true).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.BrainpoolP512r1.codeU
-      verified := Proof.EcKey.Compressed.Arm.BrainpoolP512r1.verifiedU }
-    BrainpoolP512r1.Scrub.compressU_flat (Proof.EcKey.compress_local _ _)
-
-/-- `vg_ec_brainpoolp512r1_decompress_public_key`, given the group law. -/
-theorem decompressBrainpoolP512r1 (hL : Proof.Weierstrass.Law Spec.BrainpoolP512r1.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressBrainpoolP512r1
-      (Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp512r1With false).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.BrainpoolP512r1Decompress.code
-      verified := Proof.EcKey.Compressed.Arm.BrainpoolP512r1Decompress.verified hL }
-    BrainpoolP512r1.Scrub.decompress_flat (Proof.EcKey.decompress_local _ _)
-
-/-- `vg_ec_brainpoolp512r1_decompress_public_key_umaal`, given the group law. -/
-theorem decompressBrainpoolP512r1U (hL : Proof.Weierstrass.Law Spec.BrainpoolP512r1.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressBrainpoolP512r1U
-      (Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp512r1With true).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.BrainpoolP512r1Decompress.codeU
-      verified := Proof.EcKey.Compressed.Arm.BrainpoolP512r1Decompress.verifiedU hL }
-    BrainpoolP512r1.Scrub.decompressU_flat (Proof.EcKey.decompress_local _ _)
+/-- `vg_ec_brainpoolp512r1_decompress_public_key`, or with `u` its `_umaal` variant, given the group law. -/
+theorem decompressBrainpoolP512r1 (hL : Proof.Weierstrass.Law Spec.BrainpoolP512r1.curve) (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.decompressBrainpoolP512r1 u)
+      (Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.brainpoolp512r1With u).constsK).withFns
+          (Impl.Ecdsa.Arm.brainpoolp512r1With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract ((abi.withConsts
+      (Impl.Ecdsa.Arm.brainpoolp512r1With u).constsK).withFns (Impl.Ecdsa.Arm.brainpoolp512r1With u).fieldFns) n)
+    (Proof.EcKey.decompress_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Compressed.Arm.BrainpoolP512r1Decompress.verified hL,
+        Proof.EcKey.Compressed.Arm.BrainpoolP512r1Decompress.verifiedU hL]))
+    (BrainpoolP512r1.Scrub.decompress_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp512r1With
+          u).constsK) 32).pre s
+      cases u <;> arm_frame_sat)
+    (by
+      change ∃ s, (Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp512r1With
+          u).constsK) 24).pre s
+      cases u <;> arm_frame_sat)
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
 end VG.Proof.EcKey.Arm.Fn

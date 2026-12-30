@@ -18,12 +18,12 @@ open VG.Proof.P521.Arm (hasLaw)
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.Ecdh.P521.exchangeApi.artifact Arm.target {
-    code := Impl.Ecdh.Arm.Fn.exchangeP521
-    verified := Proof.Ecdh.Arm.Fn.exchangeP521 hasLaw.law },
+    code := Impl.Ecdh.Arm.Fn.exchangeP521 false
+    verified := Proof.Ecdh.Arm.Fn.exchangeP521 hasLaw.law false },
   Spec.Ecdh.P521.exchangeApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.Ecdh.Arm.Fn.exchangeP521U
-    verified := Proof.Ecdh.Arm.Fn.exchangeP521U hasLaw.law }]
+    code := Impl.Ecdh.Arm.Fn.exchangeP521 true
+    verified := Proof.Ecdh.Arm.Fn.exchangeP521 hasLaw.law true }]
 
 spec_apis artifacts
 

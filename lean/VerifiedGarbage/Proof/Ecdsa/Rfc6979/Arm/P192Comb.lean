@@ -1,6 +1,9 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 import VerifiedGarbage.Proof.Framework.Arm.KeepFp
+public import VerifiedGarbage.Impl.Ecdsa.ArmShared
+public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.SharedCore
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.TableSat
 meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.TableSat
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
@@ -112,6 +115,24 @@ theorem p192_comb_core_ctWith (u : Bool)
     ⟨⟨sp,h0,h1,h2,h3,arg⟩,sy (p192Comb.tsym, p192CombWords) List.mem_cons_self,
       sy ((Impl.Ecdsa.Arm.p192With u).constSym, (Impl.Ecdsa.Arm.p192With u).constTbl) (List.mem_append_right _ (List.mem_singleton_self _))⟩ e1 e2
 
+theorem p192_comb_core_X (hL : Weierstrass.Law Spec.P192.curve) (u : Bool) (s : State)
+    (hs : (coreK Impl.Ecdsa.Arm.p192 (combSignK u)).pre s) :
+    ∃ t s', Exec isa (Impl.Ecdsa.Arm.signP192CombWith u) s t s' ∧ abiPreserved s s' ∧
+      (coreK Impl.Ecdsa.Arm.p192 (combSignK u)).post s s' := by
+  obtain ⟨tr,t,exec,keep,post⟩ := combSign_ok hL (u := u) (p192_comb_core_pre hs)
+  refine ⟨tr,t,exec,abi_of_saved keep.saved (Exec.fp (by cases u <;> lit_decide) exec) keep.sp,?_⟩
+  simp only [coreK,coreSigOf]
+  rw [show (t.gpr .r1++t.gpr .r0).setWidth 32=t.gpr .r0 from BitVec.setWidth_append_eq_right]
+  exact post
+
+theorem p192_comb_core_flat (u : Bool) : Rec.flat (Impl.Ecdsa.Arm.signP192CombWith u) = true := by
+  cases u <;> lit_decide
+
+/-- `vg_ecdsa_p192_sign_k`, or with `u` its `_umaal` variant: the call of the body that both share. -/
+abbrev p192Core (u : Bool) : Prog isa :=
+  (Impl.Ecdsa.Arm.p192With u).shared 32 1 (Impl.Ecdsa.Arm.p192With u).signFns "vg_ecdsa_p192_sign_k_core"
+    (Impl.Ecdsa.Arm.signP192CombWith u)
+
 /-- P-192 with the generator comb, with the group law `hL`, calling
 `vg_ecdsa_p192_sign`, or with `u` its `_umaal` variant. -/
 def p192CombCurveWith (hL : Weierstrass.Law Spec.P192.curve) (u : Bool) : RfcCurve where
@@ -125,45 +146,35 @@ def p192CombCurveWith (hL : Weierstrass.Law Spec.P192.curve) (u : Bool) : RfcCur
   sh_eq := by show 8 * 24 - Spec.Ecdsa.nBits Spec.P192.curve = 0; rw [p192_nBits]
   coreN := if u then "vg_ecdsa_p192_sign_k" ++ "_umaal" else "vg_ecdsa_p192_sign_k"
   coreConsts := combSignK u
-  coreC := Impl.Ecdsa.Arm.signP192CombWith u
-  coreFns := []
-  coreExtra := 0
-  coreX := by
-    intro s hs
-    obtain ⟨tr,t,exec,keep,post⟩ := combSign_ok hL (u := u) (p192_comb_core_pre hs)
-    refine ⟨tr,t,exec,abi_of_saved keep.saved (Exec.fp (by cases u <;> lit_decide) exec) keep.sp,?_⟩
-    simp only [coreK,coreSigOf]
-    rw [show (t.gpr .r1++t.gpr .r0).setWidth 32=t.gpr .r0 from BitVec.setWidth_append_eq_right]
-    exact post
-  coreCT := p192_comb_core_ctWith u (by cases u; exacts [combSign_ct hL, combSignU_ct hL])
-  coreStack := by cases u <;> lit_decide
-  coreFp := by cases u <;> lit_decide
+  coreC := p192Core u
+  coreFns := (Impl.Ecdsa.Arm.p192With u).signFns
+  coreExtra := 8
+  coreX := slotCore_runs (x := 8) (off := 8) _ (p192_comb_core_X hL u)
+    (p192_comb_core_ctWith u (by cases u; exacts [combSign_ct hL, combSignU_ct hL])) (p192_comb_core_flat u)
+    (by cases u <;> decide)
+  coreCT := slotCore_ct (x := 8) (off := 8) _ (p192_comb_core_X hL u)
+    (p192_comb_core_ctWith u (by cases u; exacts [combSign_ct hL, combSignU_ct hL])) (p192_comb_core_flat u)
+    (by cases u <;> decide)
+  coreStack := by
+    show FrameStack.armStack (Impl.Arm.slotFrame ..) ≤ 32
+    rw [Rec.armStack_slotFrame, (Rec.flat_facts (Rec.flat_renameCalls _ (p192_comb_core_flat u))).2.1]
+  coreFp := noFp_of_fpOk (Rec.fpOk_slotFrame (Rec.flat_fpOk (Rec.flat_renameCalls _ (p192_comb_core_flat u))))
   bodyN := "vg_ecdsa_p192_sign_rfc6979"
   blk := by rfcT_decide
   bodyFp := by decide +kernel
 
-/-- P-192 with the generator comb, with the group law `hL`. -/
-def p192CombCurve (hL : Weierstrass.Law Spec.P192.curve) : RfcCurve := p192CombCurveWith hL false
-
-/-- `p192CombCurve`, calling `vg_ecdsa_p192_sign_umaal`. -/
-def p192CombCurveU (hL : Weierstrass.Law Spec.P192.curve) : RfcCurve := p192CombCurveWith hL true
-
 /-! ## With the tables of every hash function with HMAC -/
 
-theorem p192T_verified (hL : Weierstrass.Law Spec.P192.curve)
-    (hst : VG.Arm.FrameStack.armStack (innerCodeT (p192CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries HmacTable.Arm.vars) ≤ 544) :
-    Verified Arm.target (signCodeT (p192CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p192 (p192CombCurve hL).coreConsts HmacTable.Arm.vars (p192CombCurve hL).coreN) ∧
-      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.p192 (p192CombCurve hL).coreConsts HmacTable.Arm.vars (p192CombCurve hL).coreN 576).pre s :=
-  twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
-    (by rw [Proof.P192.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
-
-theorem p192UT_verified (hL : Weierstrass.Law Spec.P192.curve)
-    (hst : VG.Arm.FrameStack.armStack (innerCodeT (p192CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries HmacTable.Arm.vars) ≤ 544) :
-    Verified Arm.target (signCodeT (p192CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p192 (p192CombCurveU hL).coreConsts HmacTable.Arm.vars (p192CombCurveU hL).coreN) ∧
-      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.p192 (p192CombCurveU hL).coreConsts HmacTable.Arm.vars (p192CombCurveU hL).coreN 576).pre s :=
-  twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
-    (by rw [Proof.P192.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
+theorem p192T_verified (hL : Weierstrass.Law Spec.P192.curve) (u : Bool)
+    (hst : VG.Arm.FrameStack.armStack (innerCodeT (p192CombCurveWith hL u) Spec.Ecdsa.Rfc6979.Curves.p192.tries
+        HmacTable.Arm.vars) ≤ 552) :
+    Verified Arm.target (signCodeT (p192CombCurveWith hL u) Spec.Ecdsa.Rfc6979.Curves.p192.tries HmacTable.Arm.vars)
+      (specK Spec.Ecdsa.Rfc6979.Curves.p192 (combSignK u) HmacTable.Arm.vars (p192CombCurveWith hL u).coreN 568
+        (Impl.Ecdsa.Arm.p192With u).signFns) ∧
+      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.p192 (combSignK u) HmacTable.Arm.vars (p192CombCurveWith hL u).coreN 584
+        (Impl.Ecdsa.Arm.p192With u).signFns).pre s :=
+  twoT_verified (R := p192CombCurveWith hL u) ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide)
+    (by cases u <;> decide) (by cases u <;> decide)
+    (by rw [Proof.P192.Arm.comb_words_length]; decide) (by rw [constTbl_length]; cases u <;> decide)
 
 end VG.Proof.Ecdsa.Rfc6979.Arm

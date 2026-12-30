@@ -18,26 +18,26 @@ open VG.Proof.Secp256k1.Arm (hasLaw)
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.EcKey.Secp256k1.inst.compressPublicKeyApi.artifact Arm.target {
-    code := Impl.EcKey.Arm.Fn.compressSecp256k1
-    verified := Proof.EcKey.Arm.Fn.compressSecp256k1 },
+    code := Impl.EcKey.Arm.Fn.compressSecp256k1 false
+    verified := Proof.EcKey.Arm.Fn.compressSecp256k1 false },
   Spec.EcKey.Secp256k1.inst.decompressPublicKeyApi.artifact Arm.target {
-    code := Impl.EcKey.Arm.Fn.decompressSecp256k1
-    verified := Proof.EcKey.Arm.Fn.decompressSecp256k1 hasLaw.law },
+    code := Impl.EcKey.Arm.Fn.decompressSecp256k1 false
+    verified := Proof.EcKey.Arm.Fn.decompressSecp256k1 hasLaw.law false },
   Spec.EcKey.Secp256k1.inst.compressPublicKeyApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.EcKey.Arm.Fn.compressSecp256k1U
-    verified := Proof.EcKey.Arm.Fn.compressSecp256k1U },
+    code := Impl.EcKey.Arm.Fn.compressSecp256k1 true
+    verified := Proof.EcKey.Arm.Fn.compressSecp256k1 true },
   Spec.EcKey.Secp256k1.inst.decompressPublicKeyApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.EcKey.Arm.Fn.decompressSecp256k1U
-    verified := Proof.EcKey.Arm.Fn.decompressSecp256k1U hasLaw.law },
+    code := Impl.EcKey.Arm.Fn.decompressSecp256k1 true
+    verified := Proof.EcKey.Arm.Fn.decompressSecp256k1 hasLaw.law true },
   Spec.EcKey.Secp256k1.publicKeyApi.artifact Arm.target {
-    code := Impl.EcKey.Arm.Fn.publicKeySecp256k1
-    verified := Proof.EcKey.Arm.Fn.publicKeySecp256k1 hasLaw.law },
+    code := Impl.EcKey.Arm.Fn.publicKeySecp256k1 false
+    verified := Proof.EcKey.Arm.Fn.publicKeySecp256k1 hasLaw.law false },
   Spec.EcKey.Secp256k1.publicKeyApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.EcKey.Arm.Fn.publicKeySecp256k1U
-    verified := Proof.EcKey.Arm.Fn.publicKeySecp256k1U hasLaw.law }]
+    code := Impl.EcKey.Arm.Fn.publicKeySecp256k1 true
+    verified := Proof.EcKey.Arm.Fn.publicKeySecp256k1 hasLaw.law true }]
 
 spec_apis artifacts
 

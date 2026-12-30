@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.ArgTaint
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 public import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
 import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Hash
@@ -285,20 +286,9 @@ theorem hash_sat (um : Bool) :
     simp only [combVerifyBase, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with ((rfl | rfl | rfl) | rfl | rfl) | rfl <;> exact Region.disjoint_of_sep (by decide)
 
-/-- `vg_ecdsa_p521_verify`, taking the hash function's output: the
-verification above, run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
-theorem verifyHash_verified (hC : Weierstrass.Law Spec.P521.curve) :
-    Verified Arm.target (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521Comb)
-      (Spec.Ecdsa.P521.inst.verifyHashContract (Arm.abi.withConsts (combVerifyK false)) 96) :=
-  VG.Proof.Ecdsa.Verify.Arm.Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (combVerify_verified hC)
-    ⟨_, by native_taint_decide⟩ (hash_sat false)
-
-/-- `vg_ecdsa_p521_verify_umaal`, taking the hash function's output: the
-verification above, run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
-theorem verifyHashU_verified (hC : Weierstrass.Law Spec.P521.curve) :
-    Verified Arm.target (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521CombU)
-      (Spec.Ecdsa.P521.inst.verifyHashContract (Arm.abi.withConsts (combVerifyK true)) 96) :=
-  VG.Proof.Ecdsa.Verify.Arm.Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (combVerifyU_verified hC)
-    ⟨_, by native_taint_decide⟩ (hash_sat true)
+/-- The conversion of the hash is constant time (`verifyHash_verified_slots`). -/
+theorem convert_taint : ∃ hc, (VG.Taint.check taint (VG.Arm.argTaint [.r0, .r1, .r2, .r3] 8)
+    (Impl.Ecdsa.Arm.VerifyHash.convert Spec.Ecdsa.P521.inst.curve.len true) hc).isSome = true :=
+  ⟨_, by native_taint_decide⟩
 
 end VG.Proof.Ecdsa.Verify.Arm.P521

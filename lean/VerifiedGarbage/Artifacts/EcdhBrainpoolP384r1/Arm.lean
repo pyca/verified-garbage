@@ -18,12 +18,12 @@ open VG.Proof.BrainpoolP384r1.Arm (hasLaw)
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.Ecdh.BrainpoolP384r1.exchangeApi.artifact Arm.target {
-    code := Impl.Ecdh.Arm.Fn.exchangeBrainpoolP384r1
-    verified := Proof.Ecdh.Arm.Fn.exchangeBrainpoolP384r1 hasLaw.law },
+    code := Impl.Ecdh.Arm.Fn.exchangeBrainpoolP384r1 false
+    verified := Proof.Ecdh.Arm.Fn.exchangeBrainpoolP384r1 hasLaw.law false },
   Spec.Ecdh.BrainpoolP384r1.exchangeApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.Ecdh.Arm.Fn.exchangeBrainpoolP384r1U
-    verified := Proof.Ecdh.Arm.Fn.exchangeBrainpoolP384r1U hasLaw.law }]
+    code := Impl.Ecdh.Arm.Fn.exchangeBrainpoolP384r1 true
+    verified := Proof.Ecdh.Arm.Fn.exchangeBrainpoolP384r1 hasLaw.law true }]
 
 spec_apis artifacts
 

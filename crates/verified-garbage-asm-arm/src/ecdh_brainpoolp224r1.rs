@@ -17,394 +17,50 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
-/// * None of `out`, `d`, `peer` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `peer` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdh_brainpoolp224r1(out: *mut [u8; 28], d: *const [u8; 28], peer: *const [u8; 57], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r11, lr}}
 add r11, sp, #0
-mov r12, r3
-str r4, [r12, #0]
-str r5, [r12, #4]
-str r6, [r12, #8]
-str r7, [r12, #12]
-str r8, [r12, #16]
-str r9, [r12, #20]
-str r10, [r12, #24]
-str lr, [r12, #32]
-str r0, [r12, #36]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1056]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1060]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1064]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1068]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1072]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1076]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1080]
-mov r4, #0
-str r4, [r12, #1084]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1088]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1092]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1096]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1100]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1104]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1108]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1112]
-mov r4, #0
-str r4, [r12, #1116]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1144]
-mov r4, #0
-str r4, [r12, #1148]
-movw lr, #:lower16:({VG_BRAINPOOLP224R1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt lr, #:upper16:({VG_BRAINPOOLP224R1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+str lr, [r12, #20]
+movw lr, #:lower16:({vg_brainpoolp224r1_mul_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_brainpoolp224r1_mul_mod_p} - (2f + 2 * (3f - 2f)))
 2:
 add lr, pc
 3:
-mov r9, r12
-mov r10, #17
-20:
-sub r10, r10, #1
-ldr r4, [lr, #0]
-ldr r5, [lr, #4]
-str r4, [r9, #64]
-str r5, [r9, #68]
-ldr r4, [lr, #8]
-ldr r5, [lr, #12]
-str r4, [r9, #72]
-str r5, [r9, #76]
-ldr r4, [lr, #16]
-ldr r5, [lr, #20]
-str r4, [r9, #80]
-str r5, [r9, #84]
-ldr r4, [lr, #24]
-ldr r5, [lr, #28]
-str r4, [r9, #88]
-str r5, [r9, #92]
-add lr, lr, #32
-add r9, r9, #32
-cmp r10, #0
-bne 20b
-mov r4, #0
-sub r4, r4, #1
-str r4, [r12, #1472]
-mov r8, r12
-bl {vg_ec256_bit_tables}
-movw r4, #22783
-movt r4, #27453
-str r4, [r12, #1312]
-movw r4, #51647
-movt r4, #15355
-str r4, [r12, #1316]
-movw r4, #53509
-movt r4, #63121
-str r4, [r12, #1320]
-movw r4, #60998
-movt r4, #30457
-str r4, [r12, #1324]
-movw r4, #55268
-movt r4, #30691
-str r4, [r12, #1328]
-movw r4, #22396
-movt r4, #32421
-str r4, [r12, #1332]
-movw r4, #16605
-movt r4, #11069
-str r4, [r12, #1336]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #1340]
-movw r4, #50480
-movt r4, #40858
-str r4, [r12, #1344]
-movw r4, #41674
-movt r4, #43353
-str r4, [r12, #1348]
-movw r4, #12592
-movt r4, #34041
-str r4, [r12, #1352]
-movw r4, #44321
-movt r4, #63704
-str r4, [r12, #1356]
-movw r4, #8861
-movt r4, #9155
-str r4, [r12, #1360]
-movw r4, #53265
-movt r4, #18961
-str r4, [r12, #1364]
-movw r4, #41286
-movt r4, #20623
-str r4, [r12, #1368]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #1372]
-add r6, r2, #1
-ldr r4, [r6, #24]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r6, #20]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r6, #16]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r6, #12]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r6, #8]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r6, #4]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r6, #0]
-rev r4, r4
-str r4, [r12, #1144]
-mov r4, #0
-str r4, [r12, #1148]
-add r6, r6, #28
-ldr r4, [r6, #24]
-rev r4, r4
-str r4, [r12, #1216]
-ldr r4, [r6, #20]
-rev r4, r4
-str r4, [r12, #1220]
-ldr r4, [r6, #16]
-rev r4, r4
-str r4, [r12, #1224]
-ldr r4, [r6, #12]
-rev r4, r4
-str r4, [r12, #1228]
-ldr r4, [r6, #8]
-rev r4, r4
-str r4, [r12, #1232]
-ldr r4, [r6, #4]
-rev r4, r4
-str r4, [r12, #1236]
-ldr r4, [r6, #0]
-rev r4, r4
-str r4, [r12, #1240]
-mov r4, #0
-str r4, [r12, #1244]
-ldrb r4, [r2, #0]
-eor r4, r4, #4
-sub r4, r4, #1
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-add r9, r12, #0
-mov r0, r12
-bl {vg_ec256_check_lt_p}
-add r9, r12, #96
-mov r0, r12
-bl {vg_ec256_check_lt_p}
-mov r0, r12
-movw r1, #1152
-movw r2, #1120
-movw r3, #1312
-bl {vg_brainpoolp224r1_mul_mod_p}
-mov r0, r12
-movw r1, #1184
-movw r2, #1216
-movw r3, #1312
-bl {vg_brainpoolp224r1_mul_mod_p}
-mov r0, r12
-movw r1, #1248
-movw r2, #1184
-movw r3, #1184
-bl {vg_brainpoolp224r1_mul_mod_p}
-mov r0, r12
-movw r1, #1376
-movw r2, #1152
-movw r3, #1152
-bl {vg_brainpoolp224r1_mul_mod_p}
-mov r0, r12
-movw r1, #1408
-movw r2, #1376
-movw r3, #1152
-bl {vg_brainpoolp224r1_mul_mod_p}
-mov r0, r12
-movw r1, #1376
-movw r2, #256
-movw r3, #1152
-bl {vg_brainpoolp224r1_mul_mod_p}
-mov r0, r12
-movw r1, #1280
-movw r2, #1408
-movw r3, #1376
-bl {vg_brainpoolp224r1_add_mod_p}
-mov r0, r12
-movw r1, #1408
-movw r2, #1280
-movw r3, #1344
-bl {vg_brainpoolp224r1_add_mod_p}
-mov r0, r12
-movw r1, #1376
-movw r2, #1248
-movw r3, #1408
-bl {vg_brainpoolp224r1_sub_mod_p}
-mov r0, r12
-bl {vg_ec256_select_on_curve}
-ldr r4, [r12, #1280]
-str r4, [r12, #512]
-ldr r4, [r12, #1284]
-str r4, [r12, #516]
-ldr r4, [r12, #1288]
-str r4, [r12, #520]
-ldr r4, [r12, #1292]
-str r4, [r12, #524]
-ldr r4, [r12, #1296]
-str r4, [r12, #528]
-ldr r4, [r12, #1300]
-str r4, [r12, #532]
-ldr r4, [r12, #1304]
-str r4, [r12, #536]
-ldr r4, [r12, #1308]
-str r4, [r12, #540]
-ldr r4, [r12, #1440]
-str r4, [r12, #544]
-ldr r4, [r12, #1444]
-str r4, [r12, #548]
-ldr r4, [r12, #1448]
-str r4, [r12, #552]
-ldr r4, [r12, #1452]
-str r4, [r12, #556]
-ldr r4, [r12, #1456]
-str r4, [r12, #560]
-ldr r4, [r12, #1460]
-str r4, [r12, #564]
-ldr r4, [r12, #1464]
-str r4, [r12, #568]
-ldr r4, [r12, #1468]
-str r4, [r12, #572]
-mov r0, r12
-bl {vg_brainpoolp224r1_mul}
-mov r0, r12
-bl {vg_brainpoolp224r1_inv_mod_p}
-mov r0, r12
-movw r1, #1152
-movw r2, #512
-movw r3, #992
-bl {vg_brainpoolp224r1_mul_mod_p}
-mov r0, r12
-movw r1, #1184
-movw r2, #1152
-movw r3, #192
-bl {vg_brainpoolp224r1_mul_mod_p}
-mov r0, r12
-bl {vg_ec256_check_range_d}
-ldr r5, [r12, #576]
-ldr r4, [r12, #580]
-orr r5, r5, r4
-ldr r4, [r12, #584]
-orr r5, r5, r4
-ldr r4, [r12, #588]
-orr r5, r5, r4
-ldr r4, [r12, #592]
-orr r5, r5, r4
-ldr r4, [r12, #596]
-orr r5, r5, r4
-ldr r4, [r12, #600]
-orr r5, r5, r4
-ldr r4, [r12, #604]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-ldr lr, [r12, #36]
-ldr r10, [r12, #1472]
-ldr r4, [r12, #1184]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #24]
-ldr r4, [r12, #1188]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #20]
-ldr r4, [r12, #1192]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #16]
-ldr r4, [r12, #1196]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #12]
-ldr r4, [r12, #1200]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #8]
-ldr r4, [r12, #1204]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #4]
-ldr r4, [r12, #1208]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #0]
-and r0, r10, #1
-ldr r4, [r12, #0]
-ldr r5, [r12, #4]
-ldr r6, [r12, #8]
-ldr r7, [r12, #12]
-ldr r8, [r12, #16]
-ldr r9, [r12, #20]
-ldr r10, [r12, #24]
-ldr lr, [r12, #32]
+str lr, [r12, #8]
+movw lr, #:lower16:({vg_brainpoolp224r1_add_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_brainpoolp224r1_add_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #12]
+movw lr, #:lower16:({vg_brainpoolp224r1_sub_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_brainpoolp224r1_sub_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #16]
+bl {vg_ecdh_brainpoolp224r1_core}
+ldr lr, [sp, #20]
+add sp, sp, #24
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+mov r2, #0
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #24
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -413,16 +69,10 @@ cmp r2, r2
 ldr r11, [sp], #8
 bx lr
 .p2align 6",
-        vg_ec256_bit_tables = sym super::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
-        vg_ec256_check_lt_p = sym super::ec_brainpoolp224r1_compressed::vg_ec256_check_lt_p::vg_ec256_check_lt_p,
+        vg_ecdh_brainpoolp224r1_core = sym super::ecdh_brainpoolp224r1::vg_ecdh_brainpoolp224r1_core::vg_ecdh_brainpoolp224r1_core,
         vg_brainpoolp224r1_mul_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p::vg_brainpoolp224r1_mul_mod_p,
         vg_brainpoolp224r1_add_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_add_mod_p::vg_brainpoolp224r1_add_mod_p,
         vg_brainpoolp224r1_sub_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_p::vg_brainpoolp224r1_sub_mod_p,
-        vg_ec256_select_on_curve = sym super::ec_brainpoolp224r1_compressed::vg_ec256_select_on_curve::vg_ec256_select_on_curve,
-        vg_brainpoolp224r1_mul = sym super::ecdh_brainpoolp224r1::vg_brainpoolp224r1_mul::vg_brainpoolp224r1_mul,
-        vg_brainpoolp224r1_inv_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_p::vg_brainpoolp224r1_inv_mod_p,
-        vg_ec256_check_range_d = sym super::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
-        VG_BRAINPOOLP224R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP224R1_FRAME_CONSTS,
     )
 }
 
@@ -444,7 +94,7 @@ pub const VG_ECDH_BRAINPOOLP224R1_UMAAL_FEATURES: verified_garbage_cpu::Features
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
-/// * None of `out`, `d`, `peer` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `peer` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
@@ -452,388 +102,44 @@ pub(crate) unsafe extern "C" fn vg_ecdh_brainpoolp224r1_umaal(out: *mut [u8; 28]
     core::arch::naked_asm!(
         r"push {{r11, lr}}
 add r11, sp, #0
-mov r12, r3
-str r4, [r12, #0]
-str r5, [r12, #4]
-str r6, [r12, #8]
-str r7, [r12, #12]
-str r8, [r12, #16]
-str r9, [r12, #20]
-str r10, [r12, #24]
-str lr, [r12, #32]
-str r0, [r12, #36]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1056]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1060]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1064]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1068]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1072]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1076]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1080]
-mov r4, #0
-str r4, [r12, #1084]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1088]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1092]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1096]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1100]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1104]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1108]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1112]
-mov r4, #0
-str r4, [r12, #1116]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1144]
-mov r4, #0
-str r4, [r12, #1148]
-movw lr, #:lower16:({VG_BRAINPOOLP224R1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt lr, #:upper16:({VG_BRAINPOOLP224R1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+str lr, [r12, #20]
+movw lr, #:lower16:({vg_brainpoolp224r1_mul_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_brainpoolp224r1_mul_mod_p_umaal} - (2f + 2 * (3f - 2f)))
 2:
 add lr, pc
 3:
-mov r9, r12
-mov r10, #17
-20:
-sub r10, r10, #1
-ldr r4, [lr, #0]
-ldr r5, [lr, #4]
-str r4, [r9, #64]
-str r5, [r9, #68]
-ldr r4, [lr, #8]
-ldr r5, [lr, #12]
-str r4, [r9, #72]
-str r5, [r9, #76]
-ldr r4, [lr, #16]
-ldr r5, [lr, #20]
-str r4, [r9, #80]
-str r5, [r9, #84]
-ldr r4, [lr, #24]
-ldr r5, [lr, #28]
-str r4, [r9, #88]
-str r5, [r9, #92]
-add lr, lr, #32
-add r9, r9, #32
-cmp r10, #0
-bne 20b
-mov r4, #0
-sub r4, r4, #1
-str r4, [r12, #1472]
-mov r8, r12
-bl {vg_ec256_bit_tables}
-movw r4, #22783
-movt r4, #27453
-str r4, [r12, #1312]
-movw r4, #51647
-movt r4, #15355
-str r4, [r12, #1316]
-movw r4, #53509
-movt r4, #63121
-str r4, [r12, #1320]
-movw r4, #60998
-movt r4, #30457
-str r4, [r12, #1324]
-movw r4, #55268
-movt r4, #30691
-str r4, [r12, #1328]
-movw r4, #22396
-movt r4, #32421
-str r4, [r12, #1332]
-movw r4, #16605
-movt r4, #11069
-str r4, [r12, #1336]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #1340]
-movw r4, #50480
-movt r4, #40858
-str r4, [r12, #1344]
-movw r4, #41674
-movt r4, #43353
-str r4, [r12, #1348]
-movw r4, #12592
-movt r4, #34041
-str r4, [r12, #1352]
-movw r4, #44321
-movt r4, #63704
-str r4, [r12, #1356]
-movw r4, #8861
-movt r4, #9155
-str r4, [r12, #1360]
-movw r4, #53265
-movt r4, #18961
-str r4, [r12, #1364]
-movw r4, #41286
-movt r4, #20623
-str r4, [r12, #1368]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #1372]
-add r6, r2, #1
-ldr r4, [r6, #24]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r6, #20]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r6, #16]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r6, #12]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r6, #8]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r6, #4]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r6, #0]
-rev r4, r4
-str r4, [r12, #1144]
-mov r4, #0
-str r4, [r12, #1148]
-add r6, r6, #28
-ldr r4, [r6, #24]
-rev r4, r4
-str r4, [r12, #1216]
-ldr r4, [r6, #20]
-rev r4, r4
-str r4, [r12, #1220]
-ldr r4, [r6, #16]
-rev r4, r4
-str r4, [r12, #1224]
-ldr r4, [r6, #12]
-rev r4, r4
-str r4, [r12, #1228]
-ldr r4, [r6, #8]
-rev r4, r4
-str r4, [r12, #1232]
-ldr r4, [r6, #4]
-rev r4, r4
-str r4, [r12, #1236]
-ldr r4, [r6, #0]
-rev r4, r4
-str r4, [r12, #1240]
-mov r4, #0
-str r4, [r12, #1244]
-ldrb r4, [r2, #0]
-eor r4, r4, #4
-sub r4, r4, #1
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-add r9, r12, #0
-mov r0, r12
-bl {vg_ec256_check_lt_p}
-add r9, r12, #96
-mov r0, r12
-bl {vg_ec256_check_lt_p}
-mov r0, r12
-movw r1, #1152
-movw r2, #1120
-movw r3, #1312
-bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1184
-movw r2, #1216
-movw r3, #1312
-bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1248
-movw r2, #1184
-movw r3, #1184
-bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1376
-movw r2, #1152
-movw r3, #1152
-bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1408
-movw r2, #1376
-movw r3, #1152
-bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1376
-movw r2, #256
-movw r3, #1152
-bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1280
-movw r2, #1408
-movw r3, #1376
-bl {vg_brainpoolp224r1_add_mod_p_umaal}
-mov r0, r12
-movw r1, #1408
-movw r2, #1280
-movw r3, #1344
-bl {vg_brainpoolp224r1_add_mod_p_umaal}
-mov r0, r12
-movw r1, #1376
-movw r2, #1248
-movw r3, #1408
-bl {vg_brainpoolp224r1_sub_mod_p_umaal}
-mov r0, r12
-bl {vg_ec256_select_on_curve}
-ldr r4, [r12, #1280]
-str r4, [r12, #512]
-ldr r4, [r12, #1284]
-str r4, [r12, #516]
-ldr r4, [r12, #1288]
-str r4, [r12, #520]
-ldr r4, [r12, #1292]
-str r4, [r12, #524]
-ldr r4, [r12, #1296]
-str r4, [r12, #528]
-ldr r4, [r12, #1300]
-str r4, [r12, #532]
-ldr r4, [r12, #1304]
-str r4, [r12, #536]
-ldr r4, [r12, #1308]
-str r4, [r12, #540]
-ldr r4, [r12, #1440]
-str r4, [r12, #544]
-ldr r4, [r12, #1444]
-str r4, [r12, #548]
-ldr r4, [r12, #1448]
-str r4, [r12, #552]
-ldr r4, [r12, #1452]
-str r4, [r12, #556]
-ldr r4, [r12, #1456]
-str r4, [r12, #560]
-ldr r4, [r12, #1460]
-str r4, [r12, #564]
-ldr r4, [r12, #1464]
-str r4, [r12, #568]
-ldr r4, [r12, #1468]
-str r4, [r12, #572]
-mov r0, r12
-bl {vg_brainpoolp224r1_mul_umaal}
-mov r0, r12
-bl {vg_brainpoolp224r1_inv_mod_p_umaal}
-mov r0, r12
-movw r1, #1152
-movw r2, #512
-movw r3, #992
-bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1184
-movw r2, #1152
-movw r3, #192
-bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-mov r0, r12
-bl {vg_ec256_check_range_d}
-ldr r5, [r12, #576]
-ldr r4, [r12, #580]
-orr r5, r5, r4
-ldr r4, [r12, #584]
-orr r5, r5, r4
-ldr r4, [r12, #588]
-orr r5, r5, r4
-ldr r4, [r12, #592]
-orr r5, r5, r4
-ldr r4, [r12, #596]
-orr r5, r5, r4
-ldr r4, [r12, #600]
-orr r5, r5, r4
-ldr r4, [r12, #604]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-ldr lr, [r12, #36]
-ldr r10, [r12, #1472]
-ldr r4, [r12, #1184]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #24]
-ldr r4, [r12, #1188]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #20]
-ldr r4, [r12, #1192]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #16]
-ldr r4, [r12, #1196]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #12]
-ldr r4, [r12, #1200]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #8]
-ldr r4, [r12, #1204]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #4]
-ldr r4, [r12, #1208]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #0]
-and r0, r10, #1
-ldr r4, [r12, #0]
-ldr r5, [r12, #4]
-ldr r6, [r12, #8]
-ldr r7, [r12, #12]
-ldr r8, [r12, #16]
-ldr r9, [r12, #20]
-ldr r10, [r12, #24]
-ldr lr, [r12, #32]
+str lr, [r12, #8]
+movw lr, #:lower16:({vg_brainpoolp224r1_add_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_brainpoolp224r1_add_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #12]
+movw lr, #:lower16:({vg_brainpoolp224r1_sub_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_brainpoolp224r1_sub_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #16]
+bl {vg_ecdh_brainpoolp224r1_core}
+ldr lr, [sp, #20]
+add sp, sp, #24
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+mov r2, #0
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #24
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -842,16 +148,10 @@ cmp r2, r2
 ldr r11, [sp], #8
 bx lr
 .p2align 6",
-        vg_ec256_bit_tables = sym super::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
-        vg_ec256_check_lt_p = sym super::ec_brainpoolp224r1_compressed::vg_ec256_check_lt_p::vg_ec256_check_lt_p,
+        vg_ecdh_brainpoolp224r1_core = sym super::ecdh_brainpoolp224r1::vg_ecdh_brainpoolp224r1_core::vg_ecdh_brainpoolp224r1_core,
         vg_brainpoolp224r1_mul_mod_p_umaal = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p_umaal::vg_brainpoolp224r1_mul_mod_p_umaal,
         vg_brainpoolp224r1_add_mod_p_umaal = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_add_mod_p_umaal::vg_brainpoolp224r1_add_mod_p_umaal,
         vg_brainpoolp224r1_sub_mod_p_umaal = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_sub_mod_p_umaal::vg_brainpoolp224r1_sub_mod_p_umaal,
-        vg_ec256_select_on_curve = sym super::ec_brainpoolp224r1_compressed::vg_ec256_select_on_curve::vg_ec256_select_on_curve,
-        vg_brainpoolp224r1_mul_umaal = sym super::ecdh_brainpoolp224r1::vg_brainpoolp224r1_mul_umaal::vg_brainpoolp224r1_mul_umaal,
-        vg_brainpoolp224r1_inv_mod_p_umaal = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_inv_mod_p_umaal::vg_brainpoolp224r1_inv_mod_p_umaal,
-        vg_ec256_check_range_d = sym super::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
-        VG_BRAINPOOLP224R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP224R1_FRAME_CONSTS,
     )
 }
 
@@ -860,5 +160,5 @@ bx lr
 pub(crate) mod vg_brainpoolp224r1_mul;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp224r1_mul_umaal.rs"]
-pub(crate) mod vg_brainpoolp224r1_mul_umaal;
+#[path = "internal/vg_ecdh_brainpoolp224r1_core.rs"]
+pub(crate) mod vg_ecdh_brainpoolp224r1_core;

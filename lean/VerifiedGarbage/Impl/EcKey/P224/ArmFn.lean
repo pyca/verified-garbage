@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Ecdsa.ArmShared
 public import VerifiedGarbage.Impl.EcKey.Compressed.Arm
 public import VerifiedGarbage.Impl.EcKey.Compressed.Arm.Decompress
 public import VerifiedGarbage.Impl.Ecdsa.P224.ArmComb
@@ -10,36 +11,33 @@ public import VerifiedGarbage.Impl.Scrub.Arm
 # P-224 public keys on 32-bit ARM, as emitted
 
 `vg_ec_p224_public_key`, `_compress_public_key` and `_decompress_public_key`,
-with and without `umaal`: each one's code, which has no frames, then the
-instructions that set the registers a callee may change, but the result, and
-the flags to constants (`Impl.Scrub.Arm.scrub`). Each runs in a frame that holds its frame
-record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
+with and without `umaal`: each one's call of the body that both share, which
+has no frames, with the addresses of its field operations
+(`Impl.Ecdsa.Arm.Cfg.shared`), then the instructions that zero the stack it
+used and set the registers a callee may change, but the result, and the flags
+to constants (`Impl.Scrub.Arm.scrubAll`). Each runs in a frame that holds its frame
+record (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
 
 namespace VG.Impl.EcKey.Arm.Fn
 
-open VG.Arm VG.Impl.Scrub.Arm
+open VG.Arm VG.Impl.Scrub.Arm VG.Impl.Ecdsa.Arm
 
-/-- `vg_ec_p224_public_key`. -/
-def publicKeyP224 : Prog isa := Impl.Frame.Arm.framed 0 (scrub 32 Impl.Ecdsa.Arm.publicKeyP224Comb)
+/-- `vg_ec_p224_public_key`, or with `u` `vg_ec_p224_public_key_umaal`. -/
+def publicKeyP224 (u : Bool) : Prog isa :=
+  Impl.Frame.Arm.framed 0 (scrubAll 32 24 ((p224With u).shared 24 0 (p224With u).fieldFns
+    "vg_ec_p224_public_key_core" (publicKeyP224CombWith u)))
 
-/-- `vg_ec_p224_public_key_umaal`. -/
-def publicKeyP224U : Prog isa := Impl.Frame.Arm.framed 0 (scrub 32 Impl.Ecdsa.Arm.publicKeyP224CombU)
+/-- `vg_ec_p224_compress_public_key`, or with `u` its `_umaal` variant. -/
+def compressP224 (u : Bool) : Prog isa :=
+  Impl.Frame.Arm.framed 0 (scrubAll 32 24 ((p224With u).shared 24 0 (p224With u).fieldFns
+    "vg_ec_p224_compress_public_key_core" (Impl.EcKey.Compressed.Arm.compress (p224With u))))
 
-/-- `vg_ec_p224_compress_public_key`. -/
-def compressP224 : Prog isa := Impl.Frame.Arm.framed 0 (scrub 32 (Impl.EcKey.Compressed.Arm.compress Impl.Ecdsa.Arm.p224))
-
-/-- `vg_ec_p224_compress_public_key_umaal`. -/
-def compressP224U : Prog isa :=
-  Impl.Frame.Arm.framed 0 (scrub 32 (Impl.EcKey.Compressed.Arm.compress (Impl.Ecdsa.Arm.p224With true)))
-
-/-- `vg_ec_p224_decompress_public_key`. -/
-def decompressP224 : Prog isa := Impl.Frame.Arm.framed 0 (scrub 32 (Impl.EcKey.Compressed.Arm.decompress Impl.Ecdsa.Arm.p224))
-
-/-- `vg_ec_p224_decompress_public_key_umaal`. -/
-def decompressP224U : Prog isa :=
-  Impl.Frame.Arm.framed 0 (scrub 32 (Impl.EcKey.Compressed.Arm.decompress (Impl.Ecdsa.Arm.p224With true)))
+/-- `vg_ec_p224_decompress_public_key`, or with `u` its `_umaal` variant. -/
+def decompressP224 (u : Bool) : Prog isa :=
+  Impl.Frame.Arm.framed 0 (scrubAll 32 24 ((p224With u).shared 24 0 (p224With u).fieldFns
+    "vg_ec_p224_decompress_public_key_core" (Impl.EcKey.Compressed.Arm.decompress (p224With u))))
 
 end VG.Impl.EcKey.Arm.Fn
