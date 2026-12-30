@@ -291,7 +291,6 @@ structure RfcT (c : Cfg) : Prop where
   xArgs : TaintOk [] c.xArgs
   reduce : c.big = false → TaintOk [] c.reduce
   msgF : TaintOk [.r9, .r10, .r11] (c.msg 0 true)
-  finM : TaintOk [] (Cfg.finArgs (1 + 2 * c.len) fK)
   coreArgs : TaintOk [] c.coreArgs
   xcArgs : c.big = true → TaintOk [] c.xcArgs
   convC : c.big = true → TaintOk [.r3] (c.convBody fXc (8 - c.sh))
@@ -300,7 +299,7 @@ structure RfcT (c : Cfg) : Prop where
 /-- `RfcT` of a curve's blocks, by evaluating them. -/
 macro "rfcT_decide" : tactic => `(tactic| exact
   { xArgs := ⟨_, by taint_decide⟩, reduce := by exact (Function.const _ ⟨_, by taint_decide⟩),
-    msgF := ⟨_, by taint_decide⟩, finM := ⟨_, by taint_decide⟩, coreArgs := ⟨_, by taint_decide⟩,
+    msgF := ⟨_, by taint_decide⟩, coreArgs := ⟨_, by taint_decide⟩,
     xcArgs := by exact (Function.const _ ⟨_, by taint_decide⟩),
     convC := by exact (Function.const _ ⟨_, by taint_decide⟩),
     convT := by exact (Function.const _ ⟨_, by taint_decide⟩) })
@@ -614,10 +613,9 @@ theorem r12_fa {cnt dst : Nat} : R12 (FA P cnt dst) :=
 
 theorem initArgs_taint : TaintOk [] Cfg.initArgs := ⟨_, by taint_decide⟩
 theorem updVArgs_taint : TaintOk [] Cfg.updVArgs := ⟨_, by taint_decide⟩
-theorem updMArgs_taint (len : Nat) : TaintOk [] (Cfg.updMArgs len) :=
-  taintOk_erase (is₀ := Cfg.updMArgs 0) ⟨_, by taint_decide⟩ rfl
-theorem finV_taint : TaintOk [] (Cfg.finArgs 0 fV) := ⟨_, by taint_decide⟩
-theorem finR_taint : TaintOk [] (Cfg.finArgs 1 fK) := ⟨_, by taint_decide⟩
+theorem updMArgs_taint : TaintOk [] Cfg.updMArgs := ⟨_, by taint_decide⟩
+theorem finV_taint : TaintOk [] (Cfg.finArgs false fV) := ⟨_, by taint_decide⟩
+theorem finK_taint : TaintOk [] (Cfg.finArgs true fK) := ⟨_, by taint_decide⟩
 
 /-- HMAC's states for `K`. -/
 theorem initK_ct {Φ : Pred P} : RelCT isa (Two P Φ) (cfgOf P).initK fun _ _ => True :=
@@ -631,25 +629,29 @@ theorem updV_ct {Φ : Pred P} : RelCT isa (Two P Φ) (cfgOf P).updV fun _ _ => T
     fun _ _ _ _ _ hL hq hc _ => WP.mono (updVArgs_ok hL hq.2.1 hc) fun _ ⟨c, _, _, a⟩ => ⟨c, a⟩).seq
     (tcall_ct (by decide) tw1 tfn_upd r12_ua (fun _ _ _ _ _ h => h.2.2.2.2.2) (upd_call_ct fun L _ => .inl ⟨192, rfl, by omega_using [], by nums⟩))
 
+/-- The message's length is `len`. -/
+abbrev ML (P : RfcHash) (len : Nat) : Pred P := fun L _ _ _ u => mlenOf L u.mem = BitVec.ofNat 64 len
+
 /-- The inner state updated with the message's `len` bytes. -/
-theorem updM_ct {Φ : Pred P} {len : Nat} (hlen : len ≤ 256) :
-    RelCT isa (Two P Φ) ((cfgOf P).updM len) fun _ _ => True :=
-  (two_wp (Ψ := UA P (P.v.H.B + P.v.H.D) (fun L => L.scr + BitVec.ofNat 64 sMsg) len) (two_blk (updMArgs_taint len))
-    fun _ _ _ _ _ hL hq hc _ => WP.mono (updMArgs_ok hL hq.2.1 hc (len := len) (by omega_using [hlen]))
+theorem updM_ct {len : Nat} (hlen : len ≤ 256) :
+    RelCT isa (Two P (ML P len)) (cfgOf P).updM fun _ _ => True :=
+  (two_wp (Ψ := UA P (P.v.H.B + P.v.H.D) (fun L => L.scr + BitVec.ofNat 64 sMsg) len) (two_blk updMArgs_taint)
+    fun _ _ _ _ _ hL hq hc hl => WP.mono (updMArgs_ok hL hq.2.1 hc hl)
       fun _ ⟨c, _, _, a⟩ => ⟨c, a⟩).seq
     (tcall_ct (by decide) tw1 tfn_upd r12_ua (fun _ _ _ _ _ h => h.2.2.2.2.2)
       (upd_call_ct fun L _ => .inr ⟨sMsg, rfl, by decide, by simp only [sMsg]; omega_using [hlen]⟩))
 
-/-- The MAC, of `D + len` bytes of text, to the frame at `dst`. -/
-theorem fin_ct {Φ : Pred P} {len dst : Nat} (hlen : len < 2 ^ 14) (hdst : 32 ≤ dst ∧ dst + 64 ≤ 176)
-    (ht : TaintOk [] (Cfg.finArgs len dst)) :
-    RelCT isa (Two P Φ) ((cfgOf P).fin len dst) fun _ _ => True :=
-  (two_wp (Ψ := FA P (P.v.H.B + P.v.H.D + len) dst) (two_blk ht) fun _ _ _ _ _ hL hq hc _ =>
-    WP.mono (finArgs_ok hL hq.2.1 hc (len := len) (dst := dst) (by omega_using [hlen]) (by omega_using [hdst]))
+/-- The MAC, of `V` and the message's `len` bytes if `m`, to the frame at `dst`. -/
+theorem fin_ct {Φ : Pred P} {m : Bool} {len dst : Nat} (hdst : 32 ≤ dst ∧ dst + 64 ≤ 176)
+    (hΦ : ∀ L g lr m₀ u, Φ L g lr m₀ u → if m then ML P len L g lr m₀ u else len = 0)
+    (ht : TaintOk [] (Cfg.finArgs m dst)) :
+    RelCT isa (Two P Φ) ((cfgOf P).fin m dst) fun _ _ => True :=
+  (two_wp (Ψ := FA P (P.v.H.B + P.v.H.D + len) dst) (two_blk ht) fun _ _ _ _ _ hL hq hc h =>
+    WP.mono (finArgs_ok hL hq.2.1 hc (len := len) (dst := dst) (hΦ _ _ _ _ _ h) (by omega_using [hdst]))
       fun _ ⟨c, _, _, a⟩ => ⟨c, a⟩).seq
     (tcall_ct (by decide) tw2 tfn_fin r12_fa (fun _ _ _ _ _ h => h.2.2.2.2.2) (fin_call_ct hdst))
 
-/-! ## The states' copies -/
+/-! ## The byte copies -/
 
 theorem copyLoop_taint :
     ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r4, .r5, .r6]) Impl.RsaOaep.PPC64LE.copyLoop hc).isSome = true :=
@@ -677,80 +679,45 @@ theorem cp_ct {Φ : Pred P} {p q : Lay P.I.hashLen → Addr} {n : Nat}
     · exact b
     · exact c) copyLoop_taint
 
-theorem copyArgs_taint (b : Bool) : TaintOk [] (Cfg.copyArgs b) := by
-  cases b
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
-
-/-- The copy of HMAC's states from `scratch + src` to `scratch + dst`. -/
-theorem copy_ct {Φ : Pred P} (b : Bool) {src dst : Nat} (hs : src < 2 ^ 15) (hd : dst < 2 ^ 15)
-    (he : Cfg.copyArgs b = Cfg.scrBase ++ ([.addi .r4 .r12 src, .addi .r5 .r12 dst, .li .r6 384] : List Instr)) :
-    RelCT isa (Two P Φ) (.seq (.block (Cfg.copyArgs b)) Impl.RsaOaep.PPC64LE.copyLoop) fun _ _ => True :=
-  (two_wp (Ψ := CpA P (fun L => L.scr + BitVec.ofNat 64 dst) (fun L => L.scr + BitVec.ofNat 64 src) 384)
-      (two_blk (copyArgs_taint b)) fun _ _ _ _ _ hL _ hc _ => by
-    rw [he]; exact WP.mono (copyArgs_ok hL hs hd hc) fun _ ⟨c, _, h4, h5, h6⟩ => ⟨c, h4, h5, h6⟩).seq
-    (cp_ct fun _ _ _ _ _ h => h)
-
-theorem save_ct {Φ : Pred P} : RelCT isa (Two P Φ) Cfg.save fun _ _ => True :=
-  copy_ct true (src := 0) (dst := 3072) (by decide) (by decide) rfl
-
-theorem restore_ct {Φ : Pred P} : RelCT isa (Two P Φ) Cfg.restore fun _ _ => True :=
-  copy_ct false (src := 3072) (dst := 0) (by decide) (by decide) rfl
-
 /-! ## HMAC -/
 
-/-- HMAC's states for some key, holding `text` of `n` bytes. -/
-def StN (P : RfcHash) (n : Nat) : Pred P := fun L g lr m₀ u => ∃ k0 text, St P L g lr m₀ k0 text u ∧ text.length = n
+/-- HMAC's states, for some block key and text of `n` bytes, and the message's length. -/
+def StN (P : RfcHash) (n len : Nat) : Pred P := fun L g lr m₀ u =>
+  (∃ k0 text, St P L g lr m₀ k0 text u ∧ text.length = n) ∧ mlenOf L u.mem = BitVec.ofNat 64 len
 
-/-- `V = HMAC_K(V)`, saving the states for `K`. -/
-theorem hmacVS_ct {Φ : Pred P} : RelCT isa (Two P Φ) (cfgOf P).hmacVS fun _ _ => True := by
-  unfold Cfg.hmacVS
-  refine (two_wp (Ψ := StN P 0) initK_ct fun L g lr m₀ t hL hq hc _ =>
-    WP.mono (init_step hL hq.2.1 hc) fun u ⟨hu, _⟩ => ⟨hu.ctx, _, _, hu, rfl⟩).seq ?_
-  refine (two_wp (Ψ := StN P 0) save_ct fun L g lr m₀ t hL hq hc ⟨k0, text, hu, hl⟩ => by
-    obtain rfl := List.eq_nil_of_length_eq_zero hl
-    exact WP.mono (save_ok hL hu) fun u ⟨hu', _⟩ => ⟨hu'.ctx, _, _, hu', rfl⟩).seq ?_
-  refine (two_wp (Ψ := StN P P.v.H.D) updV_ct fun L g lr m₀ t hL hq hc ⟨k0, text, hu, hl⟩ => by
-    obtain rfl := List.eq_nil_of_length_eq_zero hl
-    exact WP.mono (updV_step hL hq.2.1 hu) fun u ⟨hu', _⟩ => ⟨hu'.ctx, _, _, hu', length_bytesAt _ _ _⟩).seq ?_
-  exact fin_ct (by decide) (by simp only [fV]; omega_using []) finV_taint
+/-- `V = HMAC_K(V)`. -/
+theorem hmacV_ct {Φ : Pred P} : RelCT isa (Two P Φ) (cfgOf P).hmacV fun _ _ => True := by
+  unfold Cfg.hmacV
+  refine (two_wp (Ψ := fun L g lr m₀ u => ∃ k0, St P L g lr m₀ k0 [] u) initK_ct fun L g lr m₀ t hL hq hc _ =>
+    WP.mono (init_step hL hq.2.1 hc) fun u ⟨hu, _⟩ => ⟨hu.ctx, _, hu⟩).seq ?_
+  exact (two_wp (Ψ := Tt P) updV_ct fun L g lr m₀ t hL hq _ ⟨_, hu⟩ =>
+    WP.mono (updV_step hL hq.2.1 hu) fun u ⟨hu', _⟩ => ⟨hu'.ctx, trivial⟩).seq
+    (fin_ct (len := 0) (by decide) (fun _ _ _ _ _ _ => rfl) finV_taint)
 
-/-- `V = HMAC_K(V)`, from the saved states for `K`. -/
-theorem hmacVR_ct :
-    RelCT isa (Two P fun L _ _ _ t => SavedK P L t.mem (kOf P L t.mem)) (cfgOf P).hmacVR fun _ _ => True := by
-  unfold Cfg.hmacVR
-  refine (two_wp (Ψ := StN P 0) restore_ct fun L g lr m₀ t hL hq hc hS =>
-    WP.mono (restore_ok hL hc hS (blockKey_length (keyOf_length _))) fun u ⟨hu, _⟩ =>
-      ⟨hu.ctx, _, _, hu, rfl⟩).seq ?_
-  refine (two_wp (Ψ := StN P P.v.H.D) updV_ct fun L g lr m₀ t hL hq hc ⟨k0, text, hu, hl⟩ => by
-    obtain rfl := List.eq_nil_of_length_eq_zero hl
-    exact WP.mono (updV_step hL hq.2.1 hu) fun u ⟨hu', _⟩ => ⟨hu'.ctx, _, _, hu', length_bytesAt _ _ _⟩).seq ?_
-  exact fin_ct (by decide) (by simp only [fV]; omega_using []) finV_taint
-
-/-- `K = HMAC_K(V ‖ m)`, for the message's `len` bytes, from the states for
-`K` by `init` or, if `fresh` is false, the saved ones. -/
-theorem hmacK_ct {len : Nat} (hlen : len ≤ 256) (fresh : Bool) (ht : TaintOk [] (Cfg.finArgs len fK)) :
-    RelCT isa (Two P fun L _ _ _ t => fresh = false → SavedK P L t.mem (kOf P L t.mem))
-      ((cfgOf P).hmacK fresh len) fun _ _ => True := by
+/-- `K = HMAC_K(V ‖ m)`, for a message of `len` bytes. -/
+theorem hmacK_ct {len : Nat} (hlen : len ≤ 256) : RelCT isa (Two P (ML P len)) (cfgOf P).hmacK fun _ _ => True := by
   unfold Cfg.hmacK
-  refine RelCT.seq (R := Two P (StN P 0)) ?_ ?_
-  · cases fresh
-    · exact two_wp (restore_ct) fun L g lr m₀ t hL hq hc hS =>
-        WP.mono (restore_ok hL hc (hS rfl) (blockKey_length (keyOf_length _))) fun u ⟨hu, _⟩ =>
-          ⟨hu.ctx, _, _, hu, rfl⟩
-    · exact two_wp initK_ct fun L g lr m₀ t hL hq hc _ =>
-        WP.mono (init_step hL hq.2.1 hc) fun u ⟨hu, _⟩ => ⟨hu.ctx, _, _, hu, rfl⟩
-  refine (two_wp (Ψ := StN P P.v.H.D) updV_ct fun L g lr m₀ t hL hq hc ⟨k0, text, hu, hl⟩ => by
-    obtain rfl := List.eq_nil_of_length_eq_zero hl
-    exact WP.mono (updV_step hL hq.2.1 hu) fun u ⟨hu', _⟩ => ⟨hu'.ctx, _, _, hu', length_bytesAt _ _ _⟩).seq ?_
-  refine (two_wp (Ψ := StN P (P.v.H.D + len)) (updM_ct hlen) fun L g lr m₀ t hL hq hc ⟨k0, text, hu, hl⟩ =>
-    WP.mono (updM_step hL hq.2.1 hu hl hlen) fun u ⟨hu', _⟩ =>
-      ⟨hu'.ctx, _, _, hu', by rw [List.length_append, hl, length_bytesAt]⟩).seq ?_
-  exact fin_ct (by omega_using [hlen]) (by simp only [fK]; omega_using []) ht
+  refine (two_wp (Ψ := StN P 0 len) initK_ct fun L g lr m₀ t hL hq hc hl =>
+    WP.mono (init_step hL hq.2.1 hc) fun u ⟨hu, hf⟩ => ⟨hu.ctx, ⟨_, [], hu, rfl⟩,
+      (mlen_kvw hL (hf.sub w_kvw)).trans hl⟩).seq ?_
+  refine (two_wp (Ψ := StN P P.v.H.D len) updV_ct fun L g lr m₀ t hL hq _ ⟨⟨k0, text, hu, ht⟩, hl⟩ => by
+    obtain rfl := List.length_eq_zero_iff.mp ht
+    exact WP.mono (updV_step hL hq.2.1 hu) fun u ⟨hu', hf⟩ => ⟨hu'.ctx, ⟨_, _, hu', by simp [Spec.Sha256.bytesAt]⟩,
+      (mlen_kvw hL (hf.sub w_kvw)).trans hl⟩).seq ?_
+  exact (two_wp (Ψ := ML P len) ((updM_ct hlen).mono (fun _ _ => Two.mono fun _ _ _ _ _ h => h.2) fun _ _ h => h)
+    fun L g lr m₀ t hL hq _ ⟨⟨k0, text, hu, ht⟩, hl⟩ =>
+      WP.mono (updM_step hL hq.2.1 hu ht hlen hl) fun u ⟨hu', hf⟩ => ⟨hu'.ctx,
+        (mlen_kvw hL (hf.sub w_kvw)).trans hl⟩).seq
+    (fin_ct (len := len) (by decide) (fun _ _ _ _ _ h => h) finK_taint)
 
-/-! ## `K` and `V` from a message -/
+/-- A new `K` and `V`, for a message of `len` bytes. -/
+theorem rekey_ct {len : Nat} (hlen : len ≤ 256) : RelCT isa (Two P (ML P len)) (cfgOf P).rekey fun _ _ => True :=
+  (two_wp (Ψ := Tt P) (hmacK_ct hlen) fun _ _ _ _ _ hL hq hc hl =>
+    WP.mono (hmacK_ok hL hq.2.1 hc hlen hl) fun _ h => ⟨h.1, trivial⟩).seq hmacV_ct
 
-/-- The pointers `msgPtrs` loads. -/
+/-! ## The messages -/
+
+/-- The pointers a message needs. -/
 def msgP (L : Lay P.I.hashLen) : Reg → BitVec 64
   | .r9 => L.scr
   | .r10 => L.d
@@ -758,66 +725,33 @@ def msgP (L : Lay P.I.hashLen) : Reg → BitVec 64
 
 theorem msgPtrs_taint : TaintOk [] Cfg.msgPtrs := ⟨_, by taint_decide⟩
 
-/-- What a message keeps: the saved states, and `K`. -/
-def KS (P : RfcHash) (b : Prop) : Pred P := fun L _ _ _ t => b → SavedK P L t.mem (kOf P L t.mem)
-
-theorem msg_keeps {L : Lay P.I.hashLen} (hL : L.Ok) {m m' : Mem}
-    (hf : Frame [⟨L.scr + BitVec.ofNat 64 2256, 1 + 2 * P.Q⟩] m m') {b : Prop}
-    (h : b → SavedK P L m (kOf P L m)) : b → SavedK P L m' (kOf P L m') := fun hb => by
-  obtain hQ := Q_le P
-  have hnB := hL.nB
-  obtain hk : kOf P L m' = kOf P L m := bytesAt_frame hf (fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact hL.stk_scr (by nums) (by omega_using [hQ])) (by nums)
-  rw [hk]
-  exact (h hb).frame (blockKey_length (keyOf_length _)) hf fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr
-    exact Offset.disjoint _ (.inr (by omega_using [hQ])) (by omega_using []) (by omega_using [hQ])
-
-/-- `K = HMAC_K(V ‖ b (‖ d ‖ h))`, then `V = HMAC_K(V)`. -/
-theorem rekey_gen_ct {b : Nat} (hb : b < 2 ^ 15) {wr full : Bool} (fresh : Bool)
-    (tm : TaintOk [.r9, .r10, .r11] ((cfgOf P).msg b wr)) (hl : mlen P full ≤ 256)
-    (ht : TaintOk [] (Cfg.finArgs (mlen P full) fK)) :
-    RelCT isa (Two P (KS P (fresh = false))) (.seq (.block Cfg.msgPtrs) (.seq (.block ((cfgOf P).msg b wr))
-      (.seq ((cfgOf P).hmacK fresh (mlen P full)) (cfgOf P).hmacVS))) fun _ _ => True := by
-  refine (two_wp (Ψ := fun L g lr m₀ t => KS P (fresh = false) L g lr m₀ t ∧ ∀ r ∈ [Reg.r9, .r10, .r11],
-      t.gpr r = msgP L r) (two_blk msgPtrs_taint) fun L g lr m₀ t hL hq hc hS =>
-    WP.mono (msgPtrs_ok hL hc) fun u ⟨c, hm, _, h11, h9, h10⟩ => ⟨c, by rw [KS, hm]; exact hS, fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
-      · exact h9
-      · exact h10
-      · exact h11⟩).seq ?_
-  refine (two_wp (Ψ := KS P (fresh = false)) (two_regs [.r9, .r10, .r11] msgP (fun _ _ _ _ _ h => h.2) tm)
-    fun L g lr m₀ t hL hq hc ⟨hS, hr⟩ => WP.mono (msg_ok hL hq.1 hc (hr .r11 (by simp)) (hr .r9 (by simp))
-      (hr .r10 (by simp)) hb wr) fun u ⟨c, hf, _⟩ => ⟨c, msg_keeps hL hf hS⟩).seq ?_
-  refine (two_wp (Ψ := Tt P) (hmacK_ct hl fresh ht) fun L g lr m₀ t hL hq hc hS =>
-    WP.mono (hmacKB_ok hL hq.2.1 hc hl fresh hS) fun _ h => ⟨h.1, trivial⟩).seq ?_
-  exact hmacVS_ct
+theorem setNext_taint (len n : Nat) : TaintOk [] (Cfg.setNext len n) :=
+  taintOk_erase (is₀ := Cfg.setNext 0 0) ⟨_, by taint_decide⟩ rfl
 
 theorem msgF_taint (B : RfcT (cfgP P)) (b : Nat) : TaintOk [.r9, .r10, .r11] ((cfgOf P).msg b true) :=
   taintOk_erase (is₀ := (cfgP P).msg 0 true) B.msgF rfl
 
 theorem msgN_taint (b : Nat) : TaintOk [.r9, .r10, .r11] ((cfgOf P).msg b false) :=
-  taintOk_erase (is₀ := [.li .r8 0, .stb .r8 .r9 sMsg]) ⟨_, by taint_decide⟩ rfl
+  taintOk_erase (is₀ := (cfgC 0 0 false 0 0).msg 0 false) ⟨_, by taint_decide⟩ rfl
 
-theorem msgW_taint (B : RfcT (cfgP P)) (b : Nat) (wr : Bool) : TaintOk [.r9, .r10, .r11] ((cfgOf P).msg b wr) := by
-  cases wr
-  · exact msgN_taint b
-  · exact msgF_taint B b
+/-- The next turn's message. -/
+theorem next_ct {Φ : Pred P} {b : Nat} (hb : b < 2 ^ 15) {full : Bool} (len n : Nat)
+    (tm : TaintOk [.r9, .r10, .r11] ((cfgOf P).msg b full)) :
+    RelCT isa (Two P Φ) ((cfgOf P).next b full len n) fun _ _ => True := by
+  unfold Cfg.next
+  refine (two_wp (Ψ := fun L _ _ _ u => u.gpr .r11 = L.B + BitVec.ofNat 64 96 ∧ u.gpr .r9 = L.scr ∧
+      u.gpr .r10 = L.d) (two_blk msgPtrs_taint) fun L g lr m₀ t hL hq hc _ =>
+    WP.mono (msgPtrs_ok hL hc) fun u ⟨hcu, _, _, h11, h9, h10⟩ => ⟨hcu, h11, h9, h10⟩).seq ?_
+  exact (two_wp (Ψ := Tt P) (two_regs [.r9, .r10, .r11] msgP (fun L g lr m₀ t ⟨h11, h9, h10⟩ r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact h9
+      · exact h10
+      · exact h11) tm) fun L g lr m₀ t hL hq hc ⟨h11, h9, h10⟩ =>
+    WP.mono (msg_ok (P := P) hL hq.1 hc h11 h9 h10 hb full) fun u h => ⟨h.1, trivial⟩).seq
+    (two_blk (setNext_taint len n))
 
-theorem rekeyFull_ct (B : RfcT (cfgP P)) (b : Nat) (hb : b < 2 ^ 15) :
-    RelCT isa (Two P (KS P (b ≠ 0))) ((cfgOf P).rekeyFull b) fun _ _ => True := by
-  obtain hl : mlen P true ≤ 256 := by simp only [mlen, ite_true]; have := Q_le P; omega_using [this]
-  unfold Cfg.rekeyFull
-  exact (rekey_gen_ct (full := true) hb (decide (b = 0)) (msgW_taint B b _) hl (by exact B.finM)).mono
-    (fun _ _ => Two.mono fun _ _ _ _ _ h h' => h (by simpa using h')) fun _ _ h => h
-
-theorem rekey_ct {Φ : Pred P} : RelCT isa (Two P Φ) (cfgOf P).rekey fun _ _ => True := by
-  unfold Cfg.rekey
-  exact (rekey_gen_ct (b := 0) (full := false) (by decide) true (msgN_taint 0) (by simp [mlen]) finR_taint).mono
-    (fun _ _ => Two.mono fun _ _ _ _ _ _ h => absurd h (by decide)) fun _ _ h => h
-
-/-! ## The byte loops and the conversions -/
+/-! ## The conversions -/
 
 theorem ldScr_taint : TaintOk [] [.addSp .r11 0, .load .d .r3 .r11 fScratch] := ⟨_, by taint_decide⟩
 
@@ -854,11 +788,9 @@ theorem candStep_trace {j : Nat} (hj : (j + 1) * P.v.H.D ≤ 136) :
   have hs := P.sizes
   obtain hjD : (j + 1) * P.v.H.D = j * P.v.H.D + P.v.H.D := Nat.succ_mul _ _
   unfold Cfg.candStep
-  obtain s₁ : RelCT isa (Two P (CJ P j)) (cfgOf P).hmacVR (Two P (TL P j)) :=
-    two_wp (hmacVR_ct.mono (fun _ _ => Two.mono fun _ _ _ _ _ ⟨_, _, _, hI⟩ => by
-      rw [hI.k]; exact hI.saved) fun _ _ h => h) fun L g lr m₀ t hL hq hc ⟨_, _, _, hI⟩ => by
-    obtain hS : SavedK P L t.mem (kOf P L t.mem) := by rw [hI.k]; exact hI.saved
-    refine WP.mono (hmacVR_ok hL hq.2.1 hc hS) fun u ⟨hc₁, hf₁, _⟩ => ⟨hc₁, ?_⟩
+  obtain s₁ : RelCT isa (Two P (CJ P j)) (cfgOf P).hmacV (Two P (TL P j)) :=
+    two_wp hmacV_ct fun L g lr m₀ t hL hq hc ⟨_, _, _, hI⟩ => by
+    refine WP.mono (hmacV_ok hL hq.2.1 hc) fun u ⟨hc₁, hf₁, _⟩ => ⟨hc₁, ?_⟩
     show tlen L u.mem = _
     rw [← hI.len]
     have := hL.nB
@@ -949,10 +881,10 @@ theorem tInit_taint : TaintOk [] Cfg.tInit := ⟨_, by taint_decide⟩
 
 /-- The candidate: its calls, blocks and loops leak the same in both runs. -/
 theorem cand_ct (B : RfcT (cfgP P)) :
-    RelCT isa (Two P fun L _ _ _ t => SavedK P L t.mem (kOf P L t.mem)) (cfgOf P).cand fun _ _ => True := by
+    RelCT isa (Two P (Tt P)) (cfgOf P).cand fun _ _ => True := by
   unfold Cfg.cand
-  exact (two_wp (Ψ := CJ P 0) (two_blk tInit_taint) fun L g lr m₀ t hL _ hc hS =>
-    WP.mono (tInit_ci hL hc hS) fun u hI => ⟨hI.ctx, _, _, _, hI⟩).seq (candLoop_ct.seq (candTop_ct B))
+  exact (two_wp (Ψ := CJ P 0) (two_blk tInit_taint) fun L g lr m₀ t hL _ hc _ =>
+    WP.mono (tInit_ci hL hc) fun u hI => ⟨hI.ctx, _, _, _, hI⟩).seq (candLoop_ct.seq (candTop_ct B))
 
 /-! ## One candidate -/
 
@@ -1032,10 +964,10 @@ theorem core_ct {i : Nat} :
 /-- After a candidate: whether to go on, and what the next piece needs. -/
 def After (P : RfcHash) (i : Nat) : Pred P := fun L _ _ m₀ t =>
   isa.eval (.nonzero .d .r12) t = some (decide (i < exitAt P L m₀)) ∧
-    ((i < exitAt P L m₀ ∧ LoopInv P L m₀ (i + 1) t) ∨ (¬ i < exitAt P L m₀ ∧ Exit P L m₀ i t))
+    ((i < exitAt P L m₀ ∧ Pre₁ P L m₀ (i + 1) t) ∨ (¬ i < exitAt P L m₀ ∧ Exit P L m₀ i t))
 
 theorem goOn_taint : TaintOk [] Cfg.goOn := ⟨_, by taint_decide⟩
-theorem again_taint : TaintOk [] Cfg.again := ⟨_, by taint_decide⟩
+theorem turn_taint : TaintOk [] Cfg.turn := ⟨_, by taint_decide⟩
 theorem stop_taint : TaintOk [] Cfg.stop := ⟨_, by taint_decide⟩
 
 theorem tryOne_ct (B : RfcT (cfgP P)) {i : Nat} :
@@ -1043,7 +975,7 @@ theorem tryOne_ct (B : RfcT (cfgP P)) {i : Nat} :
   refine two_wp ?_ fun L g lr m₀ t hL hq hc hi => WP.mono (tryOne_ok hL hq hc hi) fun t' ⟨hc', h⟩ => ⟨hc', ?_⟩
   · unfold Cfg.tryOne
     refine (two_wp (Ψ := fun L _ _ m₀ u => P₁ P L m₀ i u) ((cand_ct B).mono
-      (fun _ _ => Two.mono fun _ _ _ _ _ hi => hi.saved) fun _ _ h => h)
+      (fun _ _ => Two.mono fun _ _ _ _ _ _ => trivial) fun _ _ h => h)
       fun L g lr m₀ t hL hq hc hi => try₁_ok hL hq hc hi).seq ?_
     refine (two_wp (Ψ := fun L _ _ m₀ u => P₁ P L m₀ i u ∧ Args P L u) (two_blk (by exact B.coreArgs))
       fun L g lr m₀ t hL hq hc hi => WP.mono (try₂_ok hL hc hi) fun u ⟨c, p, a⟩ => ⟨c, p, a⟩).seq ?_
@@ -1055,9 +987,7 @@ theorem tryOne_ct (B : RfcT (cfgP P)) {i : Nat} :
     · rw [h.f₁.dec, h.f₂.dec]
       refine congrArg some (decide_eq_decide.mpr ?_)
       rw [go_iff h.f₁.lt h.f₁.fails, go_iff h.f₂.lt h.f₂.fails, h.x]
-    · exact ((two_wp (Ψ := Tt P) rekey_ct fun L g lr m₀ t hL hq hc _ =>
-        WP.mono (rekey_ok hL hq hc) fun _ h => ⟨h.1, trivial⟩).seq (two_blk again_taint)).mono
-          (fun _ _ h => h.1) fun _ _ h => h
+    · exact RelCT.mono (next_ct (by decide) 1 1 (msgN_taint 0)) (fun _ _ h => h.1) fun _ _ h => h
     · exact RelCT.mono (two_blk stop_taint) (fun _ _ h => h.1) fun _ _ h => h
   · rcases h with ⟨he, hx⟩ | ⟨he, hx⟩
     · have hn : ¬ i < exitAt P L m₀ := fun hlt => by
@@ -1072,38 +1002,72 @@ theorem tryOne_ct (B : RfcT (cfgP P)) {i : Nat} :
 
 /-! ## The loop -/
 
+/-- The message's length before turn `n`. -/
+def lenT (P : RfcHash) : Nat → Nat
+  | 0 => 1 + 2 * P.Q
+  | i + 1 => lenI P i
+
+theorem SI.ml {L : Lay P.I.hashLen} {n : Nat} {t : State} (h : SI P L m₀ n t) :
+    mlenOf L t.mem = BitVec.ofNat 64 (lenT P n) := by
+  cases n with
+  | zero => exact QM.ml (Pre₀.toQM h)
+  | succ i => exact Pre₁.ml h
+
+theorem lenT_le (P : RfcHash) (n : Nat) : lenT P n ≤ 256 := by
+  cases n with
+  | zero => have := Q_le P; simp only [lenT]; omega_using [this]
+  | succ i => exact lenI_le P i
+
+/-- After turn `n`: the loop goes on iff it stops at candidate `n` or a later one. -/
+def AfterT (P : RfcHash) (n : Nat) : Pred P := fun L _ _ m₀ t =>
+  isa.eval (.nonzero .d .r12) t = some (decide (n < exitAt P L m₀ + 1)) ∧
+    (n < exitAt P L m₀ + 1 → SI P L m₀ (n + 1) t) ∧ (¬ n < exitAt P L m₀ + 1 → ∃ i, Exit P L m₀ i t)
+
+theorem step_ct (B : RfcT (cfgP P)) (n : Nat) :
+    RelCT isa (Two P fun L _ _ m₀ u => SI P L m₀ n u) (cfgOf P).step (Two P (AfterT P n)) := by
+  unfold Cfg.step
+  refine (two_wp (Ψ := fun L _ _ m₀ u => SK P L m₀ n u) ((rekey_ct (lenT_le P n)).mono
+    (fun _ _ => Two.mono fun _ _ _ _ _ h => h.ml) fun _ _ h => h)
+    fun L g lr m₀ t hL hq hc hi => rekeyT_ok hL hq hc hi).seq ?_
+  refine (two_wp (Ψ := fun L _ _ m₀ u => ST P L m₀ n u) (two_blk turn_taint)
+    fun L g lr m₀ t hL hq hc hi => turnT_ok hL hc hi).seq ?_
+  cases n with
+  | zero =>
+    refine RelCT.ite (fun _ _ ⟨_, _, _, _, _, _, _, h⟩ => by rw [h.f₁.2, h.f₂.2])
+      (RelCT.of_false fun _ _ ⟨⟨_, _, _, _, _, _, _, h⟩, he⟩ => by rw [h.f₁.2] at he; simp at he) ?_
+    refine RelCT.mono (two_wp (Ψ := AfterT P 0) (next_ct (by decide) _ _ (msgN_taint 1))
+      fun L g lr m₀ t hL hq hc (hi : ST P L m₀ 0 t) => WP.mono (next₁_ok hL hq hc hi.1) fun u ⟨hcu, he, hp⟩ =>
+        ⟨hcu, by rw [he, decide_eq_true (Nat.succ_pos _)], fun _ => hp, fun h => absurd (Nat.succ_pos _) h⟩)
+      (fun _ _ h => h.1) fun _ _ h => h
+  | succ i =>
+    refine RelCT.ite (fun _ _ ⟨_, _, _, _, _, _, _, h⟩ => by rw [h.f₁.2, h.f₂.2]) ?_
+      (RelCT.of_false fun _ _ ⟨⟨_, _, _, _, _, _, _, h⟩, he⟩ => by rw [h.f₁.2] at he; simp at he)
+    refine RelCT.mono (tryOne_ct B (i := i)) (fun _ _ h => Two.mono (fun _ _ _ _ _ hi => hi.1.1) h.1)
+      fun _ _ h => Two.mono (fun L g lr m₀ t ⟨he, hx⟩ => ?_) h
+    refine ⟨by rw [he]; exact congrArg some (decide_eq_decide.mpr (Nat.succ_lt_succ_iff).symm), fun h => ?_, fun h => ?_⟩
+    · rcases hx with ⟨_, hx⟩ | ⟨hn, _⟩
+      · exact hx
+      · exact absurd (Nat.lt_of_succ_lt_succ h) hn
+    · rcases hx with ⟨hn, _⟩ | ⟨_, hx⟩
+      · exact absurd (Nat.succ_lt_succ hn) h
+      · exact ⟨i, hx⟩
+
 theorem loop_ct (B : RfcT (cfgP P)) :
-    RelCT isa (Two P fun L _ _ m₀ u => LoopInv P L m₀ 0 u) (.loop (cfgOf P).tryOne (.nonzero .d .r12))
+    RelCT isa (Two P fun L _ _ m₀ u => SI P L m₀ 0 u) (.loop (cfgOf P).step (.nonzero .d .r12))
       (Two P fun L _ _ m₀ u => ∃ i, Exit P L m₀ i u) := by
-  refine RelCT.mono (RelCT.loop (I := fun n => Two P fun L _ _ m₀ u => LoopInv P L m₀ (P.I.tries - n) u ∧
-    n ≤ P.I.tries) (fun n => ?_) P.I.tries) (fun _ _ h => Two.mono (fun _ _ _ _ _ hi => ⟨by
-      rw [Nat.sub_self]; exact hi, Nat.le_refl _⟩) h) fun _ _ h => h
-  by_cases hn : n ≤ P.I.tries
-  · refine RelCT.mono (tryOne_ct B (i := P.I.tries - n)) (fun _ _ h => Two.mono (fun _ _ _ _ _ hi => hi.1) h)
-      fun s₁ s₂ ⟨L, g₁, g₂, lr₁, lr₂, m₁, m₂, h⟩ => ⟨by rw [h.f₁.1, h.f₂.1, h.x], fun he => ?_, fun he => ?_⟩
-    · rw [h.f₁.1] at he
-      obtain hx : ¬ P.I.tries - n < exitAt P L m₁ := by simpa using he
-      obtain hx' : ¬ P.I.tries - n < exitAt P L m₂ := by rw [← h.x]; exact hx
-      refine ⟨L, g₁, g₂, lr₁, lr₂, m₁, m₂, h.ok, h.q, h.x, h.c₁, h.c₂, ?_, ?_⟩
-      · rcases h.f₁.2 with ⟨h', -⟩ | ⟨-, hx₁⟩
-        · exact absurd h' hx
-        · exact ⟨_, hx₁⟩
-      · rcases h.f₂.2 with ⟨h', -⟩ | ⟨-, hx₂⟩
-        · exact absurd h' hx'
-        · exact ⟨_, hx₂⟩
-    · rw [h.f₁.1] at he
-      obtain hx : P.I.tries - n < exitAt P L m₁ := by simpa using he
-      obtain hx' : P.I.tries - n < exitAt P L m₂ := by rw [← h.x]; exact hx
-      obtain ⟨-, i₁⟩ | ⟨h', -⟩ := h.f₁.2
-      · obtain ⟨-, i₂⟩ | ⟨h', -⟩ := h.f₂.2
-        · have := i₁.lt
-          refine ⟨n - 1, by omega_using [this], L, g₁, g₂, lr₁, lr₂, m₁, m₂, h.ok, h.q, h.x, h.c₁, h.c₂, ⟨?_, by omega_using [hn]⟩,
-            ⟨?_, by omega_using [hn]⟩⟩
-          · rwa [show P.I.tries - (n - 1) = P.I.tries - n + 1 by omega_using [hn, this]]
-          · rwa [show P.I.tries - (n - 1) = P.I.tries - n + 1 by omega_using [hn, this]]
-        · exact absurd hx' h'
-      · exact absurd hx h'
-  · exact RelCT.of_false fun _ _ ⟨_, _, _, _, _, _, _, h⟩ => hn h.f₁.2
+  refine RelCT.mono (RelCT.loop (I := fun k s₁ s₂ => ∃ n, k = P.I.tries - n ∧
+    Two P (fun L _ _ m₀ u => SI P L m₀ n u) s₁ s₂) (fun k => ?_) P.I.tries) (fun _ _ h => ⟨0, rfl, h⟩) fun _ _ h => h
+  intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨n, hk, hp⟩ e₁ e₂
+  obtain ⟨ht, L, g₁, g₂, lr₁, lr₂, m₁, m₂, h⟩ := step_ct B n _ _ _ _ _ _ hp e₁ e₂
+  refine ⟨ht, by rw [h.f₁.1, h.f₂.1, h.x], fun he => ?_, fun he => ?_⟩
+  · rw [h.f₁.1] at he
+    obtain hx : ¬ n < exitAt P L m₁ + 1 := by simpa using he
+    exact ⟨L, g₁, g₂, lr₁, lr₂, m₁, m₂, h.ok, h.q, h.x, h.c₁, h.c₂, h.f₁.2.2 hx, h.f₂.2.2 (h.x ▸ hx)⟩
+  · rw [h.f₁.1] at he
+    obtain hx : n < exitAt P L m₁ + 1 := by simpa using he
+    have hs := h.f₁.2.1 hx
+    exact ⟨P.I.tries - (n + 1), by have := hs.lt; omega_using [hk, this], n + 1, rfl,
+      L, g₁, g₂, lr₁, lr₂, m₁, m₂, h.ok, h.q, h.x, h.c₁, h.c₂, hs, h.f₂.2.1 (h.x ▸ hx)⟩
 
 /-! ## Steps a–g and the loop -/
 
@@ -1161,20 +1125,16 @@ theorem prepH_ct (B : RfcT (cfgP P)) :
 
 theorem rest_ct (B : RfcT (cfgP P)) :
     RelCT isa (Two P (Tt P))
-      (.seq (cfgOf P).prepX (.seq (cfgOf P).prepH (.seq Cfg.initKV (.seq ((cfgOf P).rekeyFull 0)
-        (.seq ((cfgOf P).rekeyFull 1) (.seq (.block (cfgOf P).initCnt)
-        (.seq (.loop (cfgOf P).tryOne (.nonzero .d .r12)) Cfg.wipe)))))))
+      (.seq (cfgOf P).prepX (.seq (cfgOf P).prepH (.seq Cfg.initKV
+        (.seq ((cfgOf P).next 0 true (1 + 2 * (cfgOf P).len) 0) (.seq (.block (cfgOf P).initCnt)
+        (.seq (.loop (cfgOf P).step (.nonzero .d .r12)) Cfg.wipe))))))
       fun _ _ => True := by
   refine (prepX_ct B).seq ((prepH_ct B).seq ?_)
   refine (two_wp (Ψ := fun L _ _ m₀ u => QB P L m₀ u) (two_prog [] (fun _ _ => 0) (fun _ _ _ _ _ _ _ hr => absurd hr List.not_mem_nil) initKV_taint)
     fun _ _ _ _ _ hL _ hc h => stageB_ok hL hc h).seq ?_
-  refine (two_wp (Ψ := fun L _ _ m₀ u => QC P L m₀ u) ((rekeyFull_ct B 0 (by decide)).mono
-      (fun _ _ => Two.mono fun _ _ _ _ _ _ h => absurd rfl h) fun _ _ h => h)
+  refine (two_wp (Ψ := fun L _ _ m₀ u => QM P L m₀ u) (next_ct (by decide) _ _ (msgF_taint B 0))
     fun _ _ _ _ _ hL hq hc h => stageC_ok hL hq hc h).seq ?_
-  refine (two_wp (Ψ := fun L _ _ m₀ u => QD P L m₀ u) ((rekeyFull_ct B 1 (by decide)).mono
-      (fun _ _ => Two.mono fun _ _ _ _ _ h _ => h.saved) fun _ _ h => h)
-    fun _ _ _ _ _ hL hq hc h => stageD_ok hL hq hc h).seq ?_
-  refine (two_wp (Ψ := fun L _ _ m₀ u => LoopInv P L m₀ 0 u) (two_blk (initCnt_taint _))
+  refine (two_wp (Ψ := fun L _ _ m₀ u => SI P L m₀ 0 u) (two_blk (initCnt_taint _))
     fun _ _ _ _ _ hL _ hc h => stageE_ok hL hc h).seq ?_
   exact (loop_ct B).seq wipe_ct
 
