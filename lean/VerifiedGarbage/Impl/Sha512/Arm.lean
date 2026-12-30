@@ -19,8 +19,9 @@ public import VerifiedGarbage.TCB.Arm.Isa
   of each half, and the halves swapped), and `Wₜ` (`t ≥ 16`) replaces
   `Wₜ₋₁₆`.
 * The block pointer is in `r4` and the count of blocks left in `r5`; the
-  temporaries are `r1`, `r2`, `r7`–`r10`, `r12` and `lr`. `r6` indexes the
-  five groups of rounds. `r4`–`r10` and `lr` are saved in
+  temporaries are `r1`, `r2`, `r7`–`r10`; `e` stays in `lr` and `r12` from
+  one round to the next. The first 16 rounds are written out; `r6` counts the
+  four groups of 16 that follow. `r4`–`r10` and `lr` are saved in
   `scratch[192..224)` and restored on exit; `r0`, `r3` and `r11` are never
   written.
 * `r0`–`r3` (the pointers and the block count) are public; no address and no
@@ -111,12 +112,12 @@ def bsig1 : List Op := [.rotr 14, .rotr 18, .rotr 41]
 def ssig0 : List Op := [.rotr 1, .rotr 8, .shr 7]
 def ssig1 : List Op := [.rotr 19, .rotr 61, .shr 6]
 
-/-- `(Z0, X0) := Ch(e, f, g)`, with `e` in `(X0, X1)` and `f`, `g` at `[r3, #f]`,
+/-- `(Z0, X0) := Ch(e, f, g)`, with `e` in `(E0, E1)` and `f`, `g` at `[r3, #f]`,
 `[r3, #g]`, as `((f ⊕ g) ∧ e) ⊕ g`. -/
 def chW (f g : Nat) : List Instr :=
-  [.ldr Z0 .r3 f, .ldr Z1 .r3 g, .dp .eor Z0 Z0 (.reg Z1), .dp .and Z0 Z0 (.reg X0),
+  [.ldr Z0 .r3 f, .ldr Z1 .r3 g, .dp .eor Z0 Z0 (.reg Z1), .dp .and Z0 Z0 (.reg E0),
    .dp .eor Z0 Z0 (.reg Z1),
-   .ldr X0 .r3 (f + 4), .ldr Z1 .r3 (g + 4), .dp .eor X0 X0 (.reg Z1), .dp .and X0 X0 (.reg X1),
+   .ldr X0 .r3 (f + 4), .ldr Z1 .r3 (g + 4), .dp .eor X0 X0 (.reg Z1), .dp .and X0 X0 (.reg E1),
    .dp .eor X0 X0 (.reg Z1)]
 
 /-- `(Z0, X0) := Maj(a, b, c)`, with `a` in `(X0, X1)` and `b`, `c` at `[r3, #b]`,
@@ -127,12 +128,12 @@ def majW (b c : Nat) : List Instr :=
    .ldr X0 .r3 (b + 4), .dp .and Z1 X1 (.reg X0), .dp .orr X0 X1 (.reg X0), .ldr X1 .r3 (c + 4),
    .dp .and X0 X0 (.reg X1), .dp .orr X0 X0 (.reg Z1)]
 
-/-- `Wₜ` for `t < 16`, from the block's bytes at `[r4, #i]`, stored at `[r3, #o]`. -/
+/-- `Wₜ` for `t < 16` in `(Y0, Y1)`, from the block's bytes at `[r4, #i]`, stored at `[r3, #o]`. -/
 def loadW (i o : Nat) : List Instr :=
-  [.ldr X0 .r4 i, .ldr X1 .r4 (i + 4), .rev X0 X0, .rev X1 X1, .str X1 .r3 o, .str X0 .r3 (o + 4)]
+  [.ldr Y1 .r4 i, .ldr Y0 .r4 (i + 4), .rev Y0 Y0, .rev Y1 Y1, .str Y0 .r3 o, .str Y1 .r3 (o + 4)]
 
 /-- `Wₜ = σ₁(Wₜ₋₂) + Wₜ₋₇ + σ₀(Wₜ₋₁₅) + Wₜ₋₁₆` for `t ≥ 16`, with `Wₜ₋ᵢ` at
-`[r3, #oᵢ]`, in place of `Wₜ₋₁₆`. The additions are in the order of the
+`[r3, #oᵢ]`, in `(Y0, Y1)` and in place of `Wₜ₋₁₆`. The additions are in the order of the
 specification. -/
 def expandW (o2 o7 o15 o16 : Nat) : List Instr :=
   ld X0 X1 .r3 o2 +++ sig Y0 Y1 X0 X1 ssig1 +++
@@ -141,55 +142,50 @@ def expandW (o2 o7 o15 o16 : Nat) : List Instr :=
   ld Z0 Z1 .r3 o16 +++ add64 Y0 Y1 Z0 Z1 +++
   st Y0 Y1 .r3 o16
 
-/-- Store `Wₜ` in its slot. -/
+/-- Make `Wₜ` in `(Y0, Y1)` and in its slot. -/
 def schedule (t : Nat) : List Instr :=
   if t < 16 then loadW (8 * t) (wOff t) else expandW (wOff (t + 14)) (wOff (t + 9)) (wOff (t + 1)) (wOff t)
 
-/-- The first part of T₁, without the round constant or message word. -/
-def roundHead (e f g h : Nat) : List Instr :=
-  ld Y0 Y1 .r3 h +++ ld X0 X1 .r3 e +++ sig Z0 Z1 X0 X1 bsig1 +++ add64 Y0 Y1 Z0 Z1 +++
-    chW f g +++ add64 Y0 Y1 Z0 X0
-
-/-- Finish T₁ with the constant in `(Z0, Z1)`, then update `a` and `e`. -/
-def roundTail (a b c d h w : Nat) : List Instr :=
-  add64 Y0 Y1 Z0 Z1 +++ ld Z0 Z1 .r3 w +++ add64 Y0 Y1 Z0 Z1 +++
+/-- A round with `a`, `b`, … at `[r3, #a]`, `[r3, #b]`, …, and `e` in
+`(E0, E1)`, `Wₜ` in `(Y0, Y1)` and `Kₜ` in `(Z0, Z1)`: T₁ in `(Y0, Y1)`, the
+next `e` in `(E0, E1)` and the slot of `d`, the next `a` in the slot of `h`. -/
+def roundW (a b c d f g h : Nat) : List Instr :=
+  add64 Y0 Y1 Z0 Z1 +++ ld Z0 Z1 .r3 h +++ add64 Y0 Y1 Z0 Z1 +++
+    chW f g +++ add64 Y0 Y1 Z0 X0 +++ sig Z0 Z1 E0 E1 bsig1 +++ add64 Y0 Y1 Z0 Z1 +++
     ld E0 E1 .r3 d +++ add64 E0 E1 Y0 Y1 +++
     ld X0 X1 .r3 a +++ sig Z0 Z1 X0 X1 bsig0 +++ add64 Y0 Y1 Z0 Z1 +++
     majW b c +++ add64 Y0 Y1 Z0 X0 +++ st Y0 Y1 .r3 h +++ st E0 E1 .r3 d
 
-def roundWith (a b c d e f g h w : Nat) (konst : Prog isa) : Prog isa :=
-  .seq (.block (roundHead e f g h)) (.seq konst (.block (roundTail a b c d h w)))
+/-- Round `t`, after its message word and constant. -/
+def round (t : Nat) : List Instr :=
+  roundW (vOff t 0) (vOff t 1) (vOff t 2) (vOff t 3) (vOff t 5) (vOff t 6) (vOff t 7)
 
-/-- Select a round constant by the public group index in `r6`. -/
-def selectK (t g : Nat) : Nat → Prog isa
-  | 0 => .block (const64 Z0 Z1 (K (48 + 16 * g + t)))
+/-- Round `t`'s constant, for `t ≥ 16`: `t` is `16 * g + i`, and group `g` is 1 plus `r6`. -/
+def constK (i g : Nat) : Prog isa := .block (const64 Z0 Z1 (K (16 + 16 * g + i)))
+
+/-- Select round `i`'s constant in the group that `r6` counts, one of `g, …, g + n`. -/
+def selectK (i g : Nat) : Nat → Prog isa
+  | 0 => constK i g
   | n + 1 => .seq (.block [.cmp .r6 (.imm (BitVec.ofNat 32 g))])
-      (.ite .eq (.block (const64 Z0 Z1 (K (48 + 16 * g + t)))) (selectK t (g + 1) n))
+      (.ite .eq (constK i g) (selectK i (g + 1) n))
 
-/-- The first 48 rounds keep their constants inline. -/
-def literalRounds : Nat → Prog isa
-  | 0 => .block []
-  | t + 1 =>
-    let r := vOff t
-    .seq (literalRounds t) (.seq (.block (schedule t))
-      (roundWith (r 0) (r 1) (r 2) (r 3) (r 4) (r 5) (r 6) (r 7) (wOff t)
-        (.block (const64 Z0 Z1 (K t)))))
+/-- The first `n` rounds, `n ≤ 16`, whose words are the block's. -/
+def firstRounds : Nat → Prog isa
+  | 0 => .block (ld E0 E1 .r3 (vOff 0 4))
+  | t + 1 => .seq (firstRounds t) (.block (schedule t +++ const64 Z0 Z1 (K t) +++ round t))
 
-/-- The same schedule and round offsets apply to the two remaining groups. -/
-def sharedRound (t : Nat) : Prog isa :=
-  let r := vOff t
-  .seq (.block (schedule (48 + t)))
-    (roundWith (r 0) (r 1) (r 2) (r 3) (r 4) (r 5) (r 6) (r 7) (wOff t) (selectK t 0 1))
+/-- Round `i` of every later group: the offsets repeat after 16 rounds. -/
+def step (i : Nat) : Prog isa :=
+  .seq (.block (schedule (16 + i))) (.seq (selectK i 0 3) (.block (round i)))
 
 /-- The remaining rounds of a group followed by its counter update. -/
-def groupRounds (t : Nat) : Nat → Prog isa
-  | 0 => .block [.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm 2)]
-  | n + 1 => .seq (sharedRound t) (groupRounds (t + 1) n)
+def groupRounds (i : Nat) : Nat → Prog isa
+  | 0 => .block [.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm 4)]
+  | n + 1 => .seq (step i) (groupRounds (i + 1) n)
 
-/-- After 48 inline rounds, run the remaining 32 in two groups of 16. -/
+/-- 16 rounds, then 64 in four groups of 16. -/
 def rounds : Prog isa :=
-  .seq (literalRounds 48)
-    (.seq (.block [.mov .r6 (.imm 0)]) (.loop (groupRounds 0 16) .ne))
+  .seq (firstRounds 16) (.seq (.block [.mov .r6 (.imm 0)]) (.loop (groupRounds 0 16) .ne))
 
 /-- Copy word `k` of the hash value to the working variables (`vOff 0 k = 8k`). -/
 def loadH (k : Nat) : List Instr := ld X0 X1 .r0 (8 * k) ++ st X0 X1 .r3 (8 * k)
