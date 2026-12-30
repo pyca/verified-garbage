@@ -17,7 +17,8 @@ The same structure as the AArch64 implementation (`Impl/Sm3/AArch64.lean`):
   the stores ignore.
 * The message expansion is a 16-word window in `scratch[0..64)`: iteration
   `j` computes `W_{j+4}` (from the block while `j + 4 < 16`, loaded
-  big-endian with `lwbrx`, indexed by `r0`), then reads `W_j` and `W_{j+4}`.
+  big-endian with `lwbrx`, indexed by `r0`), then reads `W_j`; `W_{j+4}` is
+  still in `T0`.
 * Sixteen iterations bring the registers and the window's slots back to where
   they were, so iterations 16–63 are a loop of sixteen. Their constants are
   each the one before rotated left by one bit: `r0` holds the next.
@@ -66,7 +67,7 @@ def restore : List Instr := (List.range 6).flatMap fun i => [.load .d (saved i) 
 /-- The offset of `W[i mod 16]` in the scratch buffer. -/
 def slot (i : Nat) : Nat := 4 * (i % 16)
 
-/-- Compute `W_i` into its slot:
+/-- Compute `W_i` into its slot, and leave it in `T0`:
 `W_i = P_1(W_{i-16} xor W_{i-9} xor (W_{i-3} <<< 15)) xor (W_{i-13} <<< 7) xor W_{i-6}`
 for `i ≥ 16`, word `i` of the block (big-endian) before. -/
 def expand (i : Nat) : List Instr :=
@@ -106,8 +107,8 @@ def const (j : Nat) : List Instr :=
 constant in `r0`, which moves on to the next. -/
 def constK (j : Nat) : List Instr := [.add T2 .r0 (var j 4), .rotr .w .r0 .r0 31]
 
-/-- Iteration `j` after its start (`const`, `constK`), with `W_j` and
-`W_{j+4}` in their slots. The terms of
+/-- Iteration `j` after its start (`const`, `constK`), with `W_j` in its slot
+and `W_{j+4}` in `T0`. The terms of
 `TT1` and `TT2` that do not depend on `A` (`D + W'_j + FF_j`, `H + W_j +
 GG_j`) and `E + (T_j <<< j)` are added first, so that the chain from `A` to
 the next iteration's `A` and `E` is `A <<< 12`, `+ (E + T_j <<< j)`, `<<< 7`
@@ -119,8 +120,7 @@ def round (j : Nat) : List Instr :=
   [ -- h := H + W_j; d := D + W'_j, W'_j = W_j xor W_{j+4}
     .load .w T3 .r6 (slot j),
     .add h h T3,
-    .load .w T1 .r6 (slot (j + 4)),
-    .logic .xor T1 T3 T1,
+    .logic .xor T1 T3 T0,
     .add d d T1] ++
   -- d := d + FF_j(A, B, C)
   (if j < 16 then [

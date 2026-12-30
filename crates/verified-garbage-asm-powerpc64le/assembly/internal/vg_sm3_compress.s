@@ -42,8 +42,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r11
 	lwz %r19, 0(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 16(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	xor %r19, %r7, %r8
 	xor %r19, %r19, %r9
@@ -71,8 +70,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r15
 	lwz %r19, 4(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 20(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	xor %r19, %r10, %r7
 	xor %r19, %r19, %r8
@@ -100,8 +98,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r14
 	lwz %r19, 8(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 24(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	xor %r19, %r9, %r10
 	xor %r19, %r19, %r7
@@ -129,8 +126,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r12
 	lwz %r19, 12(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 28(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	xor %r19, %r8, %r9
 	xor %r19, %r19, %r10
@@ -158,8 +154,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r11
 	lwz %r19, 16(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 32(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	xor %r19, %r7, %r8
 	xor %r19, %r19, %r9
@@ -187,8 +182,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r15
 	lwz %r19, 20(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 36(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	xor %r19, %r10, %r7
 	xor %r19, %r19, %r8
@@ -216,8 +210,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r14
 	lwz %r19, 24(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 40(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	xor %r19, %r9, %r10
 	xor %r19, %r19, %r7
@@ -245,8 +238,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r12
 	lwz %r19, 28(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 44(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	xor %r19, %r8, %r9
 	xor %r19, %r19, %r10
@@ -274,8 +266,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r11
 	lwz %r19, 32(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 48(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	xor %r19, %r7, %r8
 	xor %r19, %r19, %r9
@@ -303,8 +294,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r15
 	lwz %r19, 36(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 52(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	xor %r19, %r10, %r7
 	xor %r19, %r19, %r8
@@ -332,8 +322,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r14
 	lwz %r19, 40(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 56(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	xor %r19, %r9, %r10
 	xor %r19, %r19, %r7
@@ -361,8 +350,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r12
 	lwz %r19, 44(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 60(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	xor %r19, %r8, %r9
 	xor %r19, %r19, %r10
@@ -403,8 +391,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r11
 	lwz %r19, 48(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 0(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	xor %r19, %r7, %r8
 	xor %r19, %r19, %r9
@@ -445,8 +432,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r15
 	lwz %r19, 52(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 4(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	xor %r19, %r10, %r7
 	xor %r19, %r19, %r8
@@ -487,8 +473,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r14
 	lwz %r19, 56(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 8(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	xor %r19, %r9, %r10
 	xor %r19, %r19, %r7
@@ -529,8 +514,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r12
 	lwz %r19, 60(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 12(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	xor %r19, %r8, %r9
 	xor %r19, %r19, %r10
@@ -575,8 +559,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 0(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 16(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	or %r19, %r7, %r8
 	and %r19, %r19, %r9
@@ -619,8 +602,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 4(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 20(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	or %r19, %r10, %r7
 	and %r19, %r19, %r8
@@ -663,8 +645,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 8(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 24(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	or %r19, %r9, %r10
 	and %r19, %r19, %r7
@@ -707,8 +688,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 12(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 28(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	or %r19, %r8, %r9
 	and %r19, %r19, %r10
@@ -751,8 +731,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 16(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 32(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	or %r19, %r7, %r8
 	and %r19, %r19, %r9
@@ -795,8 +774,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 20(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 36(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	or %r19, %r10, %r7
 	and %r19, %r19, %r8
@@ -839,8 +817,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 24(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 40(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	or %r19, %r9, %r10
 	and %r19, %r19, %r7
@@ -883,8 +860,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 28(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 44(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	or %r19, %r8, %r9
 	and %r19, %r19, %r10
@@ -927,8 +903,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 32(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 48(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	or %r19, %r7, %r8
 	and %r19, %r19, %r9
@@ -971,8 +946,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 36(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 52(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	or %r19, %r10, %r7
 	and %r19, %r19, %r8
@@ -1015,8 +989,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 40(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 56(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	or %r19, %r9, %r10
 	and %r19, %r19, %r7
@@ -1059,8 +1032,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 44(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 60(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	or %r19, %r8, %r9
 	and %r19, %r19, %r10
@@ -1103,8 +1075,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 48(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 0(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	or %r19, %r7, %r8
 	and %r19, %r19, %r9
@@ -1147,8 +1118,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 52(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 4(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	or %r19, %r10, %r7
 	and %r19, %r19, %r8
@@ -1191,8 +1161,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 56(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 8(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	or %r19, %r9, %r10
 	and %r19, %r19, %r7
@@ -1235,8 +1204,7 @@ vg_sm3_compress:
 	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 60(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 12(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	or %r19, %r8, %r9
 	and %r19, %r19, %r10
