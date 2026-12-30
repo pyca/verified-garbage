@@ -21,11 +21,11 @@ import Mathlib.Tactic.Linarith
 /-! # `vg_rsa_crt_values` on PPC64LE: the inverse's tail by words
 
 For a balanced key, `CrtValues.arith` runs the inverse without its doublings
-(`InvBatch.inverseS`) and then `CrtValues.tail`, `y := y 2^K mod m` for
+(`CrtValues.invCallS`) and then `CrtValues.tail`, `y := y 2^K mod m` for
 `K = 5 (3 ν + 2) = 64 Q + T` (`ν = w / 4`): `y`'s words times `2^T` (which
 may be 1) into word `Q` of a zeroed array (`shlLoop_ok`, by `mul` and
 `mulhu`: the model has no shift by a register), and one division by words
-(`KeyDiv.divW_ok`). -/
+(`divBy_ok`, which `d`'s divisions share). -/
 
 @[expose] public section
 
@@ -33,7 +33,7 @@ namespace VG.Proof.Rsa.PPC64LE.CrtValues
 
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa.PPC64LE.Keys
 open VG.Impl.Rsa.PPC64LE.Keys (ptr countLoop seqs copy)
-open VG.Impl.Rsa.PPC64LE.CrtValues (aDR aDQ nArr tailSetup pow2T shlBody tail)
+open VG.Impl.Rsa.PPC64LE.CrtValues (aD aDQ nArr tailSetup pow2T shlBody tail)
 open VG.Proof.Rsa.KeyWorkspace (arr S num arr_disj)
 
 /-! ## `2^T` -/
@@ -176,20 +176,20 @@ namespace VG.Proof.Rsa.PPC64LE.CrtValues
 
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa.PPC64LE.Keys
 open VG.Impl.Rsa.PPC64LE.Keys (ptr countLoop seqs copy)
-open VG.Impl.Rsa.PPC64LE.CrtValues (aDR aDQ nArr tailSetup pow2T shlBody tail)
+open VG.Impl.Rsa.PPC64LE.CrtValues (aD aDQ nArr tailSetup pow2T shlBody tail)
 open VG.Proof.Rsa.KeyWorkspace (arr S num arr_disj)
 
 /-- `tailSetup`, `w = 4 wd`: `K = 5 (3 wd + 2) = 64 Q + T`, `y`'s address, word
-`Q` of `aDR`'s, `T`, `wd + 1` words, no carry and `1`. -/
+`Q` of `aD`'s, `T`, `wd + 1` words, no carry and `1`. -/
 theorem tailSetup_ok {s : State} {B : Addr} {Z w wd : Nat} (h : Ws s B Z w nArr) (hw : w = 4 * wd) :
     WP isa (.block tailSetup) s fun t => Ws t B Z w nArr ∧ t.mem = s.mem ∧
-      t.gpr .r6 = off B (arr w VG.Impl.Rsa.PPC64LE.InvBatch.aY) ∧ t.gpr .r5 = off B (arr w aDR + 8 * ((15 * wd + 10) / 64)) ∧
+      t.gpr .r6 = off B (arr w VG.Impl.Rsa.PPC64LE.InvBatch.aY) ∧ t.gpr .r5 = off B (arr w aD + 8 * ((15 * wd + 10) / 64)) ∧
       t.gpr .r7 = BitVec.ofNat 64 ((15 * wd + 10) % 64) ∧ t.gpr .r8 = BitVec.ofNat 64 (wd + 1) ∧
       t.gpr .r9 = 0 ∧ t.gpr .r12 = BitVec.ofNat 64 1 ∧
       Keep [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r12] s t := by
   have := h.wle
   have hnw := h.nowrap
-  obtain fD := h.arr_fit (j := aDR) (by decide)
+  obtain fD := h.arr_fit (j := aD) (by decide)
   have hS : S w = 4 * (w + 2) := rfl
   rw [tailSetup, List.append_assoc]
   refine ptr_ok h (by decide) (by decide) (by decide) (by decide) ?_
@@ -217,7 +217,7 @@ theorem tailSetup_ok {s : State} {B : Addr} {Z w wd : Nat} (h : Ws s B Z w nArr)
       Nat.mod_eq_of_lt (show 8 * ((15 * wd + 10) / 64) < 2 ^ 64 by omega_using [this])]
     omega_using []
   refine WP.mono (WP.keep [.r0, .r3, .r4, .r5, .r7, .r8, .r9, .r12] (Q := fun u =>
-      u.gpr .r5 = off B (arr w aDR + 8 * ((15 * wd + 10) / 64)) ∧
+      u.gpr .r5 = off B (arr w aD + 8 * ((15 * wd + 10) / 64)) ∧
       u.gpr .r7 = BitVec.ofNat 64 ((15 * wd + 10) % 64) ∧ u.gpr .r8 = BitVec.ofNat 64 (wd + 1) ∧
       u.gpr .r9 = 0 ∧ u.gpr .r12 = BitVec.ofNat 64 1 ∧ u.mem = s.mem) ?_ (by decide))
     fun u ⟨⟨u5, u7, u8, u9, u12, um⟩, ku⟩ => ?_
@@ -234,18 +234,75 @@ namespace VG.Proof.Rsa.PPC64LE.CrtValues
 
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa.PPC64LE.Keys
 open VG.Impl.Rsa.PPC64LE.Keys (ptr countLoop seqs copy)
-open VG.Impl.Rsa.PPC64LE.CrtValues (aDR aDQ nArr tailSetup pow2T shlBody tail)
-open VG.Impl.Rsa.PPC64LE.InvBatch (aY aF aG aMin)
+open VG.Impl.Rsa.PPC64LE.CrtValues (aD aDD aDR aDT aDQ nArr tailSetup pow2T shlBody tail divBy)
+open VG.Impl.Rsa.PPC64LE.InvBatch (aY aMin)
 open VG.Proof.Rsa.PPC64LE.InvBatch (keep_val)
 open VG.Proof.Rsa.KeyWorkspace (arr S num arr_disj)
 
-/-- The registers `tail` changes. -/
-abbrev tailRegs : List Reg := [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
+/-- The registers `divBy` and `tail` change. -/
+abbrev tailRegs : List Reg := [.r24, .r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
+
+/-- `divBy f a r`, `w = 4 wd`, where `f` makes `[aDD]`'s number `n` into `g n`:
+`[aD] mod g [a]` into `[r]`, exact when the divisor's top word (of `wd`) is not zero. -/
+theorem divBy_ok {f : List Instr} {g : Nat → Nat} {s : State} {B : Addr} {Z w wd a r : Nat} (h : Ws s B Z w nArr)
+    (hf : ∀ t, Ws t B Z w nArr → WP isa (.block f) t fun u => Ws u B Z w nArr ∧
+      KeyWorkspace.Keep B w [aDD] [] t.mem u.mem ∧ num u.mem B w aDD = g (num t.mem B w aDD) ∧ Keep opRegs t u)
+    (ha : a < nArr) (ha' : a ≠ aDD) (hr : r < nArr) (hr' : r ≠ aDR)
+    (hw : w = 4 * wd) (hwd : 4 ≤ wd) :
+    WP isa (seqs (divBy f a r)) s fun t => Ws t B Z w nArr ∧
+      KeyWorkspace.Keep B w [aDD, r, aDR, aDT, aDQ] [] s.mem t.mem ∧
+      (g (num s.mem B w a) < 2 ^ (64 * wd) → 2 ^ (64 * (wd - 1)) ≤ g (num s.mem B w a) →
+        num t.mem B w r = num s.mem B w aD % g (num s.mem B w a)) ∧ Keep tailRegs s t := by
+  have := h.wle
+  have nw := h.nowrap
+  obtain fit : ∀ j < nArr, arr w j + S w ≤ 2 ^ 64 := fun j hj => h.fit64 hj
+  obtain fD := fit aDD (by decide)
+  simp only [S] at fD
+  unfold divBy
+  simp only [seqs]
+  rw [WP.seq_iff]
+  refine WP.mono (copy_ok h (by decide) ha (by decide) (Ne.symm ha')) fun t1 ⟨h1, k1, v1, x1, _⟩ => ?_
+  rw [WP.seq_iff]
+  refine WP.mono (hf t1 h1) fun t2 ⟨h2, k2, v2, x2⟩ => ?_
+  rw [WP.seq_iff]
+  refine WP.mono (VG.Proof.Rsa.PPC64LE.KeyDiv.fixTop_ok h2 (m := aDD) (by decide) (by decide) hw hwd)
+    fun t3 ⟨m3, h3, k3⟩ => ?_
+  rw [v1] at v2
+  obtain ft := VG.Proof.Rsa.PPC64LE.KeyDiv.fixTop_val (mem := t2.mem) (B := B) (d := arr w aDD) (wd := wd)
+    (by omega_using [hwd]) (by omega_using [fD, hw, hwd])
+  rw [← m3] at ft
+  obtain ⟨hT, hfix⟩ := ft
+  obtain o3 : Outside B (arr w aDD + 8 * (wd - 1)) 8 t2.mem t3.mem := by
+    rw [m3]; exact writeW_outside _ B _ (by omega_using [fD, hw, hwd])
+  obtain kD : KeyWorkspace.Keep B w [aDD] [] t2.mem t3.mem :=
+    KeyWorkspace.Keep.of_arr (o := aDD) o3 (by simp only [S]; omega_using [hw, hwd]) (by simp)
+  obtain dd3 : num t3.mem B w aD = num s.mem B w aD := by
+    rw [kD.num (by decide) (by simp) (fit _ (by decide)), k2.num (by decide) (by simp) (fit _ (by decide)),
+      k1.num (by decide) (by simp) (fit _ (by decide))]
+  rw [WP.seq_iff]
+  refine WP.mono (VG.Proof.Rsa.PPC64LE.KeyDiv.divWCall_ok h3 (j := aDQ) (top := none) (by decide) (by decide) hw hwd
+    (fun _ hk => by cases hk) hT) fun t4 ⟨v4, h4, x4, k4⟩ => ?_
+  refine WP.mono (copy_ok h4 hr (by decide) (by decide) hr') fun t ⟨ht, k5, v5, x5, _⟩ => ⟨ht, ?_, fun hl hb => ?_, ?_⟩
+  · exact (k1.mono (by simp)).trans ((k2.mono (by simp)).trans ((kD.mono (by simp)).trans
+      ((k4.mono (by simp [aDQ, aDR, aDT])).trans (k5.mono (by simp)))))
+  · obtain hdv : wordsVal t2.mem B (arr w aDD) wd = g (num s.mem B w a) := by
+      rw [wordsVal_eq_val32]
+      exact VG.Proof.Rsa.PPC64LE.MontKey.val32_low v2 (by omega_using [hw])
+        (by rw [show 32 * (2 * wd) = 64 * wd by omega_using []]; exact hl)
+    obtain hX : wordsVal t3.mem B (arr w (aDQ + 4)) (2 * wd) < 2 ^ (64 * VG.Proof.Rsa.PPC64LE.KeyDiv.xw wd none) := by
+      rw [wordsVal_eq_val32]
+      refine Nat.lt_of_lt_of_le (val32_lt _ _ _ _) (Nat.le_of_eq (congrArg (2 ^ ·) ?_))
+      show 32 * (2 * (2 * wd)) = 64 * (2 * wd)
+      omega_using []
+    rw [v5]
+    refine (v4 hX).trans ?_
+    rw [show aDQ + 4 = aD from rfl, show aDQ + 2 = aDD from rfl, dd3, hfix (by rw [hdv]; exact hb), hdv]
+  · exact ((((x1.trans x2).trans k3).trans x4).trans x5).mono (by decide)
 
 /-- `tail`, `w = 4 wd`: `y := y 2^K mod m`, `K = 5 (3 wd + 2)`, exact where
 `m`'s top word (of `wd`) is not zero. -/
 theorem tail_ok {s : State} {B : Addr} {Z w wd : Nat} (h : Ws s B Z w nArr) (hw : w = 4 * wd) (hwd : 4 ≤ wd) :
-    WP isa tail s fun t => Ws t B Z w nArr ∧ KeyWorkspace.Keep B w [aDR, aY, aF, aG, aDQ] [] s.mem t.mem ∧
+    WP isa tail s fun t => Ws t B Z w nArr ∧ KeyWorkspace.Keep B w [aD, aDD, aY, aDR, aDT, aDQ] [] s.mem t.mem ∧
       (num s.mem B w aY < num s.mem B w aMin → num s.mem B w aMin < 2 ^ (64 * wd) →
         2 ^ (64 * (wd - 1)) ≤ num s.mem B w aMin →
         num t.mem B w aY = num s.mem B w aY * 2 ^ (5 * (3 * wd + 2)) % num s.mem B w aMin) ∧
@@ -257,19 +314,18 @@ theorem tail_ok {s : State} {B : Addr} {Z w wd : Nat} (h : Ws s B Z w nArr) (hw 
   have hS : S w = 4 * (w + 2) := rfl
   obtain fit : ∀ j < nArr, arr w j + S w ≤ 2 ^ 64 := fun j hj => h.fit64 hj
   obtain fitZ : ∀ j < nArr, arr w j + S w ≤ Z := fun j hj => h.arr_fit hj
-  obtain fD := fitZ aDR (by decide)
+  obtain fD := fitZ aD (by decide)
   obtain fY := fitZ aY (by decide)
-  obtain fF := fitZ aF (by decide)
-  obtain dYD := arr_disj (w := w) (show aY ≠ aDR by decide)
+  obtain dYD := arr_disj (w := w) (show aY ≠ aD by decide)
   generalize hQ : (15 * wd + 10) / 64 = Q
   generalize hT : (15 * wd + 10) % 64 = T
   obtain hK : 5 * (3 * wd + 2) = 64 * Q + T := by omega_using [hQ, hT]
   obtain hQw : 2 * Q + 2 * (wd + 1) ≤ w := by omega_using [hw, hwd, hQ]
   obtain hT64 : T < 64 := by omega_using [hT]
-  rw [tail]; simp only [seqs]
-  -- `aDR = 0`.
+  rw [tail, wp_seqs_append (by simp) (by simp [divBy])]; simp only [seqs]
+  -- `aD = 0`.
   rw [WP.seq_iff]
-  refine WP.mono (VG.Proof.Rsa.PPC64LE.InvBatch.zeroW_ws_ok h (j := aDR) (by decide) (by decide))
+  refine WP.mono (VG.Proof.Rsa.PPC64LE.InvBatch.zeroW_ws_ok h (j := aD) (by decide) (by decide))
     fun t1 ⟨h1, K1, o1, z1, k1⟩ => ?_
   -- The pointers, `T` and the count.
   rw [WP.seq_iff]
@@ -280,12 +336,11 @@ theorem tail_ok {s : State} {B : Addr} {Z w wd : Nat} (h : Ws s B Z w nArr) (hw 
   rw [WP.seq_iff]
   refine WP.mono (pow2T_ok p7 p12 hT64) fun t3 ⟨q12, m3, k3⟩ => ?_
   obtain h3 := h2.of_keep k3
-  -- `y 2^T` into word `Q` of `aDR`.
-  rw [WP.seq_iff]
-  refine WP.mono (shlLoop_ok (dO := arr w aDR + 8 * Q) (dA := arr w aY) (m := wd + 1) (T := T) h3.scr
+  -- `y 2^T` into word `Q` of `aD`.
+  refine WP.mono (shlLoop_ok (dO := arr w aD + 8 * Q) (dA := arr w aY) (m := wd + 1) (T := T) h3.scr
     (by rw [k3.gpr _ (by decide)]; exact p5) (by rw [k3.gpr _ (by decide)]; exact p6)
     (by rw [k3.gpr _ (by decide)]; exact p8) (by rw [k3.gpr _ (by decide)]; exact p9) q12 hT64
-    (by omega_using []) (by omega_using [hw, this]) (by omega_using [hw, hwd, this, hnw, hS, fD, fY, fF, dYD, hQ, hT, hK, hQw, hT64]) (by omega_using [hw, hwd, this, hnw, hS, fD, fY, fF, dYD, hQ, hT, hK, hQw, hT64]) (by omega_using [hw, hwd, this, hnw, hS, fD, fY, fF, dYD, hQ, hT, hK, hQw, hT64])) fun t4 ⟨v4, o4, k4⟩ => ?_
+    (by omega_using []) (by omega_using [hw, this]) (by omega_using [hw, hwd, this, hnw, hS, fD, fY, dYD, hQ, hT, hK, hQw, hT64]) (by omega_using [hw, hwd, this, hnw, hS, fD, fY, dYD, hQ, hT, hK, hQw, hT64]) (by omega_using [hw, hwd, this, hnw, hS, fD, fY, dYD, hQ, hT, hK, hQw, hT64])) fun t4 ⟨v4, o4, k4⟩ => ?_
   obtain h4 := h3.of_keep k4
   obtain yW : y < m → m < 2 ^ (64 * wd) → wordsVal t3.mem B (arr w aY) (wd + 1) = y := fun hym hmw => by
     rw [m3, m2, wordsVal_eq_val32]
@@ -295,7 +350,7 @@ theorem tail_ok {s : State} {B : Addr} {Z w wd : Nat} (h : Ws s B Z w nArr) (hw 
   obtain hyT : y < m → m < 2 ^ (64 * wd) → y * 2 ^ T < 2 ^ (64 * (wd + 1)) := fun hym hmw => by
     rw [show 64 * (wd + 1) = 64 * wd + 64 by omega_using [], Nat.pow_add]
     exact Nat.mul_lt_mul'' (Nat.lt_trans hym hmw) (Nat.pow_lt_pow_right (by decide) hT64)
-  obtain v4' : y < m → m < 2 ^ (64 * wd) → wordsVal t4.mem B (arr w aDR + 8 * Q) (wd + 1) = y * 2 ^ T :=
+  obtain v4' : y < m → m < 2 ^ (64 * wd) → wordsVal t4.mem B (arr w aD + 8 * Q) (wd + 1) = y * 2 ^ T :=
       fun hym hmw => by
     obtain hyT := hyT hym hmw
     rw [yW hym hmw] at v4
@@ -303,71 +358,40 @@ theorem tail_ok {s : State} {B : Addr} {Z w wd : Nat} (h : Ws s B Z w nArr) (hw 
     · rw [e, Nat.mul_zero, Nat.add_zero] at v4; exact v4
     · have := Nat.le_mul_of_pos_right (2 ^ (64 * (wd + 1))) e
       omega_arith
-  -- `num aDR = y 2^K`.
+  -- `num aD = y 2^K`.
   obtain m13 : t3.mem = t1.mem := by rw [m3, m2]
-  obtain zlow : ∀ i < 2 * Q, w32 t4.mem B (arr w aDR + 4 * i) = 0 := fun i hi => by
+  obtain zlow : ∀ i < 2 * Q, w32 t4.mem B (arr w aD + 4 * i) = 0 := fun i hi => by
     unfold w32
     rw [VG.Proof.Rsa.PPC64LE.InvBatch.Outside.readW32 o4 (by omega_using [hi]) (by omega_using [hnw, hS, fD, hQw, hi]), m13]
     exact z1 i (by omega_using [hQw, hi])
-  obtain zhigh : ∀ i, 2 * Q + 2 * (wd + 1) ≤ i → i < w + 2 → w32 t4.mem B (arr w aDR + 4 * i) = 0 :=
+  obtain zhigh : ∀ i, 2 * Q + 2 * (wd + 1) ≤ i → i < w + 2 → w32 t4.mem B (arr w aD + 4 * i) = 0 :=
     fun i hi1 hi2 => by
       unfold w32
-      rw [VG.Proof.Rsa.PPC64LE.InvBatch.Outside.readW32 o4 (by omega_using [hi1]) (by omega_using [hw, hwd, this, hnw, hS, fD, fY, fF, dYD, hQ, hT, hK, hQw, hi1, hi2]), m13]
+      rw [VG.Proof.Rsa.PPC64LE.InvBatch.Outside.readW32 o4 (by omega_using [hi1]) (by omega_using [hw, hwd, this, hnw, hS, fD, fY, dYD, hQ, hT, hK, hQw, hi1, hi2]), m13]
       exact z1 i hi2
-  obtain nD : y < m → m < 2 ^ (64 * wd) → num t4.mem B w aDR = y * 2 ^ (5 * (3 * wd + 2)) := fun hym hmw => by
-    show val32 t4.mem B (arr w aDR) w = _
-    obtain e1 := val32_append t4.mem B (arr w aDR) (2 * Q) (w - 2 * Q)
-    obtain e2 := val32_append t4.mem B (arr w aDR + 4 * (2 * Q)) (2 * (wd + 1)) (w - 2 * Q - 2 * (wd + 1))
+  obtain nD : y < m → m < 2 ^ (64 * wd) → num t4.mem B w aD = y * 2 ^ (5 * (3 * wd + 2)) := fun hym hmw => by
+    show val32 t4.mem B (arr w aD) w = _
+    obtain e1 := val32_append t4.mem B (arr w aD) (2 * Q) (w - 2 * Q)
+    obtain e2 := val32_append t4.mem B (arr w aD + 4 * (2 * Q)) (2 * (wd + 1)) (w - 2 * Q - 2 * (wd + 1))
     rw [show 2 * Q + (w - 2 * Q) = w by omega_using [hw, hQ]] at e1
     rw [show 2 * (wd + 1) + (w - 2 * Q - 2 * (wd + 1)) = w - 2 * Q by omega_using [hw, hwd, hQ]] at e2
     rw [VG.Proof.Rsa.PPC64LE.InvBatch.val32_zero zlow, Nat.zero_add, e2,
-      show arr w aDR + 4 * (2 * Q) = arr w aDR + 8 * Q by omega_using [], ← wordsVal_eq_val32, v4' hym hmw,
+      show arr w aD + 4 * (2 * Q) = arr w aD + 8 * Q by omega_using [], ← wordsVal_eq_val32, v4' hym hmw,
       VG.Proof.Rsa.PPC64LE.InvBatch.val32_zero (k := w - 2 * Q - 2 * (wd + 1)) (fun i hi => by
-        rw [show arr w aDR + 8 * Q + 4 * (2 * (wd + 1)) + 4 * i = arr w aDR + 4 * (2 * Q + 2 * (wd + 1) + i) by omega_using []]
+        rw [show arr w aD + 8 * Q + 4 * (2 * (wd + 1)) + 4 * i = arr w aD + 4 * (2 * Q + 2 * (wd + 1) + i) by omega_using []]
         exact zhigh _ (by omega_using []) (by omega_using [hi])), Nat.mul_zero, Nat.add_zero] at e1
     rw [e1, hK, Nat.pow_add, ← Nat.mul_assoc, Nat.mul_comm (2 ^ (32 * (2 * Q))),
       show 32 * (2 * Q) = 64 * Q by omega_using [], Nat.mul_assoc]
-  -- `[aY] = 0`, `[aF] = m`, its top word fixed.
-  rw [WP.seq_iff]
-  refine WP.mono (VG.Proof.Rsa.PPC64LE.InvBatch.zeroW_ws_ok h4 (j := aY) (by decide) (by decide))
-    fun t5 ⟨h5, K5, _, _, k5⟩ => ?_
-  rw [WP.seq_iff]
-  refine WP.mono (copy_ok h5 (o := aF) (a := aMin) (by decide) (by decide) (by decide) (by decide))
-    fun t6 ⟨h6, K6, v6, k6, _⟩ => ?_
-  rw [WP.seq_iff]
-  refine WP.mono (VG.Proof.Rsa.PPC64LE.KeyDiv.fixTop_ok h6 (m := aF) (by decide) (by decide) hw hwd)
-    fun t7 ⟨m7, h7, k7⟩ => ?_
-  obtain K14 : KeyWorkspace.Keep B w [aDR] [] s.mem t4.mem := K1.trans (by
-    rw [← m13]; exact KeyWorkspace.Keep.of_arr (o := aDR) (d := 8 * Q) o4 (by omega_using [hS, hQw]) (by simp))
-  obtain o7 : Outside B (arr w aF + 8 * (wd - 1)) 8 t6.mem t7.mem := by
-    rw [m7]; exact writeW_outside _ B _ (by omega_using [hw, hwd, this, hnw, hS, fD, fY, fF, dYD, hQ, hT, hK, hQw, hT64])
-  obtain K7 : KeyWorkspace.Keep B w [aF] [] t6.mem t7.mem :=
-    KeyWorkspace.Keep.of_arr (o := aF) (d := 8 * (wd - 1)) o7 (by omega_using [hS, hQw]) (by simp)
-  obtain K47 : KeyWorkspace.Keep B w [aY, aF] [] t4.mem t7.mem :=
-    (K5.mono (by simp)).trans ((K6.mono (by simp)).trans (K7.mono (by simp)))
-  obtain mF : m < 2 ^ (64 * wd) → wordsVal t6.mem B (arr w aF) wd = m := fun hmw => by
-    rw [wordsVal_eq_val32]
-    refine VG.Proof.Rsa.PPC64LE.MontKey.val32_low (n := w) ?_ (by omega_using [hw])
-      (by rw [show 32 * (2 * wd) = 64 * wd by omega_using []]; exact hmw)
-    show num t6.mem B w aF = m
-    rw [v6, ← hm]
-    exact (keep_val K5 (j := aMin) (k := w) (by omega_using []) (by decide) (by simp) (fit _ (by decide))).trans
-      (keep_val K14 (j := aMin) (k := w) (by omega_using []) (by decide) (by simp) (fit _ (by decide)))
-  obtain ft := VG.Proof.Rsa.PPC64LE.KeyDiv.fixTop_val (mem := t6.mem) (B := B) (d := arr w aF) (wd := wd)
-    (by omega_using [hwd]) (by omega_using [hw, hwd, this, hnw, hS, fD, fY, fF, dYD, hQ, hT, hK, hQw, hT64])
-  rw [← m7] at ft
-  obtain ⟨hTop, hfix⟩ := ft
-  obtain nD7 : y < m → m < 2 ^ (64 * wd) → num t7.mem B w aDR = y * 2 ^ (5 * (3 * wd + 2)) := fun hym hmw =>
-    (keep_val K47 (j := aDR) (k := w) (by omega_using []) (by decide) (by simp) (fit _ (by decide))).trans (nD hym hmw)
+  obtain K14 : KeyWorkspace.Keep B w [aD] [] s.mem t4.mem := K1.trans (by
+    rw [← m13]; exact KeyWorkspace.Keep.of_arr (o := aD) (d := 8 * Q) o4 (by omega_using [hS, hQw]) (by simp))
   -- The division.
-  refine WP.mono (VG.Proof.Rsa.PPC64LE.KeyDiv.divW_ok h7 (a := aDR) (r := aY) (m := aF) (t := aG) (sv := aDQ)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) hw hwd hTop)
-    fun t ⟨tr, ht, kt, mt⟩ => ?_
-  refine ⟨ht, ?_, fun hym hmw hb => ?_, ?_⟩
-  · exact (K14.mono (by simp)).trans ((K47.mono (by simp)).trans (mt.mono (by simp)))
-  · rw [tr, nD7 hym hmw, hfix (by rw [mF hmw]; exact hb), mF hmw]
-  · exact (((((((k1.trans k2).trans k3).trans k4).trans k5).trans k6).trans k7).trans kt).mono (by decide)
+  refine WP.mono (divBy_ok (g := id) h4 (fun t ht => WP.block_nil ⟨ht, KeyWorkspace.Keep.refl _ _ _ _ _, rfl, Keep.refl _ _⟩)
+    (a := aMin) (r := aY) (by decide) (by decide) (by decide) (by decide) hw hwd) fun t ⟨ht, K5, v5, k5⟩ => ?_
+  obtain mF : num t4.mem B w aMin = m := by
+    rw [← hm]; exact keep_val K14 (j := aMin) (k := w) (by omega_using []) (by decide) (by simp) (fit _ (by decide))
+  refine ⟨ht, (K14.mono (by simp)).trans (K5.mono (by decide)), fun hym hmw hb => ?_, ?_⟩
+  · rw [v5 (by rw [mF]; exact hmw) (by rw [mF]; exact hb), mF, nD hym hmw]; rfl
+  · exact ((((k1.trans k2).trans k3).trans k4).trans k5).mono (by decide)
 
 end VG.Proof.Rsa.PPC64LE.CrtValues
 
@@ -375,7 +399,7 @@ namespace VG.Proof.Rsa.PPC64LE.CrtValues
 
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa.PPC64LE.Keys
 open VG.Impl.Rsa.PPC64LE.Keys (seqs)
-open VG.Impl.Rsa.PPC64LE.CrtValues (aDR aDQ nArr tail shape)
+open VG.Impl.Rsa.PPC64LE.CrtValues (aD aDQ nArr tail shape)
 open VG.Proof.Rsa.KeyWorkspace (arr S num)
 open VG.Proof.Rsa.PPC64LE (invBatchArrs)
 
@@ -393,15 +417,15 @@ theorem shape_ok {s : State} {w pL qL : Nat} (hw : s.gpr .r29 = BitVec.ofNat 64 
     exact KeyCheck.shape_bits hw' hp' hq') (by decide)) fun t ⟨⟨h0, hm⟩, k'⟩ => ⟨h0, hm, k'⟩
 
 
-/-- The inverse of `x` modulo `m`: without its doublings (`inverseS`) for a
-balanced key, else by a call of `vg_rsa_inv_batch` (`invCall`). -/
+/-- The inverse of `x` modulo `m`: without its doublings (`invCallS`) for a
+balanced key, else with them (`invCall`). -/
 theorem invB_ok [InvLaw] {s : State} {B : Addr} {Z w pL qL : Nat} (h : Ws s B Z w nArr) (hw : 10 ≤ w)
     (hwe : w % 2 = 0) (h11 : s.gpr .r11 = BitVec.ofNat 64 ((max pL qL + 3) / 4))
     (h20 : s.gpr .r20 = BitVec.ofNat 64 pL) (h22 : s.gpr .r22 = BitVec.ofNat 64 qL) (hpL : 1 ≤ pL)
     (hpw : pL ≤ 4 * w) (hqw : qL ≤ 4 * w) {x m : Nat}
     (hx : num s.mem B w 0 = x) (hxn : x < 2 ^ (32 * ((max pL qL + 3) / 4))) (hm : num s.mem B w 8 = m)
     (hmn : m < 2 ^ (32 * ((max pL qL + 3) / 4))) (hodd : m % 2 = 1) :
-    WP isa (seqs [.block shape, .ite (.zero .d .r0) VG.Impl.Rsa.PPC64LE.InvBatch.inverseS
+    WP isa (seqs [.block shape, .ite (.zero .d .r0) VG.Impl.Rsa.PPC64LE.CrtValues.invCallS
       VG.Impl.Rsa.PPC64LE.CrtValues.invCall]) s fun t => Ws t B Z w nArr ∧
       KeyWorkspace.Keep B w (VG.Impl.Rsa.PPC64LE.Keys.aNM :: invBatchArrs) [] s.mem t.mem ∧
       Keep (.r10 :: InvBatch.kRegs) s t ∧
@@ -422,18 +446,18 @@ theorem invB_ok [InvLaw] {s : State} {B : Addr} {Z w pL qL : Nat} (h : Ws s B Z 
   obtain m1' : num s1.mem B w 8 = m := by rw [m1]; exact hm
   rw [show ∀ x : Prog isa, seqs [x] = x from fun _ => rfl]
   refine WP.ite (s1.gpr .r0 == 0) (eval_zero s1 .r0) (fun hz => ?_) (fun hz => ?_)
-  · -- Balanced: `inverseS`.
+  · -- Balanced: `invCallS`.
     obtain hs := z1.1 (by simpa using hz)
     obtain ⟨p8, hpw2, hpq, p32⟩ := hs
     obtain hν : ((max pL qL + 3) / 4 + 1) / 2 = w / 4 := by omega_using [hw, hwe, hpL, hpw, hqw, this, hn1, hnw, hfit, p8, hpw2, hpq, p32]
-    refine WP.mono (InvLaw.inverseS_ok h1 (by decide) (by decide) hw e11 hn1 hnw hfit x1 hxn m1' hmn hodd)
+    refine WP.mono (invCallS_ok h1 (by decide) (by decide) hw e11 hn1 hnw hfit x1 hxn m1' hmn hodd)
       fun t ⟨ht, Kt, kt, vt⟩ => ?_
     rw [hν] at vt
     rw [m1] at Kt
-    refine ⟨ht, Kt.mono (by decide), (k1.trans kt).mono (by decide), fun hm1 => ?_⟩
+    refine ⟨ht, Kt, (k1.trans kt).mono (by decide), fun hm1 => ?_⟩
     obtain ⟨g, d, l⟩ := vt hm1
     exact ⟨g, fun _ => ⟨d, l⟩, fun hn => absurd ⟨p8, hpw2, hpq, p32⟩ hn⟩
-  · -- Otherwise: a call of the inverse.
+  · -- Otherwise: the doublings too.
     obtain hs : ¬ KeyCheck.Shape w pL qL := fun hs => by simp [z1.2 hs] at hz
     refine WP.mono (invCall_ok h1 (by decide) (by decide) hw e11 hn1 hnw hfit x1 hxn m1' hmn hodd)
       fun t ⟨ht, Kt, kt, vt⟩ => ?_

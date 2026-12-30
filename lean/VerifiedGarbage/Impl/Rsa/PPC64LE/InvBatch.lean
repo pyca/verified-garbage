@@ -48,8 +48,8 @@ count above. So every loop's count and every address depends only on `n`,
 `w` and the base, all in registers, and every choice is a masked selection.
 After `3 ν + 2` batches (`177 ν + 118` divsteps), `a` is brought into
 `[0, m)`, negated if `f < 0` and doubled `5 (3 ν + 2)` times modulo `m` (each
-batch scaled it by `2^(59 - 64)`), and `|f|` is the gcd; `inverseS` leaves
-the doublings to its caller.
+batch scaled it by `2^(59 - 64)`), and `|f|` is the gcd. The doublings are a function of their own
+(`scaleFn`), since a caller may do them another way.
 -/
 
 @[expose] public section
@@ -369,15 +369,17 @@ def finish : Prog isa := .seq finishG finishY
 /-- `gcd(x, m)` alone into array 1, `n` in `r11`: the batches of `f` and `g`, and `|f|`. -/
 def gcd : Prog isa := seqs [init, .loop batchG (.nonzero .d .r3), finishG]
 
-/-- The inverse, `n` in `r11`. -/
-def inverse : Prog isa := seqs [init, .loop batch (.nonzero .d .r3), normalize, doublings, finish]
-
-/-- `inverse` as the code of a function of its own, `vg_rsa_inv_batch`: `n`
-in `r10`, since a call changes `r11`, and copied to `r11`. -/
-def inverseFn : Prog isa := .seq (.block [.addi .r11 .r10 0]) inverse
-
-/-- The inverse without its doublings: `[3] = y` with
-`y 2^(5 (3 ν + 2)) x ≡ gcd(x, m) (mod m)`, for a caller that scales `y` itself. -/
+/-- The inverse without its doublings, `n` in `r11`: `[3] = y` with
+`y 2^(5 (3 ν + 2)) x ≡ gcd(x, m) (mod m)`. -/
 def inverseS : Prog isa := seqs [init, .loop batch (.nonzero .d .r3), normalize, finish]
+
+/-- `inverseS` as the code of a function of its own, `vg_rsa_inv_batch`: `n`
+in `r10`, since a call changes `r11`, and copied to `r11`. -/
+def inverseFn : Prog isa := .seq (.block [.addi .r11 .r10 0]) inverseS
+
+/-- The doublings after `inverseS`, the code of a function of its own,
+`vg_rsa_inv_batch_scale`: `[3] = y 2^(5 (3 ν + 2)) mod m`, from the `y` that
+`inverseS` left in array 6 and the `n` it left in `r10`. -/
+def scaleFn : Prog isa := .seq doublings finishY
 
 end VG.Impl.Rsa.PPC64LE.InvBatch
