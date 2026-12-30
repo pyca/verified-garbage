@@ -18,7 +18,8 @@ mixed addition reads `R`'s `ZZZ` in place of), which is copied to `t5` with
 `D` to `R` (`copyZ`). The mixed addition fails for
 `R = O` and for equal points: with two rounds, the sums never are but at the
 last addition, for two scalars (`Proof/Weierstrass/HambSafeTwo.lean`), whose
-result the caller sets. At the end, `R = (X·ZZZ : Y·ZZ : ZZ·ZZZ)` in
+result the caller sets, and with P-521's three they never are
+(`Proof/P521/HComb63Safe.lean`). At the end, `R = (X·ZZZ : Y·ZZ : ZZ·ZZZ)` in
 projective coordinates (`outOpsZ`), which the caller gives `Y = 1` where
 `Z = 0`.
 

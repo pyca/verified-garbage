@@ -1364,7 +1364,7 @@ vg_p521_mul_g:
 	ori %r11, %r11, 0
 	stw %r11, 1348(%r3)
 	lis %r11, 0
-	ori %r11, %r11, 32512
+	ori %r11, %r11, 256
 	stw %r11, 1352(%r3)
 	lis %r11, 0
 	ori %r11, %r11, 0
@@ -1447,9 +1447,9 @@ vg_p521_mul_g:
 	stb %r6, 6407(%r5)
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 20b
-	li %r30, 2
+	li %r30, 3
 21:
-	addi %r6, %r30, -2
+	addi %r6, %r30, -3
 	cmpldi %cr0, %r6, 0
 	beq %cr0, 22f
 	li %r4, 1720
@@ -1597,30 +1597,30 @@ vg_p521_mul_g:
 	ld %r4, 1712(%r3)
 	std %r4, 2144(%r3)
 22:
-	li %r31, 44
+	li %r31, 29
 23:
 	addi %r31, %r31, -1
-	li %r4, 12
+	li %r4, 18
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	add %r4, %r4, %r30
 	li %r9, 0
 	add %r9, %r9, %r9
-	lbz %r5, 6407(%r4)
+	lbz %r5, 6411(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 6408(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
 	lbz %r5, 6405(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
-	lbz %r5, 6403(%r4)
-	add %r9, %r9, %r5
-	add %r9, %r9, %r9
-	lbz %r5, 6401(%r4)
+	lbz %r5, 6402(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
 	lbz %r5, 6399(%r4)
 	add %r9, %r9, %r5
-	lbz %r10, 6409(%r4)
+	lbz %r10, 6414(%r4)
 	addi %r10, %r10, -1
 	rldicl %r10, %r10, 5, 59
 	xor %r9, %r9, %r10
@@ -1872,11 +1872,11 @@ vg_p521_mul_g:
 	li %r5, 280
 	li %r6, 1576
 	bl {vg_p521_sub_mod_p}
-	li %r4, 12
+	li %r4, 18
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	add %r4, %r4, %r30
-	lbz %r4, 6409(%r4)
+	lbz %r4, 6414(%r4)
 	addi %r10, %r4, -1
 	ld %r4, 1576(%r3)
 	ld %r5, 1288(%r3)
@@ -1932,8 +1932,8 @@ vg_p521_mul_g:
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 1640(%r3)
-	addi %r6, %r30, -2
-	addi %r7, %r31, -43
+	addi %r6, %r30, -3
+	addi %r7, %r31, -28
 	or %r6, %r6, %r7
 	cmpldi %cr0, %r6, 0
 	beq %cr0, 25f
