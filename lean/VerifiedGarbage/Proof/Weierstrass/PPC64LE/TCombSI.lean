@@ -25,7 +25,7 @@ rounds (`roundOpsI`, `TCombR.lean`).
 -/
 
 -- separate module: the inlined comb of the curves of more than 6 words, which only their generator
--- (`Proof/Ecdsa/PPC64LE/MulGS.lean`) uses.
+-- (`Proof/Ecdsa/PPC64LE/MulGT.lean`) uses.
 
 @[expose] public section
 

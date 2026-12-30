@@ -2,17 +2,23 @@ module
 
 public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.TCombHC
 public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.TCombJ
-public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.TCombS
 public import VerifiedGarbage.Impl.Weierstrass.XyzzIP
 
 /-!
 # Hamburg's signed comb of any number of rounds with a top comb, on PPC64LE
 
-`combSL` (`Impl/Weierstrass/PPC64LE/TCombS.lean`) for any number `st` of rounds: over the
-`N = st (w J + w')` bits of `B`, each round doubles the XYZZ accumulator (but in the first), then
-adds the signed entry of a top comb of `w'` teeth, over the bits from `st w J` up, and those of `J`
-combs of `w` teeth, from `J - 1` down. The rounds are one loop over `r30`, the round plus one, from
-`st` down.
+`combTL`: over the `N = st (w J + w')` bits of `B`, in each round `J` combs of `w` teeth from bit `0`
+up, then a top comb of `w'` teeth, so that `N` is (close to) the bit length of the group's order.
+One XYZZ accumulator `(X, Y, ZZ, ZZZ)`: each round doubles it (but in the first; `dblZAIP`,
+dbl-2008-s-1, for any `a`), then adds the signed entry of the top comb, then those of the `J` combs,
+from `J - 1` down, by the incomplete mixed addition (`maddZIP`, madd-2008-s); the first entry of all
+is loaded (`ZZ = ZZZ = 1`). The rounds are one loop over `r30`, the round plus one, from `st` down.
+At the end the accumulator goes to homogeneous coordinates in place (`ztohIP`) and to `R`. No addition
+is of equal or opposite points, for the shapes that the kernel has checked
+(`topCombOk`, `Proof/Weierstrass/HambTopComb.lean`).
+
+The top comb's row follows the `J` rows of `w` teeth in the same table, which the selection reads in
+rows of `2^(w' - 1)` entries.
 
 `combTL` calls the point functions (`zmadd`, `zdbla`, `ztoh`); `combTI` is the same comb for
 coordinates of more than 6 words, which do not fit them: the accumulator in three slots `A` and
@@ -29,6 +35,9 @@ open Point
 namespace TCombCfg
 
 variable (K : TCombCfg)
+
+/-- The top comb: `w'` teeth, the same table. -/
+def topK (w' : Nat) : TCombCfg := { K with w := w', J := 1 }
 
 /-- The top comb's row in the table, in rows of its own `2^(w' - 1)` entries: past the `J` rows of
 `2^(w - 1)`, whose entries it divides. -/
@@ -51,6 +60,12 @@ def roundsT (hb w' st : Nat) (dbl load add : Prog isa) : Prog isa :=
     .seq (.block [.li .r31 K.J]) <|
     .seq (.loop (.seq (.block [decCounter]) <| .seq (K.hentry30 hb st) add) more) <|
     .block [.subi .r30 .r30 1]) (.nonzero .d .r30)
+
+/-- `R = (0 : 1 : 0)` if its `Z` is zero (the sum was `O`, whose Jacobian
+`Z` is zero), with `1` from `Q`'s `Z` (an entry's, Montgomery's one): the
+mask of a nonzero `Z` (`zMask`), and `R` kept under it. -/
+def zeroFix : List Instr :=
+  K.zMask ++ selPt K.L.M.n K.L.R ⟨K.zero, K.Q.z, K.zero⟩ K.L.R
 
 /-- The comb by the point functions: `a` and `3b` (`b` for `a = -3`, `formSetup`) to their slots,
 the rounds, with the accumulator in `P` and `O.z`, then `R = P` in homogeneous coordinates, or
