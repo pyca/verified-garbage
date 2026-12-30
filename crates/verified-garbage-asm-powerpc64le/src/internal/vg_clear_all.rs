@@ -11,18 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_clear_all() {
     core::arch::naked_asm!(
-        r#".base64 "AAAAOCAAgTlCuqZ4AAAmKA=="
-bne %cr0, 20f
-b 21f
+        r#".base64 "AAAAOCAAgTk="
 20:
-.base64 "AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+MLJpnj//8Y4"
-22:
-.base64 "gACMOewHDHyA/6U4///GOAAAJig="
-bne %cr0, 22b
-21:
-23:
 .base64 "AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAIw5wP+lOAAAJSg="
-bne %cr0, 23b
+bne %cr0, 20b
 .base64 "AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxLQBADw0Awh8NAUQvDQHGPw0CSE8NAspfDQNMbw0Dzn8NBECPHQTCnx0FRK8dBca/HQZIzx0Gyt8SAAgE4=""#,
     )
 }

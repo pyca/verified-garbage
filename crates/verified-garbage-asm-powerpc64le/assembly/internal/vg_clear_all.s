@@ -7,38 +7,7 @@
 vg_clear_all:
 	li %r0, 0
 	addi %r12, %r1, 32
-	rldicl %r6, %r5, 55, 9
-	cmpldi %cr0, %r6, 0
-	bne %cr0, 20f
-	b 21f
 20:
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	rldicl %r6, %r5, 57, 7
-	addi %r6, %r6, -1
-22:
-	addi %r12, %r12, 128
-	dcbz %r12, %r0
-	addi %r5, %r5, -128
-	addi %r6, %r6, -1
-	cmpldi %cr0, %r6, 0
-	bne %cr0, 22b
-21:
-23:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -50,7 +19,7 @@ vg_clear_all:
 	addi %r12, %r12, 64
 	addi %r5, %r5, -64
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 23b
+	bne %cr0, 20b
 	li %r5, 0
 	li %r6, 0
 	li %r7, 0

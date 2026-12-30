@@ -200,7 +200,7 @@ def zeroBlocksTr (q : Addr) (j : Nat) : Nat → List Leak
 
 /-- `zeroBlocks k` from `r12 = q + 128 j` zeroes its `k` blocks, within a
 writable region `⟨q, n⟩` that ends past the last of them. -/
-theorem zeroBlocks_run (q : Addr) (n : Nat) (hqn : q.toNat + n ≤ 2 ^ 64) (hn : n < 2 ^ 15) :
+theorem zeroBlocks_run (q : Addr) (n : Nat) (hqn : q.toNat + n ≤ 2 ^ 64) (hn : n < 4096) :
     ∀ (k j : Nat) (u : State), 128 * (j + k) + 128 ≤ n → u.gpr .r0 = 0 →
       u.gpr .r12 = q + BitVec.ofNat 64 (128 * j) → ⟨q, n⟩ ∈ u.wr →
       execBlock isa (zeroBlocks k) u = some ({ u.write .r12 (q + BitVec.ofNat 64 (128 * (j + k))) with
@@ -315,7 +315,7 @@ theorem zeroRegion_runIn (q : Addr) (n B : Nat) (hnB : n ≤ B) (hB : B < 4096) 
       storesAt_run q 0 B (by omega_using [hB]) hqB 16 0 u (by omega) h0 h12' hw]
     simp only [Option.bind_some]
     generalize hu₁ : ({ u with mem := zeroOn (q + BitVec.ofNat 64 0) (8 * 0) (8 * (0 + 16)) u.mem } : State) = u₁
-    rw [zeroBlocks_run q B hqB (by omega_using [hB]) K 0 u₁ (by omega) (by rw [← hu₁]; exact h0)
+    rw [zeroBlocks_run q B hqB hB K 0 u₁ (by omega) (by rw [← hu₁]; exact h0)
       (by rw [← hu₁, Nat.mul_zero]; exact h12') (by rw [← hu₁]; exact hw)]
     simp only [Option.map_some, Option.bind_some]
     generalize hu₂ : ({ u₁.write .r12 (q + BitVec.ofNat 64 (128 * (0 + K))) with

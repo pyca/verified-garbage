@@ -111,180 +111,12 @@ theorem clearLoop_run (q : Addr) (B : Nat) (hB : B < 2 ^ 15) (hqB : q.toNat + B 
       rw [← hu₁] at e'
       exact e'
 
-/-- The trace of `clearBlocks`'s loop from `r12 = q + 128 j`, with `k + 1`
-blocks left. -/
-def clearBlockTr (q : Addr) (j : Nat) : Nat → List Leak
-  | 0 => zeroBlocksTr q j 1 ++ [.branch false]
-  | k + 1 => zeroBlocksTr q j 1 ++ .branch true :: clearBlockTr q (j + 1) k
-
-/-- One turn of the loop zeroes one block. -/
-theorem clearBlock_run (q : Addr) (B : Nat) (hB : B < 2 ^ 15) (hqB : q.toNat + B ≤ 2 ^ 64) (j k M : Nat) (u : State)
-    (hj : 128 * (j + 1) + 128 ≤ B) (hM : 128 ≤ M) (h0 : u.gpr .r0 = 0)
-    (h12 : u.gpr .r12 = q + BitVec.ofNat 64 (128 * j)) (h5 : u.gpr .r5 = BitVec.ofNat 64 M)
-    (h6 : u.gpr .r6 = BitVec.ofNat 64 (k + 1)) (hw : ⟨q, B⟩ ∈ u.wr) :
-    execBlock isa clearBlock u = some ({ u with
-      gpr := fun r => if r = .r6 then BitVec.ofNat 64 k else if r = .r5 then BitVec.ofNat 64 (M - 128)
-        else if r = .r12 then q + BitVec.ofNat 64 (128 * (j + 1)) else u.gpr r
-      mem := zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + 1)) u.mem }, zeroBlocksTr q j 1) := by
-  rw [clearBlock, execBlock_append, zeroBlocks_run q B hqB hB 1 j u hj h0 h12 hw]
-  simp only [Option.bind_some, execBlock, isa, exec_subi (show Reg.r5 ≠ .r0 by decide) (show 128 ≤ 2 ^ 15 by decide),
-    exec_subi (show Reg.r6 ≠ .r0 by decide) (show 1 ≤ 2 ^ 15 by decide), Option.map_some, addrs, List.map_nil,
-    List.append_nil]
-  simp only [State.write, h5, h6, reduceCtorEq, ite_false, Option.some.injEq, Prod.mk.injEq, and_true]
-  cases u
-  simp only [State.mk.injEq, and_true]
-  funext r
-  by_cases h : r = .r6
-  · simp only [h, ite_true]; bv_omega
-  · by_cases h' : r = .r5
-    · simp only [h', reduceCtorEq, ite_false, ite_true]; bv_omega
-    · simp only [h, h', ite_false]
-
-/-- `clearBlocks`'s loop zeroes `k + 1` blocks. -/
-theorem clearBlockLoop_run (q : Addr) (B : Nat) (hB : B < 2 ^ 15) (hqB : q.toNat + B ≤ 2 ^ 64) :
-    ∀ (k j M : Nat) (u : State), 128 * (j + k + 1) + 128 ≤ B → 128 * (k + 1) ≤ M → u.gpr .r0 = 0 →
-      u.gpr .r12 = q + BitVec.ofNat 64 (128 * j) → u.gpr .r5 = BitVec.ofNat 64 M →
-      u.gpr .r6 = BitVec.ofNat 64 (k + 1) → ⟨q, B⟩ ∈ u.wr →
-      ∃ g : Reg → BitVec 64, (∀ r, r ≠ .r5 → r ≠ .r6 → r ≠ .r12 → g r = u.gpr r) ∧
-        g .r12 = q + BitVec.ofNat 64 (128 * (j + k + 1)) ∧ g .r5 = BitVec.ofNat 64 (M - 128 * (k + 1)) ∧
-        Exec isa (.loop (.block clearBlock) (.nonzero .d .r6)) u (clearBlockTr q j k)
-          { u with
-            gpr := g, mem := zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + k + 1)) u.mem }
-  | 0, j, M, u, hk, hM, h0, h12, h5, h6, hw => by
-    have h := clearBlock_run q B hB hqB j 0 M u (by omega_using [hk]) (by omega_using [hM]) h0 h12 h5 h6 hw
-    refine ⟨_, fun r h₁ h₂ h₃ => ?_, ?_, ?_, .loopExit (.block h) ?_⟩
-    · simp only [h₁, h₂, h₃, ite_false]
-    · rfl
-    · rfl
-    · simp only [eval, State.read, ite_true]; rfl
-  | k + 1, j, M, u, hk, hM, h0, h12, h5, h6, hw => by
-    have h := clearBlock_run q B hB hqB j (k + 1) M u (by omega_using [hk]) (by omega_using [hM]) h0 h12 h5 h6 hw
-    generalize hu₁ : ({ u with
-      gpr := fun r => if r = .r6 then BitVec.ofNat 64 (k + 1) else if r = .r5 then BitVec.ofNat 64 (M - 128)
-        else if r = .r12 then q + BitVec.ofNat 64 (128 * (j + 1)) else u.gpr r
-      mem := zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + 1)) u.mem } : State) = u₁ at h
-    have g6 : u₁.gpr .r6 = BitVec.ofNat 64 (k + 1) := by rw [← hu₁]; rfl
-    obtain ⟨g, hg, g12, g5, e⟩ := clearBlockLoop_run q B hB hqB k (j + 1) (M - 128) u₁ (by omega_using [hk])
-      (by omega_using [hM]) (by rw [← hu₁]; exact h0) (by rw [← hu₁]; rfl) (by rw [← hu₁]; rfl) g6
-      (by rw [← hu₁]; exact hw)
-    have hc : isa.eval (.nonzero .d .r6) u₁ = some true := by
-      simp only [eval, State.read, g6, Option.some.injEq, bne_iff_ne, ne_eq]
-      intro h'
-      have := congrArg BitVec.toNat h'
-      rw [show Size.d.bits = 64 from rfl, BitVec.setWidth_eq, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk, hB])] at this
-      simp at this
-    refine ⟨g, fun r h₁ h₂ h₃ => ?_, ?_, ?_, ?_⟩
-    · rw [hg r h₁ h₂ h₃, ← hu₁]; simp only [h₁, h₂, h₃, ite_false]
-    · rw [g12, show j + 1 + k + 1 = j + (k + 1) + 1 by omega_using []]
-    · rw [g5, show M - 128 - 128 * (k + 1) = M - 128 * (k + 1 + 1) by omega_using []]
-    · have e' := Exec.loopNext (.block h) hc e
-      have hm : zeroOn q (blockOff q 1 + 128 * (j + 1)) (blockOff q 1 + 128 * (j + 1 + k + 1)) u₁.mem =
-          zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + (k + 1) + 1)) u.mem := by
-        rw [← hu₁]; funext x
-        simp only [zeroOn]
-        generalize (x - q).toNat = d
-        repeat' split
-        all_goals first | (exfalso; omega) | rfl
-      rw [hm] at e'
-      rw [← hu₁] at e'
-      exact e'
-
-/-- How many times 64 bytes `clearBlocks` moves `r12` on in a region of
-`64 (k + 1)`. -/
-def blocksEnd (k : Nat) : Nat := if 64 * (k + 1) < 512 then 0 else 2 * ((k + 1) / 2 - 1)
-
-/-- The trace of `clearBlocks` in a region of `64 (k + 1)` bytes at `q`. -/
-def clearBlocksTr (q : Addr) (k : Nat) : List Leak :=
-  [] ++ if 64 * (k + 1) < 512 then .branch false :: []
-    else .branch true :: (storesTr (q + BitVec.ofNat 64 0) 0 16 ++ clearBlockTr q 0 ((k + 1) / 2 - 2))
-
-/-- `clearBlocks` leaves `64 (k + 1 - blocksEnd k)` bytes of the region to
-zero, from `r12` on, and what it zeroed is all before them and none outside
-the region: zeroing them too zeroes the region. -/
-theorem clearBlocks_run (q : Addr) (k : Nat) (hB : 64 * (k + 1) < 2 ^ 15) (hqB : q.toNat + 64 * (k + 1) ≤ 2 ^ 64)
-    (u : State) (h0 : u.gpr .r0 = 0) (h12 : u.gpr .r12 = q) (h5 : u.gpr .r5 = BitVec.ofNat 64 (64 * (k + 1)))
-    (hw : ⟨q, 64 * (k + 1)⟩ ∈ u.wr) :
-    blocksEnd k ≤ k ∧ ∃ (g : Reg → BitVec 64) (m : Mem), (∀ r, r ≠ .r5 → r ≠ .r6 → r ≠ .r12 → g r = u.gpr r) ∧
-      g .r12 = q + BitVec.ofNat 64 (64 * blocksEnd k) ∧
-      g .r5 = BitVec.ofNat 64 (64 * (k - blocksEnd k + 1)) ∧
-      zeroOn q (64 * blocksEnd k) (64 * (k + 1)) m = zeroOn q 0 (64 * (k + 1)) u.mem ∧
-      Exec isa clearBlocks u (clearBlocksTr q k) { u with gpr := g, mem := m } := by
-  have hq0 : q + BitVec.ofNat 64 0 = q := BitVec.add_zero q
-  have hsh : ∀ i, i < 64 → (BitVec.ofNat 64 (64 * (k + 1))) >>> i = BitVec.ofNat 64 (64 * (k + 1) / 2 ^ i) := by
-    intro i _
-    apply BitVec.eq_of_toNat_eq
-    have := Nat.div_le_self (64 * (k + 1)) (2 ^ i)
-    rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
-      Nat.mod_eq_of_lt (by omega_using [hB]), Nat.mod_eq_of_lt (by omega_using [hB, this])]
-  have b₁ : execBlock isa [.lsr .d .r6 .r5 9] u = some (u.write .r6 (BitVec.ofNat 64 (64 * (k + 1) / 2 ^ 9)), []) := by
-    simp only [execBlock, isa, exec_lsr_d (show 9 < 64 by decide), h5, hsh 9 (by decide), Option.map_some, addrs,
-      List.map_nil, List.append_nil]
-  by_cases hs : 64 * (k + 1) < 512
-  · simp only [blocksEnd, clearBlocksTr, hs, ite_true]
-    refine ⟨Nat.zero_le _, _, u.mem, fun r _ h₂ _ => ?_, ?_, ?_, rfl, .seq (.block b₁) (.iteF ?_ (.block rfl))⟩
-    · exact RegUpd.gpr_write_of_ne _ _ h₂
-    · exact (RegUpd.gpr_write_of_ne u (BitVec.ofNat 64 (64 * (k + 1) / 2 ^ 9)) (show ¬ Reg.r12 = .r6 by decide)).trans (h12.trans hq0.symm)
-    · exact (RegUpd.gpr_write_of_ne u (BitVec.ofNat 64 (64 * (k + 1) / 2 ^ 9)) (show ¬ Reg.r5 = .r6 by decide)).trans h5
-    · rw [show 64 * (k + 1) / 2 ^ 9 = 0 by omega]
-      simp only [eval, State.read, State.write, ite_true]; rfl
-  · simp only [blocksEnd, clearBlocksTr, hs, ite_false]
-    obtain ⟨K, hK⟩ : ∃ K, (k + 1) / 2 - 2 = K := ⟨_, rfl⟩
-    have hK' : (k + 1) / 2 - 1 = K + 1 := by omega
-    rw [hK, hK']
-    have hb := blockOff_one q
-    generalize hu₁ : u.write .r6 (BitVec.ofNat 64 (64 * (k + 1) / 2 ^ 9)) = u₁ at b₁
-    have g₁ : ∀ r, r ≠ .r6 → u₁.gpr r = u.gpr r := fun r h => by rw [← hu₁]; exact RegUpd.gpr_write_of_ne _ _ h
-    have m₁ : u₁.mem = u.mem := by rw [← hu₁]; rfl
-    have w₁ : u₁.wr = u.wr := by rw [← hu₁]; rfl
-    have hc : isa.eval (.nonzero .d .r6) u₁ = some true := by
-      simp only [eval, State.read, ← hu₁, RegUpd.gpr_write_self, Option.some.injEq, bne_iff_ne, ne_eq]
-      intro h'
-      have := congrArg BitVec.toNat h'
-      rw [show Size.d.bits = 64 from rfl, BitVec.setWidth_eq, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at this
-      replace this : 64 * (k + 1) / 2 ^ 9 = 0 := this
-      omega
-    have b₂ := storesAt_run q 0 (64 * (k + 1)) hB hqB 16 0 u₁ (by omega) ((g₁ _ (by decide)).trans h0)
-      ((g₁ _ (by decide)).trans (h12.trans hq0.symm)) (w₁ ▸ hw)
-    generalize hu₂ : ({ u₁ with mem := zeroOn (q + BitVec.ofNat 64 0) (8 * 0) (8 * (0 + 16)) u₁.mem } : State) = u₂ at b₂
-    have g₂ : u₂.gpr = u₁.gpr := by rw [← hu₂]
-    have h6 : (BitVec.ofNat 64 (64 * (k + 1) / 2 ^ 7)) - BitVec.ofNat 64 1 = BitVec.ofNat 64 (K + 1) := by
-      rw [show 64 * (k + 1) / 2 ^ 7 = K + 1 + 1 by omega]; bv_omega
-    generalize hu₃ : u₂.write .r6 (BitVec.ofNat 64 (K + 1)) = u₃
-    have b₃ : execBlock isa (stores 0 16 ++ [.lsr .d .r6 .r5 7, .subi .r6 .r6 1]) u₁ =
-        some (u₃, storesTr (q + BitVec.ofNat 64 0) 0 16) := by
-      rw [execBlock_append, b₂]
-      simp only [Option.bind_some, execBlock, isa, exec_lsr_d (show 7 < 64 by decide),
-        exec_subi (show Reg.r6 ≠ .r0 by decide) (show 1 ≤ 2 ^ 15 by decide), g₂, g₁ .r5 (by decide), h5,
-        hsh 7 (by decide), RegUpd.gpr_write_self, h6, Option.map_some, addrs, List.map_nil, List.append_nil, ← hu₃,
-        Option.some.injEq, Prod.mk.injEq, and_true]
-      cases u₂; simp only [State.write, State.mk.injEq, and_true]
-      funext r; split <;> rfl
-    have g₃ : ∀ r, r ≠ .r6 → u₃.gpr r = u.gpr r := fun r h => by
-      rw [← hu₃, RegUpd.gpr_write_of_ne _ _ h, g₂, g₁ r h]
-    obtain ⟨g, hg, g12, g5, e⟩ := clearBlockLoop_run q (64 * (k + 1)) hB hqB K 0 (64 * (k + 1)) u₃ (by omega)
-      (by omega) ((g₃ _ (by decide)).trans h0) ((g₃ _ (by decide)).trans (h12.trans (by rw [Nat.mul_zero, hq0])))
-      ((g₃ _ (by decide)).trans h5) (by rw [← hu₃]; exact RegUpd.gpr_write_self ..)
-      (by rw [← hu₃, ← hu₂]; exact w₁ ▸ hw)
-    refine ⟨by omega, g, zeroOn q (blockOff q 1 + 128 * 0) (blockOff q 1 + 128 * (0 + K + 1)) u₃.mem,
-      fun r h₁ h₂ h₃ => (hg r h₁ h₂ h₃).trans (g₃ r h₂), ?_, ?_, ?_, ?_⟩
-    · rw [g12, show 128 * (0 + K + 1) = 64 * (2 * (K + 1)) by omega]
-    · rw [g5, show 64 * (k + 1) - 128 * (K + 1) = 64 * (k - 2 * (K + 1) + 1) by omega]
-    · rw [← hu₃, ← hu₂]
-      funext x
-      simp only [State.write, m₁, hq0, zeroOn]
-      generalize (x - q).toNat = d
-      repeat' split
-      all_goals first | (exfalso; omega) | rfl
-    · have e' := Exec.seq (.block b₁) (.iteT (el := .block []) hc (.seq (.block b₃) e))
-      rw [← hu₃, ← hu₂, ← hu₁] at e' ⊢
-      exact e'
-
 /-- The registers `clearAll` leaves. -/
 def clearG (g : Reg → BitVec 64) : Reg → BitVec 64 := fun r => if r = .r3 ∨ r = .r4 ∨ r ∉ .r0 :: scratchRegs then g r else 0
 
 /-- The trace of `clearAll` in a frame whose region is the `64 (k + 1)` bytes at `q`. -/
 def clearAllTr (q : Addr) (k : Nat) : List Leak := 
-  [] ++ (clearBlocksTr q k ++ (clearLoopTr q (blocksEnd k) (k - blocksEnd k) ++ ([] ++ ([] ++ []))))
+  [] ++ (clearLoopTr q 0 k ++ ([] ++ ([] ++ [])))
 
 /-- `clearAll`, in its caller's frame, whose region `q` is at `r1 + 32`. -/
 theorem clearAll_run (k : Nat) (hk : 64 * (k + 1) < 2 ^ 15) (u : State)
@@ -302,25 +134,21 @@ theorem clearAll_run (k : Nat) (hk : 64 * (k + 1) < 2 ^ 15) (u : State)
   generalize hu₁ : (u.write .r0 0).write .r12 (u.sp + 32) = u₁ at h₁
   have g₁ : ∀ r, r ≠ .r0 → r ≠ .r12 → u₁.gpr r = u.gpr r := fun r a b => by
     rw [← hu₁]; simp only [State.write, a, b, ite_false]
-  obtain ⟨hle, g', m, hg', g12, g5, hm, hb⟩ := clearBlocks_run (u.sp + 32) k hk hq u₁ (by rw [← hu₁]; rfl)
-    (by rw [← hu₁]; rfl) ((g₁ _ (by decide) (by decide)).trans h5) (by rw [← hu₁]; exact hw)
-  obtain ⟨g, hgl, h₂⟩ := clearLoop_run (u.sp + 32) (64 * (k + 1)) hk hq (k - blocksEnd k) (blocksEnd k)
-    { u₁ with gpr := g', mem := m } (by omega_using [hle])
-    ((hg' _ (by decide) (by decide) (by decide)).trans (by rw [← hu₁]; rfl)) g12 g5
-    (by rw [← hu₁]; exact hw)
-  have hg : ∀ r, r ≠ .r5 → r ≠ .r6 → r ≠ .r12 → g r = u₁.gpr r := fun r a b c => (hgl r a c).trans (hg' r a b c)
-  rw [show blocksEnd k + (k - blocksEnd k) + 1 = k + 1 by omega_using [hle], hm] at h₂
+  obtain ⟨g, hg, h₂⟩ := clearLoop_run (u.sp + 32) (64 * (k + 1)) hk hq k 0 u₁ (by omega_using [])
+    (by rw [← hu₁]; rfl) (by rw [← hu₁]; exact (BitVec.add_zero _).symm)
+    ((g₁ _ (by decide) (by decide)).trans h5) (by rw [← hu₁]; exact hw)
+  rw [show 0 + k + 1 = k + 1 by omega_using [], Nat.mul_zero] at h₂
   generalize hu₂ : ({ u₁ with
     gpr := g, mem := zeroOn (u.sp + 32) 0 (64 * (k + 1)) u₁.mem } : State) = u₂ at h₂
   have h₃ := zeroRs_run clearRegs u₂
   have h₄ := last_run { u₂ with gpr := fun r => if r ∈ clearRegs then 0 else u₂.gpr r } true vregs (fun _ => by
     rw [← hu₂]
     show (if Reg.r0 ∈ clearRegs then 0 else g .r0) = 0
-    rw [ite_eq_right (by decide), hg _ (by decide) (by decide) (by decide), ← hu₁]; rfl)
+    rw [ite_eq_right (by decide), hg _ (by decide) (by decide), ← hu₁]; rfl)
   have h₅ := zeroFs_run fregs { u₂ with
     gpr := fun r => if r ∈ clearRegs then 0 else u₂.gpr r
     vpr := fun v => if v ∈ vregs then 0 else u₂.vpr v, ca := false }
-  have e := Exec.seq (.block h₁) (.seq hb (.seq h₂ (.seq (.block h₃) (.seq (.block h₄) (.block h₅)))))
+  have e := Exec.seq (.block h₁) (.seq h₂ (.seq (.block h₃) (.seq (.block h₄) (.block h₅))))
   have es : ({ u₂ with
       gpr := fun r => if r ∈ clearRegs then 0 else u₂.gpr r
       vpr := fun v => if v ∈ vregs then 0 else u₂.vpr v, ca := false
@@ -329,17 +157,16 @@ theorem clearAll_run (k : Nat) (hk : 64 * (k + 1) < 2 ^ 15) (u : State)
         fsr := fun f => if f ∈ fregs then 0 else u.fsr f, mem := zeroOn (u.sp + 32) 0 (64 * (k + 1)) u.mem } := by
     have hr : (fun r => if r ∈ clearRegs then 0 else g r) = clearG u.gpr := by
       funext r
-      have hg0 : g .r0 = 0 := by rw [hg _ (by decide) (by decide) (by decide), ← hu₁]; rfl
+      have hg0 : g .r0 = 0 := by rw [hg _ (by decide) (by decide), ← hu₁]; rfl
       by_cases h0 : r = .r0
       · subst h0; simp only [clearG]; rw [ite_eq_right (by decide), ite_eq_right (by decide)]; exact hg0
       · by_cases hc : r ∈ clearRegs
         · simp only [clearG, hc, ite_true]
           rw [ite_eq_right]; revert hc; cases r <;> decide
         · have h5 : r ≠ .r5 := fun h => hc (h ▸ by decide)
-          have h6 : r ≠ .r6 := fun h => hc (h ▸ by decide)
           have h12 : r ≠ .r12 := fun h => hc (h ▸ by decide)
           simp only [clearG, hc, ite_false]
-          rw [hg r h5 h6 h12, g₁ r h0 h12, ite_eq_left]
+          rw [hg r h5 h12, g₁ r h0 h12, ite_eq_left]
           revert hc h0; cases r <;> decide
     subst hu₂ hu₁
     simp only [hr]
@@ -580,11 +407,11 @@ theorem retAbi_shared {A : Abi isa} (hA : ScrubAbi A) {sig : Sig} {pre : Curry (
 /-- The stack the shared cleanup uses, and the functions it calls. -/
 theorem depth_scrubAllShared {rb n : Nat} {c : Prog isa} :
     (scrubAllShared rb n c).ppc64leDepth ≤ max c.ppc64leDepth n := by
-  simp only [scrubAllShared, clearTail, clearAll, clearBlocks, Code.ppc64leDepth, frameBytes]
+  simp only [scrubAllShared, clearTail, clearAll, Code.ppc64leDepth, frameBytes]
   omega_using []
 
 theorem inames_scrubAllShared {rb n : Nat} {c : Prog isa} : inames (scrubAllShared rb n c) = inames c := by
-  simp only [scrubAllShared, clearTail, clearAll, clearBlocks, inames, List.append_nil]
+  simp only [scrubAllShared, clearTail, clearAll, inames, List.append_nil]
 
 /-! ## A contract with more stack -/
 
