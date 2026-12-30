@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Ed25519.X86.FieldMemory
 # Verification's equation with 4-bit windows
 
 Verification may leak its inputs, so its scalars `S` and `k` are public. It
-computes `[k]A - [S]B` with one chain of doublings (`dblOps`, `dbl-2008-hwcd`),
+computes `[k]A - [S]B` with one chain of doublings (calls of `vg_ed25519_r32_double`),
 four per 4-bit window of the scalars (a loop, `doubleWindow`), from the top: each window adds `[a]A`
 for `k`'s digit `a` from a table of `[1]A … [15]A` built at run time (byte
 1024), and `[-b]B` for `S`'s digit `b` from a table copied from the static
@@ -48,30 +48,15 @@ def pointTableRead (o : Nat) : List Instr :=
 def pointTableWrite (o : Nat) : List Instr :=
   [.mov .edx (.reg .edi), .alu .add .edx (.imm (BitVec.ofNat 32 o))] ++ pointToTable
 
-/-- Doubles slots 0–3 in place with `dbl-2008-hwcd` (for `a = -1`): `A = X²`, `B = Y²`,
-`C = 2Z²`, `E = 2XY`, `G = B - A`, `F = C - G`, `H = A + B`, and `X = EF`, `Y = GH`,
-`Z = FG`, `T = EH`. -/
-def dblOps : List FieldOp :=
-  [.mul 8 0 0, .mul 9 1 1, .mul 10 2 2, .add 10 10 10, .mul 11 0 1, .add 11 11 11,
-    .sub 12 9 8, .sub 13 10 12, .add 14 8 9, .mul 0 11 13, .mul 1 12 14, .mul 2 13 12,
-    .mul 3 11 14]
-
-/-- One doubling. -/
-def dbl : Prog isa := .block (fieldCode dblOps)
-
-/-- The working-space word that holds `esi` across a window's doublings, which sum their
-columns in `esi`. -/
+/-- The working-space word that holds `esi` across the final comparison, whose field code sums
+its columns in `esi`. -/
 def WCNT : Nat := 936
 
-/-- A doubling, then `2³⁰` added to the word `WCNT`. -/
-def dblStep : List Instr :=
-  fieldCodeS dblOps ++ [.mov .eax (.mem (sc WCNT)), .alu .add .eax (.imm 0x40000000), .store (sc WCNT) .eax]
-
-/-- Four doublings, in a loop counted by the top two bits of `esi` (the byte counter, below
-`2³⁰`), kept in the word `WCNT`: adding `2³⁰` carries out of them the fourth time, leaving the
-count as it was, which goes back to `esi`. -/
+/-- Four doublings, calls of `vg_ed25519_r32_double`, in a loop counted by the top two bits of
+`esi` (the nibble counter, below `2³⁰`): adding `2³⁰` carries out of them the fourth time,
+leaving the count as it was. -/
 def doubleWindow : Prog isa :=
-  .seq (.block [.store (sc WCNT) .esi]) (.seq (.loop (.block dblStep) .ae) (.block [.mov .esi (.mem (sc WCNT))]))
+  .loop (.seq Point32.doubleCall (.block [.alu .add .esi (.imm 0x40000000)])) .ae
 
 /-- `A` from byte 7680 into slots 0–3 and into the table's entry 0; the counter `esi` = 1. -/
 def aTableInit : List Instr := pointTableRead 7680 ++ pointTableWrite 1024 ++ [.mov .esi (.imm 1)]
