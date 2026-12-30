@@ -84,7 +84,7 @@ namespace VG.Proof.Ecdsa.Arm.Fn
 open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- A state that satisfies verification's precondition with `n` bytes of stack. -/
-theorem verify_sat (u : Bool) {n : Nat} (hn : n = 128 ∨ n = 144) :
+theorem verifyP224_sat (u : Bool) {n : Nat} (hn : n = 128 ∨ n = 144) :
     ∃ s, (Spec.Ecdsa.P224.inst.verifyHashContract
       (abi.withConsts (Proof.Ecdsa.Verify.Arm.P224.combVerifyK u)) n).pre s := by
   rcases hn with rfl | rfl <;> cases u <;>
@@ -102,7 +102,7 @@ theorem verifyP224 (hC : Weierstrass.Law Spec.P224.curve) (u : Bool) :
     (by cases u; exacts [Proof.Ecdsa.Verify.Arm.P224.combVerify_verified hC,
       Proof.Ecdsa.Verify.Arm.P224.combVerifyU_verified hC])
     Proof.Ecdsa.Verify.Arm.P224.convert_taint (P224.Scrub.verify_flat u)
-    (Proof.Ecdsa.Verify.Arm.P224.hash_sat u) (verify_sat u (.inl rfl)) (verify_sat u (.inr rfl))
+    (Proof.Ecdsa.Verify.Arm.P224.hash_sat u) (verifyP224_sat u (.inl rfl)) (verifyP224_sat u (.inr rfl))
     (by cases u <;> decide)
 
 /-- `vg_ecdsa_p224_sign`, or with `u` `vg_ecdsa_p224_sign_umaal`, given the group law. -/

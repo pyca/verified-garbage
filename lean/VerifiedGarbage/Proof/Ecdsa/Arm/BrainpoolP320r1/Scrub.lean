@@ -20,7 +20,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
-# ECDSA over BrainpoolP320r1 on 32-bit ARM, without secret residue
+# ECDSA over brainpoolP320r1 on 32-bit ARM, without secret residue
 
 Both variants of `vg_ecdsa_brainpoolp320r1_verify` share one body, which calls the
 field operations by their addresses, from a frame that holds those within the hash's
@@ -84,7 +84,7 @@ namespace VG.Proof.Ecdsa.Arm.Fn
 open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- A state that satisfies verification's precondition with `n` bytes of stack. -/
-theorem verify_sat (u : Bool) {n : Nat} (hn : n = 128 ∨ n = 144) :
+theorem verifyBrainpoolP320r1_sat (u : Bool) {n : Nat} (hn : n = 128 ∨ n = 144) :
     ∃ s, (Spec.Ecdsa.BrainpoolP320r1.inst.verifyHashContract
       (abi.withConsts (Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.combVerifyK u)) n).pre s := by
   rcases hn with rfl | rfl <;> cases u <;>
@@ -102,7 +102,7 @@ theorem verifyBrainpoolP320r1 (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) 
     (by cases u; exacts [Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.combVerify_verified hC,
       Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.combVerifyU_verified hC])
     Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.convert_taint (BrainpoolP320r1.Scrub.verify_flat u)
-    (Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.hash_sat u) (verify_sat u (.inl rfl)) (verify_sat u (.inr rfl))
+    (Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.hash_sat u) (verifyBrainpoolP320r1_sat u (.inl rfl)) (verifyBrainpoolP320r1_sat u (.inr rfl))
     (by cases u <;> decide)
 
 /-- `vg_ecdsa_brainpoolp320r1_sign`, or with `u` `vg_ecdsa_brainpoolp320r1_sign_umaal`, given the group law. -/

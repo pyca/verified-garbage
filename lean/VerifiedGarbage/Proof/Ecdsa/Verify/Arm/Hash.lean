@@ -53,11 +53,11 @@ Untrusted: everything here is checked by Lean. As on RISC-V
   constant time by taint tracking for the conversion and the loads (the
   stack arguments are public: `argTaint`), and the verification's own
   constant time for the rest;
-* `verifyHash_verified_nil`, `verifyHash_verified_cons`: under the contracts
-  of `Spec/`, with the buffer in a frame on the stack
-  (`Verified.stackScratchL`, and `Verified.stackScratchC` for a verification
-  with tables), from a state satisfying the verification's precondition
-  (`hashSat_nil`, `hashSat_cons`).
+* `hashed_verified_cons`: under the contracts of `Spec/`, given the buffer,
+  and `hashSat_cons`, a state satisfying the precondition, from one for the
+  verification. The buffer's frame on the stack (`Verified.stackScratchFns`)
+  and the call of the body that a curve's variants share follow in
+  `Proof/Ecdsa/Verify/Arm/Shared.lean`.
 -/
 
 @[expose] public section
@@ -1413,23 +1413,6 @@ theorem Verified.stackScratchFns {c : Prog isa} {f : String} {fs : List String}
   exact ⟨h₁, fun _ _ _ _ _ _ a b p => h₂ _ _ _ _ _ _ a b (pub_fns.mp p), hsat⟩
 
 end
-
-/-- `vg_ecdsa_<curve>_verify` under `abi.withConsts`, from the verification of the `len` bytes. -/
-theorem verifyHash_verified_cons {I : Spec.Ecdsa.Instance} {wide : Bool} {core : Prog isa}
-    {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
-    (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcore : Verified target core (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0))
-    (htc : ∃ hc, (VG.Taint.check taint (argTaint [.r0, .r1, .r2, .r3] 8) (convert I.curve.len wide) hc).isSome = true)
-    (hsat : ∃ s, (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 96).pre s) :
-    Verified target (verifyHash I.curve.len wide core) (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 96) := by
-  obtain ⟨s₀, h₀⟩ := hsat
-  exact Verified.stackScratchC (sig := I.verifyHashSig) (nm := "buf") (e := .u8) (n := 80) (m := 1)
-    (bytes := frameBytes) (pre := Curry.const (fun _ => True) _) (post := hPost I) (wa := true) (stack := 0)
-    (hashed_verified_cons hL h66 hcore htc ⟨_, narrowC_pre (hash_scratchOnStack I) (hash_nsaa I) (hash_locs I)
-      hash_fits (pre_local I) h₀⟩)
-    (hash_scratchOnStack I) (hash_nsaa I) (hash_locs I) hash_fits (pre_local I)
-    (fun vs m₁ m₂ m' r hl hb => post_local I vs m₁ m₂ m' r hl hb)
-    (fun vs mm m₁ m₂ r hl _ _ => hPost_out I vs mm m₁ m₂ r hl) ⟨s₀, pre_leak.mp h₀⟩ rfl (leak_local I)
 
 /-! ## Satisfiability -/
 

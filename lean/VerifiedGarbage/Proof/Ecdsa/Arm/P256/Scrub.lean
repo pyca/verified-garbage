@@ -84,7 +84,7 @@ namespace VG.Proof.Ecdsa.Arm.Fn
 open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- A state that satisfies verification's precondition with `n` bytes of stack. -/
-theorem verify_sat (u : Bool) {n : Nat} (hn : n = 128 ∨ n = 144) :
+theorem verifyP256_sat (u : Bool) {n : Nat} (hn : n = 128 ∨ n = 144) :
     ∃ s, (Spec.Ecdsa.P256.inst.verifyHashContract
       (abi.withConsts (Proof.Ecdsa.Verify.Arm.P256.combVerifyK u)) n).pre s := by
   rcases hn with rfl | rfl <;> cases u <;>
@@ -102,7 +102,7 @@ theorem verifyP256 (hC : Weierstrass.Law Spec.P256.curve) (u : Bool) :
     (by cases u; exacts [Proof.Ecdsa.Verify.Arm.P256.combVerify_verified hC,
       Proof.Ecdsa.Verify.Arm.P256.combVerifyU_verified hC])
     Proof.Ecdsa.Verify.Arm.P256.convert_taint (P256.Scrub.verify_flat u)
-    (Proof.Ecdsa.Verify.Arm.P256.hash_sat u) (verify_sat u (.inl rfl)) (verify_sat u (.inr rfl))
+    (Proof.Ecdsa.Verify.Arm.P256.hash_sat u) (verifyP256_sat u (.inl rfl)) (verifyP256_sat u (.inr rfl))
     (by cases u <;> decide)
 
 /-- `vg_ecdsa_p256_sign`, or with `u` `vg_ecdsa_p256_sign_umaal`, given the group law. -/
