@@ -83,7 +83,7 @@ open VG.Proof.X25519.Arm (Rest clob wp_movw)
 
 theorem mulO_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {S W : List Slot} (hl : LimOn s.mem b S)
     (o x y : Slot) (hx : x ∈ S) (hy : y ∈ S) (hw : o ∈ W) :
-    WP isa (mulP umaal o x y) s fun t => Rest clob s t ∧ Frame (wRegions b W) s.mem t.mem ∧ LimOn t.mem b (o :: S) ∧
+    WP isa (mulP true o x y) s fun t => Rest clob s t ∧ Frame (wRegions b W) s.mem t.mem ∧ LimOn t.mem b (o :: S) ∧
       env t.mem b = opMul o x y (env s.mem b) :=
   fieldOpOn_ok hc hl (.mul o x y) rfl (fun i hi => by
     rcases List.mem_cons.mp hi with rfl | hi
@@ -95,7 +95,7 @@ theorem sqLoopO_ok {s₀ : State} {base : BitVec 32} (hc : Ctx base s₀) (o : S
     ∀ m s, 1 ≤ m → m ≤ n → Rest (.r10 :: clob) s₀ s → Frame (wRegions base W) s₀.mem s.mem →
       LimOn s.mem base (o :: S) → s.gpr .r10 = BitVec.ofNat 32 m →
       env s.mem base = Fun.update (env s₀.mem base) o (VG.Proof.X25519.sqn x (n - m)) →
-      WP isa (.loop (.seq (mulP umaal o o o) (.block [.subs .r10 .r10 (.imm 1)])) .ne) s fun t =>
+      WP isa (.loop (.seq (mulP true o o o) (.block [.subs .r10 .r10 (.imm 1)])) .ne) s fun t =>
         Rest (.r10 :: clob) s₀ t ∧ Frame (wRegions base W) s₀.mem t.mem ∧ LimOn t.mem base (o :: S) ∧
         env t.mem base = Fun.update (env s₀.mem base) o (VG.Proof.X25519.sqn x n) := by
   intro m s h1 h2 hr hf hl hb he
@@ -131,22 +131,43 @@ theorem sqn_sq (x : Spec.X25519.Fe) : ∀ m, VG.Proof.X25519.sqn (x * x) m = VG.
     show VG.Proof.X25519.sqn (x * x) m * VG.Proof.X25519.sqn (x * x) m = _
     rw [sqn_sq x m]; rfl
 
-theorem sqrFn_noCalls (umaal : Bool) (o : Slot) : (sqrFn umaal o).noCalls = true := by
-  cases umaal <;> simp [sqrFn, asFn, sqLoop, mulP, Impl.Ed25519.Arm.mulIn, mulBodyU, Impl.X25519.Arm.mulAt,
-    Impl.Ed25519.Arm.mul, Code.noCalls]
-
-/-- `vg_gf25519_r16_sqr{o}`, entered with `n` in `r10`: slot `o` squared `n`
+/-- `vg_gf25519_r16_sqr{o}_umaal`, entered with `n` in `r10`: slot `o` squared `n`
 times. -/
 theorem sqrFn_ok {b : BitVec 32} (o : Slot) {n : Nat} (hn : 1 ≤ n) (hn' : n < 65536) {s : State}
     (hc : Ctx b s) (hl : AllLim s.mem b) (h10 : s.gpr .r10 = BitVec.ofNat 32 n) :
-    WP isa (sqrFn umaal o) s fun t => Rest fnClob s t ∧ Frame [FA b] s.mem t.mem ∧ AllLim t.mem b ∧
+    WP isa (sqrFn o) s fun t => Rest fnClob s t ∧ Frame [FA b] s.mem t.mem ∧ AllLim t.mem b ∧
       env t.mem b = opSqn o o n (env s.mem b) :=
   WP.mono (asFnG_ok (c := true) (R := .r10 :: clob) (S := o :: allSlots) (W := [o]) (f := opSqn o o n)
       (fun r hr => by revert r; decide)
-      (fun s₁ hc₁ hl₁ hg => sqLoopO_ok (umaal := umaal) hc₁ o allSlots (List.mem_singleton_self o) (env s₁.mem b o) n hn' n s₁
+      (fun s₁ hc₁ hl₁ hg => sqLoopO_ok hc₁ o allSlots (List.mem_singleton_self o) (env s₁.mem b o) n hn' n s₁
         hn (Nat.le_refl _) (Rest.refl _ _) (Frame.refl _ _) hl₁ (by rw [hg]; exact h10)
         (by rw [Nat.sub_self]; exact (Fun.update_eq_self _ _).symm)) hc (LimOn.of_all hl _))
     fun _ ⟨hr, hf, hl', he⟩ => ⟨hr, frameS_FA hf, hl'.all fun i => List.mem_cons_of_mem _ (mem_allSlots i), he⟩
+
+/-- `sqLoop` without `umaal`, whose products are calls, entered with `n` in `r10`. -/
+theorem sqLoopCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) (o : Slot) {n : Nat}
+    (hn : 1 ≤ n) (hn' : n < 65536) (h10 : s.gpr .r10 = BitVec.ofNat 32 n) :
+    WP isa (sqLoop false o) s fun t => IKeep b s t ∧ AllLim t.mem b ∧
+      env t.mem b = opSqn o o n (env s.mem b) := by
+  refine WP.loop (M := isa) (Inv := fun m (t : State) =>
+    1 ≤ m ∧ m ≤ n ∧ IKeep b s t ∧ AllLim t.mem b ∧ t.gpr .r10 = BitVec.ofNat 32 m ∧
+    env t.mem b = opSqn o o (n - m) (env s.mem b)) ?_
+    n s ⟨hn, Nat.le_refl _, ⟨Rest.refl _ _, Frame.refl _ _⟩, hl, h10, by
+      rw [Nat.sub_self]; exact (Fun.update_eq_self _ _).symm⟩
+  intro m t ⟨h1, h2, hk, hlt, hb, he⟩
+  obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega_using [h1]⟩
+  refine WP.seq (WP.mono (mulcI_ok (umaal := false) (hk.ctx hc) hlt o o o) fun u ⟨ku, lu, bu, eu⟩ => ?_)
+  refine WP.mono (decR10_ok (by omega_using [hn', h2]) (bu.trans hb)) fun v ⟨bv, zv, rv, mv⟩ => ?_
+  have kv : IKeep b s v := hk.trans (ku.trans (IKeep.of_counter rv mv))
+  have lv : AllLim v.mem b := by rw [mv]; exact lu
+  have ev : env v.mem b = opSqn o o (n - m) (env s.mem b) := by
+    rw [mv, eu, he, opSqn, opMul_update, opSqn, show n - m = (n - (m + 1)) + 1 by omega_using [h2]]
+    rfl
+  simp only [VG.Arm.eval, zv]
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · exact .inl ⟨rfl, kv, lv, ev⟩
+  · exact .inr ⟨by simp only [decide_eq_false (by omega_using [hm] : m ≠ 0), Bool.not_false],
+      m, by omega_using [], by omega_using [hm], by omega_using [h2], kv, lv, bv, ev⟩
 
 /-- `sqrCall o n`: slot `o` squared `n` times. -/
 theorem sqrCallI (base : BitVec 32) (o : Slot) (n : Nat) (hn : 1 ≤ n) (hn' : n < 65536) :
@@ -161,8 +182,10 @@ theorem sqrCallI (base : BitVec 32) (o : Slot) (n : Nat) (hn : 1 ≤ n) (hn' : n
   have k1 : IKeep base s s1 := IKeep.of_counter (h1.rest (by decide)) h1.mem
   have hc1 : Ctx base s1 := k1.ctx hc
   have hl1 : AllLim s1.mem base := by rw [h1.mem]; exact hl
+  cases umaal
+  · exact WP.mono (sqLoopCall_ok hc1 hl1 o hn hn' b1) fun t ⟨kt, lt, et⟩ => ⟨k1.trans kt, lt, by rw [et, h1.mem]⟩
   refine WP.mono (fnCallG_ok (fun t ht hlt h10 => sqrFn_ok o hn hn' ht hlt (h10.trans b1))
-    (sqrFn_noCalls umaal o) hc1 hl1) fun t ⟨kt, lt, et⟩ => ⟨k1.trans ⟨kt.rest.mono (by decide), kt.frame⟩, lt, ?_⟩
+    hc1 hl1) fun t ⟨kt, lt, et⟩ => ⟨k1.trans ⟨kt.rest.mono (by decide), kt.frame⟩, lt, ?_⟩
   rw [et, h1.mem]
 
 /-- `sqnLoop o n`: slot `o` squared `n` times. -/

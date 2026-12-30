@@ -172,8 +172,8 @@ def combSelect : Prog isa :=
 
 /-- The entry in slots 4–6 negated if the digit is negative: `Y - X` and `Y + X` exchanged,
 and `2dT` with `0 - 2dT` (in slot 7, from the zero in slot 21), under the sign's mask. -/
-def combNeg : Prog isa :=
-  .seq (fieldCode false [.sub 7 21 6]) (.block ([.ldr .r9 .r0 SGN] ++ swapFields [(4, 5), (6, 7)]))
+def combNeg (umaal : Bool) : Prog isa :=
+  .seq (fieldCode umaal [.sub 7 21 6]) (.block ([.ldr .r9 .r0 SGN] ++ swapFields [(4, 5), (6, 7)]))
 
 /-! ## The addition -/
 
@@ -199,7 +199,7 @@ digit, added to the accumulator. Z is clear while the pass has another step. -/
 def combStep (umaal : Bool) : Prog isa :=
   .seq (.block combDigit) <|
   .seq combSelect <|
-  .seq combNeg <|
+  .seq (combNeg umaal) <|
   .seq (fieldCode umaal addAffineOps) (.block stepNext)
 
 /-- Five doublings, with the counter `r10`, which `passEnd` then sets, then the `T` of the last. -/

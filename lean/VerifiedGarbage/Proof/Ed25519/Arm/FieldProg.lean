@@ -20,6 +20,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.X25519.Arm.Pass
 public import VerifiedGarbage.Impl.Ed25519.Arm.MulFn
+import VerifiedGarbage.Proof.Mont.Arm.Step
 
 /-! ### `Ed25519.Arm.MulFnFinal`, which this module and modules that import it used -/
 
@@ -33,7 +34,7 @@ section
 # `vg_gf25519_r16_mul` on ARMv7: the rows
 
 Untrusted: everything here is checked by Lean. The rows of `mulBody` are
-X25519's (`row_ok`), but with the operands through pointers: `a_i` at `r10`,
+X25519's (`row_ok`), but with the operands through pointers: `a_i` at `lr`,
 which moves up a word a row, and `b` at `r12` (`mulRow_ok`, the invariant
 `MulInv`: after `i` rows, `acc[0, i + 16)` holds the limbs of `x_{<i} · y`);
 `r8` keeps the pointer to the result.
@@ -46,7 +47,7 @@ namespace VG.Proof.Ed25519.Arm
 open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
 
 /-- The registers the product changes. -/
-abbrev mulClob : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12]
+abbrev mulClob : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r12, .lr]
 
 /-- After `i` rows of the product of `[x]` and `[y]` into `[o]`, from `s0`. -/
 structure MulInv (e : Nat) (b : BitVec 32) (o x y : Nat) (s0 : State) (i : Nat) (s : State) : Prop where
@@ -56,7 +57,7 @@ structure MulInv (e : Nat) (b : BitVec 32) (o x y : Nat) (s0 : State) (i : Nat) 
   r7 : s.gpr .r7 = b + BitVec.ofNat 32 (4 * i)
   r8 : s.gpr .r8 = b + BitVec.ofNat 32 o
   r9 : s.gpr .r9 = BitVec.ofNat 32 (16 - i)
-  r10 : s.gpr .r10 = b + BitVec.ofNat 32 (x + 4 * i)
+  lr : s.gpr .lr = b + BitVec.ofNat 32 (x + 4 * i)
   r12 : s.gpr .r12 = b + BitVec.ofNat 32 y
   frame : Frame [⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩] s0.mem s.mem
   lt : ∀ k < i + 16, accw ACC s.mem (State.addr b) k < 65536
@@ -93,7 +94,7 @@ theorem mulSetup_ok {o x y : Nat} {s : State}
   · rw [u7.other _ (by decide), u6.gpr, hc5.r0]; exact (BitVec.add_zero b).symm
   · rw [hr7.gpr .r8 (by decide), u4.other _ (by decide), u3.other _ (by decide), u2.other _ (by decide),
       u1.gpr, e0, h1]; rfl
-  · rw [hr7.gpr .r10 (by decide), u4.other _ (by decide), u3.other _ (by decide), u2.gpr,
+  · rw [hr7.gpr .lr (by decide), u4.other _ (by decide), u3.other _ (by decide), u2.gpr,
       u1.other _ (by decide), u1.other _ (by decide), e0, h2]; rfl
   · rw [hr7.gpr .r12 (by decide), u4.other _ (by decide), u3.gpr, u2.other _ (by decide),
       u2.other _ (by decide), u1.other _ (by decide), u1.other _ (by decide), e0, h3]; rfl
@@ -117,7 +118,7 @@ theorem mulRow_ok {o x y : Nat} (hx : x + 64 ≤ ACC) (hy : y + 64 ≤ ACC) {s0 
       rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by omega_arith)
   simp only [mulRow, List.cons_append, List.nil_append]
   refine wp_ldr (a := State.addr b + BitVec.ofNat 64 (x + 4 * i)) (by decide)
-    (by rw [h.r10, BitVec.add_zero]; exact addr_add (by omega_arith))
+    (by rw [h.lr, BitVec.add_zero]; exact addr_add (by omega_arith))
     (h.ctx.inR (by omega_arith)) fun s1 u1 => ?_
   refine wp_mov (op2_imm (by decide)) fun s2 u2 => ?_
   obtain hr2 : Rest [.r1, .r5] s s2 := (u1.rest (by decide)).trans (u2.rest (by decide))
@@ -148,13 +149,12 @@ theorem mulRow_ok {o x y : Nat} (hx : x + 64 ≤ ACC) (hy : y + 64 ≤ ACC) {s0 
     refine wp_ldr (a := State.addr b + BitVec.ofNat 64 (y + 4 * k)) (by omega_arith)
       (by rw [hp'.rest.gpr _ (by decide), e11, addB hfit (by omega_arith)]) (hc'.inR (by omega_arith))
       fun t1 v1 => ?_
-    refine wp_mul fun t2 v2 => ?_
     refine wp_ldr (a := State.addr b + BitVec.ofNat 64 (4 * i + (ACC + 4 * k))) (by omega_arith)
-      (by rw [v2.other _ (by decide), v1.other _ (by decide), hp'.rest.gpr _ (by decide), e7,
-        addB hfit (by omega_arith)]) (by rw [v2.rd, v2.wr, v1.rd, v1.wr]; exact hc'.inR (by omega_arith))
-      fun t3 v3 => ?_
-    refine wp_dp (op2_reg _ _) fun t4 v4 => WP.block_nil ⟨?_, ?_, by
-      rw [v4.mem, v3.mem, v2.mem, v1.mem]⟩
+      (by rw [v1.other _ (by decide), hp'.rest.gpr _ (by decide), e7,
+        addB hfit (by omega_arith)]) (by rw [v1.rd, v1.wr]; exact hc'.inR (by omega_arith))
+      fun t2 v2 => ?_
+    refine VG.Proof.Mont.Arm.wp_mla fun t3 v3 => WP.block_nil ⟨?_, ?_, by
+      rw [v3.mem, v2.mem, v1.mem]⟩
     · have ey : (t1.gpr .r2).toNat = limb s0.mem (State.addr b) y k := by
         rw [v1.gpr, ← hframe0 y hy k hk, ← hm2]
         show wd s'.mem _ _ = wd s2.mem _ _
@@ -163,21 +163,18 @@ theorem mulRow_ok {o x y : Nat} (hx : x + 64 ≤ ACC) (hy : y + 64 ≤ ACC) {s0 
       obtain ea : (t1.gpr .r1).toNat = limb s0.mem (State.addr b) x i := by
         rw [v1.other _ (by decide), hp'.rest.gpr _ (by decide), e1]
       obtain hab := Nat.mul_le_mul (Nat.le_of_lt_succ (hlx i hi)) (Nat.le_of_lt_succ (hly k hk))
-      obtain e2 : (t2.gpr .r2).toNat = limb s0.mem (State.addr b) x i * limb s0.mem (State.addr b) y k := by
-        rw [v2.gpr, toNat_mul_lt (by rw [ea, ey]; omega_arith), ea, ey]
-      obtain e3 : (t3.gpr .r3).toNat = accw ACC s.mem (State.addr b) (i + k) := by
-        rw [v3.gpr, v2.mem, v1.mem, accw, ← hm2]
+      obtain e2 : (t2.gpr .r1 * t2.gpr .r2).toNat =
+          limb s0.mem (State.addr b) x i * limb s0.mem (State.addr b) y k := by
+        rw [v2.other .r1 (by decide), v2.other .r2 (by decide), toNat_mul_lt (by rw [ea, ey]; omega_arith), ea, ey]
+      obtain e3 : (t2.gpr .r3).toNat = accw ACC s.mem (State.addr b) (i + k) := by
+        rw [v2.gpr, v1.mem, accw, ← hm2]
         show wd s'.mem _ _ = _
         rw [wd_frame hf' fun r hr => by
           rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inr (by omega_arith)) (by omega_arith) (by omega_arith)]
         congr 1; omega_arith
       have := hlt k hk
-      rw [v4.gpr]
-      show (t3.gpr .r3 + t3.gpr .r2).toNat = _
-      rw [v3.other .r2 (by decide), toNat_add_lt (by rw [e3, e2]; simp only [rowC] at this; omega_arith), e3, e2,
-        rowC, Nat.add_comm]
-    · exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans ((v3.rest (by decide)).trans
-        (v4.rest (by decide))))
+      rw [v3.gpr, toNat_add_lt (by rw [e3, e2]; simp only [rowC] at this; omega_arith), e3, e2, rowC]
+    · exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans (v3.rest (by decide)))
   · -- The carry, and the next row.
     obtain hc3 : CtxN e b s3 := hc2.of_rest hp.rest (by decide)
     obtain e7' : s3.gpr .r7 = b + BitVec.ofNat 32 (4 * i) := by rw [hp.rest.gpr _ (by decide), e7]
@@ -186,7 +183,7 @@ theorem mulRow_ok {o x y : Nat} (hx : x + 64 ≤ ACC) (hy : y + 64 ≤ ACC) {s0 
     refine wp_dp (op2_imm (by decide)) fun s5 u5 => wp_dp (op2_imm (by decide)) fun s5' u5' => ?_
     refine wp_subs (op2_imm (by decide)) fun s6 u6 hz => ?_
     refine WP.block_nil ?_
-    obtain hr6 : Rest [.r1, .r2, .r3, .r4, .r5, .r7, .r9, .r10] s s6 :=
+    obtain hr6 : Rest [.r1, .r2, .r3, .r4, .r5, .r7, .r9, .lr] s s6 :=
       (hr2.mono (by decide)).trans ((hp.rest.mono (by decide)).trans ((u4.rest _).trans
         ((u5.rest (by decide)).trans ((u5'.rest (by decide)).trans (u6.rest (by decide))))))
     obtain hm6 : s6.mem = s3.mem.writeW (State.addr b + BitVec.ofNat 64 (4 * i + (ACC + 64))) (s3.gpr .r5) := by
@@ -218,7 +215,7 @@ theorem mulRow_ok {o x y : Nat} (hx : x + 64 ≤ ACC) (hy : y + 64 ≤ ACC) {s0 
           simp only [rowAcc, show ¬ k < i by omega_arith, hk', ite_false, ite_true]
       · rw [show ACC + 4 * k = 4 * i + (ACC + 64) by omega_arith, wd_write_self, hp.r5]
         simp only [rowAcc, show ¬ k < i by omega_arith, show ¬ k < i + 16 by omega_arith, ite_false]
-    refine ⟨⟨hc3.of_rest ((u4.rest [.r7, .r9, .r10]).trans ((u5.rest (by decide)).trans
+    refine ⟨⟨hc3.of_rest ((u4.rest [.r7, .r9, .lr]).trans ((u5.rest (by decide)).trans
         ((u5'.rest (by decide)).trans (u6.rest (by decide))))) (by decide),
       h.rest.trans (hr6.mono (by decide)), by rw [hr6.gpr _ (by decide), h.r6], ?_,
       by rw [hr6.gpr _ (by decide), h.r8], hr9, ?_, by rw [hr6.gpr _ (by decide), h.r12], ?_,
@@ -227,7 +224,7 @@ theorem mulRow_ok {o x y : Nat} (hx : x + 64 ≤ ACC) (hy : y + 64 ≤ ACC) {s0 
       show b + BitVec.ofNat 32 (4 * i) + BitVec.ofNat 32 4 = _
       rw [Offset.add_add, Nat.mul_succ]
     · rw [u6.other _ (by decide), u5'.gpr, u5.other _ (by decide), u4.gpr, hp.rest.gpr _ (by decide),
-        hr2.gpr _ (by decide), h.r10]
+        hr2.gpr _ (by decide), h.lr]
       show b + BitVec.ofNat 32 (x + 4 * i) + BitVec.ofNat 32 4 = _
       rw [Offset.add_add, Nat.mul_succ, Nat.add_assoc]
     · rw [hm6]
@@ -261,7 +258,6 @@ offset of `r0`; the product of `mulBody` (`mulBody_ok`).
 namespace VG.Proof.Ed25519.Arm
 
 open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
-open VG.Impl.X25519.Arm (mulSrc)
 open VG.Spec.X25519 (P)
 
 section
@@ -275,8 +271,7 @@ theorem tail9_ok {o : Nat} (ho : o + 64 ≤ ACC) {s : State} (hc : CtxN e b s)
     (h9 : s.gpr .r9 = b + BitVec.ofNat 32 o)
     (h6 : s.gpr .r6 = mask16) (h8 : s.gpr .r8 = 38) {c16 : Nat} (h5 : (s.gpr .r5).toNat = c16)
     (hc16 : c16 ≤ 38) (hl : Lim s.mem (State.addr b) o) :
-    WP isa (.block (([.mul .r5 .r5 .r8] : List Instr) ++ pass .r9 0 mulTailSrc ++
-      ([.mul .r5 .r5 .r8, .ldr .r3 .r9 0, .dp .add .r3 .r3 (.reg .r5), .str .r3 .r9 0] : List Instr))) s
+    WP isa (.block tail9) s
       fun s' => Rest [.r2, .r3, .r4, .r5] s s' ∧
         Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩] s.mem s'.mem ∧ Lim s'.mem (State.addr b) o ∧
         V s'.mem (State.addr b) o % P = (V s.mem (State.addr b) o + 2 ^ 256 * c16) % P := by
@@ -284,7 +279,7 @@ theorem tail9_ok {o : Nat} (ho : o + 64 ≤ ACC) {s : State} (hc : CtxN e b s)
   obtain hfit : b.toNat + 4096 ≤ 2 ^ 32 := by have := hc.fit; omega_using [this]
   have t38 : (38 : BitVec 32).toNat = 38 := rfl
   obtain B9 : State.addr (b + BitVec.ofNat 32 o) = State.addr b + BitVec.ofNat 64 o := addrO' hfit (by omega_using [ho, hA])
-  simp only [List.cons_append, List.nil_append]
+  simp only [tail9, List.cons_append, List.nil_append]
   refine wp_mul fun s1 u1 => ?_
   obtain e1 : (s1.gpr .r5).toNat = 38 * c16 := by
     rw [u1.gpr, h8, toNat_mul_lt (by rw [h5, t38]; omega_using [hc16]), h5, t38]; omega_using []
@@ -370,7 +365,7 @@ theorem mulFinal_ok {o x y : Nat} (ho : o + 64 ≤ ACC) {s0 s : State} (h : MulI
   have hA := ACC_eq
   obtain hfit : b.toNat + 4096 ≤ 2 ^ 32 := by have := h.ctx.fit; omega_using [this]
   obtain B9 : State.addr (b + BitVec.ofNat 32 o) = State.addr b + BitVec.ofNat 64 o := addrO' hfit (by omega_using [ho, hA])
-  simp only [mulFinal, List.append_assoc, List.cons_append, List.nil_append]
+  simp only [mulFinal, List.cons_append, List.nil_append]
   refine wp_mov (op2_reg _ _) fun s1 u1 => wp_mov (op2_imm (by decide)) fun s2 u2 => ?_
   refine wp_mov (op2_imm (by decide)) fun s3 u3 => ?_
   obtain hr3 : Rest [.r5, .r8, .r9] s s3 :=
@@ -392,8 +387,8 @@ theorem mulFinal_ok {o x y : Nat} (ho : o + 64 ≤ ACC) {s0 s : State} (h : MulI
     refine ldr0_ok hc' (d := ACC + 4 * k) (by omega_using [hA, hk]) fun t1 v1 => ?_
     refine ldr0_ok (hc'.of_rest (v1.rest (ws := [.r3]) (by decide)) (by decide)) (d := ACC + 64 + 4 * k)
       (by omega_using [hA, hk]) fun t2 v2 => ?_
-    refine wp_mul fun t3 v3 => wp_dp (op2_reg _ _) fun t4 v4 => WP.block_nil ⟨?_, ?_, by
-      rw [v4.mem, v3.mem, v2.mem, v1.mem]⟩
+    refine VG.Proof.Mont.Arm.wp_mla fun t3 v3 => WP.block_nil ⟨?_, ?_, by
+      rw [v3.mem, v2.mem, v1.mem]⟩
     · have hpf : ∀ d, o + 64 ≤ d → d + 4 ≤ 4096 → wd s'.mem (State.addr b) d = wd s3.mem (State.addr b) d :=
         fun d hd hd' => wd_frame hp.frame fun r hr => by
           rw [List.mem_singleton.mp hr, e9, B9, BitVec.add_zero]
@@ -409,14 +404,11 @@ theorem mulFinal_ok {o x y : Nat} (ho : o + 64 ≤ ACC) {s0 s : State} (h : MulI
         rw [v2.other _ (by decide), v1.other _ (by decide), hp.rest.gpr _ (by decide), e8]
       obtain hh := hl32 (16 + k) (by omega_using [hk])
       obtain hl := hl32 k (by omega_using [hk])
-      obtain e3 : (t3.gpr .r2).toNat = accw ACC s.mem (State.addr b) (16 + k) * 38 := by
-        rw [v3.gpr, h8, toNat_mul_lt (by rw [eh]; show _ * 38 < _; omega_using [hh]), eh]; rfl
-      rw [v4.gpr]
-      show (t3.gpr .r3 + t3.gpr .r2).toNat = _
-      rw [v3.other .r3 (by decide), v2.other .r3 (by decide), toNat_add_lt (by rw [el, e3]; omega_using [hh, hl]), el,
-        e3, foldC, Nat.mul_comm]
-    · exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans ((v3.rest (by decide)).trans
-        (v4.rest (by decide))))
+      obtain e3 : (t2.gpr .r2 * t2.gpr .r8).toNat = accw ACC s.mem (State.addr b) (16 + k) * 38 := by
+        rw [h8, toNat_mul_lt (by rw [eh]; show _ * 38 < _; omega_using [hh]), eh]; rfl
+      rw [v3.gpr, v2.other .r3 (by decide), toNat_add_lt (by rw [el, e3]; omega_using [hh, hl]), el,
+        e3, foldC, Nat.mul_comm, Nat.add_comm]
+    · exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans (v3.rest (by decide)))
   · have hc4 : CtxN e b s4 := hc3.of_rest hp.rest (by decide)
     obtain hpo : ∀ j < 16, wd s4.mem (State.addr b) (o + 4 * j) =
         out (foldC (accw ACC s.mem (State.addr b))) 0 j := fun j hj => by
@@ -1252,32 +1244,30 @@ theorem movw_ofNat {n : Nat} (h : n < 65536) : ((BitVec.ofNat 16 n).setWidth 32)
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
   omega_using [h]
 
-/-- **The inlined product**, with either multiplication: X25519's `mul_ok`. -/
-theorem mulIn_ok {umaal : Bool} {o x y : Nat} (ho : o + 64 ≤ ACC) (hx : x + 64 ≤ ACC) (hy : y + 64 ≤ ACC)
+/-- **The inlined product**, with `umaal`: X25519's `mul_ok`. -/
+theorem mulIn_ok {o x y : Nat} (ho : o + 64 ≤ ACC) (hx : x + 64 ≤ ACC) (hy : y + 64 ≤ ACC)
     {s : State} (hc : CtxN e b s) (hlx : Lim s.mem (State.addr b) x) (hly : Lim s.mem (State.addr b) y) :
-    WP isa (mulIn umaal o x y) s fun s' =>
+    WP isa (mulIn true o x y) s fun s' =>
       Rest clob s s' ∧
       Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩] s.mem s'.mem ∧
       Lim s'.mem (State.addr b) o ∧
       V s'.mem (State.addr b) o % P = (V s.mem (State.addr b) x * V s.mem (State.addr b) y) % P := by
   have hA := ACC_eq
-  cases umaal
-  · exact mul_ok (by decide) ho hx hy hc hlx hly
-  · show WP isa (.seq (.block (mulArgs o x y)) mulBodyU) s _
-    rw [WP.seq_iff]
-    unfold mulArgs
-    refine wp_movw fun s1 u1 => wp_movw fun s2 u2 => wp_movw fun s3 u3 => WP.block_nil ?_
-    obtain hr3 : Rest [.r1, .r2, .r3] s s3 :=
-      (u1.rest (by decide)).trans ((u2.rest (by decide)).trans (u3.rest (by decide)))
-    obtain hm3 : s3.mem = s.mem := by rw [u3.mem, u2.mem, u1.mem]
-    obtain e1 : s3.gpr .r1 = BitVec.ofNat 32 o := by
-      rw [u3.other _ (by decide), u2.other _ (by decide), u1.gpr, movw_ofNat (by omega_using [ho, hA])]
-    obtain e2 : s3.gpr .r2 = BitVec.ofNat 32 x := by
-      rw [u3.other _ (by decide), u2.gpr, movw_ofNat (by omega_using [hx, hA])]
-    obtain e3 : s3.gpr .r3 = BitVec.ofNat 32 y := by rw [u3.gpr, movw_ofNat (by omega_using [hy, hA])]
-    refine WP.mono (mulBodyU_ok ho hx hy (hc.of_rest hr3 (by decide)) e1 e2 e3 (by rw [hm3]; exact hlx)
-      (by rw [hm3]; exact hly)) fun t ⟨hr, hf, hl, hv⟩ =>
-        ⟨(hr3.mono (by decide)).trans hr, by rw [← hm3]; exact hf, hl, by rw [hv, hm3]⟩
+  show WP isa (.seq (.block (mulArgs o x y)) mulBodyU) s _
+  rw [WP.seq_iff]
+  unfold mulArgs
+  refine wp_movw fun s1 u1 => wp_movw fun s2 u2 => wp_movw fun s3 u3 => WP.block_nil ?_
+  obtain hr3 : Rest [.r1, .r2, .r3] s s3 :=
+    (u1.rest (by decide)).trans ((u2.rest (by decide)).trans (u3.rest (by decide)))
+  obtain hm3 : s3.mem = s.mem := by rw [u3.mem, u2.mem, u1.mem]
+  obtain e1 : s3.gpr .r1 = BitVec.ofNat 32 o := by
+    rw [u3.other _ (by decide), u2.other _ (by decide), u1.gpr, movw_ofNat (by omega_using [ho, hA])]
+  obtain e2 : s3.gpr .r2 = BitVec.ofNat 32 x := by
+    rw [u3.other _ (by decide), u2.gpr, movw_ofNat (by omega_using [hx, hA])]
+  obtain e3 : s3.gpr .r3 = BitVec.ofNat 32 y := by rw [u3.gpr, movw_ofNat (by omega_using [hy, hA])]
+  refine WP.mono (mulBodyU_ok ho hx hy (hc.of_rest hr3 (by decide)) e1 e2 e3 (by rw [hm3]; exact hlx)
+    (by rw [hm3]; exact hly)) fun t ⟨hr, hf, hl, hv⟩ =>
+      ⟨(hr3.mono (by decide)).trans hr, by rw [← hm3]; exact hf, hl, by rw [hv, hm3]⟩
 
 /-- The product's function calls nothing. -/
 theorem mulFn_noCalls (umaal : Bool) : (mulFn umaal).noCalls = true := by cases umaal <;> decide +kernel
@@ -1295,14 +1285,17 @@ end
 section
 
 /-!
-# `vg_gf25519_r16_mul` on ARMv7: the function
+# The field's functions on ARMv7
 
-Untrusted: everything here is checked by Lean. `mulFn_ok`: `mulBody_ok`
-(with `umaal`, `mulBodyU_ok`: `mulBodyFn_ok`, `Proof/Ed25519/Arm/FieldProg.lean`)
-between saving the callee-saved registers the body changes (`r4`–`r10`) at
-`SAVE` and restoring them (`Spill`): the function changes no register but
-`r1`–`r3` and `r12` and no memory but the result's and its own working space (`ACC`
-and `SAVE`).
+Untrusted: everything here is checked by Lean. `savedFn_ok`: a body that
+writes a field element at `[o]` and the product's working space (`ACC`),
+between saving the registers of a list at `SAVE` and restoring them
+(`Spill`), changes no register but `r1`–`r3` and `r12`, and no memory but
+the element's, `ACC` and the 28 bytes of `SAVE` that hold the registers: the
+word after them is its callers' (`LINK`). So `mulFn_ok`, from `mulBody_ok`
+(with `umaal`, `mulBodyU_ok`), and `addFn_ok` and `subFn_ok`, from
+`sumBody_ok`: a `pass` of the sums and the `tail9`, X25519's `passTail_ok`
+with pointers.
 -/
 
 @[expose] public section
@@ -1310,49 +1303,54 @@ and `SAVE`).
 namespace VG.Proof.Ed25519.Arm
 
 open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
+open VG.Impl.X25519.Arm (subHi subLo)
 open VG.Spec.X25519 (P)
 
 variable {umaal : Bool}
 
 theorem SAVE_eq : SAVE = 1600 := rfl
 
-theorem mulSaved_ok : Spill.Slots SAVE (SAVE + 32) mulSaved := by decide
+theorem mulSaved_ok : Spill.Slots SAVE (SAVE + 28) mulSaved := by decide
 
 theorem mulSaved_restorable : Spill.Restorable .r0 mulSaved := by decide
 
-/-- The registers `vg_gf25519_r16_mul` changes. -/
+theorem sumSaved_ok : Spill.Slots SAVE (SAVE + 28) sumSaved := by decide
+
+theorem sumSaved_restorable : Spill.Restorable .r0 sumSaved := by decide
+
+/-- The registers the field's functions change. -/
 abbrev mulFnClob : List Reg := [.r1, .r2, .r3, .r12]
 
-theorem mulClob_split : ∀ r, r ∉ mulFnClob → r ∉ mulSaved.map Prod.fst → r ∉ mulClob := by
-  intro r; cases r <;> decide
-
-/-- **`vg_gf25519_r16_mul`**: the product of `[x]` and `[y]` into `[o]`, the offsets in
-`r1`–`r3`, saving and restoring the registers its body changes. -/
-theorem mulFn_ok {e : Nat} {b : BitVec 32} {o x y : Nat} (ho : o + 64 ≤ ACC) (hx : x + 64 ≤ ACC)
-    (hy : y + 64 ≤ ACC) {s : State} (hc : CtxN e b s) (h1 : s.gpr .r1 = BitVec.ofNat 32 o)
-    (h2 : s.gpr .r2 = BitVec.ofNat 32 x) (h3 : s.gpr .r3 = BitVec.ofNat 32 y)
-    (hlx : Lim s.mem (State.addr b) x) (hly : Lim s.mem (State.addr b) y) :
-    WP isa (mulFn umaal) s fun t =>
+/-- `body`, which changes the registers `R`, `[o]` and `ACC` and ends with `Φ` of its memory, as a
+function that saves the registers of `l`. -/
+theorem savedFn_ok {e : Nat} {b : BitVec 32} {l : List (Reg × Nat)} (hl : Spill.Slots SAVE (SAVE + 28) l)
+    (hres : Spill.Restorable .r0 l) {body : Prog isa} {R : List Reg} (h0 : Reg.r0 ∉ R)
+    (hR : ∀ r, r ∉ mulFnClob → r ∉ l.map Prod.fst → r ∉ R) {o : Nat} (ho : o + 64 ≤ ACC)
+    {Φ : Mem → Prop} {s : State} (hc : CtxN e b s)
+    (hbody : ∀ s₁ : State, CtxN e b s₁ → s₁.gpr = s.gpr →
+      (∀ z : Nat, z + 64 ≤ ACC → ∀ k < 16, limb s₁.mem (State.addr b) z k = limb s.mem (State.addr b) z k) →
+      WP isa body s₁ fun t => Rest R s₁ t ∧
+        Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩] s₁.mem t.mem ∧
+        Φ t.mem) :
+    WP isa (savedFn l body) s fun t =>
       Rest mulFnClob s t ∧
-      Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 160⟩] s.mem t.mem ∧
-      Lim t.mem (State.addr b) o ∧
-      V t.mem (State.addr b) o % P = (V s.mem (State.addr b) x * V s.mem (State.addr b) y) % P := by
+      Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] s.mem t.mem ∧
+      Φ t.mem := by
   have hfit : b.toNat + 4096 ≤ 2 ^ 32 := by have := hc.fit; omega_using [this]
   have hS := SAVE_eq
   have hA := ACC_eq
   have hB : State.addr (s.gpr .r0) = State.addr b := by rw [hc.r0]
-  rw [mulFn, WP.seq_iff]
-  rw [← List.append_nil (List.map _ mulSaved)]
-  refine Spill.save_slots_ok mulSaved_ok (by rw [hc.r0, hS]; omega_using [hfit])
+  rw [savedFn, WP.seq_iff]
+  rw [← List.append_nil (List.map _ l)]
+  refine Spill.save_slots_ok hl (by rw [hc.r0, hS]; omega_using [hfit])
     (fun d hd hd' => by rw [hB]; exact hc.inW (by rw [hS] at hd'; omega_using [hd'])) (WP.block_nil ?_)
   rw [hB]
-  have hf1 : Frame [⟨State.addr b + BitVec.ofNat 64 SAVE, SAVE + 32 - SAVE⟩] s.mem
-      (Spill.saveMem s.mem (State.addr b) s.gpr mulSaved) :=
-    Spill.saveMem_frame_slots mulSaved_ok s.mem (State.addr b) s.gpr
-  have hsv1 : Spill.Saved (Spill.saveMem s.mem (State.addr b) s.gpr mulSaved) (State.addr b) s.gpr
-      mulSaved :=
-    Spill.saveMem_saved (State.addr b) s.gpr s.mem mulSaved mulSaved_ok
-  generalize Spill.saveMem s.mem (State.addr b) s.gpr mulSaved = M1 at hf1 hsv1 ⊢
+  have hf1 : Frame [⟨State.addr b + BitVec.ofNat 64 SAVE, SAVE + 28 - SAVE⟩] s.mem
+      (Spill.saveMem s.mem (State.addr b) s.gpr l) :=
+    Spill.saveMem_frame_slots hl s.mem (State.addr b) s.gpr
+  have hsv1 : Spill.Saved (Spill.saveMem s.mem (State.addr b) s.gpr l) (State.addr b) s.gpr l :=
+    Spill.saveMem_saved (State.addr b) s.gpr s.mem l hl
+  generalize Spill.saveMem s.mem (State.addr b) s.gpr l = M1 at hf1 hsv1 ⊢
   have hlimb : ∀ z : Nat, z + 64 ≤ ACC → ∀ k < 16, limb M1 (State.addr b) z k = limb s.mem (State.addr b) z k :=
     fun z hz => limb_frame hf1 fun r hr k hk => by
       rw [List.mem_singleton.mp hr]
@@ -1362,29 +1360,24 @@ theorem mulFn_ok {e : Nat} {b : BitVec 32} {o x y : Nat} (ho : o + 64 ≤ ACC) (
   have hm₁ : s₁.mem = M1 := by rw [hs₁]
   have hg₁ : s₁.gpr = s.gpr := by rw [hs₁]
   have hc₁ : CtxN e b s₁ := by rw [hs₁]; exact ⟨hc.r0, hc.fit, hc.wr⟩
-  have hlx₁ : Lim s₁.mem (State.addr b) x := fun k hk => by rw [hm₁, hlimb x hx k hk]; exact hlx k hk
-  have hly₁ : Lim s₁.mem (State.addr b) y := fun k hk => by rw [hm₁, hlimb y hy k hk]; exact hly k hk
-  have hV : ∀ z : Nat, z + 64 ≤ ACC → V s₁.mem (State.addr b) z = V s.mem (State.addr b) z :=
-    fun z hz => by rw [hm₁]; exact val16_congr (hlimb z hz)
-  refine WP.seq (WP.mono (mulBodyFn_ok ho hx hy hc₁ (by rw [hg₁, h1]) (by rw [hg₁, h2])
-    (by rw [hg₁, h3]) hlx₁ hly₁) fun t ⟨hrt, hf, hlt, hvt⟩ => ?_)
+  refine WP.seq (WP.mono (hbody s₁ hc₁ hg₁ (by rw [hm₁]; exact hlimb)) fun t ⟨hrt, hf, hΦ⟩ => ?_)
   rw [hm₁] at hf
-  have hct : CtxN e b t := hc₁.of_rest hrt (by decide)
-  have hsv : Spill.Saved t.mem (State.addr (t.gpr .r0)) s.gpr mulSaved := by
+  have hct : CtxN e b t := hc₁.of_rest hrt h0
+  have hsv : Spill.Saved t.mem (State.addr (t.gpr .r0)) s.gpr l := by
     rw [hct.r0]
-    refine hsv1.frame mulSaved_ok hf fun r hr => ?_
+    refine hsv1.frame hl hf fun r hr => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact Offset.disjoint _ (.inr (by rw [hS]; omega_using [ho, hA])) (by omega_using [hS]) (by omega_using [ho, hA])
     · exact Offset.disjoint _ (.inr (by rw [hS]; omega_using [hA])) (by omega_using [hS]) (by omega_using [hA])
-  refine WP.mono (Spill.restore_block_ok mulSaved_ok mulSaved_restorable
+  refine WP.mono (Spill.restore_block_ok hl hres
     (by rw [hct.r0, hS]; omega_using [hfit]) (fun d _ hd' => by rw [hct.r0]; exact hct.inR (by rw [hS] at hd'; omega_using [hd'])) hsv)
-    fun u ⟨hres, hoth, hmu, hrd, hwr, hsp⟩ => ?_
+    fun u ⟨hrs, hoth, hmu, hrd, hwr, hsp⟩ => ?_
   refine ⟨⟨fun r hr => ?_, by rw [hrd, hrt.rd, hs₁], by rw [hwr, hrt.wr, hs₁], by rw [hsp, hrt.sp, hs₁]⟩,
-    ?_, by rw [hmu]; exact hlt, ?_⟩
-  · by_cases hm : r ∈ mulSaved.map Prod.fst
-    · exact Spill.restored_reg hres hm
-    · rw [hoth r hm, hrt.gpr r (mulClob_split r hr hm), hg₁]
+    ?_, by rw [hmu]; exact hΦ⟩
+  · by_cases hm : r ∈ l.map Prod.fst
+    · exact Spill.restored_reg hrs hm
+    · rw [hoth r hm, hrt.gpr r (hR r hr hm), hg₁]
   · rw [hmu]
     refine (hf1.sub fun r hr => ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, ?_⟩).trans
       (hf.sub fun r hr => ?_)
@@ -1393,7 +1386,195 @@ theorem mulFn_ok {e : Nat} {b : BitVec 32} {o x y : Nat} (ho : o + 64 ≤ ACC) (
       rcases hr with rfl | rfl
       · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
       · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Region.sub_prefix (by decide)⟩
-  · rw [hmu, hvt, hV x hx, hV y hy]
+
+/-- **`vg_gf25519_r16_mul`**: the product of `[x]` and `[y]` into `[o]`, the offsets in
+`r1`–`r3`, saving and restoring the registers its body changes. -/
+theorem mulFn_ok {e : Nat} {b : BitVec 32} {o x y : Nat} (ho : o + 64 ≤ ACC) (hx : x + 64 ≤ ACC)
+    (hy : y + 64 ≤ ACC) {s : State} (hc : CtxN e b s) (h1 : s.gpr .r1 = BitVec.ofNat 32 o)
+    (h2 : s.gpr .r2 = BitVec.ofNat 32 x) (h3 : s.gpr .r3 = BitVec.ofNat 32 y)
+    (hlx : Lim s.mem (State.addr b) x) (hly : Lim s.mem (State.addr b) y) :
+    WP isa (mulFn umaal) s fun t =>
+      Rest mulFnClob s t ∧
+      Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] s.mem t.mem ∧
+      Lim t.mem (State.addr b) o ∧
+      V t.mem (State.addr b) o % P = (V s.mem (State.addr b) x * V s.mem (State.addr b) y) % P := by
+  refine savedFn_ok (R := mulClob) (Φ := fun m => Lim m (State.addr b) o ∧
+      V m (State.addr b) o % P = (V s.mem (State.addr b) x * V s.mem (State.addr b) y) % P)
+    mulSaved_ok mulSaved_restorable (by decide) (by intro r; cases r <;> decide) ho hc
+    fun s₁ hc₁ hg₁ hlimb => ?_
+  have hV : ∀ z : Nat, z + 64 ≤ ACC → V s₁.mem (State.addr b) z = V s.mem (State.addr b) z :=
+    fun z hz => val16_congr (hlimb z hz)
+  refine WP.mono (mulBodyFn_ok ho hx hy hc₁ (by rw [hg₁, h1]) (by rw [hg₁, h2]) (by rw [hg₁, h3])
+    (fun k hk => by rw [hlimb x hx k hk]; exact hlx k hk) (fun k hk => by rw [hlimb y hy k hk]; exact hly k hk))
+    fun t ⟨hrt, hf, hlt, hvt⟩ => ⟨hrt, hf, hlt, by rw [hvt, hV x hx, hV y hy]⟩
+
+/-- The registers the sum and the difference change. -/
+abbrev sumClob : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9]
+
+/-- A function of the sums `src` (`c k`, below `39 · 2²⁵⁶` in all), with the pointers to `x` in
+`r7` and to `y` in `r1`: their value into `[o]`. -/
+theorem sumBody_ok {e : Nat} {b : BitVec 32} {o x y : Nat} (ho : o + 64 ≤ ACC) {src : Nat → List Instr}
+    {c : Nat → Nat} (hcb : ∀ k < 16, c k + 65536 ≤ 2 ^ 32) (hv : val16 c 16 < 39 * 2 ^ 256) {s : State}
+    (hc : CtxN e b s) (h1 : s.gpr .r1 = BitVec.ofNat 32 o)
+    (h2 : s.gpr .r2 = BitVec.ofNat 32 x) (h3 : s.gpr .r3 = BitVec.ofNat 32 y)
+    (hsrc : ∀ k < 16, ∀ s' : State, CtxN e b s' → s'.gpr .r7 = b + BitVec.ofNat 32 x →
+      s'.gpr .r1 = b + BitVec.ofNat 32 y → Frame [⟨State.addr b + BitVec.ofNat 64 o, 4 * k⟩] s.mem s'.mem →
+      WP isa (.block (src k)) s' fun s'' =>
+        (s''.gpr .r3).toNat = c k ∧ Rest [.r2, .r3, .r4] s' s'' ∧ s''.mem = s'.mem) :
+    WP isa (.block (sumSetup ++ (pass .r9 0 src ++ tail9))) s fun t =>
+      Rest sumClob s t ∧ Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩] s.mem t.mem ∧
+      Lim t.mem (State.addr b) o ∧ V t.mem (State.addr b) o % P = val16 c 16 % P := by
+  have hA := ACC_eq
+  obtain hfit : b.toNat + 4096 ≤ 2 ^ 32 := by have := hc.fit; omega_using [this]
+  obtain B9 : State.addr (b + BitVec.ofNat 32 o) = State.addr b + BitVec.ofNat 64 o := addrO' hfit (by omega_using [ho, hA])
+  have e0 : s.gpr .r0 = b := hc.r0
+  simp only [sumSetup, List.cons_append, List.nil_append]
+  refine wp_dp (op2_reg _ _) fun s1 u1 => wp_dp (op2_reg _ _) fun s2 u2 => wp_dp (op2_reg _ _) fun s3 u3 => ?_
+  refine WP.append prologue_ok fun s4 ⟨h6, h8, h5, hr4, hm4⟩ => ?_
+  obtain hr3 : Rest [.r1, .r7, .r9] s s3 :=
+    (u1.rest (by decide)).trans ((u2.rest (by decide)).trans (u3.rest (by decide)))
+  obtain hr : Rest sumClob s s4 := (hr3.mono (by decide)).trans (hr4.mono (by decide))
+  obtain hc4 : CtxN e b s4 := hc.of_rest hr (by decide)
+  obtain hm : s4.mem = s.mem := by rw [hm4, u3.mem, u2.mem, u1.mem]
+  obtain e9 : s4.gpr .r9 = b + BitVec.ofNat 32 o := by
+    rw [hr4.gpr _ (by decide), u3.other _ (by decide), u2.other _ (by decide), u1.gpr, e0, h1]; rfl
+  obtain e7 : s4.gpr .r7 = b + BitVec.ofNat 32 x := by
+    rw [hr4.gpr _ (by decide), u3.other _ (by decide), u2.gpr, u1.other _ (by decide), u1.other _ (by decide),
+      e0, h2]; rfl
+  obtain e1 : s4.gpr .r1 = b + BitVec.ofNat 32 y := by
+    rw [hr4.gpr _ (by decide), u3.gpr, u2.other _ (by decide), u2.other _ (by decide), u1.other _ (by decide),
+      u1.other _ (by decide), e0, h3]; rfl
+  refine WP.append (pass_ok (rb := .r9) (s0 := s4) (o := 0) (c := c) (cin := 0) (by decide) (by decide)
+    (by rw [e9, toNat_add_lt (by rw [toNat_imm (by omega_using [ho, hA])]; omega_using [ho, hA, hfit]), toNat_imm (by omega_using [ho, hA])]; omega_using [ho, hA, hfit])
+    (fun k hk => by rw [e9, B9, Offset.add_add]; exact hc4.inW (by omega_using [ho, hA, hk]))
+    h6 (by rw [h5]; rfl) hcb (by decide) (fun k hk s' hp => ?_)) fun s5 hp => ?_
+  · refine hsrc k hk s' (hc4.of_rest hp.rest (by decide)) (by rw [hp.rest.gpr _ (by decide), e7])
+      (by rw [hp.rest.gpr _ (by decide), e1]) ?_
+    have := hp.frame; rwa [e9, B9, BitVec.add_zero, hm] at this
+  · have hc5 : CtxN e b s5 := hc4.of_rest hp.rest (by decide)
+    obtain hpo : ∀ j < 16, wd s5.mem (State.addr b) (o + 4 * j) = out c 0 j := fun j hj => by
+      have := hp.outs j hj; rwa [e9, B9, wd_shift, Nat.zero_add] at this
+    obtain hpf : Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩] s4.mem s5.mem := by
+      have := hp.frame; rwa [e9, B9, BitVec.add_zero] at this
+    obtain hl5 : Lim s5.mem (State.addr b) o := fun k hk => by rw [limb, hpo k hk]; exact out_lt _ _ _
+    refine WP.mono (tail9_ok ho hc5 (by rw [hp.rest.gpr _ (by decide), e9])
+      (by rw [hp.rest.gpr _ (by decide), h6]) (by rw [hp.rest.gpr _ (by decide), h8]) hp.r5 (carry_le hv) hl5)
+      fun t ⟨hrt, hft, hlt, hvt⟩ => ⟨?_, ?_, hlt, ?_⟩
+    · exact hr.trans ((hp.rest.mono (by decide)).trans (hrt.mono (by decide)))
+    · rw [← hm]; exact hpf.trans hft
+    · rw [hvt, V, val16_congr (f := limb s5.mem (State.addr b) o) (g := out c 0) (fun k hk => hpo k hk),
+        chain_val, Nat.add_zero]
+
+/-- A limb of an operand that the pass has not overwritten. -/
+theorem limb_pass {b : BitVec 32} {o x k : Nat} (ho : o + 64 ≤ ACC) (hx : x + 64 ≤ ACC)
+    (hox : o = x ∨ o + 64 ≤ x ∨ x + 64 ≤ o) (hk : k < 16) {m m' : Mem}
+    (hf : Frame [⟨State.addr b + BitVec.ofNat 64 o, 4 * k⟩] m m') :
+    limb m' (State.addr b) x k = limb m (State.addr b) x k := by
+  have hA := ACC_eq
+  exact wd_frame hf fun r hr => by
+    rw [List.mem_singleton.mp hr]
+    exact Offset.disjoint _ (by omega_using [hox, hk]) (by omega_using [hx, hA, hk]) (by omega_using [ho, hA, hk])
+
+/-- **`vg_gf25519_r16_add`**: the sum of `[x]` and `[y]` into `[o]`, the offsets in `r1`–`r3`. -/
+theorem addFn_ok {e : Nat} {b : BitVec 32} {o x y : Nat} (ho : o + 64 ≤ ACC) (hx : x + 64 ≤ ACC)
+    (hy : y + 64 ≤ ACC) (hox : o = x ∨ o + 64 ≤ x ∨ x + 64 ≤ o) (hoy : o = y ∨ o + 64 ≤ y ∨ y + 64 ≤ o)
+    {s : State} (hc : CtxN e b s) (h1 : s.gpr .r1 = BitVec.ofNat 32 o)
+    (h2 : s.gpr .r2 = BitVec.ofNat 32 x) (h3 : s.gpr .r3 = BitVec.ofNat 32 y)
+    (hlx : Lim s.mem (State.addr b) x) (hly : Lim s.mem (State.addr b) y) :
+    WP isa (sumFn addFnSrc) s fun t =>
+      Rest mulFnClob s t ∧
+      Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] s.mem t.mem ∧
+      Lim t.mem (State.addr b) o ∧
+      V t.mem (State.addr b) o % P = (V s.mem (State.addr b) x + V s.mem (State.addr b) y) % P := by
+  have hA := ACC_eq
+  have hfit : b.toNat + 4096 ≤ 2 ^ 32 := by have := hc.fit; omega_using [this]
+  have hvx := V_lt hlx
+  have hvy := V_lt hly
+  refine savedFn_ok (R := sumClob) (Φ := fun m => Lim m (State.addr b) o ∧
+      V m (State.addr b) o % P = (V s.mem (State.addr b) x + V s.mem (State.addr b) y) % P)
+    sumSaved_ok sumSaved_restorable (by decide) (by intro r; cases r <;> decide) ho hc
+    fun s₁ hc₁ hg₁ hlimb => ?_
+  refine WP.mono (sumBody_ok (c := fun k => limb s.mem (State.addr b) x k + limb s.mem (State.addr b) y k)
+    ho (fun k hk => by have := hlx k hk; have := hly k hk; omega_arith)
+    (by rw [val16_add]; exact Nat.lt_of_lt_of_le (Nat.add_lt_add hvx hvy) (by omega_using []))
+    hc₁ (by rw [hg₁, h1]) (by rw [hg₁, h2]) (by rw [hg₁, h3]) fun k hk s' hc' e7 e1 hf => ?_)
+    fun t ⟨hr, hf, hl, hv⟩ => ⟨hr, hf.mono fun r hr => by simp [List.mem_singleton.mp hr], hl, by
+      rw [hv, val16_add]; rfl⟩
+  refine wp_ldr (a := State.addr b + BitVec.ofNat 64 (x + 4 * k)) (by omega_using [hk])
+    (by rw [e7, addB hfit (by omega_using [hx, hA, hk])]) (hc'.inR (by omega_using [hx, hA, hk])) fun t1 v1 => ?_
+  refine wp_ldr (a := State.addr b + BitVec.ofNat 64 (y + 4 * k)) (by omega_using [hk])
+    (by rw [v1.other _ (by decide), e1, addB hfit (by omega_using [hy, hA, hk])])
+    (by rw [v1.rd, v1.wr]; exact hc'.inR (by omega_using [hy, hA, hk])) fun t2 v2 => ?_
+  refine wp_dp (op2_reg _ _) fun t3 v3 => WP.block_nil ⟨?_, ?_, by rw [v3.mem, v2.mem, v1.mem]⟩
+  · have ex : (t1.gpr .r3).toNat = limb s.mem (State.addr b) x k := by
+      rw [v1.gpr, ← hlimb x hx k hk, ← limb_pass ho hx hox hk hf]; rfl
+    have ey : (t2.gpr .r2).toNat = limb s.mem (State.addr b) y k := by
+      rw [v2.gpr, v1.mem, ← hlimb y hy k hk, ← limb_pass ho hy hoy hk hf]; rfl
+    have := hlx k hk; have := hly k hk
+    rw [v3.gpr]
+    show (t2.gpr .r3 + t2.gpr .r2).toNat = _
+    rw [v2.other .r3 (by decide), toNat_add_lt (by rw [ex, ey]; omega_arith), ex, ey]
+  · exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans (v3.rest (by decide)))
+
+/-- **`vg_gf25519_r16_sub`**: the difference of `[x]` and `[y]` into `[o]`, the offsets in
+`r1`–`r3`. -/
+theorem subFn_ok {e : Nat} {b : BitVec 32} {o x y : Nat} (ho : o + 64 ≤ ACC) (hx : x + 64 ≤ ACC)
+    (hy : y + 64 ≤ ACC) (hox : o = x ∨ o + 64 ≤ x ∨ x + 64 ≤ o) (hoy : o = y ∨ o + 64 ≤ y ∨ y + 64 ≤ o)
+    {s : State} (hc : CtxN e b s) (h1 : s.gpr .r1 = BitVec.ofNat 32 o)
+    (h2 : s.gpr .r2 = BitVec.ofNat 32 x) (h3 : s.gpr .r3 = BitVec.ofNat 32 y)
+    (hlx : Lim s.mem (State.addr b) x) (hly : Lim s.mem (State.addr b) y) :
+    WP isa (sumFn subFnSrc) s fun t =>
+      Rest mulFnClob s t ∧
+      Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] s.mem t.mem ∧
+      Lim t.mem (State.addr b) o ∧
+      (V t.mem (State.addr b) o + V s.mem (State.addr b) y) % P = V s.mem (State.addr b) x % P := by
+  have hA := ACC_eq
+  have hfit : b.toNat + 4096 ≤ 2 ^ 32 := by have := hc.fit; omega_using [this]
+  have hvx := V_lt hlx
+  obtain ⟨hcb, hcv⟩ := subC_facts hlx hly
+  have hPv : 4 * P < 2 * 2 ^ 256 := by decide
+  change val16 _ 16 + V s.mem (State.addr b) y = V s.mem (State.addr b) x + 4 * P at hcv
+  refine savedFn_ok (R := sumClob) (Φ := fun m => Lim m (State.addr b) o ∧
+      (V m (State.addr b) o + V s.mem (State.addr b) y) % P = V s.mem (State.addr b) x % P)
+    sumSaved_ok sumSaved_restorable (by decide) (by intro r; cases r <;> decide) ho hc
+    fun s₁ hc₁ hg₁ hlimb => ?_
+  refine WP.mono (sumBody_ok (c := subC (limb s.mem (State.addr b) x) (limb s.mem (State.addr b) y))
+    ho hcb (by omega_using [hvx, hPv, hcv])
+    hc₁ (by rw [hg₁, h1]) (by rw [hg₁, h2]) (by rw [hg₁, h3]) fun k hk s' hc' e7 e1 hf => ?_)
+    fun t ⟨hr, hf, hl, hv⟩ => ⟨hr, hf.mono fun r hr => by simp [List.mem_singleton.mp hr], hl, by
+      rw [Nat.add_mod, hv, ← Nat.add_mod, hcv, Nat.mul_comm, Nat.add_mul_mod_self_left]⟩
+  obtain ⟨k1, k2, k3, k4, k5⟩ := subK k hk
+  have hX := hlx k hk
+  have hY := hly k hk
+  have hK := fourP_ge k hk
+  refine wp_ldr (a := State.addr b + BitVec.ofNat 64 (x + 4 * k)) (by omega_using [hk])
+    (by rw [e7, addB hfit (by omega_using [hx, hA, hk])]) (hc'.inR (by omega_using [hx, hA, hk])) fun t1 v1 => ?_
+  refine wp_dp (op2_imm k1) fun t2 v2 => wp_dp (op2_imm k2) fun t3 v3 => ?_
+  refine wp_ldr (a := State.addr b + BitVec.ofNat 64 (y + 4 * k)) (by omega_using [hk])
+    (by rw [v3.other _ (by decide), v2.other _ (by decide), v1.other _ (by decide), e1,
+      addB hfit (by omega_using [hy, hA, hk])])
+    (by rw [v3.rd, v3.wr, v2.rd, v2.wr, v1.rd, v1.wr]; exact hc'.inR (by omega_using [hy, hA, hk])) fun t4 v4 => ?_
+  refine wp_dp (op2_reg _ _) fun t5 v5 => WP.block_nil ⟨?_, ?_, by
+    rw [v5.mem, v4.mem, v3.mem, v2.mem, v1.mem]⟩
+  · have r1 : (t1.gpr .r3).toNat = limb s.mem (State.addr b) x k := by
+      rw [v1.gpr, ← hlimb x hx k hk, ← limb_pass ho hx hox hk hf]; rfl
+    have r2 : (t2.gpr .r3).toNat = limb s.mem (State.addr b) x k + (subHi k).toNat := by
+      rw [v2.gpr]; show (t1.gpr .r3 + subHi k).toNat = _
+      rw [toNat_add_lt (by rw [r1]; omega_using [k5, hX]), r1]
+    have r3 : (t3.gpr .r3).toNat = limb s.mem (State.addr b) x k + fourP k := by
+      rw [v3.gpr]; show (t2.gpr .r3 - subLo k).toNat = _
+      rw [toNat_sub_le (by rw [r2]; omega_using [k4, hK]), r2]; omega_using [k4, hK]
+    have ey : (t4.gpr .r2).toNat = limb s.mem (State.addr b) y k := by
+      rw [v4.gpr, v3.mem, v2.mem, v1.mem, ← hlimb y hy k hk, ← limb_pass ho hy hoy hk hf]; rfl
+    rw [v5.gpr]
+    show (t4.gpr .r3 - t4.gpr .r2).toNat = _
+    rw [v4.other .r3 (by decide), toNat_sub_le (by rw [ey, r3]; omega_using [hY, hK]), ey, r3]; rfl
+  · exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans ((v3.rest (by decide)).trans
+      ((v4.rest (by decide)).trans (v5.rest (by decide)))))
+
+theorem addFn_noCalls : (sumFn addFnSrc).noCalls = true := rfl
+
+theorem subFn_noCalls : (sumFn subFnSrc).noCalls = true := rfl
 
 end VG.Proof.Ed25519.Arm
 
@@ -1442,7 +1623,7 @@ theorem Keep.ctx {b : BitVec 32} {s t : State} (h : Keep b s t) (hs : Ctx b s) :
 
 theorem limb_slot_frame {b : BitVec 32} {m m' : Mem} {o i : Slot} (hne : i ≠ o)
     (hf : Frame [⟨State.addr b + BitVec.ofNat 64 (offset o), 64⟩,
-      ⟨State.addr b + BitVec.ofNat 64 ACC, 160⟩] m m') :
+      ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] m m') :
     ∀ k < 16, limb m' (State.addr b) (offset i) k = limb m (State.addr b) (offset i) k := by
   have hi := slot_range i
   have ho := slot_range o
@@ -1459,7 +1640,7 @@ theorem limb_slot_frame {b : BitVec 32} {m m' : Mem} {o i : Slot} (hne : i ≠ o
 
 theorem field_update {b : BitVec 32} {m m' : Mem} (o : Slot) (hl : AllLim m b)
     (hf : Frame [⟨State.addr b + BitVec.ofNat 64 (offset o), 64⟩,
-      ⟨State.addr b + BitVec.ofNat 64 ACC, 160⟩] m m')
+      ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] m m')
     (ho : Lim m' (State.addr b) (offset o)) :
     AllLim m' b ∧ env m' b = Fun.update (env m b) o (FS m' (State.addr b) (offset o)) := by
   constructor
@@ -1475,11 +1656,18 @@ theorem field_update {b : BitVec 32} {m m' : Mem} (o : Slot) (hl : AllLim m b)
     · rw [Fun.update_of_ne hi]
       exact congrArg VG.Proof.X25519.toFe (val16_congr (limb_slot_frame hi hf))
 
+/-- The field area without its last word (`LINK`), which the field's functions leave alone. -/
+abbrev FAL (b : BitVec 32) : Region := ⟨State.addr b + BitVec.ofNat 64 64, 1564⟩
+
+theorem frame_FAL {b : BitVec 32} {m m' : Mem} (hf : Frame [FAL b] m m') : Frame [FA b] m m' :=
+  hf.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+    rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by decide)⟩
+
 /-- An operation's frame at `o` and in the product's own working space is
-within the field area. -/
-theorem frame_FA16 {b : BitVec 32} {o : Slot} {m m' : Mem}
+within the field area, without its last word. -/
+theorem frame_FAL16 {b : BitVec 32} {o : Slot} {m m' : Mem}
     (hf : Frame [⟨State.addr b + BitVec.ofNat 64 (offset o), 64⟩,
-      ⟨State.addr b + BitVec.ofNat 64 ACC, 160⟩] m m') : Frame [FA b] m m' := by
+      ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] m m') : Frame [FAL b] m m' := by
   have ho := slot_range o
   have hA := ACC_eq
   refine hf.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩
@@ -1488,10 +1676,14 @@ theorem frame_FA16 {b : BitVec 32} {o : Slot} {m m' : Mem}
   · exact Offset.sub _ (by omega_arith) (by omega_arith)
   · exact Offset.sub _ (by omega_arith) (by omega_arith)
 
+theorem frame_FA16 {b : BitVec 32} {o : Slot} {m m' : Mem}
+    (hf : Frame [⟨State.addr b + BitVec.ofNat 64 (offset o), 64⟩,
+      ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] m m') : Frame [FA b] m m' := frame_FAL (frame_FAL16 hf)
+
 /-- The product's frame, within an operation's. -/
 theorem frame_acc16 {b : BitVec 32} {o : Nat} {m m' : Mem}
     (hf : Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩] m m') :
-    Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 160⟩] m m' := by
+    Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] m m' := by
   refine hf.sub fun r hr => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
@@ -1501,13 +1693,13 @@ theorem frame_acc16 {b : BitVec 32} {o : Nat} {m m' : Mem}
 /-- A frame at `o` alone, as an operation's. -/
 theorem frame_o16 {b : BitVec 32} {o : Nat} {m m' : Mem}
     (hf : Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩] m m') :
-    Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 160⟩] m m' :=
+    Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] m m' :=
   hf.mono fun r hr => by simp [List.mem_singleton.mp hr]
 
 theorem field_finish {b : BitVec 32} {s t : State} (o : Slot) (hl : AllLim s.mem b)
     (hr : Rest fclob s t)
     (hf : Frame [⟨State.addr b + BitVec.ofNat 64 (offset o), 64⟩,
-      ⟨State.addr b + BitVec.ofNat 64 ACC, 160⟩] s.mem t.mem)
+      ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] s.mem t.mem)
     (ho : Lim t.mem (State.addr b) (offset o)) {v : Spec.X25519.Fe}
     (hv : FS t.mem (State.addr b) (offset o) = v) :
     Keep b s t ∧ AllLim t.mem b ∧ env t.mem b = Fun.update (env s.mem b) o v := by
@@ -1515,14 +1707,15 @@ theorem field_finish {b : BitVec 32} {s t : State} (o : Slot) (hl : AllLim s.mem
   rw [hv] at he
   exact ⟨⟨hr, frame_FA16 hf⟩, hlim, he⟩
 
-/-- What a call of `vg_gf25519_r16_mul` asks of the function, as a contract on the working
-space: `o`, `a` and `c`'s offsets in `r1`–`r3`. -/
-def mulK (b : BitVec 32) (o a c : Slot) : Contract isa where
+/-- What a call of a function of the field asks of it, as a contract on the working space: `o`, `a`
+and `c`'s offsets in `r1`–`r3`, and `g` of the elements at `a` and `c` into `o`. -/
+def opK (g : Spec.X25519.Fe → Spec.X25519.Fe → Spec.X25519.Fe) (b : BitVec 32) (o a c : Slot) :
+    Contract isa where
   pre t := t.rd = [] ∧ t.wr = [⟨State.addr b, 8192⟩] ∧ Ctx b t ∧ AllLim t.mem b ∧
     t.gpr .r1 = BitVec.ofNat 32 (offset o) ∧ t.gpr .r2 = BitVec.ofNat 32 (offset a) ∧
     t.gpr .r3 = BitVec.ofNat 32 (offset c)
-  post t t' := Rest mulFnClob t t' ∧ Frame [FA b] t.mem t'.mem ∧ AllLim t'.mem b ∧
-    env t'.mem b = Fun.update (env t.mem b) o (env t.mem b a * env t.mem b c)
+  post t t' := Rest mulFnClob t t' ∧ Frame [FAL b] t.mem t'.mem ∧ AllLim t'.mem b ∧
+    env t'.mem b = Fun.update (env t.mem b) o (g (env t.mem b a) (env t.mem b c))
   pub _ _ := True
 
 theorem movw_offset (o : Slot) : ((BitVec.ofNat 16 (offset o)).setWidth 32) = BitVec.ofNat 32 (offset o) := by
@@ -1532,15 +1725,24 @@ theorem movw_offset (o : Slot) : ((BitVec.ofNat 16 (offset o)).setWidth 32) = Bi
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
   omega_arith
 
-/-- **A call of `vg_gf25519_r16_mul`**, as the inlined product. -/
-theorem mulCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) (o a c : Slot) :
-    WP isa (mulCall umaal (offset o) (offset a) (offset c)) s fun t => Keep b s t ∧ AllLim t.mem b ∧
-      env t.mem b = Fun.update (env s.mem b) o (env s.mem b a * env s.mem b c) := by
-  have ho := slot_range o
-  have ha := slot_range a
-  have hc' := slot_range c
-  have hA := ACC_eq
-  unfold mulCall mulArgs
+/-- The registers a call of a function of the field changes. -/
+abbrev callClob : List Reg := [.r1, .r2, .r3, .r12, .lr]
+
+/-- **A call of a function of the field**, `g` of the elements at `a` and `c` into `o`. -/
+theorem opCall_ok {n : String} {f : Prog isa} {g : Spec.X25519.Fe → Spec.X25519.Fe → Spec.X25519.Fe}
+    {b : BitVec 32} {o a c : Slot}
+    (hfn : ∀ t : State, Ctx b t → AllLim t.mem b → t.gpr .r1 = BitVec.ofNat 32 (offset o) →
+      t.gpr .r2 = BitVec.ofNat 32 (offset a) → t.gpr .r3 = BitVec.ofNat 32 (offset c) →
+      WP isa f t fun t' => Rest mulFnClob t t' ∧
+        Frame [⟨State.addr b + BitVec.ofNat 64 (offset o), 64⟩, ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩]
+          t.mem t'.mem ∧
+        Lim t'.mem (State.addr b) (offset o) ∧
+        FS t'.mem (State.addr b) (offset o) = g (env t.mem b a) (env t.mem b c))
+    (hn : f.noCalls = true) {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
+    WP isa (.seq (.block (mulArgs (offset o) (offset a) (offset c))) (.call n f)) s fun t =>
+      Rest callClob s t ∧ Frame [FAL b] s.mem t.mem ∧ AllLim t.mem b ∧
+      env t.mem b = Fun.update (env s.mem b) o (g (env s.mem b a) (env s.mem b c)) := by
+  unfold mulArgs
   rw [WP.seq_iff]
   refine wp_movw fun s1 u1 => wp_movw fun s2 u2 => wp_movw fun s3 u3 => WP.block_nil ?_
   have hr3 : Rest [.r1, .r2, .r3] s s3 :=
@@ -1553,36 +1755,86 @@ theorem mulCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem
   have e2 : s3.gpr .r2 = BitVec.ofNat 32 (offset a) := by
     rw [u3.other _ (by decide), u2.gpr, movw_offset]
   have e3 : s3.gpr .r3 = BitVec.ofNat 32 (offset c) := by rw [u3.gpr, movw_offset]
-  have hv : ∀ t, (mulK b o a c).pre t → ∃ tr t', Exec isa (mulFn umaal) t tr t' ∧ abiPreserved t t' ∧
-      (mulK b o a c).post t t' := fun t ⟨_, _, ht, hlt, t1, t2, t3⟩ => by
-    obtain ⟨tr, t', he, hR, hF, hL, hV⟩ := mulFn_ok (by omega_arith) (by omega_arith) (by omega_arith) ht t1 t2 t3
-      (hlt a) (hlt c)
+  have hv : ∀ t, (opK g b o a c).pre t → ∃ tr t', Exec isa f t tr t' ∧ abiPreserved t t' ∧
+      (opK g b o a c).post t t' := fun t ⟨_, _, ht, hlt, t1, t2, t3⟩ => by
+    obtain ⟨tr, t', he, hR, hF, hL, hV⟩ := hfn t ht hlt t1 t2 t3
     obtain ⟨hlim, henv⟩ := field_update o hlt hF hL
     exact ⟨tr, t', he, ⟨fun r hr => hR.gpr r (by revert hr; cases r <;> decide), hR.sp⟩, hR,
-      frame_FA16 hF, hlim, henv.trans (congrArg _ (VG.Proof.X25519.toFe_mul hV))⟩
-  have g : ∀ q, q ∉ VG.Arm.linkRegs → (s3.callEntry.withRegions [] [⟨State.addr b, 8192⟩]).gpr q = s3.gpr q :=
+      frame_FAL16 hF, hlim, henv.trans (congrArg _ hV)⟩
+  have hg : ∀ q, q ∉ VG.Arm.linkRegs → (s3.callEntry.withRegions [] [⟨State.addr b, 8192⟩]).gpr q = s3.gpr q :=
     fun q hq => by rw [State.withRegions_gpr, State.callEntry_gpr _ hq]
   have hcov : Covers [⟨State.addr b, 8192⟩] s3.wr :=
     Covers.of_mem fun r hr => by rw [List.mem_singleton.mp hr]; exact hc3.wr
-  refine WP.call (k := mulK b o a c) hv (rd := []) (wr := [⟨State.addr b, 8192⟩])
-    ⟨rfl, rfl, ⟨by rw [g _ (by decide)]; exact hc3.r0, hc3.fit, List.mem_singleton_self _⟩,
+  refine WP.call (k := opK g b o a c) hv (rd := []) (wr := [⟨State.addr b, 8192⟩])
+    ⟨rfl, rfl, ⟨by rw [hg _ (by decide)]; exact hc3.r0, hc3.fit, List.mem_singleton_self _⟩,
       by rw [State.withRegions_mem, State.callEntry_mem]; exact hl3,
-      by rw [g _ (by decide)]; exact e1, by rw [g _ (by decide)]; exact e2,
-      by rw [g _ (by decide)]; exact e3⟩
-    (Covers.right hcov) hcov ?_ (mulFn_noCalls umaal)
+      by rw [hg _ (by decide)]; exact e1, by rw [hg _ (by decide)]; exact e2,
+      by rw [hg _ (by decide)]; exact e3⟩
+    (Covers.right hcov) hcov ?_ hn
   intro t hrd hwr hsp _ _ _ ⟨hR, hF, hL, hV⟩
   simp only [State.withRegions_mem, State.callEntry_mem] at hF hL hV
   rw [hm3] at hF hV
-  refine ⟨⟨⟨fun q hq => ?_, hrd.trans hr3.rd, hwr.trans hr3.wr, hsp.trans hr3.sp⟩, hF⟩, hL, hV⟩
+  refine ⟨⟨fun q hq => ?_, hrd.trans hr3.rd, hwr.trans hr3.wr, hsp.trans hr3.sp⟩, hF, hL, hV⟩
   have h3 : q ∉ ([.r1, .r2, .r3] : List Reg) := by revert hq; cases q <;> decide
   have hR' := hR.gpr q (by revert hq; cases q <;> decide)
   simp only [State.withRegions_gpr] at hR'
   rw [hR', State.callEntry_gpr _ (by revert hq; cases q <;> decide), hr3.gpr q h3]
 
+/-- **A call of `vg_gf25519_r16_mul`**, as the inlined product. -/
+theorem mulCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) (o a c : Slot) :
+    WP isa (mulCall umaal (offset o) (offset a) (offset c)) s fun t =>
+      Rest callClob s t ∧ Frame [FAL b] s.mem t.mem ∧ AllLim t.mem b ∧
+      env t.mem b = Fun.update (env s.mem b) o (env s.mem b a * env s.mem b c) :=
+  opCall_ok (g := (· * ·)) (fun _ ht hlt h1 h2 h3 =>
+    WP.mono (mulFn_ok (slot_range o).2 (slot_range a).2 (slot_range c).2 ht h1 h2 h3 (hlt a) (hlt c))
+      fun _ ⟨hR, hF, hL, hV⟩ => ⟨hR, hF, hL, VG.Proof.X25519.toFe_mul hV⟩) (mulFn_noCalls umaal) hc hl
+
+/-- An operation without `umaal`, whose arithmetic is calls: it changes no register but what a call
+does, and leaves the word after the field's functions' own (`LINK`) alone. -/
+theorem fieldOpCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) (op : FieldOp) :
+    WP isa (op.code false) s fun t => Rest callClob s t ∧ Frame [FAL b] s.mem t.mem ∧ AllLim t.mem b ∧
+      env t.mem b = evalOp op (env s.mem b) := by
+  cases op with
+  | copy o a =>
+    refine WP.mono (copyField_op hc o a (hl a)) fun t ⟨hr, hf, ho, hv⟩ => ?_
+    obtain ⟨-, l, e⟩ := field_finish o hl (hr.mono (by decide)) (frame_o16 hf) ho hv
+    exact ⟨hr.mono (by decide), frame_FAL16 (frame_o16 hf), l, e⟩
+  | const o v =>
+    refine WP.mono (constField_op hc o v) fun t ⟨hr, hf, ho, hv⟩ => ?_
+    obtain ⟨-, l, e⟩ := field_finish o hl (hr.mono (by decide)) (frame_o16 hf) ho hv
+    exact ⟨hr.mono (by decide), frame_FAL16 (frame_o16 hf), l, e⟩
+  | mul o a c => exact mulCall_ok hc hl o a c
+  | mulc o a c => exact mulCall_ok hc hl o a c
+  | add o a c =>
+    exact opCall_ok (g := (· + ·)) (fun _ ht hlt h1 h2 h3 =>
+      WP.mono (addFn_ok (slot_range o).2 (slot_range a).2 (slot_range c).2 (slot_sep o a) (slot_sep o c) ht
+        h1 h2 h3 (hlt a) (hlt c))
+        fun _ ⟨hR, hF, hL, hV⟩ => ⟨hR, hF, hL, VG.Proof.X25519.toFe_add hV⟩) addFn_noCalls hc hl
+  | sub o a c =>
+    exact opCall_ok (g := (· - ·)) (fun _ ht hlt h1 h2 h3 =>
+      WP.mono (subFn_ok (slot_range o).2 (slot_range a).2 (slot_range c).2 (slot_sep o a) (slot_sep o c) ht
+        h1 h2 h3 (hlt a) (hlt c))
+        fun _ ⟨hR, hF, hL, hV⟩ => ⟨hR, hF, hL, VG.Proof.X25519.toFe_sub hV⟩) subFn_noCalls hc hl
+
+/-- `fieldOpCall_ok` of field code without `umaal`. -/
+theorem fieldCodeCall_ok (ops : List FieldOp) {s : State} {b : BitVec 32} (hc : Ctx b s)
+    (hl : AllLim s.mem b) :
+    WP isa (fieldCode false ops) s fun t => Rest callClob s t ∧ Frame [FAL b] s.mem t.mem ∧
+      AllLim t.mem b ∧ env t.mem b = evalOps ops (env s.mem b) := by
+  induction ops generalizing s with
+  | nil => exact WP.block_nil ⟨Rest.refl _ _, Frame.refl _ _, hl, rfl⟩
+  | cons op ops ih =>
+    rw [fieldCode, WP.seq_iff]
+    refine WP.mono (fieldOpCall_ok hc hl op) fun t ⟨hrt, hft, hlt, et⟩ => ?_
+    refine WP.mono (ih (hc.of_rest hrt (by decide)) hlt) fun u ⟨hru, hfu, hlu, eu⟩ => ?_
+    exact ⟨hrt.trans hru, hft.trans hfu, hlu, by rw [eu, et]; rfl⟩
+
 theorem fieldOp_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b)
     (op : FieldOp) :
     WP isa (op.code umaal) s fun t => Keep b s t ∧ AllLim t.mem b ∧
       env t.mem b = evalOp op (env s.mem b) := by
+  cases umaal
+  · exact WP.mono (fieldOpCall_ok hc hl op) fun t ⟨hr, hf, h⟩ => ⟨⟨hr.mono (by decide), frame_FAL hf⟩, h⟩
   cases op with
   | copy o a =>
     refine WP.mono (copyField_op hc o a (hl a)) fun t ⟨hr, hf, ho, hv⟩ => ?_
@@ -1594,7 +1846,8 @@ theorem fieldOp_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem
     refine WP.mono (mulIn_ok (slot_range o).2 (slot_range a).2 (slot_range c).2 hc (hl a) (hl c))
       fun t ⟨hr, hf, ho, hv⟩ => ?_
     exact field_finish o hl (hr.mono (by decide)) (frame_acc16 hf) ho (VG.Proof.X25519.toFe_mul hv)
-  | mulc o a c => exact mulCall_ok hc hl o a c
+  | mulc o a c =>
+    exact WP.mono (mulCall_ok hc hl o a c) fun t ⟨hr, hf, h⟩ => ⟨⟨hr.mono (by decide), frame_FAL hf⟩, h⟩
   | add o a c =>
     have ho := slot_range o
     have ha := slot_range a
@@ -1623,66 +1876,6 @@ theorem fieldCode_ok (ops : List FieldOp) {s : State} {b : BitVec 32} (hc : Ctx 
     refine WP.mono (fieldOp_ok hc hl op) fun t ⟨ht, hlt, et⟩ => ?_
     refine WP.mono (ih (ht.ctx hc) hlt) fun u ⟨hu, hlu, eu⟩ => ?_
     exact ⟨ht.trans hu, hlu, by rw [eu, et]; rfl⟩
-
-/-- The field area without `SAVE`, `[64, 1600)`: what field code, which calls
-nothing, changes. -/
-abbrev FA0 (b : BitVec 32) : Region := Proof.X25519.Arm.FA ACC b
-
-/-- `fieldOp_ok`, which also changes no register but X25519's `clob` and no
-memory but `FA0`: an operation calls nothing. -/
-theorem fieldOpFree_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b)
-    (op : FieldOp) (hi : op.inline = true) :
-    WP isa (op.code umaal) s fun t => Keep b s t ∧ Rest clob s t ∧ Frame [FA0 b] s.mem t.mem ∧ AllLim t.mem b ∧
-      env t.mem b = evalOp op (env s.mem b) := by
-  have hs (o : Slot) := slot_range o
-  cases op with
-  | copy o a =>
-    refine WP.mono (copyField_op hc o a (hl a)) fun t ⟨hr, hf, ho, hv⟩ => ?_
-    obtain ⟨k, l, e⟩ := field_finish o hl (hr.mono (by decide)) (frame_o16 hf) ho hv
-    exact ⟨k, hr.mono (by decide), frame_FA (by decide) (hs o) (frame_o hf), l, e⟩
-  | const o v =>
-    refine WP.mono (constField_op hc o v) fun t ⟨hr, hf, ho, hv⟩ => ?_
-    obtain ⟨k, l, e⟩ := field_finish o hl (hr.mono (by decide)) (frame_o16 hf) ho hv
-    exact ⟨k, hr.mono (by decide), frame_FA (by decide) (hs o) (frame_o hf), l, e⟩
-  | mul o a c =>
-    refine WP.mono (mulIn_ok (slot_range o).2 (slot_range a).2 (slot_range c).2 hc (hl a) (hl c))
-      fun t ⟨hr, hf, ho, hv⟩ => ?_
-    obtain ⟨k, l, e⟩ := field_finish o hl (hr.mono (by decide)) (frame_acc16 hf) ho (VG.Proof.X25519.toFe_mul hv)
-    exact ⟨k, hr, frame_FA (by decide) (hs o) hf, l, e⟩
-  | mulc => simp [FieldOp.inline] at hi
-  | add o a c =>
-    have ho := slot_range o
-    have ha := slot_range a
-    have hb := slot_range c
-    rw [ACC_eq] at ho ha hb
-    refine WP.mono (add_ok (by omega_arith) (by omega_arith) (by omega_arith) (slot_sep o a) (slot_sep o c)
-      hc (hl a) (hl c)) fun t ⟨hr, hf, ho, hv⟩ => ?_
-    obtain ⟨k, l, e⟩ := field_finish o hl (hr.mono (by decide)) (frame_o16 hf) ho (VG.Proof.X25519.toFe_add hv)
-    exact ⟨k, hr, frame_FA (by decide) (hs o) (frame_o hf), l, e⟩
-  | sub o a c =>
-    have ho := slot_range o
-    have ha := slot_range a
-    have hb := slot_range c
-    rw [ACC_eq] at ho ha hb
-    refine WP.mono (sub_ok (by omega_arith) (by omega_arith) (by omega_arith) (slot_sep o a) (slot_sep o c)
-      hc (hl a) (hl c)) fun t ⟨hr, hf, ho, hv⟩ => ?_
-    obtain ⟨k, l, e⟩ := field_finish o hl (hr.mono (by decide)) (frame_o16 hf) ho (VG.Proof.X25519.toFe_sub hv)
-    exact ⟨k, hr, frame_FA (by decide) (hs o) (frame_o hf), l, e⟩
-
-/-- `fieldCode_ok`, which also changes no register but X25519's `clob` and no
-memory but `FA0`. -/
-theorem fieldCodeFree_ok (ops : List FieldOp) (hi : ops.all FieldOp.inline = true) {s : State}
-    {b : BitVec 32} (hc : Ctx b s) (hl : AllLim s.mem b) :
-    WP isa (fieldCode umaal ops) s fun t => Keep b s t ∧ Rest clob s t ∧ Frame [FA0 b] s.mem t.mem ∧
-      AllLim t.mem b ∧ env t.mem b = evalOps ops (env s.mem b) := by
-  induction ops generalizing s with
-  | nil => exact WP.block_nil ⟨Keep.refl _ _, Rest.refl _ _, Frame.refl _ _, hl, rfl⟩
-  | cons op ops ih =>
-    rw [fieldCode, WP.seq_iff]
-    simp only [List.all_cons, Bool.and_eq_true] at hi
-    refine WP.mono (fieldOpFree_ok hc hl op hi.1) fun t ⟨ht, hrt, hft, hlt, et⟩ => ?_
-    refine WP.mono (ih hi.2 (ht.ctx hc) hlt) fun u ⟨hu, hru, hfu, hlu, eu⟩ => ?_
-    exact ⟨ht.trans hu, hrt.trans hru, hft.trans hfu, hlu, by rw [eu, et]; rfl⟩
 
 /-- Coordinates in four consecutive slots. -/
 def point (e : Env) (x y z t : Slot) : Spec.Ed25519.Point := ⟨e x, e y, e z, e t⟩
