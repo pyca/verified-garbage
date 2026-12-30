@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Aes.PPC64LE.Sbox
+public import VerifiedGarbage.Impl.VBlocks.PPC64LE
 public import VerifiedGarbage.Impl.Seed.PPC64LE.Layers
 
 /-!
@@ -23,7 +23,7 @@ key but the data: only the count in `r9` decides the branches.
 
 namespace VG.Impl.Seed.PPC64LE
 
-open VG.PPC64LE VG.Impl.Aes.PPC64LE VG.Impl.VBlocks.PPC64LE
+open VG.PPC64LE VG.Impl.VBlocks.PPC64LE
 
 /-- A round's inputs of `G` to `r10`, `Ki1`'s in the high half. -/
 def keyInputs : List Instr :=

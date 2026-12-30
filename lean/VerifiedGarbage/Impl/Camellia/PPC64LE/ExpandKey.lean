@@ -28,7 +28,7 @@ and no branch depends on anything else.
 
 namespace VG.Impl.Camellia.PPC64LE
 
-open VG.PPC64LE VG.Impl.Aes.PPC64LE VG.Impl.VBlocks.PPC64LE VG.Impl.Camellia
+open VG.PPC64LE VG.Impl.VBlocks.PPC64LE VG.Impl.Camellia
 
 /-- The 128-bit values' registers: high and low words, as numbers. -/
 def hiReg (v : Nat) : Reg := [Reg.r6, .r8, .r10, .r3].getD v .r6

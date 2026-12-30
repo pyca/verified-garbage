@@ -1,13 +1,13 @@
 module
 
-public import VerifiedGarbage.Impl.Aes.PPC64LE.Sbox
 public import VerifiedGarbage.TCB.PPC64LE.Isa
 
 /-!
 # Block ciphers of 32-bit words on PPC64LE's vector registers
 
 What ciphers of blocks of four 32-bit words with byte S-boxes that are
-affine-equivalent to AES's share (`Impl/Sm4/PPC64LE/`, `Impl/Seed/PPC64LE/`).
+affine-equivalent to AES's share (`Impl/Sm4/PPC64LE/`, `Impl/Seed/PPC64LE/`,
+`Impl/Camellia/PPC64LE/`).
 
 Four blocks make a group: word `w` of its blocks is one vector, whose word `e`
 belongs to block `e`. Group `j` has its words in the vector-scalar registers
@@ -33,10 +33,13 @@ The tables and the controls are loaded from a static (`symAddr`,
 
 namespace VG.Impl.VBlocks.PPC64LE
 
-open VG.PPC64LE VG.Impl.Aes.PPC64LE
+open VG.PPC64LE
 
 /-! ## Instructions -/
 
+def movR (d n : Reg) : Instr := .logic .or d n n
+def rorI (d n : Reg) (k : Nat) : Instr := .rotr .d d n k
+def shrI (d n : Reg) (k : Nat) : Instr := .lsr .d d n k
 def vperm (d n m c : VReg) : Instr := .vop (.perm d n m c)
 def vrl (d n c : VReg) : Instr := .vop (.rlw d n c)
 def vsel (d n m mask : VReg) : Instr := .vop (.sel d n m mask)

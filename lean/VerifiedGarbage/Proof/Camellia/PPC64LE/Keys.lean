@@ -119,7 +119,7 @@ def flP (k k' : BitVec 64) (d : BitVec 64 × BitVec 64) : BitVec 64 × BitVec 64
 theorem flPairs_run {s : State} (h : Regs s.readX) (h1 : Count 1 (s.readX (.v .v3))) {k k' : BitVec 64}
     (hk : Dup (s.readX (.f .vs8)) k) (hk' : Dup (s.readX (.f .vs9)) k') {n : Nat} (hn : n ≤ 4) :
     VRun ((List.range n).flatMap fun j => flLo (xr (2 * j)) (.f .vs8) ++ flHi (xr (2 * j)) (.f .vs8) ++
-      (flHi (xr (2 * j + 1)) (.f .vs9) ++ flLo (xr (2 * j + 1)) (.f .vs9))) s (ps n ++ [.v .v0])
+      (flHi (xr (2 * j + 1)) (.f .vs9) ++ flLo (xr (2 * j + 1)) (.f .vs9))) s (ps n ++ ([.v .v0] : List VSR))
       fun t => ∀ j < n, ∀ e < 2, stOf t.readX j e = flP k k' (stOf s.readX j e) := by
   have key : ∀ x ∈ [VSR.f .vs10, .v .v3, .f .vs8, .f .vs9], x ∉ ps 4 ++ [.v .v0] := by decide
   refine pairs_run (K := fun f => TabOk (f (.f .vs10)) lowW ∧ Count 1 (f (.v .v3)) ∧ Dup (f (.f .vs8)) k ∧ Dup (f (.f .vs9)) k')

@@ -69,8 +69,7 @@ section
 (`Impl.Camellia.RISCV64.inlineCore d R`) meets what the modes need of a core
 (`Proof.Modes.RISCV64.CoreSpec`), with the key the schedule's words, its
 cipher `Spec.Camellia.cipher` under the subkeys of `R` rounds of them for
-encryption and `Spec.Camellia.invCipher` for decryption, as on PPC64LE
-(`Proof/Camellia/PPC64LE/ModeCore.lean`). The key's argument is the
+encryption and `Spec.Camellia.invCipher` for decryption. The key's argument is the
 schedule at `a0` (`KeyArgs`); it is ready when the masks and the table of
 subkeys in `d`'s order are in ECB's scratch buffer, the core's slots from
 `ecbOff` (`Ready`, `ReadyAt`).

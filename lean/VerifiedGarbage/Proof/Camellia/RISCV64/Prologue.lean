@@ -39,7 +39,7 @@ section
 /-!
 # FL and FLINV on RISC-V
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/Crypt8.lean`) and x86-64: the two steps of FL (`flRot`, `flOr`) AND and OR the planes
+As on x86-64: the two steps of FL (`flRot`, `flOr`) AND and OR the planes
 with the subkey's, so they are not linear, and are run symbolically, one
 plane's five instructions for any plane (`flRotStep_ok`, `flOrStep_ok`),
 composed by induction over the planes. The mask of the step is loaded into
@@ -340,7 +340,7 @@ section
 /-!
 # The bitsliced Camellia S-box on RISC-V
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/Sbox.lean`): `sboxCode` only
+`sboxCode` only
 combines words bitwise, so it computes the same Boolean function at each of
 the 64 bit positions: the kernel evaluates it once on truth tables of the
 256 inputs (`Bitslice.table`) and compares the result with the
@@ -424,7 +424,7 @@ end
 /-!
 # A round of bitsliced Camellia on RISC-V
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/Crypt8.lean`), `round_ok`: with the half `D1` (or `D2`) in the state registers, the other
+`round_ok`: with the half `D1` (or `D2`) in the state registers, the other
 half in its slots and the subkey's planes at `kp`, `round off d` leaves
 `d2 ^ F(d1, k)` in both the state registers and the other half's slots,
 keeping the masks and the first half's slots, and writing only the slots
@@ -694,7 +694,7 @@ section
 /-!
 # Moving the halves of bitsliced Camellia on RISC-V, by evaluation
 
-As on PPC64LE and x86-64: the loads and stores of the halves (`loadHalf`,
+As on x86-64: the loads and stores of the halves (`loadHalf`,
 `storeHalf`), and the subkey XORs outside the rounds (the whitening in
 `head` and `tail`), checked over the lane domain as the layers are
 (`Linear.lean`).
@@ -774,7 +774,7 @@ end
 /-!
 # Eight blocks of bitsliced Camellia on RISC-V
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/Crypt8.lean`) and x86-64: with the table of bitsliced subkeys `E 0 … E (8 g + 1)` in
+As on x86-64: with the table of bitsliced subkeys `E 0 … E (8 g + 1)` in
 the scratch buffer (`CorePre`), `crypt8` replaces each of the eight blocks
 in the tail buffer with `cryptWords g E` of it. Until its last block
 (`tail`) it writes only the rounds' working space, below the table (`Ctx`). The rounds are `round_ok`; the pairs of
@@ -1415,7 +1415,7 @@ section
 /-!
 # The head and tail of eight blocks of bitsliced Camellia on RISC-V
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/Crypt8.lean`) and x86-64: `head` loads and bitslices both halves of the eight blocks
+As on x86-64: `head` loads and bitslices both halves of the eight blocks
 in the tail buffer and whitens them, and `tail` whitens, transposes and
 stores them back; between them the groups of rounds (`group_wp`) run in a
 loop. `crypt8_ok` composes them: each block becomes `cryptWords g E` of it.
@@ -1964,7 +1964,7 @@ end
 /-!
 # Camellia's prologue and epilogue on RISC-V
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/Group.lean`): saving and
+Saving and
 restoring the callee-saved registers `s0`–`s11` in their slots (`save_ok`,
 `restore_ok`, by symbolic execution of the stores and loads), and setting
 the masks (`setSlots_ok`, each built by `movImm64` and stored).

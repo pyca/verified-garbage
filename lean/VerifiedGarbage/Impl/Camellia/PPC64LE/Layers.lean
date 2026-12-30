@@ -43,7 +43,7 @@ the pointers, the direction and the number of rounds.
 
 namespace VG.Impl.Camellia.PPC64LE
 
-open VG.PPC64LE VG.Impl.Aes.PPC64LE VG.Impl.VBlocks.PPC64LE
+open VG.PPC64LE VG.Impl.VBlocks.PPC64LE
 
 /-! ## The tables -/
 

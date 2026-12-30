@@ -25,7 +25,6 @@ namespace VG.Proof.Camellia.PPC64LE
 
 open VG VG.PPC64LE VG.PPC64LE.Bytes VG.PPC64LE.RegUpd
 open VG.Impl.Camellia.PPC64LE
-open VG.Impl.Aes.PPC64LE (shrI movR)
 open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
 open VG.Spec.Camellia (wordAt blockAt encodeBlock decodeBlock Direction)
 
@@ -199,7 +198,7 @@ theorem GInv.write {i : Nat} {t : State} (h : GInv d g n S s i v t) {r : Reg} (h
 theorem rounds_wp (hk : KeysOk s S g) (h9 : s.gpr .r9 = stepW d) (hn : n ≤ 4) {i : Nat} (hi : i < g) {t : State}
     (h : GInv d g n S s (1 + 8 * i) v t) (h6 : t.gpr .r6 = BitVec.ofNat 64 6) {Q : State → Prop}
     (hQ : ∀ u, GInv d g n S s (7 + 8 * i) (fun j e => rds (keyE d s.mem S g) (2 + 8 * i) 6 (v j e)) u → u.gpr .r12 = t.gpr .r12 → Q u) :
-    WP isa (.loop (.block (nextKey (.f .vs8) ++ rounds1 n ++ [.subi .r6 .r6 1])) (.nonzero .d .r6)) t Q := by
+    WP isa (.loop (.block (nextKey (.f .vs8) ++ rounds1 n ++ ([.subi .r6 .r6 1] : List Instr))) (.nonzero .d .r6)) t Q := by
   refine WP.mono (WP.loop (M := isa) (Q := fun u => GInv d g n S s (7 + 8 * i) (fun j e => rds (keyE d s.mem S g) (2 + 8 * i) 6 (v j e)) u ∧
       u.gpr .r12 = t.gpr .r12) (fun m u => (1 ≤ m ∧ m ≤ 6) ∧ u.gpr .r6 = BitVec.ofNat 64 m ∧ u.gpr .r12 = t.gpr .r12 ∧
       GInv d g n S s (1 + 8 * i + (6 - m)) (fun j e => rds (keyE d s.mem S g) (2 + 8 * i) (6 - m) (v j e)) u)
@@ -538,8 +537,6 @@ theorem blockAt_frame {m m' : Mem} {b : Addr} {o o' l : Nat} (f : Frame [⟨b + 
 
 /-- The block of halves `x`, with the postwhitening. -/
 def outB (k k' : BitVec 64) (x : BitVec 64 × BitVec 64) : Spec.Camellia.Block := encodeBlock ((x.2 ^^^ k) ++ (x.1 ^^^ k'))
-
-theorem ltmps_ctl : ∀ x ∈ [VSR.v .v3, .v .v4, .f .vs8, .f .vs9], x ∉ ltmps := by decide
 
 /-- Block `e` of a pair that is whitened. -/
 theorem storeHalf_run {base : Reg} (hb : base ≠ .r0 ∧ base ≠ .r11) {o e : Nat} (he : e < 2) (ho : o < 2 ^ 15) {s : State}

@@ -42,7 +42,6 @@ what is computed from them are public.
 namespace VG.Proof.Camellia.PPC64LE
 
 open VG VG.PPC64LE VG.PPC64LE.Bytes VG.PPC64LE.RegUpd VG.Impl.Camellia.PPC64LE
-open VG.Impl.Aes.PPC64LE (movR)
 open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
 open VG.Proof.Camellia (hiW loW sigE pair kaD1 kaD2 kaD3 kaW)
 open VG.Spec.Camellia (wordAt)

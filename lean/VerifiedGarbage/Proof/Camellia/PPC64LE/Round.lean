@@ -221,7 +221,7 @@ theorem p_words (u l : BitVec 32) :
   simp only [Serial.linearWord, app_hi, app_lo]
   congr 1 <;>
   · apply BitVec.eq_of_getLsbD_eq; intro i hi
-    simp (disch := first | assumption | decide | exact m _) only [pA, pB, BitVec.getLsbD_xor, rotl_bit, rotr_bit, a,
+    simp (disch := first | with_reducible assumption | decide | exact m _) only [pA, pB, BitVec.getLsbD_xor, rotl_bit, rotr_bit, a,
       Nat.reduceSub, Nat.reduceAdd]
     simp only [show (i + 40) % 32 = (i + 8) % 32 by omega,
       show (i + 48) % 32 = (i + 16) % 32 by omega, Bool.xor_assoc, Bool.xor_comm, Bool.xor_left_comm]
