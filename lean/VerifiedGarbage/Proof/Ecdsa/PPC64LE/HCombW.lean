@@ -358,4 +358,107 @@ theorem hPrepW_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size)
       Kp [.r4, .r5, .r6, .r7, .r10, .r11, .r12, .r31] s t ∧ Unch base (hPrepWW c) s.mem t.mem :=
   hPrepWC_ok hc hs h3 hsrc1 hsrc2 hk hc0 hB
 
+/-- What `Cfg.hRedT` writes: `DX` and the word after it, `TMP` and `PT`. -/
+abbrev hRedTW (c : Cfg) : List (Nat × Nat) := [(c.sl DX, 8 * (c.n + 1)), (c.sl TMP, 8 * c.n), (c.sl PT, 8 * c.n)]
+
+/-- `k mod n` into `PT`, for `k < 2n` in `DX`: `hRed_ok` after the copy. -/
+theorem hRedT_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size) (h3 : At s base .r3 0)
+    {k : Nat} (hk : wordsVal s.mem base (c.sl DX) c.n = k)
+    (hmn : sv c base s MN = c.C.n) (hk2 : k < 2 * c.C.n) :
+    WP isa (.block c.hRedT) s fun t =>
+      sv c base t PT = k % c.C.n ∧ Kp [.r4, .r7, .r10, .r11, .r12] s t ∧ Unch base (hRedTW c) s.mem t.mem := by
+  have h7 := hc.n10
+  have h0 := hc.n0
+  have hn := hs.nowrap
+  have hsz : size = 8192 := rfl
+  obtain eDX : c.sl DX = 64 + 8 * c.n * 17 := sl_eq c DX
+  obtain eTMP : c.sl TMP = 64 + 8 * c.n * 2 := sl_eq c TMP
+  obtain eMN : c.sl MN = 64 + 8 * c.n * 1 := sl_eq c MN
+  obtain ePT : c.sl PT = 64 + 8 * c.n * 30 := sl_eq c PT
+  unfold Cfg.hRedT
+  refine wp_step (exec_li (by decide)) ?_
+  refine wp_step (std_ok (hs.write _ _) (h3.write _) (by decide) (d := c.sl DX + 8 * c.n)
+    (by rw [eDX]; omega_arith) (by omega_arith)) ?_
+  refine wp_step (exec_addi (by decide) (by omega_arith)) ?_
+  refine wp_step (exec_addi (by decide) (show c.sl MN < 2 ^ 15 by omega_arith)) ?_
+  simp only [List.append_eq, List.nil_append, Nat.zero_add, write_gpr, ite_true]
+  generalize hm₂ : (State.write s .r11 0#64).mem.writeW (off base (c.sl DX + 8 * c.n)) 0#64 = m₂
+  obtain om₂ : Outside base (c.sl DX + 8 * c.n) 8 s.mem m₂ := by
+    rw [← hm₂]; exact writeW_outside _ _ _ (by omega_arith)
+  obtain top : word m₂ base (c.sl DX + 8 * c.n) = 0#64 := by rw [← hm₂]; exact word_writeW_self _ _ _ _
+  obtain vDX : wordsVal m₂ base (c.sl DX) (c.n + 1) = k := by
+    rw [wordsVal_succ_top, top, om₂.wordsVal (.inl (by omega_arith)) (by omega_arith), hk]
+    simp only [BitVec.toNat_ofNat, Nat.zero_mod, Nat.mul_zero, Nat.add_zero]
+  refine WP.mono (csub_ok (M := c.MN') (src := c.sl DX) (O := c.sl PT) (m := c.C.n)
+    ((((hs.write _ _).store _).write _ _).write _ _) ((((h3.write _).store _).write _).write _) ?_ ?_
+    ⟨?_, ?_, ?_, ?_, sl_al c _, sl_al c _, ?_, ?_, ?_, ?_⟩ h0 ?_ ?_) fun t ⟨vt, ot, kt⟩ => ?_
+  · simp only [At, write_gpr, reduceCtorEq, ite_false, ite_true]
+    rw [h3, off_add, Nat.zero_add]
+  · simp only [At, write_gpr, reduceCtorEq, ite_false, ite_true, Cfg.MN']
+    rw [h3, off_add, Nat.zero_add]
+  · show c.sl DX + 8 * (c.n + 1) ≤ size; omega_arith
+  · show c.sl TMP + 8 * c.n ≤ size; omega_arith
+  · show c.sl MN + 8 * c.n ≤ size; omega_arith
+  · show c.sl PT + 8 * c.n ≤ size; omega_arith
+  · show c.sl DX + 8 * (c.n + 1) ≤ c.sl TMP ∨ c.sl TMP + 8 * c.n ≤ c.sl DX; omega_arith
+  · show c.sl MN + 8 * c.n ≤ c.sl TMP ∨ c.sl TMP + 8 * c.n ≤ c.sl MN; omega_arith
+  · show c.sl DX + 8 * c.n ≤ c.sl PT ∨ c.sl PT + 8 * c.n ≤ c.sl DX; omega_arith
+  · show c.sl TMP + 8 * c.n ≤ c.sl PT ∨ c.sl PT + 8 * c.n ≤ c.sl TMP; omega_arith
+  · show wordsVal m₂ base (c.sl MN) c.n = c.C.n
+    rw [om₂.wordsVal (.inl (by omega_arith)) (by omega_arith)]
+    exact hmn
+  · show wordsVal m₂ base (c.sl DX) (c.n + 1) < 2 * c.C.n
+    rw [vDX]; exact hk2
+  · refine ⟨?_, ?_, ?_⟩
+    · show wordsVal t.mem base (c.sl PT) c.n = k % c.C.n
+      have vt' : wordsVal t.mem base (c.sl PT) c.n = wordsVal m₂ base (c.sl DX) (c.n + 1) % c.C.n := vt
+      rw [vt', vDX]
+    · exact ((((Kp.write _ _ (by decide)).trans (Kp.store _ _ _)).trans
+        (Kp.write _ _ (by decide))).trans (Kp.write _ _ (by decide))).trans (kt.mono (by decide))
+    · have ot' : Unch base [(c.sl TMP, 8 * c.n), (c.sl PT, 8 * c.n)] m₂ t.mem := ot
+      have om' : Unch base [(c.sl DX + 8 * c.n, 8)] s.mem m₂ := om₂.unch
+      refine (om'.trans ot').cover fun w hw => ?_
+      simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl
+      · exact ⟨_, List.mem_cons_self .., by dsimp only; omega_arith, by dsimp only; omega_arith⟩
+      · exact ⟨_, by simp [hRedTW], Nat.le_refl _, Nat.le_refl _⟩
+      · exact ⟨_, by simp [hRedTW], Nat.le_refl _, Nat.le_refl _⟩
+
+/-- `Cfg.hPrepWR`: the bits of `B = k mod n + c₀` in the fifth table of bits,
+from `k < 2n` in `DX`. -/
+theorem hPrepWR_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size) (h3 : At s base .r3 0)
+    {c0 k : Nat} (hk : wordsVal s.mem base (c.sl DX) c.n = k) (hmn : sv c base s MN = c.C.n)
+    (hk2 : k < 2 * c.C.n) (hc0 : c0 < 2 ^ (64 * (c.n + 1)))
+    (hB : k % c.C.n + c0 < 2 ^ (64 * (c.n + 1))) :
+    WP isa (c.hPrepWR c0) s fun t =>
+      (∀ q < 64 * (c.n + 1), t.mem (off base (c.hbW + q)) = if (k % c.C.n + c0).testBit q then 1 else 0) ∧
+      Kp [.r4, .r5, .r6, .r7, .r10, .r11, .r12, .r31] s t ∧ Unch base (hRedTW c ++ hPrepWW c) s.mem t.mem := by
+  unfold Cfg.hPrepWR
+  refine WP.seq (WP.mono (hRedT_ok hc hs h3 hk hmn hk2) fun u ⟨vu, ku, ou⟩ => ?_)
+  refine WP.mono (hPrepWC_ok hc (ku.ws hs) (ku.at h3) (src := PT) (by decide) (by decide) vu hc0 hB)
+    fun t ⟨bt, kt, ot⟩ => ⟨bt, (ku.mono (by decide)).trans kt, ou.trans ot⟩
+
+/-- What `Cfg.hPrepWR` writes, slot by slot (`hPrepWf`), and the fifth table
+of bits. -/
+theorem unch_hRedWf (hn4 : 4 ≤ c.n) {base : Addr} {m m' : Mem} (h : Unch base (hRedTW c ++ hPrepWW c) m m') :
+    Unch base (hPrepWf c ++ [(c.hbW, 64 * (c.n + 1))]) m m' := by
+  obtain eACC : c.sl ACC = 64 + 8 * c.n * 29 := sl_eq c ACC
+  obtain ePT : c.sl PT = 64 + 8 * c.n * 30 := sl_eq c PT
+  have h1 : Unch base ([] ++ (c.sl DX, 8 * c.n * 10) ::
+      [(c.sl ACC, 8 * c.n * 2), (c.sl TMP, 8 * c.n), (c.hbW, 64 * (c.n + 1))]) m m' :=
+    h.cover fun w hw => by
+      simp only [hRedTW, hPrepWW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with (rfl | rfl | rfl) | (rfl | rfl | rfl)
+      · exact ⟨(c.sl DX, 8 * c.n * 10), by simp, Nat.le_refl _, by dsimp only; omega_using [hn4]⟩
+      · exact ⟨(c.sl TMP, 8 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
+      · exact ⟨(c.sl ACC, 8 * c.n * 2), by simp, by dsimp only; omega_using [eACC, ePT],
+          by dsimp only; omega_using [eACC, ePT]⟩
+      · exact ⟨(c.sl DX, 8 * c.n * 10), by simp, Nat.le_refl _, by dsimp only; omega_using [hn4]⟩
+      · exact ⟨(c.sl ACC, 8 * c.n * 2), by simp, Nat.le_refl _, by dsimp only; omega_using [hn4]⟩
+      · exact ⟨_, by simp, Nat.le_refl _, Nat.le_refl _⟩
+  have h2 := unch_runs h1
+  rw [List.nil_append] at h2
+  have h3 := unch_runs (V := (List.range 10).map (fun i => (c.sl DX + 8 * c.n * i, 8 * c.n))) h2
+  simpa only [hPrepWf, List.append_assoc, List.cons_append, List.nil_append] using h3
+
 end VG.Proof.Ecdsa.PPC64LE
