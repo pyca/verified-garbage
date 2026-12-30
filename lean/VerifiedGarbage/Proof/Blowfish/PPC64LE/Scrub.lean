@@ -47,8 +47,9 @@ theorem len_le1 (ln : BitVec 64) : ((ArgWord.int abi.ptrBits).ofRaw ln).toNat �
   Nat.le_of_eq (Nat.mul_one _).symm
 
 theorem expandKeyOut (stack : Nat) :
-    PostOut (expandKeyContract PPC64LE.abi stack) (expandKeySig.retBits 64) :=
-  postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
+    PostOut (expandKeyContract (PPC64LE.abi.withConsts Impl.Blowfish.PPC64LE.initConsts) stack)
+      (expandKeySig.retBits 64) :=
+  postOut_of_local (leak := none) (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨k, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 2) hlen
     replace hlen := Nat.succ.inj hlen
     obtain ⟨kl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
@@ -209,7 +210,7 @@ theorem ofbFinalOut (stack : Nat) : PostOut (ofbFinalContract PPC64LE.abi stack)
 meets its contract in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.expandKey
-      (Spec.Blowfish.expandKeyContract PPC64LE.abi (80 + 56)) 0 :=
+      (Spec.Blowfish.expandKeyContract (PPC64LE.abi.withConsts Impl.Blowfish.PPC64LE.initConsts) (80 + 56)) 0 :=
   framedScrubbedWiped (api := Spec.Blowfish.expandKeyApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 80 .r6 6 Impl.Blowfish.PPC64LE.expandKey
       verified := Proof.Blowfish.PPC64LE.expandKey_framed }
@@ -217,7 +218,7 @@ theorem expandKey_scrubbed :
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17], []⟩ rfl (expandKeyOut _) (by dsimp only; lit_decide)
-    (hsat := by ppc_frame_sat [0, 16])
+    (hsat := Proof.Blowfish.PPC64LE.expandKeyFrameSat_pre (.inr rfl))
 
 /-- `vg_blowfish_ecb_encrypt` as emitted (`Impl.Blowfish.PPC64LE.Fn.ecbEncrypt`)
 meets its contract in constant time and returns without secret residue. -/
