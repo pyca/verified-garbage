@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Ecdsa.Arm.P192.CombGenerator
 public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
@@ -57,6 +58,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.Arm.P192.Lit
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P192.Verified
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -321,10 +323,11 @@ end
 `vg_ec_p192_public_key`, `_compress_public_key` and
 `_decompress_public_key`, with and without `umaal`, have no frames: they keep
 the registers they save in their scratch buffer, and the field functions they
-call do too (`Code.noFrames`, evaluated by `lit_decide` on their literals).
-Each is emitted with its cleanup (`Impl.EcKey.Arm.Fn`), and `Fn` below has the
-theorem of each, that it meets its contract and returns without secret residue
-(`Arm.Scrub.verifiedScrubbed`), which is what its registration binds.
+call do too (`flat`, evaluated by `lit_decide` on their literals).
+Each is emitted as the call of a body that both variants share, with its
+cleanup (`Impl.EcKey.Arm.Fn`), and `Fn` below has the theorem of each that its
+registrations bind: that it meets its contract, with the addresses of its field
+operations public, and returns without secret residue (`Arm.Rec.framedSlots`).
 -/
 
 @[expose] public section
@@ -333,17 +336,26 @@ namespace VG.Proof.EcKey.Arm.P192.Scrub
 
 open VG VG.Arm VG.Arm.Rec
 
-theorem publicKey_flat : flat Impl.Ecdsa.Arm.publicKeyP192Comb = true := by lit_decide
+theorem publicKeyF_flat : flat Impl.Ecdsa.Arm.publicKeyP192Comb = true := by lit_decide
 
 theorem publicKeyU_flat : flat Impl.Ecdsa.Arm.publicKeyP192CombU = true := by lit_decide
 
-theorem compress_flat : flat Proof.EcKey.Compressed.Arm.P192.code = true := by lit_decide
+theorem publicKey_flat (u : Bool) : flat (Impl.Ecdsa.Arm.publicKeyP192CombWith u) = true := by
+  cases u <;> [exact publicKeyF_flat; exact publicKeyU_flat]
+
+theorem compressF_flat : flat Proof.EcKey.Compressed.Arm.P192.code = true := by lit_decide
 
 theorem compressU_flat : flat Proof.EcKey.Compressed.Arm.P192.codeU = true := by lit_decide
 
-theorem decompress_flat : flat Proof.EcKey.Compressed.Arm.P192Decompress.code = true := by lit_decide
+theorem compress_flat (u : Bool) : flat (Impl.EcKey.Compressed.Arm.compress (Impl.Ecdsa.Arm.p192With u)) = true := by
+  cases u <;> [exact compressF_flat; exact compressU_flat]
+
+theorem decompressF_flat : flat Proof.EcKey.Compressed.Arm.P192Decompress.code = true := by lit_decide
 
 theorem decompressU_flat : flat Proof.EcKey.Compressed.Arm.P192Decompress.codeU = true := by lit_decide
+
+theorem decompress_flat (u : Bool) : flat (Impl.EcKey.Compressed.Arm.decompress (Impl.Ecdsa.Arm.p192With u)) = true := by
+  cases u <;> [exact decompressF_flat; exact decompressU_flat]
 
 end VG.Proof.EcKey.Arm.P192.Scrub
 
@@ -351,68 +363,67 @@ namespace VG.Proof.EcKey.Arm.Fn
 
 open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
-/-- `vg_ec_p192_public_key`, given the group law. -/
-theorem publicKeyP192 (hL : Proof.Weierstrass.Law Spec.P192.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP192
-      (Proof.EcKey.Arm.P192.combPkSpec false 8) 32 :=
-  framedFlat (K := fun n => Proof.EcKey.Arm.P192.combPkSpec false n) (api := Spec.EcKey.P192.publicKeyApi)
-    { code := Impl.Ecdsa.Arm.publicKeyP192Comb
-      verified := Proof.EcKey.Arm.P192.combPk_verified hL }
-    P192.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
-    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P192.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+/-- `vg_ec_p192_public_key`, or with `u` `vg_ec_p192_public_key_umaal`, given the group law. -/
+theorem publicKeyP192 (hL : Proof.Weierstrass.Law Spec.P192.curve) (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.publicKeyP192 u)
+      (Spec.EcKey.P192.inst.publicKeyContract ((abi.withConsts (Proof.EcKey.Arm.P192.combPkK u)).withFns
+          (Impl.Ecdsa.Arm.p192With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.P192.inst.publicKeyContract ((abi.withConsts (Proof.EcKey.Arm.P192.combPkK
+      u)).withFns (Impl.Ecdsa.Arm.p192With u).fieldFns) n)
+    (Proof.EcKey.publicKey_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Arm.P192.combPk_verified hL,
+        Proof.EcKey.Arm.P192.combPkU_verified hL]))
+    (P192.Scrub.publicKey_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.P192.inst.publicKeyContract (abi.withConsts (Proof.EcKey.Arm.P192.combPkK u)) 32).pre s
+      cases u <;> arm_frame_sat tables (tablesOk_two (by decide) Proof.P192.Arm.comb_words_length
+          (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+    (by
+      change ∃ s, (Spec.EcKey.P192.inst.publicKeyContract (abi.withConsts (Proof.EcKey.Arm.P192.combPkK u)) 24).pre s
+      cases u <;> arm_frame_sat tables (tablesOk_two (by decide) Proof.P192.Arm.comb_words_length
+          (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
-/-- `vg_ec_p192_public_key_umaal`, given the group law. -/
-theorem publicKeyP192U (hL : Proof.Weierstrass.Law Spec.P192.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP192U
-      (Proof.EcKey.Arm.P192.combPkSpec true 8) 32 :=
-  framedFlat (K := fun n => Proof.EcKey.Arm.P192.combPkSpec true n) (api := Spec.EcKey.P192.publicKeyApi)
-    { code := Impl.Ecdsa.Arm.publicKeyP192CombU
-      verified := Proof.EcKey.Arm.P192.combPkU_verified hL }
-    P192.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
-    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P192.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+/-- `vg_ec_p192_compress_public_key`, or with `u` its `_umaal` variant. -/
+theorem compressP192 (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.compressP192 u)
+      (Spec.EcKey.P192.inst.compressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.p192With u).constsK).withFns
+          (Impl.Ecdsa.Arm.p192With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.P192.inst.compressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.p192With
+      u).constsK).withFns (Impl.Ecdsa.Arm.p192With u).fieldFns) n)
+    (Proof.EcKey.compress_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Compressed.Arm.P192.verified,
+        Proof.EcKey.Compressed.Arm.P192.verifiedU]))
+    (P192.Scrub.compress_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.P192.inst.compressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p192With
+          u).constsK) 32).pre s
+      cases u <;> arm_frame_sat)
+    (by
+      change ∃ s, (Spec.EcKey.P192.inst.compressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p192With
+          u).constsK) 24).pre s
+      cases u <;> arm_frame_sat)
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
-/-- `vg_ec_p192_compress_public_key`. -/
-theorem compressP192 :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressP192
-      (Spec.EcKey.P192.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p192With false).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P192.inst.compressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P192.inst.compressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P192.code
-      verified := Proof.EcKey.Compressed.Arm.P192.verified }
-    P192.Scrub.compress_flat (Proof.EcKey.compress_local _ _)
-
-/-- `vg_ec_p192_compress_public_key_umaal`. -/
-theorem compressP192U :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressP192U
-      (Spec.EcKey.P192.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p192With true).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P192.inst.compressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P192.inst.compressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P192.codeU
-      verified := Proof.EcKey.Compressed.Arm.P192.verifiedU }
-    P192.Scrub.compressU_flat (Proof.EcKey.compress_local _ _)
-
-/-- `vg_ec_p192_decompress_public_key`, given the group law. -/
-theorem decompressP192 (hL : Proof.Weierstrass.Law Spec.P192.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressP192
-      (Spec.EcKey.P192.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p192With false).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P192.inst.decompressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P192.inst.decompressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P192Decompress.code
-      verified := Proof.EcKey.Compressed.Arm.P192Decompress.verified hL }
-    P192.Scrub.decompress_flat (Proof.EcKey.decompress_local _ _)
-
-/-- `vg_ec_p192_decompress_public_key_umaal`, given the group law. -/
-theorem decompressP192U (hL : Proof.Weierstrass.Law Spec.P192.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressP192U
-      (Spec.EcKey.P192.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p192With true).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P192.inst.decompressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P192.inst.decompressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P192Decompress.codeU
-      verified := Proof.EcKey.Compressed.Arm.P192Decompress.verifiedU hL }
-    P192.Scrub.decompressU_flat (Proof.EcKey.decompress_local _ _)
+/-- `vg_ec_p192_decompress_public_key`, or with `u` its `_umaal` variant, given the group law. -/
+theorem decompressP192 (hL : Proof.Weierstrass.Law Spec.P192.curve) (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.decompressP192 u)
+      (Spec.EcKey.P192.inst.decompressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.p192With u).constsK).withFns
+          (Impl.Ecdsa.Arm.p192With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.P192.inst.decompressPublicKeyContract ((abi.withConsts
+      (Impl.Ecdsa.Arm.p192With u).constsK).withFns (Impl.Ecdsa.Arm.p192With u).fieldFns) n)
+    (Proof.EcKey.decompress_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Compressed.Arm.P192Decompress.verified hL,
+        Proof.EcKey.Compressed.Arm.P192Decompress.verifiedU hL]))
+    (P192.Scrub.decompress_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.P192.inst.decompressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p192With
+          u).constsK) 32).pre s
+      cases u <;> arm_frame_sat)
+    (by
+      change ∃ s, (Spec.EcKey.P192.inst.decompressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p192With
+          u).constsK) 24).pre s
+      cases u <;> arm_frame_sat)
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
 end VG.Proof.EcKey.Arm.Fn

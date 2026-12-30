@@ -35,12 +35,14 @@ vg_brainpoolp320r1_inv_mod_n:
 	movw r1, #1224
 	movw r2, #1224
 	movw r3, #1224
-	bl {vg_brainpoolp320r1_mul_mod_n}
+	ldr r12, [sp, #20]
+	blx r12
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1224
 	movw r3, #1544
-	bl {vg_brainpoolp320r1_mul_mod_n}
+	ldr r12, [sp, #20]
+	blx r12
 	add r4, r12, r10
 	add r4, r4, #4096
 	ldrb r4, [r4, #640]

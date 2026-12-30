@@ -23,21 +23,21 @@ open VG.Proof.Secp256k1.Arm (hasLaw)
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.Ecdsa.Secp256k1.verifyHashApi.artifact Arm.target {
-    code := Impl.Ecdsa.Arm.Fn.verifySecp256k1
-    verified := Proof.Ecdsa.Arm.Fn.verifySecp256k1 hasLaw.law },
+    code := Impl.Ecdsa.Arm.Fn.verifySecp256k1 false
+    verified := Proof.Ecdsa.Arm.Fn.verifySecp256k1 hasLaw.law false },
   Spec.Ecdsa.Secp256k1.verifyHashApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.Ecdsa.Arm.Fn.verifySecp256k1U
-    verified := Proof.Ecdsa.Arm.Fn.verifySecp256k1U hasLaw.law },
+    code := Impl.Ecdsa.Arm.Fn.verifySecp256k1 true
+    verified := Proof.Ecdsa.Arm.Fn.verifySecp256k1 hasLaw.law true },
   Spec.Ecdsa.Rfc6979.Curves.secp256k1SignApi.artifact Arm.target {
     tables := [("hmac", Proof.HmacTable.Arm.tables Proof.HmacTable.Arm.vars)]
-    code := Impl.Ecdsa.Arm.Fn.signSecp256k1 (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars)
-    verified := Proof.Ecdsa.Arm.Fn.signSecp256k1 hasLaw.law },
+    code := Impl.Ecdsa.Arm.Fn.signSecp256k1 (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars) false
+    verified := Proof.Ecdsa.Arm.Fn.signSecp256k1 hasLaw.law false },
   Spec.Ecdsa.Rfc6979.Curves.secp256k1SignApi.artifact Arm.target {
     suffix := "_umaal"
     tables := [("hmac", Proof.HmacTable.Arm.tables Proof.HmacTable.Arm.vars)]
-    code := Impl.Ecdsa.Arm.Fn.signSecp256k1U (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars)
-    verified := Proof.Ecdsa.Arm.Fn.signSecp256k1U hasLaw.law }]
+    code := Impl.Ecdsa.Arm.Fn.signSecp256k1 (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars) true
+    verified := Proof.Ecdsa.Arm.Fn.signSecp256k1 hasLaw.law true }]
 
 spec_apis artifacts
 

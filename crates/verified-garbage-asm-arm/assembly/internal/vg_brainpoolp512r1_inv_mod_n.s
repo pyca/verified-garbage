@@ -47,12 +47,14 @@ vg_brainpoolp512r1_inv_mod_n:
 	movw r1, #1920
 	movw r2, #1920
 	movw r3, #1920
-	bl {vg_brainpoolp512r1_mul_mod_n}
+	ldr r12, [sp, #20]
+	blx r12
 	mov r0, r12
 	movw r1, #1984
 	movw r2, #1920
 	movw r3, #2432
-	bl {vg_brainpoolp512r1_mul_mod_n}
+	ldr r12, [sp, #20]
+	blx r12
 	add r4, r12, r10
 	add r4, r4, #4096
 	ldrb r4, [r4, #1024]

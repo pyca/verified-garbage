@@ -11,17 +11,20 @@ vg_brainpoolp320r1_point_ztoh:
 	movw r1, #3152
 	movw r2, #3152
 	movw r3, #3112
-	bl {vg_brainpoolp320r1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #3192
 	movw r2, #3192
 	movw r3, #3232
-	bl {vg_brainpoolp320r1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #3232
 	movw r2, #3232
 	movw r3, #3112
-	bl {vg_brainpoolp320r1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	ldr lr, [r12, #3472]
 	bx lr
 	.p2align 6

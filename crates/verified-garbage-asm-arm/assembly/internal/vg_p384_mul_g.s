@@ -921,7 +921,8 @@ vg_p384_mul_g:
 	movw r1, #1456
 	movw r2, #208
 	movw r3, #3168
-	bl {vg_p384_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r4, #24
 	and lr, r10, #255
 	mul r4, r4, lr

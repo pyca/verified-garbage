@@ -31,12 +31,14 @@ vg_p224_inv_mod_p:
 	movw r1, #992
 	movw r2, #992
 	movw r3, #992
-	bl {vg_p224_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1024
 	movw r2, #992
 	movw r3, #576
-	bl {vg_p224_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	add r4, r12, r10
 	add r4, r4, #4096
 	ldrb r4, [r4, #256]

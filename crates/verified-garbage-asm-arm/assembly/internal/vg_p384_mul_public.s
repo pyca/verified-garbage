@@ -116,102 +116,122 @@ vg_p384_mul_public:
 	movw r1, #1168
 	movw r2, #832
 	movw r3, #832
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1216
 	movw r2, #784
 	movw r3, #784
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1216
 	movw r2, #1216
 	movw r3, #1216
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #736
 	movw r3, #1216
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #736
 	movw r3, #1168
-	bl {vg_p384_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #880
 	movw r2, #736
 	movw r3, #1168
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #1312
 	movw r3, #880
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #880
 	movw r2, #1312
 	movw r3, #1312
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #880
 	movw r3, #1312
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1264
 	movw r3, #1264
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #976
 	movw r2, #784
 	movw r3, #832
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #976
 	movw r2, #976
 	movw r3, #976
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #880
 	movw r2, #1312
 	movw r3, #1312
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #880
 	movw r2, #880
 	movw r3, #1264
-	bl {vg_p384_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #880
 	movw r2, #880
 	movw r3, #1264
-	bl {vg_p384_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #1264
 	movw r3, #880
-	bl {vg_p384_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #1312
 	movw r3, #928
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1216
 	movw r2, #1216
 	movw r3, #1216
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1216
 	movw r2, #1216
 	movw r3, #1216
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #928
 	movw r3, #1216
-	bl {vg_p384_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	movw r5, #4096
 	add r5, r12, r5
 	ldr r4, [r12, #880]
@@ -757,102 +777,122 @@ vg_p384_mul_public:
 	movw r1, #1168
 	movw r2, #832
 	movw r3, #832
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1216
 	movw r2, #784
 	movw r3, #784
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1216
 	movw r2, #1216
 	movw r3, #1216
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #736
 	movw r3, #1216
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #736
 	movw r3, #1168
-	bl {vg_p384_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #880
 	movw r2, #736
 	movw r3, #1168
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #1312
 	movw r3, #880
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #880
 	movw r2, #1312
 	movw r3, #1312
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #880
 	movw r3, #1312
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1264
 	movw r3, #1264
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #976
 	movw r2, #784
 	movw r3, #832
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #976
 	movw r2, #976
 	movw r3, #976
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #880
 	movw r2, #1312
 	movw r3, #1312
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #880
 	movw r2, #880
 	movw r3, #1264
-	bl {vg_p384_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #880
 	movw r2, #880
 	movw r3, #1264
-	bl {vg_p384_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #1264
 	movw r3, #880
-	bl {vg_p384_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #1312
 	movw r3, #928
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1216
 	movw r2, #1216
 	movw r3, #1216
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1216
 	movw r2, #1216
 	movw r3, #1216
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #928
 	movw r3, #1216
-	bl {vg_p384_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	movw r4, #4096
 	add r4, r12, r4
 	add r4, r4, r10
@@ -1021,22 +1061,26 @@ vg_p384_mul_public:
 	movw r1, #880
 	movw r2, #736
 	movw r3, #832
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1168
 	movw r2, #832
 	movw r3, #832
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #976
 	movw r2, #1168
 	movw r3, #832
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #928
 	movw r2, #784
 	movw r3, #208
-	bl {vg_p384_add_mod_p}
+	ldr r12, [sp, #12]
+	blx r12
 	ldr r4, [r12, #880]
 	str r4, [r12, #736]
 	ldr r4, [r12, #884]

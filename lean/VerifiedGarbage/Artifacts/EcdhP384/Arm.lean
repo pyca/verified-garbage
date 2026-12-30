@@ -18,12 +18,12 @@ open VG.Proof.P384.Arm (hasLaw)
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.Ecdh.P384.exchangeApi.artifact Arm.target {
-    code := Impl.Ecdh.Arm.Fn.exchangeP384
-    verified := Proof.Ecdh.Arm.Fn.exchangeP384 hasLaw.law },
+    code := Impl.Ecdh.Arm.Fn.exchangeP384 false
+    verified := Proof.Ecdh.Arm.Fn.exchangeP384 hasLaw.law false },
   Spec.Ecdh.P384.exchangeApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.Ecdh.Arm.Fn.exchangeP384U
-    verified := Proof.Ecdh.Arm.Fn.exchangeP384U hasLaw.law }]
+    code := Impl.Ecdh.Arm.Fn.exchangeP384 true
+    verified := Proof.Ecdh.Arm.Fn.exchangeP384 hasLaw.law true }]
 
 spec_apis artifacts
 

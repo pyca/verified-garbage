@@ -512,7 +512,8 @@ vg_p192_mul_g:
 	movw r1, #760
 	movw r2, #136
 	movw r3, #3600
-	bl {vg_p192_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r4, #10
 	and lr, r10, #255
 	mul r4, r4, lr
@@ -819,7 +820,8 @@ vg_p192_mul_g:
 	movw r1, #760
 	movw r2, #136
 	movw r3, #3600
-	bl {vg_p192_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r4, #14
 	and lr, r10, #255
 	mul r4, r4, lr

@@ -22,21 +22,21 @@ open VG.Proof.P384.Arm (hasLaw)
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.Ecdsa.P384.verifyHashApi.artifact Arm.target {
-    code := Impl.Ecdsa.Arm.Fn.verifyP384
-    verified := Proof.Ecdsa.Arm.Fn.verifyP384 hasLaw.law },
+    code := Impl.Ecdsa.Arm.Fn.verifyP384 false
+    verified := Proof.Ecdsa.Arm.Fn.verifyP384 hasLaw.law false },
   Spec.Ecdsa.P384.verifyHashApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.Ecdsa.Arm.Fn.verifyP384U
-    verified := Proof.Ecdsa.Arm.Fn.verifyP384U hasLaw.law },
+    code := Impl.Ecdsa.Arm.Fn.verifyP384 true
+    verified := Proof.Ecdsa.Arm.Fn.verifyP384 hasLaw.law true },
   Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact Arm.target {
     tables := [("hmac", Proof.HmacTable.Arm.tables Proof.HmacTable.Arm.vars)]
-    code := Impl.Ecdsa.Arm.Fn.signP384 (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars)
-    verified := Proof.Ecdsa.Arm.Fn.signP384 hasLaw.law },
+    code := Impl.Ecdsa.Arm.Fn.signP384 (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars) false
+    verified := Proof.Ecdsa.Arm.Fn.signP384 hasLaw.law false },
   Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact Arm.target {
     suffix := "_umaal"
     tables := [("hmac", Proof.HmacTable.Arm.tables Proof.HmacTable.Arm.vars)]
-    code := Impl.Ecdsa.Arm.Fn.signP384U (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars)
-    verified := Proof.Ecdsa.Arm.Fn.signP384U hasLaw.law }]
+    code := Impl.Ecdsa.Arm.Fn.signP384 (Proof.HmacTable.Arm.fnsOf Proof.HmacTable.Arm.vars) true
+    verified := Proof.Ecdsa.Arm.Fn.signP384 hasLaw.law true }]
 
 spec_apis artifacts
 

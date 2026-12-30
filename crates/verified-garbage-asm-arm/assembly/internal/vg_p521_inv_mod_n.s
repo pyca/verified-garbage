@@ -51,12 +51,14 @@ vg_p521_inv_mod_n:
 	movw r1, #2152
 	movw r2, #2152
 	movw r3, #2152
-	bl {vg_p521_mul_mod_n}
+	ldr r12, [sp, #20]
+	blx r12
 	mov r0, r12
 	movw r1, #2224
 	movw r2, #2152
 	movw r3, #2728
-	bl {vg_p521_mul_mod_n}
+	ldr r12, [sp, #20]
+	blx r12
 	add r4, r12, r10
 	add r4, r4, #4096
 	ldrb r4, [r4, #1152]

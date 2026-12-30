@@ -33,12 +33,14 @@ mov r0, r12
 movw r1, #760
 movw r2, #760
 movw r3, #760
-bl {vg_p192_mul_mod_n}
+ldr r12, [sp, #20]
+blx r12
 mov r0, r12
 movw r1, #784
 movw r2, #760
 movw r3, #952
-bl {vg_p192_mul_mod_n}
+ldr r12, [sp, #20]
+blx r12
 add r4, r12, r10
 add r4, r4, #4096
 ldrb r4, [r4, #384]
@@ -86,6 +88,5 @@ ldr lr, [r12, #736]
 ldr r10, [r12, #740]
 bx lr
 .p2align 6",
-        vg_p192_mul_mod_n = sym crate::ecdsa_p192::vg_p192_mul_mod_n::vg_p192_mul_mod_n,
     )
 }

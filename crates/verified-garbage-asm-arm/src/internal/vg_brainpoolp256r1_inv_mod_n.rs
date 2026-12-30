@@ -37,12 +37,14 @@ mov r0, r12
 movw r1, #992
 movw r2, #992
 movw r3, #992
-bl {vg_brainpoolp256r1_mul_mod_n}
+ldr r12, [sp, #20]
+blx r12
 mov r0, r12
 movw r1, #1024
 movw r2, #992
 movw r3, #1248
-bl {vg_brainpoolp256r1_mul_mod_n}
+ldr r12, [sp, #20]
+blx r12
 add r4, r12, r10
 add r4, r4, #4096
 ldrb r4, [r4, #512]
@@ -102,6 +104,5 @@ ldr lr, [r12, #960]
 ldr r10, [r12, #964]
 bx lr
 .p2align 6",
-        vg_brainpoolp256r1_mul_mod_n = sym crate::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_n::vg_brainpoolp256r1_mul_mod_n,
     )
 }

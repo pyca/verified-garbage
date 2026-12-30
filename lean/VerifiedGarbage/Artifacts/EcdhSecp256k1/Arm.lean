@@ -18,12 +18,12 @@ open VG.Proof.Secp256k1.Arm (hasLaw)
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.Ecdh.Secp256k1.exchangeApi.artifact Arm.target {
-    code := Impl.Ecdh.Arm.Fn.exchangeSecp256k1
-    verified := Proof.Ecdh.Arm.Fn.exchangeSecp256k1 hasLaw.law },
+    code := Impl.Ecdh.Arm.Fn.exchangeSecp256k1 false
+    verified := Proof.Ecdh.Arm.Fn.exchangeSecp256k1 hasLaw.law false },
   Spec.Ecdh.Secp256k1.exchangeApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.Ecdh.Arm.Fn.exchangeSecp256k1U
-    verified := Proof.Ecdh.Arm.Fn.exchangeSecp256k1U hasLaw.law }]
+    code := Impl.Ecdh.Arm.Fn.exchangeSecp256k1 true
+    verified := Proof.Ecdh.Arm.Fn.exchangeSecp256k1 hasLaw.law true }]
 
 spec_apis artifacts
 

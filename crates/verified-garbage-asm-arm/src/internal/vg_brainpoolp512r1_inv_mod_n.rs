@@ -53,12 +53,14 @@ mov r0, r12
 movw r1, #1920
 movw r2, #1920
 movw r3, #1920
-bl {vg_brainpoolp512r1_mul_mod_n}
+ldr r12, [sp, #20]
+blx r12
 mov r0, r12
 movw r1, #1984
 movw r2, #1920
 movw r3, #2432
-bl {vg_brainpoolp512r1_mul_mod_n}
+ldr r12, [sp, #20]
+blx r12
 add r4, r12, r10
 add r4, r4, #4096
 ldrb r4, [r4, #1024]
@@ -166,6 +168,5 @@ ldr lr, [r12, #1856]
 ldr r10, [r12, #1860]
 bx lr
 .p2align 6",
-        vg_brainpoolp512r1_mul_mod_n = sym crate::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_n::vg_brainpoolp512r1_mul_mod_n,
     )
 }

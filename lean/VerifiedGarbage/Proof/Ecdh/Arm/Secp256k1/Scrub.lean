@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Ecdh.Arm.Main
 public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 public import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
@@ -48,6 +49,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -282,10 +284,11 @@ end
 
 `vg_ecdh_secp256k1`, with either multiplication of the field, has no
 frames: it keeps the registers it saves in its scratch space, a buffer
-(`Code.noFrames`, evaluated by `lit_decide` on its literal). It is emitted
-with its cleanup (`Impl.Ecdh.Arm.Fn`), and `Fn` below has the theorem of each
-variant, that it meets its contract and returns without secret residue
-(`Arm.Scrub.verifiedScrubbed`), which is what its registration binds.
+(`flat`, evaluated by `lit_decide` on its literal). It is emitted as the call of a
+body that both variants share, with its cleanup (`Impl.Ecdh.Arm.Fn`), and `Fn` below has
+the theorem that each variant's registration binds: it meets its contract, with
+the addresses of its field operations public, and returns without secret residue
+(`Arm.Rec.framedSlots`).
 -/
 
 @[expose] public section
@@ -294,9 +297,12 @@ namespace VG.Proof.Ecdh.Arm.Secp256k1.Scrub
 
 open VG VG.Arm VG.Arm.Rec
 
-theorem exchange_flat : flat Impl.Ecdh.Arm.exchangeSecp256k1 = true := by lit_decide
+theorem exchangeF_flat : flat Impl.Ecdh.Arm.exchangeSecp256k1 = true := by lit_decide
 
 theorem exchangeU_flat : flat Impl.Ecdh.Arm.exchangeSecp256k1U = true := by lit_decide
+
+theorem exchange_flat (u : Bool) : flat (Impl.Ecdh.Arm.exchangeSecp256k1With u) = true := by
+  cases u <;> [exact exchangeF_flat; exact exchangeU_flat]
 
 end VG.Proof.Ecdh.Arm.Secp256k1.Scrub
 
@@ -304,26 +310,24 @@ namespace VG.Proof.Ecdh.Arm.Fn
 
 open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
-/-- `vg_ecdh_secp256k1`, given the group law. -/
-theorem exchangeSecp256k1 (hC : Weierstrass.Law Spec.Secp256k1.curve) :
-    VerifiedScrubbed target Impl.Ecdh.Arm.Fn.exchangeSecp256k1
+/-- `vg_ecdh_secp256k1`, or with `u` `vg_ecdh_secp256k1_umaal`, given the group law. -/
+theorem exchangeSecp256k1 (hC : Weierstrass.Law Spec.Secp256k1.curve) (u : Bool) :
+    VerifiedScrubbed target (Impl.Ecdh.Arm.Fn.exchangeSecp256k1 u)
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst
-        (abi.withConsts (Impl.Ecdsa.Arm.secp256k1With false).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst (abi.withConsts _) n)
-    (api := Spec.Ecdh.Secp256k1.exchangeApi)
-    { code := Impl.Ecdh.Arm.exchangeSecp256k1
-      verified := VG.Proof.Ecdh.Arm.Secp256k1.ecdh_verified hC }
-    VG.Proof.Ecdh.Arm.Secp256k1.Scrub.exchange_flat (Proof.EcKey.exchange_local _ _ _)
-
-/-- `vg_ecdh_secp256k1_umaal`, given the group law. -/
-theorem exchangeSecp256k1U (hC : Weierstrass.Law Spec.Secp256k1.curve) :
-    VerifiedScrubbed target Impl.Ecdh.Arm.Fn.exchangeSecp256k1U
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst
-        (abi.withConsts (Impl.Ecdsa.Arm.secp256k1With true).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst (abi.withConsts _) n)
-    (api := Spec.Ecdh.Secp256k1.exchangeApi)
-    { code := Impl.Ecdh.Arm.exchangeSecp256k1U
-      verified := VG.Proof.Ecdh.Arm.Secp256k1.ecdhU_verified hC }
-    VG.Proof.Ecdh.Arm.Secp256k1.Scrub.exchangeU_flat (Proof.EcKey.exchange_local _ _ _)
+        ((abi.withConsts (Impl.Ecdsa.Arm.secp256k1With u).constsK).withFns (Impl.Ecdsa.Arm.secp256k1With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst
+      ((abi.withConsts (Impl.Ecdsa.Arm.secp256k1With u).constsK).withFns (Impl.Ecdsa.Arm.secp256k1With u).fieldFns) n)
+    (Proof.EcKey.exchange_local _ _ _)
+    (Verified.withFns _ _ (by cases u; exacts [VG.Proof.Ecdh.Arm.Secp256k1.ecdh_verified hC, VG.Proof.Ecdh.Arm.Secp256k1.ecdhU_verified hC]))
+    (Secp256k1.Scrub.exchange_flat u)
+    (by
+      change ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst
+        (abi.withConsts (Impl.Ecdsa.Arm.secp256k1With u).constsK) 32).pre s
+      cases u <;> arm_frame_sat)
+    (by
+      change ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst
+        (abi.withConsts (Impl.Ecdsa.Arm.secp256k1With u).constsK) 24).pre s
+      cases u <;> arm_frame_sat)
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
 end VG.Proof.Ecdh.Arm.Fn

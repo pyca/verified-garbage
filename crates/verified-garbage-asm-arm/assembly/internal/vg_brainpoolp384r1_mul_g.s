@@ -883,7 +883,8 @@ vg_brainpoolp384r1_mul_g:
 	movw r1, #1456
 	movw r2, #208
 	movw r3, #3168
-	bl {vg_brainpoolp384r1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r4, #12
 	and lr, r10, #255
 	mul r4, r4, lr
@@ -1429,7 +1430,8 @@ vg_brainpoolp384r1_mul_g:
 	movw r1, #1456
 	movw r2, #208
 	movw r3, #3168
-	bl {vg_brainpoolp384r1_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r4, #12
 	and lr, r10, #255
 	mul r4, r4, lr

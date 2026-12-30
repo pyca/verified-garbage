@@ -18,26 +18,26 @@ open VG.Proof.P384.Arm (hasLaw)
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.EcKey.P384.inst.compressPublicKeyApi.artifact Arm.target {
-    code := Impl.EcKey.Arm.Fn.compressP384
-    verified := Proof.EcKey.Arm.Fn.compressP384 },
+    code := Impl.EcKey.Arm.Fn.compressP384 false
+    verified := Proof.EcKey.Arm.Fn.compressP384 false },
   Spec.EcKey.P384.inst.decompressPublicKeyApi.artifact Arm.target {
-    code := Impl.EcKey.Arm.Fn.decompressP384
-    verified := Proof.EcKey.Arm.Fn.decompressP384 hasLaw.law },
+    code := Impl.EcKey.Arm.Fn.decompressP384 false
+    verified := Proof.EcKey.Arm.Fn.decompressP384 hasLaw.law false },
   Spec.EcKey.P384.inst.compressPublicKeyApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.EcKey.Arm.Fn.compressP384U
-    verified := Proof.EcKey.Arm.Fn.compressP384U },
+    code := Impl.EcKey.Arm.Fn.compressP384 true
+    verified := Proof.EcKey.Arm.Fn.compressP384 true },
   Spec.EcKey.P384.inst.decompressPublicKeyApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.EcKey.Arm.Fn.decompressP384U
-    verified := Proof.EcKey.Arm.Fn.decompressP384U hasLaw.law },
+    code := Impl.EcKey.Arm.Fn.decompressP384 true
+    verified := Proof.EcKey.Arm.Fn.decompressP384 hasLaw.law true },
   Spec.EcKey.P384.publicKeyApi.artifact Arm.target {
-    code := Impl.EcKey.Arm.Fn.publicKeyP384
-    verified := Proof.EcKey.Arm.Fn.publicKeyP384 hasLaw.law },
+    code := Impl.EcKey.Arm.Fn.publicKeyP384 false
+    verified := Proof.EcKey.Arm.Fn.publicKeyP384 hasLaw.law false },
   Spec.EcKey.P384.publicKeyApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.EcKey.Arm.Fn.publicKeyP384U
-    verified := Proof.EcKey.Arm.Fn.publicKeyP384U hasLaw.law }]
+    code := Impl.EcKey.Arm.Fn.publicKeyP384 true
+    verified := Proof.EcKey.Arm.Fn.publicKeyP384 hasLaw.law true }]
 
 spec_apis artifacts
 

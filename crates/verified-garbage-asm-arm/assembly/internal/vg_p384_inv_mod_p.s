@@ -39,12 +39,14 @@ vg_p384_inv_mod_p:
 	movw r1, #1456
 	movw r2, #1456
 	movw r3, #1456
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #1504
 	movw r2, #1456
 	movw r3, #832
-	bl {vg_p384_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	add r4, r12, r10
 	add r4, r4, #4096
 	ldrb r4, [r4, #384]

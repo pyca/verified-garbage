@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Ecdsa.ArmShared
 public import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
 public import VerifiedGarbage.Impl.Ecdsa.P192.ArmComb
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.Arm
@@ -13,13 +14,14 @@ public import VerifiedGarbage.Spec.Ecdsa.Verify.P192
 
 `vg_ecdsa_p192_verify` and `vg_ecdsa_p192_sign`, with their `_umaal`
 variants: each one's code, then the instructions that zero the stack its
-contract reserves (96 bytes for verification, whose frame keeps the hash's
-working values; 560 for signing, whose frames keep the nonce's HMAC states,
-and those of the HMAC functions it calls through its table) and set the
+contract reserves (128 bytes for verification, whose frames keep the hash's
+working values and the addresses of the field operations; 568 for signing, whose frames keep the nonce's HMAC
+states, and those of the HMAC functions it calls through its table) and set the
 registers a callee may change, but the result, and the flags to constants
 (`Impl.Scrub.Arm.scrubAll`). Signing takes the HMAC functions of its table
 (`f`), as its registration gives them. Each runs in a frame that holds its frame
-record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`). The variants of each share
+one body (`Impl.Ecdsa.Arm.Cfg.shared`).
 -/
 
 @[expose] public section
@@ -28,15 +30,11 @@ namespace VG.Impl.Ecdsa.Arm.Fn
 
 open VG.Arm VG.Impl.Scrub.Arm
 
-/-- `vg_ecdsa_p192_verify`. -/
-def verifyP192 : Prog isa :=
-  Impl.Frame.Arm.framed 1 (scrubAll 32 96
-    (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Arm.verifyP192Comb))
-
-/-- `vg_ecdsa_p192_verify_umaal`. -/
-def verifyP192U : Prog isa :=
-  Impl.Frame.Arm.framed 1 (scrubAll 32 96
-    (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Arm.verifyP192CombU))
+/-- `vg_ecdsa_p192_verify`, or with `u` `vg_ecdsa_p192_verify_umaal`. -/
+def verifyP192 (u : Bool) : Prog isa :=
+  Impl.Frame.Arm.framed 1 (scrubAll 32 128
+    (Impl.StackScratch.Arm.withStackScratch VerifyHash.frameBytes 1 ((p192With u).shared 32 2 (p192With u).verifyFns
+      "vg_ecdsa_p192_verify_core" (VerifyHash.hashed Spec.Ecdsa.P192.inst.curve.len false (verifyP192CombWith u)))))
 
 /-- The configuration of signing's code: the HMAC functions `f` of its table,
 and its core with `umaal` if `u`. -/
@@ -48,14 +46,12 @@ def signCfgP192 (f : Impl.Ecdsa.Rfc6979.Arm.Fns) (u : Bool) : Impl.Ecdsa.Rfc6979
   sh := 0
   n := Impl.Ecdsa.Arm.p192.C.n
   tries := Spec.Ecdsa.Rfc6979.Curves.p192.tries
-  coreN := bif u then "vg_ecdsa_p192_sign_k" ++ "_umaal" else "vg_ecdsa_p192_sign_k"
-  coreC := bif u then Impl.Ecdsa.Arm.signP192CombU else Impl.Ecdsa.Arm.signP192Comb
+  coreN := if u then "vg_ecdsa_p192_sign_k" ++ "_umaal" else "vg_ecdsa_p192_sign_k"
+  coreC := (p192With u).shared 32 1 (p192With u).signFns "vg_ecdsa_p192_sign_k_core" (signP192CombWith u)
   bodyN := "vg_ecdsa_p192_sign_rfc6979"
 
-/-- `vg_ecdsa_p192_sign`, calling the HMAC functions `f` through its table. -/
-def signP192 (f : Impl.Ecdsa.Rfc6979.Arm.Fns) : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 32 560 (signCfgP192 f false).sign)
-
-/-- `vg_ecdsa_p192_sign_umaal`, calling the HMAC functions `f` through its table. -/
-def signP192U (f : Impl.Ecdsa.Rfc6979.Arm.Fns) : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 32 560 (signCfgP192 f true).sign)
+/-- `vg_ecdsa_p192_sign`, or with `u` `vg_ecdsa_p192_sign_umaal`, calling the HMAC functions `f` through its table. -/
+def signP192 (f : Impl.Ecdsa.Rfc6979.Arm.Fns) (u : Bool) : Prog isa :=
+  Impl.Frame.Arm.framed 2 (scrubAll 32 568 (signCfgP192 f u).sign)
 
 end VG.Impl.Ecdsa.Arm.Fn

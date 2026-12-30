@@ -17,20 +17,22 @@ mov r0, r12
 movw r1, #3504
 movw r2, #3504
 movw r3, #3480
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3528
 movw r2, #3528
 movw r3, #3552
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 mov r0, r12
 movw r1, #3552
 movw r2, #3552
 movw r3, #3480
-bl {vg_p192_mul_mod_p}
+ldr r12, [sp, #8]
+blx r12
 ldr lr, [r12, #3696]
 bx lr
 .p2align 6",
-        vg_p192_mul_mod_p = sym crate::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
     )
 }

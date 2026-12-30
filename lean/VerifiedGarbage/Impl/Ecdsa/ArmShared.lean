@@ -28,6 +28,10 @@ def modFns (c : Cfg) (S : Impl.Weierstrass.Mont.Modulus) : List String :=
 /-- The operations modulo `p`. -/
 def fieldFns (c : Cfg) : List String := c.modFns c.SP
 
+/-- The operations that a fixed base comb calls which recodes its scalar modulo `n`: modulo `p`, and the product
+modulo `n`. -/
+def combFns (c : Cfg) : List String := c.fieldFns ++ [mulName c.umaal c.SN]
+
 /-- The operations that a verification calls: modulo `p`, and the product and the difference modulo `n`. -/
 def verifyFns (c : Cfg) : List String := c.fieldFns ++ [mulName c.umaal c.SN, subName c.umaal c.SN]
 

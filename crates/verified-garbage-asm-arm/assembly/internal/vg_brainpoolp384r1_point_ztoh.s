@@ -11,17 +11,20 @@ vg_brainpoolp384r1_point_ztoh:
 	movw r1, #2976
 	movw r2, #2976
 	movw r3, #2928
-	bl {vg_brainpoolp384r1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #3024
 	movw r2, #3024
 	movw r3, #3072
-	bl {vg_brainpoolp384r1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	mov r0, r12
 	movw r1, #3072
 	movw r2, #3072
 	movw r3, #2928
-	bl {vg_brainpoolp384r1_mul_mod_p}
+	ldr r12, [sp, #8]
+	blx r12
 	ldr lr, [r12, #3360]
 	bx lr
 	.p2align 6
