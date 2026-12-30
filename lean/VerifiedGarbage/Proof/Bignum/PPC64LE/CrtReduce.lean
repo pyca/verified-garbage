@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Bignum.PPC64LE.CrtAdd
 import VerifiedGarbage.Proof.Bignum.PPC64LE.CrtCheck
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFinish
+import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFinish64
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Impl.Bignum.PPC64LE.PublicChecked
 public import VerifiedGarbage.Proof.Framework.Semantics

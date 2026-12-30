@@ -405,7 +405,7 @@ theorem pins9 : Pins (At C0 privF 9) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :
       xj_ld hP X (by decide) (by decide) (by rw [F.hN]; exact z0 _) (by rw [F.hNL]; exact (ofNat_toNat64 _).symm)))
     fun _ _ _ h h' => let E := data_vals h h'; ldVals_eq h h' E.2.2.2.2.2.2.1 E.2.2.1
 
-theorem pins17 : Pins (At C0 privF 17) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
+theorem pins15 : Pins (At C0 privF 15) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
   pins_at_list (fun s₀ => ldVals s₀ (s₀.gpr .r7) (cpL s₀))
     (fun _ s₀ h => WP.of_flat (c := N0 (LJ 1 oN oNLen (LD oP oPLen))) rfl (xj_start h fun _ _ hP F X =>
       xj_load (j := 1) hP X (by decide) (by decide) (by decide) (by rw [F.hN]; exact z0 _)
@@ -414,7 +414,7 @@ theorem pins17 : Pins (At C0 privF 17) [.r6, .r10, .r11, .r12, .r21, .r23, .r29]
           (by rw [F.hPL]; exact (ofNat_toNat64 _).symm)))
     fun _ _ _ h h' => let E := data_vals h h'; ldVals_eq h h' E.2.2.2.2.2.2.2.1 E.2.2.2.1
 
-theorem pins25 : Pins (At C0 privF 25) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
+theorem pins21 : Pins (At C0 privF 21) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
   pins_at_list (fun s₀ => ldVals s₀ (s₀.gpr .r9) (cqL s₀))
     (fun _ s₀ h => WP.of_flat (c := N0 (LJ 1 oN oNLen (LJ 4 oP oPLen (LD oQ oQLen)))) rfl
       (xj_start h fun _ _ hP F X =>
@@ -441,13 +441,13 @@ theorem xj_three {d : PDat} {s₀ : State} {c : Prog isa} {Q : State → Prop} (
       (by rw [F.hQL]; exact (ofNat_toNat64 _).symm) hP.q1 (Nat.le_of_lt hP.qk) hP.rQ hP.sQ fun t X =>
     hc x t hP F X
 
-theorem pins33 : Pins (At C0 privF 33) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
+theorem pins27 : Pins (At C0 privF 27) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
   pins_at_list (fun s₀ => ldVals s₀ (s₀.gpr .r3) (ck s₀))
     (fun _ s₀ h => WP.of_flat (c := N3 (LD oIn oNLen)) rfl (xj_three h fun _ _ hP F X =>
       xj_ld hP X (by decide) (by decide) (by rw [F.hIn]; exact z0 _) (by rw [F.hNL]; exact (ofNat_toNat64 _).symm)))
     fun _ _ _ h h' => let E := data_vals h h'; ldVals_eq h h' E.2.2.2.2.2.1 E.2.2.1
 
-theorem pins41 : Pins (At C0 privF 41) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
+theorem pins33 : Pins (At C0 privF 33) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
   pins_at_list (fun s₀ => ldVals s₀ (s₀.gpr .r3) (cpL s₀))
     (fun _ s₀ h => WP.of_flat (c := N3 (LJ 6 oIn oNLen (LD oQInv oPLen))) rfl (xj_three h fun _ _ hP F X =>
       xj_load (j := 6) hP X (by decide) (by decide) (by decide) (by rw [F.hIn]; exact z0 _)
@@ -499,7 +499,7 @@ theorem xj_lens {s₀ x t : State} (hP : PF s₀) (F : A0 s₀ x) (X : XJ s₀ x
       (k.gpr .r27 (by decide)).trans X.r27, (k.gpr .r28 (by decide)).trans X.r28,
       by rw [um]; exact X.out, by rw [k.rd, k.wr]; exact X.rd⟩⟩, k⟩
 
-theorem pins50 : Pins (At C0 privF 50) [.r5, .r6, .r7, .r12] :=
+theorem pins40 : Pins (At C0 privF 40) [.r5, .r6, .r7, .r12] :=
   pins_at_list (fun s₀ => [vP s₀, BitVec.ofNat 64 (ck s₀), vQ s₀, off (s₀.gpr .r5) 0])
     (fun _ s₀ h => WP.of_flat (c := NX (.seq (.block PrivPre.pqLens) (LD oN oNLen))) rfl
       (xj_loadX h fun _ _ hP F X => WP.seq (WP.mono (xj_lens hP F X) fun u ⟨⟨u5, u7, U⟩, _⟩ =>
@@ -513,7 +513,7 @@ theorem pins50 : Pins (At C0 privF 50) [.r5, .r6, .r7, .r12] :=
 /-- `n`'s first byte. -/
 abbrev nb0 (s₀ : State) : BitVec 64 := BitVec.ofNat 64 ((nB s₀).getD 0 0).toNat
 
-theorem pins51 : Pins (At C0 privF 51) [.r6, .r10, .r11, .r15, .r21, .r23, .r27, .r28, .r29, .r5, .r7] := by
+theorem pins41 : Pins (At C0 privF 41) [.r6, .r10, .r11, .r15, .r21, .r23, .r27, .r28, .r29, .r5, .r7] := by
   refine pins_at_list (fun s₀ => [BitVec.ofNat 64 (ck s₀), off (cS s₀) (slot (cwX s₀) 0),
       BitVec.ofNat 64 (2 * cwX s₀), nb0 s₀, off (cS s₀) (slot (cwX s₀) 0), cS s₀,
       off (cS s₀) (slot (cwX s₀) 0), BitVec.ofNat 64 (8 * (cwX s₀ + 2)), BitVec.ofNat 64 (8 * (cwX s₀ + 2)),

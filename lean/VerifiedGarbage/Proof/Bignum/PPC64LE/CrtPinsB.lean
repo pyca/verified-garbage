@@ -335,7 +335,7 @@ theorem pins5 : Pins (At (C0 pc) (crtF pc) 5) [.r6, .r10, .r11, .r12, .r21, .r23
       xi_ld hP X (by decide) (by decide) F.hN F.hNL))
     fun _ _ _ h h' => let E := data_vals h h'; ldVals_eq h h' E.2.2.2.2.2.1 E.2.1
 
-theorem pins13 : Pins (At (C0 pc) (crtF pc) 13) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
+theorem pins11 : Pins (At (C0 pc) (crtF pc) 11) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
   pins_at_list (fun s₀ => ldVals s₀ (s₀.gpr .r9) (cpL s₀))
     (fun _ s₀ h => WP.of_flat (c := N0 pc (LJ 1 oN oNLen (LD oP oPLen))) rfl (xi_start h fun _ _ hP F X =>
       xi_load (j := 1) hP X (by decide) (by decide) (by decide) F.hN F.hNL (by have := hP.k64; omega_arith)
@@ -343,7 +343,7 @@ theorem pins13 : Pins (At (C0 pc) (crtF pc) 13) [.r6, .r10, .r11, .r12, .r21, .r
       xi_ld hP X (by decide) (by decide) F.hP F.hPL))
     fun _ _ _ h h' => let E := data_vals h h'; ldVals_eq h h' E.2.2.2.2.2.2.2.1 E.2.2.1
 
-theorem pins21 : Pins (At (C0 pc) (crtF pc) 21) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
+theorem pins17 : Pins (At (C0 pc) (crtF pc) 17) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
   pins_at_list (fun s₀ => ldVals s₀ (stackArg s₀ 0) (cqL s₀))
     (fun _ s₀ h => WP.of_flat (c := N0 pc (LJ 1 oN oNLen (LJ 4 oP oPLen (LD oQ oQLen)))) rfl
       (xi_start h fun _ _ hP F X =>
@@ -354,7 +354,7 @@ theorem pins21 : Pins (At (C0 pc) (crtF pc) 21) [.r6, .r10, .r11, .r12, .r21, .r
       xi_ld hP X (by decide) (by decide) F.hQ F.hQL))
     fun _ _ _ h h' => let E := data_vals h h'; ldVals_eq h h' E.2.2.2.2.2.2.2.2.1 E.2.2.2.1
 
-theorem pins29 : Pins (At (C0 pc) (crtF pc) 29) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
+theorem pins23 : Pins (At (C0 pc) (crtF pc) 23) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
   pins_at_list (fun s₀ => ldVals s₀ (s₀.gpr .r7) (ck s₀))
     (fun _ s₀ h => WP.of_flat (c := N0 pc (LJ 1 oN oNLen (LJ 4 oP oPLen (LJ 5 oQ oQLen (LD oIn oNLen))))) rfl
       (xi_start h fun _ _ hP F X =>
@@ -367,7 +367,7 @@ theorem pins29 : Pins (At (C0 pc) (crtF pc) 29) [.r6, .r10, .r11, .r12, .r21, .r
       xi_ld hP X (by decide) (by decide) F.hIn F.hNL))
     fun _ _ _ h h' => let E := data_vals h h'; ldVals_eq h h' E.2.2.2.2.2.2.1 E.2.1
 
-theorem pins37 : Pins (At (C0 pc) (crtF pc) 37) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
+theorem pins29 : Pins (At (C0 pc) (crtF pc) 29) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
   pins_at_list (fun s₀ => ldVals s₀ (stackArg s₀ 6) (cpL s₀))
     (fun _ s₀ h => WP.of_flat
       (c := N0 pc (LJ 1 oN oNLen (LJ 4 oP oPLen (LJ 5 oQ oQLen (LJ 6 oIn oNLen (LD oQInv oPLen)))))) rfl
@@ -402,7 +402,7 @@ theorem xi_loadX {d : List (BitVec 64) × List (BitVec 64) × List Byte} {s₀ :
     xi_load (j := 7) hP X (by decide) (by decide) (by decide) F.hQI F.hPL hP.p1 (Nat.le_of_lt hP.pk)
       hP.rQI hP.sQI fun t X => hc s t hP F X
 
-theorem pins45 : Pins (At (C0 pc) (crtF pc) 45) [.r6, .r12] :=
+theorem pins35 : Pins (At (C0 pc) (crtF pc) 35) [.r6, .r12] :=
   pins_at_list (fun s₀ => [BitVec.ofNat 64 (ck s₀), off (s₀.gpr .r5) 0])
     (fun _ s₀ h => WP.of_flat (c := NX pc (LD oN oNLen)) rfl (xi_loadX h fun _ _ hP F X =>
       WP.mono (ld2_ok hP X (by decide) (by decide) F.hN F.hNL) fun u ⟨⟨a12, a6, _⟩, _⟩ => by
@@ -415,7 +415,7 @@ theorem pins45 : Pins (At (C0 pc) (crtF pc) 45) [.r6, .r12] :=
 abbrev nb0 (s₀ : State) : BitVec 64 :=
   BitVec.ofNat 64 ((Spec.Rsa.bytesAt s₀.mem (s₀.gpr .r5) (ck s₀)).getD 0 0).toNat
 
-theorem pins46 : Pins (At (C0 pc) (crtF pc) 46) [.r6, .r10, .r11, .r15, .r21, .r23, .r27, .r28, .r29] := by
+theorem pins36 : Pins (At (C0 pc) (crtF pc) 36) [.r6, .r10, .r11, .r15, .r21, .r23, .r27, .r28, .r29] := by
   refine pins_at_list (fun s₀ => [BitVec.ofNat 64 (ck s₀), off (cS s₀) (slot (cwX s₀) 0),
       BitVec.ofNat 64 (2 * cwX s₀), nb0 s₀, off (cS s₀) (slot (cwX s₀) 0), cS s₀,
       off (cS s₀) (slot (cwX s₀) 0), BitVec.ofNat 64 (8 * (cwX s₀ + 2)), BitVec.ofNat 64 (8 * (cwX s₀ + 2))])
@@ -587,7 +587,7 @@ abbrev NA (pc : Bool) (c : Prog isa) : Prog isa := .seq (.block (Crt.save ++ arg
 /-- Then `loadIn`. -/
 abbrev NL (pc : Bool) (c : Prog isa) : Prog isa := NA pc (.seq loadIn c)
 
-theorem pins91 : Pins (At (C0 pc) (crtF pc) 91) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
+theorem pins81 : Pins (At (C0 pc) (crtF pc) 81) [.r6, .r10, .r11, .r12, .r21, .r23, .r29] :=
   pins_at_list (fun s₀ => ldVals s₀ (s₀.gpr .r7) (ck s₀))
     (fun _ s₀ h => WP.of_flat (c := NA pc (LD oIn oNLen)) (by cases pc <;> kernel_rfl)
       (WP.seq (WP.mono (front_okG pc s₀ (preG_core h.1)) fun s ⟨F, hhd⟩ => by
@@ -611,7 +611,7 @@ abbrev PH (pc q : Bool) (xj : Nat) (c : Prog isa) : Prog isa :=
   .seq (.block (PW1 xj ++ r2Ptr pc q)) (.seq copyN (.seq (.block (PublicChecked.minv ++ PublicChecked.base .r5 1 ++
     PublicChecked.base .r8 2 ++ PublicChecked.base .r9 3)) (.seq (r2Step pc) (.seq reduceIn c))))
 
-theorem pins100 : Pins (At (C0 pc) (crtF pc) 100) (pwRegs pc) := by
+theorem pins88 : Pins (At (C0 pc) (crtF pc) 88) (pwRegs pc) := by
   refine pins_at_list (fun s₀ => [off (off (cS s₀) (oPa s₀)) (slot (cwP s₀) 0), BitVec.ofNat 64 (2 * cwP s₀),
       off (cS s₀) (oPa s₀ + slot (cwP s₀) 0), off (cS s₀) (slot (cwX s₀) 4),
       off (off (cS s₀) (oPa s₀)) (slot (cwP s₀) 0), cS s₀, BitVec.ofNat 64 (ck s₀), off (cS s₀) (slot (cwX s₀) 0),
@@ -644,7 +644,7 @@ theorem pins100 : Pins (At (C0 pc) (crtF pc) 100) (pwRegs pc) := by
     · simp only [eS, eX, eP, eoP, ek, E.r31 rfl, ↓reduceIte]
 
 /-- The front through `p`'s power head and its exponent's registers. -/
-theorem pins124 : Pins (At (C0 pc) (crtF pc) (ix pc 124 118)) [.r10, .r11, .r23, .r29, .r30, .r31] := by
+theorem pins112 : Pins (At (C0 pc) (crtF pc) (ix pc 112 106)) [.r10, .r11, .r23, .r29, .r30, .r31] := by
   refine pins_at_list (fun s₀ => [off (off (cS s₀) (oPa s₀)) (slot (cwP s₀) 0), BitVec.ofNat 64 (2 * cwP s₀), cS s₀,
       BitVec.ofNat 64 (8 * (cwP s₀ + 2)), off (stackArg s₀ 2) 0, BitVec.ofNat 64 (cpL s₀)])
     (fun _ s₀ h => WP.of_flat (c := NL pc (.seq (.block (setupP oBP oPLen))
@@ -690,7 +690,7 @@ theorem pins124 : Pins (At (C0 pc) (crtF pc) (ix pc 124 118)) [.r10, .r11, .r23,
 abbrev NP (pc : Bool) (c : Prog isa) : Prog isa :=
   NL pc (.seq (.block (setupP oBP oPLen)) (.seq (powerG pc false 4 oDP oPLen) c))
 
-theorem pins129 : Pins (At (C0 pc) (crtF pc) (ix pc 129 123)) (pwRegs pc) := by
+theorem pins117 : Pins (At (C0 pc) (crtF pc) (ix pc 117 111)) (pwRegs pc) := by
   refine pins_at_list (fun s₀ => [off (off (cS s₀) (oQa s₀)) (slot (cwQ s₀) 0), BitVec.ofNat 64 (2 * cwQ s₀),
       off (cS s₀) (oQa s₀ + slot (cwQ s₀) 0), off (cS s₀) (slot (cwX s₀) 5),
       off (off (cS s₀) (oQa s₀)) (slot (cwQ s₀) 0), cS s₀, BitVec.ofNat 64 (ck s₀), off (cS s₀) (slot (cwX s₀) 0),
@@ -724,7 +724,7 @@ theorem pins129 : Pins (At (C0 pc) (crtF pc) (ix pc 129 123)) (pwRegs pc) := by
     · simp only [eS, eX, eQ, eoQ, ek, Bool.false_eq_true, ↓reduceIte]
     · simp only [eS, eX, eP, eQ, eoQ, ek, E.r31 rfl, ↓reduceIte]
 
-theorem pins153 : Pins (At (C0 pc) (crtF pc) (ix pc 153 141)) [.r10, .r11, .r23, .r29, .r30, .r31] := by
+theorem pins141 : Pins (At (C0 pc) (crtF pc) (ix pc 141 129)) [.r10, .r11, .r23, .r29, .r30, .r31] := by
   refine pins_at_list (fun s₀ => [off (off (cS s₀) (oQa s₀)) (slot (cwQ s₀) 0), BitVec.ofNat 64 (2 * cwQ s₀), cS s₀,
       BitVec.ofNat 64 (8 * (cwQ s₀ + 2)), off (stackArg s₀ 4) 0, BitVec.ofNat 64 (cqL s₀)])
     (fun _ s₀ h => WP.of_flat (c := NP pc (.seq (.block (setupP oBQ oQLen))
@@ -777,7 +777,7 @@ abbrev EX1 : List Instr :=
   setupP oBQ oQLen ++ PublicChecked.base .r15 4 ++ [.addi .r22 .r11 0] ++ xb .r14 6 ++
     [.addi .r11 .r28 0, .subi .r11 .r11 16, .lsr .d .r11 .r11 2]
 
-theorem pins157 : Pins (At (C0 pc) (crtF pc) (ix pc 157 145)) [.r11, .r14, .r15, .r22, .r23, .r27, .r28] := by
+theorem pins145 : Pins (At (C0 pc) (crtF pc) (ix pc 145 133)) [.r11, .r14, .r15, .r22, .r23, .r27, .r28] := by
   refine pins_at_list (fun s₀ => [BitVec.ofNat 64 (2 * cwX s₀), off (cS s₀) (slot (cwX s₀) 6),
       off (off (cS s₀) (oQa s₀)) (slot (cwQ s₀) 4), BitVec.ofNat 64 (2 * cwQ s₀), cS s₀,
       off (cS s₀) (slot (cwX s₀) 0), BitVec.ofNat 64 (8 * (cwX s₀ + 2))])
@@ -805,7 +805,7 @@ theorem pins157 : Pins (At (C0 pc) (crtF pc) (ix pc 157 145)) [.r11, .r14, .r15,
 /-- `m₂`'s export and `p`'s registers, then `c`. -/
 abbrev NE (pc : Bool) (c : Prog isa) : Prog isa := NQ pc (.seq exportM2 (.seq (.block (setupP oBP oPLen)) c))
 
-theorem pins164 : Pins (At (C0 pc) (crtF pc) (ix pc 164 152))
+theorem pins152 : Pins (At (C0 pc) (crtF pc) (ix pc 152 140))
     (([.r10, .r11, .r21, .r23, .r27, .r28, .r29, .r25] : List Reg) ++ if pc then [.r30] else []) := by
   refine pins_at_list (fun s₀ => [off (off (cS s₀) (oPa s₀)) (slot (cwP s₀) 0), BitVec.ofNat 64 (2 * cwP s₀),
       off (off (cS s₀) (oPa s₀)) (slot (cwP s₀) 0), cS s₀, off (cS s₀) (slot (cwX s₀) 0),
@@ -892,7 +892,7 @@ abbrev X2 : List Instr :=
   setupP oBQ oQLen ++ PublicChecked.base .r15 4 ++ [.addi .r22 .r11 0] ++ xb .r14 6 ++
     [.addi .r11 .r28 0, .subi .r11 .r11 16, .lsr .d .r11 .r11 2]
 
-theorem pins214 : Pins (At (C0 pc) (crtF pc) (ix pc 214 196)) [.r11, .r14, .r15, .r22, .r23, .r27, .r28] := by
+theorem pins202 : Pins (At (C0 pc) (crtF pc) (ix pc 202 184)) [.r11, .r14, .r15, .r22, .r23, .r27, .r28] := by
   refine pins_at_list (fun s₀ => [BitVec.ofNat 64 (2 * cwX s₀), off (cS s₀) (slot (cwX s₀) 7),
       off (off (cS s₀) (oPa s₀)) (slot (cwP s₀) 4), BitVec.ofNat 64 (2 * cwP s₀), cS s₀,
       off (cS s₀) (slot (cwX s₀) 0), BitVec.ofNat 64 (8 * (cwX s₀ + 2))])
@@ -913,7 +913,7 @@ theorem pins214 : Pins (At (C0 pc) (crtF pc) (ix pc 214 196)) [.r11, .r14, .r15,
   · obtain ⟨eS, eX, eP, -, eoP, -, -, -, -⟩ := layout_eq h h'
     simp only [eS, eX, eP, eoP]
 
-theorem pins220 : Pins (At (C0 pc) (crtF pc) (ix pc 220 202)) [.r11, .r14, .r15, .r22, .r23, .r27, .r28] := by
+theorem pins208 : Pins (At (C0 pc) (crtF pc) (ix pc 208 190)) [.r11, .r14, .r15, .r22, .r23, .r27, .r28] := by
   refine pins_at_list (fun s₀ => [BitVec.ofNat 64 (2 * cwX s₀), off (cS s₀) (slot (cwX s₀) 6),
       off (off (cS s₀) (oQa s₀)) (slot (cwQ s₀) 4), BitVec.ofNat 64 (2 * cwQ s₀), cS s₀,
       off (cS s₀) (slot (cwX s₀) 0), BitVec.ofNat 64 (8 * (cwX s₀ + 2))])
@@ -960,7 +960,7 @@ theorem pins220 : Pins (At (C0 pc) (crtF pc) (ix pc 220 202)) [.r11, .r14, .r15,
 /-- The output's registers. -/
 abbrev FIN : List Instr := [.addi .r10 .r27 0, .addi .r29 .r28 0, .load .d .r27 .r23 oOut, .load .d .r28 .r23 oNLen]
 
-theorem pins233 : Pins (At (C0 pc) (crtF pc) (ix pc 233 215)) [.r10, .r23, .r27, .r28, .r29] := by
+theorem pins221 : Pins (At (C0 pc) (crtF pc) (ix pc 221 203)) [.r10, .r23, .r27, .r28, .r29] := by
   refine pins_at_list (fun s₀ => [off (cS s₀) (slot (cwX s₀) 0), cS s₀, off (s₀.gpr .r3) 0,
       BitVec.ofNat 64 (ck s₀), BitVec.ofNat 64 (8 * (cwX s₀ + 2))])
     (fun _ s₀ h => WP.of_flat (c := NE pc (.seq (recombinePG pc) (.seq recombineX (.block FIN)))) (by cases pc <;> kernel_rfl)

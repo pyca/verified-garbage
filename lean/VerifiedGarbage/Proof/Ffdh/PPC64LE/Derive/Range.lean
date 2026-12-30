@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Ffdh.PPC64LE.Derive
 public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Domain.Body
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PreLoad
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFinish
+import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFinish64
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontCore
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PubMont
 import VerifiedGarbage.Proof.Framework.Offset

@@ -77,34 +77,16 @@ vg_ffdh_phase_run:
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 22b
 	stw %r20, 0(%r14)
-	addi %r14, %r8, 0
-	addi %r15, %r9, 0
-	addi %r16, %r10, 0
-	addi %r17, %r11, 0
-	li %r20, 0
-23:
-	lwz %r0, 0(%r14)
-	lwz %r3, 0(%r16)
-	subf %r0, %r3, %r0
-	subf %r0, %r20, %r0
-	stw %r0, 0(%r15)
-	rldicl %r20, %r0, 1, 63
-	addi %r14, %r14, 4
-	addi %r15, %r15, 4
-	addi %r16, %r16, 4
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 23b
-	lwz %r0, 0(%r14)
-	subf %r0, %r20, %r0
-	rldicl %r0, %r0, 1, 63
-	li %r3, 0
-	subf %r20, %r0, %r3
+	mflr %r14
+	addi %r15, %r11, 0
+	addi %r16, %r12, 0
+	bl {vg_bignum_sub_mod}
+	mtlr %r14
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	addi %r17, %r11, 0
-24:
+23:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -116,7 +98,7 @@ vg_ffdh_phase_run:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 24b
+	bne %cr0, 23b
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
 	bne %cr0, 21b
@@ -125,7 +107,7 @@ vg_ffdh_phase_run:
 	std %r3, 176(%r31)
 	li %r3, 4
 	std %r3, 160(%r31)
-25:
+24:
 	ld %r3, 144(%r31)
 	ld %r4, 152(%r31)
 	subf %r3, %r4, %r3
@@ -137,7 +119,7 @@ vg_ffdh_phase_run:
 	rldicl %r0, %r3, 1, 63
 	or %r5, %r5, %r0
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 26f
+	beq %cr0, 25f
 	ld %r12, 136(%r31)
 	ld %r3, 152(%r31)
 	add %r12, %r12, %r3
@@ -149,27 +131,11 @@ vg_ffdh_phase_run:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-28:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 28b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-29:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 29b
+	bl {vg_bignum_load}
+	mtlr %r14
 	addi %r10, %r31, 256
 	li %r5, 4
 	mulld %r5, %r5, %r29
@@ -189,13 +155,13 @@ vg_ffdh_phase_run:
 	addi %r5, %r5, 8
 	rldicl %r6, %r11, 63, 1
 	addi %r6, %r6, -1
-210:
+27:
 	ld %r3, 0(%r5)
 	or %r24, %r24, %r3
 	addi %r5, %r5, 8
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 210b
+	bne %cr0, 27b
 	li %r14, 3
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -203,14 +169,14 @@ vg_ffdh_phase_run:
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-211:
+28:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 211b
+	bne %cr0, 28b
 	li %r5, 3
 	mulld %r5, %r5, %r29
 	add %r5, %r10, %r5
@@ -228,33 +194,15 @@ vg_ffdh_phase_run:
 	li %r9, 6
 	mulld %r9, %r9, %r29
 	add %r9, %r10, %r9
-	addi %r14, %r8, 0
-	addi %r15, %r9, 0
-	addi %r16, %r10, 0
-	addi %r17, %r11, 0
-	li %r20, 0
-212:
-	lwz %r0, 0(%r14)
-	lwz %r3, 0(%r16)
-	subf %r0, %r3, %r0
-	subf %r0, %r20, %r0
-	stw %r0, 0(%r15)
-	rldicl %r20, %r0, 1, 63
-	addi %r14, %r14, 4
-	addi %r15, %r15, 4
-	addi %r16, %r16, 4
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 212b
-	lwz %r0, 0(%r14)
-	subf %r0, %r20, %r0
-	rldicl %r0, %r0, 1, 63
-	li %r3, 0
-	subf %r20, %r0, %r3
+	mflr %r14
+	addi %r15, %r11, 0
+	addi %r16, %r12, 0
+	bl {vg_bignum_sub_mod}
+	mtlr %r14
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 213f
+	beq %cr0, 29f
 	cmpldi %cr0, %r20, 0
-	beq %cr0, 214f
+	beq %cr0, 210f
 	ld %r12, 56(%r31)
 	rldicr %r12, %r12, 32, 31
 	rldicl %r12, %r12, 32, 32
@@ -279,7 +227,7 @@ vg_ffdh_phase_run:
 	rldicr %r12, %r12, 32, 31
 	rldicl %r12, %r12, 32, 32
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 215f
+	beq %cr0, 211f
 	ld %r3, 176(%r31)
 	ld %r4, 168(%r31)
 	addi %r3, %r3, 1
@@ -292,22 +240,22 @@ vg_ffdh_phase_run:
 	li %r5, 4
 	subf %r4, %r4, %r5
 	std %r4, 160(%r31)
-	b 216f
-215:
+	b 212f
+211:
 	li %r3, 2
 	std %r3, 160(%r31)
-216:
-214:
-213:
-	b 27f
-26:
+212:
+210:
+29:
+	b 26f
+25:
 	li %r3, 0
 	std %r3, 160(%r31)
-27:
+26:
 	ld %r3, 160(%r31)
 	addi %r3, %r3, -4
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 25b
+	beq %cr0, 24b
 	ld %r12, 0(%r31)
 	rldicr %r12, %r12, 3, 60
 	add %r12, %r31, %r12

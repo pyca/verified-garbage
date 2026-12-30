@@ -161,10 +161,19 @@ def r2HiCall : Prog isa := .seq Precompute.r2HiDbl r2SqCall
 six squares by calls of the kernel. -/
 def r2PrimeCall : Prog isa := Precompute.r2PrimeWith r2SqCall
 
-/-- 1 in array 7. -/
+/-- 1 in array 7. A call leaves unknowns in `r11` and `r12`, so this function
+computes `w`, and `r11 = 2 w` again, from the arrays' size `r29 = 8 (w + 2)`,
+and takes `r12` in `r17`. -/
+def oneFn : Prog isa :=
+  .seq (.block [.li .r12 7, .mul .r12 .r12 .r29, .add .r12 .r10 .r12, .lsr .d .r11 .r29 3, .subi .r11 .r11 2,
+      .li .r0 0])
+    (.seq (Precompute.countLoop .r11 [.store .d .r0 .r12 0, .addi .r12 .r12 8])
+      (.block [.li .r12 7, .mul .r12 .r12 .r29, .add .r12 .r10 .r12, .li .r0 1, .store .w .r0 .r12 0,
+        .lsr .d .r11 .r29 2, .subi .r11 .r11 4, .addi .r12 .r17 0]))
+
+/-- 1 in array 7: a call of `oneFn`, the return address waiting in `r14`. -/
 def one : Prog isa :=
-  .seq (.block (base .r14 7)) (.seq Precompute.zeroWords
-    (.block (base .r14 7 ++ [.li .r0 1, .store .w .r0 .r14 0])))
+  .seq (.block [.mflr .r14, .addi .r17 .r12 0]) (.seq (.call "vg_bignum_one" oneFn) (.block [.mtlr .r14]))
 
 /-- A step of a scan of a secret exponent (`ModExp.lean`): `a²` into array
 4, `a² x` into array 1 (whose `R² mod n` is no longer needed), then `a :=`

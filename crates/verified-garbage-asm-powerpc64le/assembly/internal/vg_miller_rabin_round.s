@@ -212,28 +212,13 @@ vg_miller_rabin_round:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-	li %r14, 6
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 10
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-28:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 28b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r20, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 6
+	li %r4, 10
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r20, %r3, 0
 	or %r23, %r23, %r20
 	mflr %r14
 	addi %r3, %r12, 0
@@ -243,28 +228,13 @@ vg_miller_rabin_round:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-	li %r14, 6
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 10
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-29:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 29b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r20, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 6
+	li %r4, 10
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r20, %r3, 0
 	or %r23, %r23, %r20
 	mflr %r14
 	addi %r3, %r12, 0
@@ -274,28 +244,13 @@ vg_miller_rabin_round:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-	li %r14, 6
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 10
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-210:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 210b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r20, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 6
+	li %r4, 10
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r20, %r3, 0
 	or %r23, %r23, %r20
 	mflr %r14
 	addi %r3, %r12, 0
@@ -305,32 +260,17 @@ vg_miller_rabin_round:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-	li %r14, 6
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 10
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-211:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 211b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r20, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 6
+	li %r4, 10
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r20, %r3, 0
 	or %r23, %r23, %r20
 	rldicl %r28, %r24, 4, 60
 	li %r30, 0
-212:
+28:
 	xor %r3, %r30, %r28
 	addi %r3, %r3, -1
 	rldicl %r3, %r3, 1, 63
@@ -349,7 +289,7 @@ vg_miller_rabin_round:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-213:
+29:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -361,7 +301,7 @@ vg_miller_rabin_round:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 213b
+	bne %cr0, 29b
 	addi %r30, %r30, 1
 	xor %r3, %r30, %r28
 	addi %r3, %r3, -1
@@ -381,7 +321,7 @@ vg_miller_rabin_round:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-214:
+210:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -393,11 +333,11 @@ vg_miller_rabin_round:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 214b
+	bne %cr0, 210b
 	addi %r30, %r30, 1
 	addi %r4, %r30, -16
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 212b
+	bne %cr0, 28b
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 6
@@ -406,50 +346,20 @@ vg_miller_rabin_round:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-	li %r14, 6
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 10
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-215:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 215b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r20, %r3, %r0
-	li %r14, 6
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 9
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-216:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 216b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r19, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 6
+	li %r4, 10
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r20, %r3, 0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 6
+	li %r4, 9
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r19, %r3, 0
 	or %r20, %r20, %r19
 	li %r0, 0
 	subf %r3, %r28, %r0
@@ -473,28 +383,13 @@ vg_miller_rabin_round:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-	li %r14, 6
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 10
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-217:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 217b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r20, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 6
+	li %r4, 10
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r20, %r3, 0
 	li %r3, 27
 	mulld %r3, %r3, %r29
 	add %r3, %r10, %r3
@@ -526,28 +421,13 @@ vg_miller_rabin_round:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-	li %r14, 6
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 10
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-218:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 218b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r20, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 6
+	li %r4, 10
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r20, %r3, 0
 	li %r3, 27
 	mulld %r3, %r3, %r29
 	add %r3, %r10, %r3
@@ -579,28 +459,13 @@ vg_miller_rabin_round:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-	li %r14, 6
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 10
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-219:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 219b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r20, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 6
+	li %r4, 10
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r20, %r3, 0
 	li %r3, 27
 	mulld %r3, %r3, %r29
 	add %r3, %r10, %r3

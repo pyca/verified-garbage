@@ -93,13 +93,24 @@ def entry : List Instr := [.addi .r8 .r30 aTab, .mul .r8 .r8 .r29, .add .r8 .r8 
 def toEntry (a : Nat) : Prog isa :=
   .seq (.block (ones ++ entry ++ [.addi .r5 .r8 0] ++ base .r8 a ++ base .r9 a)) selectAcc64
 
+/-- `r3 := ` all ones if the `w` words of arrays `r3` and `r4` are equal,
+else 0: the `or` of their `xor`s is zero, which `0 −` it does not borrow. A
+call leaves unknowns in `r11` and `r12`, so this function computes `w`, and
+`r11 = 2 w` again, from the arrays' size `r29 = 8 (w + 2)`, and takes `r12` in
+`r17`. -/
+def eqMaskFn : Prog isa :=
+  .seq (.block [.mul .r3 .r3 .r29, .add .r3 .r10 .r3, .mul .r4 .r4 .r29, .add .r4 .r10 .r4,
+      .lsr .d .r11 .r29 3, .subi .r11 .r11 2, .li .r12 0])
+    (.seq (countLoop .r11 [.load .d .r0 .r3 0, .load .d .r15 .r4 0, .logic .xor .r0 .r0 .r15,
+        .logic .or .r12 .r12 .r0, .addi .r3 .r3 8, .addi .r4 .r4 8])
+      (.block [.li .r0 0, .subc .r3 .r0 .r12, .addze .r3 .r0, .sub .r3 .r0 .r3,
+        .lsr .d .r11 .r29 2, .subi .r11 .r11 4, .addi .r12 .r17 0]))
+
 /-- `d := ` all ones if the `w` words of arrays `a` and `b` are equal,
-else 0: the `or` of their `xor`s is zero, which `0 −` it does not borrow. -/
+else 0: a call of `eqMaskFn`, the return address waiting in `r14`. -/
 def eqMask (d : Reg) (a b : Nat) : Prog isa :=
-  .seq (.block (base .r14 a ++ base .r15 b ++ [.lsr .d .r17 .r11 1, .li .r3 0]))
-    (.seq (countLoop .r17 [.load .d .r0 .r14 0, .load .d .r4 .r15 0, .logic .xor .r0 .r0 .r4,
-        .logic .or .r3 .r3 .r0, .addi .r14 .r14 8, .addi .r15 .r15 8])
-      (.block [.li .r0 0, .subc .r3 .r0 .r3, .addze .r3 .r0, .sub d .r0 .r3]))
+  .seq (.block [.mflr .r14, .addi .r17 .r12 0, .li .r3 a, .li .r4 b])
+    (.seq (.call "vg_bignum_eq_mask" eqMaskFn) (.block [.mtlr .r14, .addi d .r3 0]))
 
 /-! ## The table -/
 

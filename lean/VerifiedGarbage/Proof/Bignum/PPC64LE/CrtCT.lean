@@ -36,46 +36,46 @@ theorem fn_rel : RelCT isa (Two (C0 false)) crt fun _ _ => True := by
   · refine RelCT.mono (P := Two (C0 false)) (RelCT.seqL_single (front_rel.mono (fun _ _ h => h) fun _ _ _ => trivial))
       (fun _ _ ⟨a, h₁, h₂, hsp⟩ => ⟨a, at_zero_inv h₁, at_zero_inv h₂, hsp⟩) fun _ _ h => h
   refine chain_cons (crt_run false) (m := 5) (by decide) (two_taint _ pins1 (by taint_decide)) ?_
-  refine chain_cons (crt_run false) (m := 13) (by decide) (two_taint _ pins5 (by taint_decide)) ?_
-  refine chain_cons (crt_run false) (m := 21) (by decide) (two_taint _ pins13 (by taint_decide)) ?_
-  refine chain_cons (crt_run false) (m := 29) (by decide) (two_taint _ pins21 (by taint_decide)) ?_
-  refine chain_cons (crt_run false) (m := 37) (by decide) (two_taint _ pins29 (by taint_decide)) ?_
-  refine chain_cons (crt_run false) (m := 45) (by decide) (two_taint _ pins37 (by taint_decide)) ?_
-  refine chain_cons (crt_run false) (m := 46) (by decide) (two_taint _ pins45 (by taint_decide)) ?_
-  refine chain_cons (crt_run false) (m := 91) (by decide) (two_taintR _ pins46 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run false) (m := 100) (by decide) (two_taint _ pins91 (by taint_decide)) ?_
-  refine chain_cons (crt_run false) (m := 124) (by decide) (two_taintR _ pins100 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run false) (m := 129) (by decide) (two_taintR _ pins124 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run false) (m := 153) (by decide) (two_taintR _ pins129 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run false) (m := 157) (by decide) (two_taintR _ pins153 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run false) (m := 164) (by decide) (two_taint _ pins157 (by taint_decide)) ?_
-  refine chain_cons (crt_run false) (m := 214) (by decide) (two_taintR _ pins164 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run false) (m := 220) (by decide) (two_taint _ pins214 (by taint_decide)) ?_
-  refine chain_cons (crt_run false) (m := 233) (by decide) (two_taintR _ pins220 (by taint_decide_rel)) ?_
-  exact two_taint _ pins233 (by taint_decide)
+  refine chain_cons (crt_run false) (m := 11) (by decide) (two_taint _ pins5 (by taint_decide)) ?_
+  refine chain_cons (crt_run false) (m := 17) (by decide) (two_taint _ pins11 (by taint_decide)) ?_
+  refine chain_cons (crt_run false) (m := 23) (by decide) (two_taint _ pins17 (by taint_decide)) ?_
+  refine chain_cons (crt_run false) (m := 29) (by decide) (two_taint _ pins23 (by taint_decide)) ?_
+  refine chain_cons (crt_run false) (m := 35) (by decide) (two_taint _ pins29 (by taint_decide)) ?_
+  refine chain_cons (crt_run false) (m := 36) (by decide) (two_taint _ pins35 (by taint_decide)) ?_
+  refine chain_cons (crt_run false) (m := 81) (by decide) (two_taintR _ pins36 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run false) (m := 88) (by decide) (two_taint _ pins81 (by taint_decide)) ?_
+  refine chain_cons (crt_run false) (m := 112) (by decide) (two_taintR _ pins88 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run false) (m := 117) (by decide) (two_taintR _ pins112 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run false) (m := 141) (by decide) (two_taintR _ pins117 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run false) (m := 145) (by decide) (two_taintR _ pins141 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run false) (m := 152) (by decide) (two_taint _ pins145 (by taint_decide)) ?_
+  refine chain_cons (crt_run false) (m := 202) (by decide) (two_taintR _ pins152 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run false) (m := 208) (by decide) (two_taint _ pins202 (by taint_decide)) ?_
+  refine chain_cons (crt_run false) (m := 221) (by decide) (two_taintR _ pins208 (by taint_decide_rel)) ?_
+  exact two_taint _ pins221 (by taint_decide)
 
 theorem fn_relP : RelCT isa (Two (C0 true)) crtP fun _ _ => True := by
   refine chain_start (chain_cons (crt_run true) (m := 1) (by decide) ?_ ?_)
   · refine RelCT.mono (P := Two (C0 true)) (RelCT.seqL_single (front_rel.mono (fun _ _ h => h) fun _ _ _ => trivial))
       (fun _ _ ⟨a, h₁, h₂, hsp⟩ => ⟨a, at_zero_inv h₁, at_zero_inv h₂, hsp⟩) fun _ _ h => h
   refine chain_cons (crt_run true) (m := 5) (by decide) (two_taint _ pins1 (by taint_decide)) ?_
-  refine chain_cons (crt_run true) (m := 13) (by decide) (two_taint _ pins5 (by taint_decide)) ?_
-  refine chain_cons (crt_run true) (m := 21) (by decide) (two_taint _ pins13 (by taint_decide)) ?_
-  refine chain_cons (crt_run true) (m := 29) (by decide) (two_taint _ pins21 (by taint_decide)) ?_
-  refine chain_cons (crt_run true) (m := 37) (by decide) (two_taint _ pins29 (by taint_decide)) ?_
-  refine chain_cons (crt_run true) (m := 45) (by decide) (two_taint _ pins37 (by taint_decide)) ?_
-  refine chain_cons (crt_run true) (m := 46) (by decide) (two_taint _ pins45 (by taint_decide)) ?_
-  refine chain_cons (crt_run true) (m := 91) (by decide) (two_taintR _ pins46 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run true) (m := 100) (by decide) (two_taint _ pins91 (by taint_decide)) ?_
-  refine chain_cons (crt_run true) (m := 118) (by decide) (two_taintR _ pins100 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run true) (m := 123) (by decide) (two_taintR _ pins124 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run true) (m := 141) (by decide) (two_taintR _ pins129 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run true) (m := 145) (by decide) (two_taintR _ pins153 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run true) (m := 152) (by decide) (two_taint _ pins157 (by taint_decide)) ?_
-  refine chain_cons (crt_run true) (m := 196) (by decide) (two_taintR _ pins164 (by taint_decide_rel)) ?_
-  refine chain_cons (crt_run true) (m := 202) (by decide) (two_taint _ pins214 (by taint_decide)) ?_
-  refine chain_cons (crt_run true) (m := 215) (by decide) (two_taintR _ pins220 (by taint_decide_rel)) ?_
-  exact two_taint _ pins233 (by taint_decide)
+  refine chain_cons (crt_run true) (m := 11) (by decide) (two_taint _ pins5 (by taint_decide)) ?_
+  refine chain_cons (crt_run true) (m := 17) (by decide) (two_taint _ pins11 (by taint_decide)) ?_
+  refine chain_cons (crt_run true) (m := 23) (by decide) (two_taint _ pins17 (by taint_decide)) ?_
+  refine chain_cons (crt_run true) (m := 29) (by decide) (two_taint _ pins23 (by taint_decide)) ?_
+  refine chain_cons (crt_run true) (m := 35) (by decide) (two_taint _ pins29 (by taint_decide)) ?_
+  refine chain_cons (crt_run true) (m := 36) (by decide) (two_taint _ pins35 (by taint_decide)) ?_
+  refine chain_cons (crt_run true) (m := 81) (by decide) (two_taintR _ pins36 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run true) (m := 88) (by decide) (two_taint _ pins81 (by taint_decide)) ?_
+  refine chain_cons (crt_run true) (m := 106) (by decide) (two_taintR _ pins88 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run true) (m := 111) (by decide) (two_taintR _ pins112 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run true) (m := 129) (by decide) (two_taintR _ pins117 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run true) (m := 133) (by decide) (two_taintR _ pins141 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run true) (m := 140) (by decide) (two_taint _ pins145 (by taint_decide)) ?_
+  refine chain_cons (crt_run true) (m := 184) (by decide) (two_taintR _ pins152 (by taint_decide_rel)) ?_
+  refine chain_cons (crt_run true) (m := 190) (by decide) (two_taint _ pins202 (by taint_decide)) ?_
+  refine chain_cons (crt_run true) (m := 203) (by decide) (two_taintR _ pins208 (by taint_decide_rel)) ?_
+  exact two_taint _ pins221 (by taint_decide)
 
 theorem fn_ct : ConstantTime isa fnContract.pre fnContract.pub crt :=
   RelCT.constantTime (fn_rel.mono (fun s t ⟨hs, ht, ⟨hr, hsp, ha, hn⟩⟩ =>

@@ -110,27 +110,11 @@ vg_rsa_keygen_candidate:
 	bne %cr0, 23b
 	addi %r12, %r26, 0
 	addi %r6, %r24, 0
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-24:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 24b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-25:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 25b
+	bl {vg_bignum_load}
+	mtlr %r14
 	ld %r3, 0(%r10)
 	li %r4, 1
 	or %r3, %r3, %r4
@@ -145,7 +129,7 @@ vg_rsa_keygen_candidate:
 	std %r3, 0(%r5)
 	addi %r28, %r24, 0
 	cmpldi %cr0, %r19, 0
-	beq %cr0, 26f
+	beq %cr0, 24f
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -177,27 +161,11 @@ vg_rsa_keygen_candidate:
 	add %r10, %r10, %r29
 	addi %r12, %r18, 0
 	addi %r6, %r24, 0
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-28:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 28b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-29:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 29b
+	bl {vg_bignum_load}
+	mtlr %r14
 	addi %r10, %r31, 256
 	addi %r8, %r10, 0
 	li %r9, 29
@@ -232,29 +200,11 @@ vg_rsa_keygen_candidate:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
-	addi %r14, %r8, 0
-	addi %r15, %r9, 0
-	addi %r16, %r10, 0
-	addi %r17, %r11, 0
-	li %r20, 0
-210:
-	lwz %r0, 0(%r14)
-	lwz %r3, 0(%r16)
-	subf %r0, %r3, %r0
-	subf %r0, %r20, %r0
-	stw %r0, 0(%r15)
-	rldicl %r20, %r0, 1, 63
-	addi %r14, %r14, 4
-	addi %r15, %r15, 4
-	addi %r16, %r16, 4
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 210b
-	lwz %r0, 0(%r14)
-	subf %r0, %r20, %r0
-	rldicl %r0, %r0, 1, 63
-	li %r3, 0
-	subf %r20, %r0, %r3
+	mflr %r14
+	addi %r15, %r11, 0
+	addi %r16, %r12, 0
+	bl {vg_bignum_sub_mod}
+	mtlr %r14
 	addi %r10, %r31, 256
 	addi %r22, %r20, 0
 	li %r8, 28
@@ -264,29 +214,11 @@ vg_rsa_keygen_candidate:
 	mulld %r9, %r9, %r29
 	add %r9, %r10, %r9
 	addi %r10, %r10, 0
-	addi %r14, %r8, 0
-	addi %r15, %r9, 0
-	addi %r16, %r10, 0
-	addi %r17, %r11, 0
-	li %r20, 0
-211:
-	lwz %r0, 0(%r14)
-	lwz %r3, 0(%r16)
-	subf %r0, %r3, %r0
-	subf %r0, %r20, %r0
-	stw %r0, 0(%r15)
-	rldicl %r20, %r0, 1, 63
-	addi %r14, %r14, 4
-	addi %r15, %r15, 4
-	addi %r16, %r16, 4
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 211b
-	lwz %r0, 0(%r14)
-	subf %r0, %r20, %r0
-	rldicl %r0, %r0, 1, 63
-	li %r3, 0
-	subf %r20, %r0, %r3
+	mflr %r14
+	addi %r15, %r11, 0
+	addi %r16, %r12, 0
+	bl {vg_bignum_sub_mod}
+	mtlr %r14
 	addi %r10, %r31, 256
 	li %r8, 30
 	mulld %r8, %r8, %r29
@@ -302,7 +234,7 @@ vg_rsa_keygen_candidate:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	addi %r17, %r11, 0
-212:
+26:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -314,7 +246,7 @@ vg_rsa_keygen_candidate:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 212b
+	bne %cr0, 26b
 	li %r5, 32
 	mulld %r5, %r5, %r29
 	add %r5, %r10, %r5
@@ -361,71 +293,53 @@ vg_rsa_keygen_candidate:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
-	addi %r14, %r8, 0
-	addi %r15, %r9, 0
-	addi %r16, %r10, 0
-	addi %r17, %r11, 0
-	li %r20, 0
-213:
-	lwz %r0, 0(%r14)
-	lwz %r3, 0(%r16)
-	subf %r0, %r3, %r0
-	subf %r0, %r20, %r0
-	stw %r0, 0(%r15)
-	rldicl %r20, %r0, 1, 63
-	addi %r14, %r14, 4
-	addi %r15, %r15, 4
-	addi %r16, %r16, 4
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 213b
-	lwz %r0, 0(%r14)
-	subf %r0, %r20, %r0
-	rldicl %r0, %r0, 1, 63
-	li %r3, 0
-	subf %r20, %r0, %r3
+	mflr %r14
+	addi %r15, %r11, 0
+	addi %r16, %r12, 0
+	bl {vg_bignum_sub_mod}
+	mtlr %r14
 	addi %r10, %r31, 256
 	li %r0, 1
 	and %r22, %r20, %r0
 	xor %r22, %r22, %r0
-	b 27f
-26:
+	b 25f
+24:
 	li %r22, 0
-27:
+25:
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 214f
+	bne %cr0, 27f
 	li %r3, 0
 	addi %r14, %r21, 0
 	addi %r17, %r30, 0
-216:
+29:
 	rldicr %r3, %r3, 8, 55
 	lbz %r0, 0(%r14)
 	add %r3, %r3, %r0
 	addi %r14, %r14, 1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 216b
+	bne %cr0, 29b
 	addi %r21, %r3, 0
 	li %r0, 1
 	and %r5, %r21, %r0
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 217f
+	beq %cr0, 210f
 	addi %r5, %r21, -1
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 219f
+	beq %cr0, 212f
 	li %r14, 34
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	addi %r15, %r10, 0
 	rldicl %r17, %r11, 63, 1
-221:
+214:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 221b
+	bne %cr0, 214b
 	li %r14, 34
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -436,11 +350,11 @@ vg_rsa_keygen_candidate:
 	add %r14, %r14, %r5
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-222:
+215:
 	addi %r14, %r14, -8
 	ld %r7, 0(%r14)
 	li %r6, 64
-223:
+216:
 	rldicl %r8, %r3, 1, 63
 	rldicl %r9, %r7, 1, 63
 	rldicr %r3, %r3, 1, 62
@@ -471,12 +385,12 @@ vg_rsa_keygen_candidate:
 	xor %r3, %r3, %r4
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 223b
+	bne %cr0, 216b
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 222b
+	bne %cr0, 215b
 	li %r9, 128
-224:
+217:
 	rldicr %r15, %r3, 1, 62
 	rldicl %r15, %r15, 63, 1
 	rldicr %r16, %r21, 1, 62
@@ -514,18 +428,18 @@ vg_rsa_keygen_candidate:
 	rldicl %r3, %r3, 63, 1
 	addi %r9, %r9, -1
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 224b
+	bne %cr0, 217b
 	addi %r22, %r21, -1
-	b 220f
-219:
+	b 213f
+212:
 	li %r22, 0
-220:
-	b 218f
-217:
+213:
+	b 211f
+210:
 	li %r22, 1
-218:
+211:
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 225f
+	bne %cr0, 218f
 	std %r26, 136(%r31)
 	std %r27, 144(%r31)
 	std %r28, 152(%r31)
@@ -590,7 +504,7 @@ vg_rsa_keygen_candidate:
 	addis %r23, %r23, ({VG_RSA_KEYGEN_TRIAL32}
 	addi %r23, %r23, ({VG_RSA_KEYGEN_TRIAL32}
 	ld %r24, 128(%r31)
-227:
+220:
 	ld %r8, 0(%r23)
 	rldicl %r9, %r8, 32, 32
 	rldicr %r8, %r8, 32, 31
@@ -598,7 +512,7 @@ vg_rsa_keygen_candidate:
 	li %r3, 0
 	addi %r5, %r10, 0
 	addi %r4, %r11, 0
-228:
+221:
 	lwz %r0, 0(%r5)
 	add %r0, %r0, %r3
 	mulld %r6, %r0, %r9
@@ -610,7 +524,7 @@ vg_rsa_keygen_candidate:
 	addi %r5, %r5, 4
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 228b
+	bne %cr0, 221b
 	addi %r6, %r3, -1
 	rldicl %r6, %r6, 1, 63
 	xor %r7, %r3, %r8
@@ -622,11 +536,11 @@ vg_rsa_keygen_candidate:
 	addi %r6, %r22, -1
 	and %r24, %r24, %r6
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 227b
+	bne %cr0, 220b
 	ld %r23, 24(%r31)
 	ld %r24, 40(%r31)
 	cmpldi %cr0, %r22, 0
-	bne %cr0, 229f
+	bne %cr0, 222f
 	ld %r0, 0(%r10)
 	ld %r12, 0(%r10)
 	mulld %r3, %r0, %r12
@@ -665,12 +579,12 @@ vg_rsa_keygen_candidate:
 	addi %r14, %r5, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-231:
+224:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 231b
+	bne %cr0, 224b
 	rldicr %r14, %r11, 2, 61
 	add %r14, %r14, %r5
 	addi %r14, %r14, -8
@@ -678,12 +592,12 @@ vg_rsa_keygen_candidate:
 	std %r0, 0(%r14)
 	rldicl %r4, %r11, 63, 1
 	addi %r4, %r4, 64
-232:
+225:
 	addi %r14, %r8, 0
 	addi %r15, %r5, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-233:
+226:
 	lwz %r0, 0(%r15)
 	add %r0, %r0, %r0
 	add %r0, %r0, %r20
@@ -693,36 +607,18 @@ vg_rsa_keygen_candidate:
 	addi %r15, %r15, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 233b
+	bne %cr0, 226b
 	stw %r20, 0(%r14)
-	addi %r14, %r8, 0
-	addi %r15, %r9, 0
-	addi %r16, %r10, 0
-	addi %r17, %r11, 0
-	li %r20, 0
-234:
-	lwz %r0, 0(%r14)
-	lwz %r3, 0(%r16)
-	subf %r0, %r3, %r0
-	subf %r0, %r20, %r0
-	stw %r0, 0(%r15)
-	rldicl %r20, %r0, 1, 63
-	addi %r14, %r14, 4
-	addi %r15, %r15, 4
-	addi %r16, %r16, 4
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 234b
-	lwz %r0, 0(%r14)
-	subf %r0, %r20, %r0
-	rldicl %r0, %r0, 1, 63
-	li %r3, 0
-	subf %r20, %r0, %r3
+	mflr %r14
+	addi %r15, %r11, 0
+	addi %r16, %r12, 0
+	bl {vg_bignum_sub_mod}
+	mtlr %r14
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	addi %r17, %r11, 0
-235:
+227:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -734,12 +630,12 @@ vg_rsa_keygen_candidate:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 235b
+	bne %cr0, 227b
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 232b
+	bne %cr0, 225b
 	li %r24, 6
-236:
+228:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 1
@@ -750,7 +646,7 @@ vg_rsa_keygen_candidate:
 	mtlr %r14
 	addi %r24, %r24, -1
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 236b
+	bne %cr0, 228b
 	bl {vg_miller_rabin_mont_tail}
 	ld %r24, 216(%r31)
 	li %r3, 1
@@ -759,7 +655,7 @@ vg_rsa_keygen_candidate:
 	std %r3, 16(%r31)
 	li %r3, 4
 	std %r3, 160(%r31)
-237:
+229:
 	ld %r3, 144(%r31)
 	ld %r4, 152(%r31)
 	subf %r3, %r4, %r3
@@ -771,7 +667,7 @@ vg_rsa_keygen_candidate:
 	rldicl %r0, %r3, 1, 63
 	or %r5, %r5, %r0
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 238f
+	beq %cr0, 230f
 	ld %r12, 136(%r31)
 	ld %r3, 152(%r31)
 	add %r12, %r12, %r3
@@ -783,27 +679,11 @@ vg_rsa_keygen_candidate:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-240:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 240b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-241:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 241b
+	bl {vg_bignum_load}
+	mtlr %r14
 	addi %r10, %r31, 256
 	li %r5, 4
 	mulld %r5, %r5, %r29
@@ -813,13 +693,13 @@ vg_rsa_keygen_candidate:
 	addi %r5, %r5, 8
 	rldicl %r6, %r11, 63, 1
 	addi %r6, %r6, -1
-242:
+232:
 	ld %r3, 0(%r5)
 	or %r21, %r21, %r3
 	addi %r5, %r5, 8
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 242b
+	bne %cr0, 232b
 	rldicl %r3, %r21, 63, 1
 	li %r0, 1
 	and %r21, %r21, %r0
@@ -834,14 +714,14 @@ vg_rsa_keygen_candidate:
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-243:
+233:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 243b
+	bne %cr0, 233b
 	li %r5, 3
 	mulld %r5, %r5, %r29
 	add %r5, %r10, %r5
@@ -862,29 +742,11 @@ vg_rsa_keygen_candidate:
 	li %r9, 6
 	mulld %r9, %r9, %r29
 	add %r9, %r10, %r9
-	addi %r14, %r8, 0
-	addi %r15, %r9, 0
-	addi %r16, %r10, 0
-	addi %r17, %r11, 0
-	li %r20, 0
-244:
-	lwz %r0, 0(%r14)
-	lwz %r3, 0(%r16)
-	subf %r0, %r3, %r0
-	subf %r0, %r20, %r0
-	stw %r0, 0(%r15)
-	rldicl %r20, %r0, 1, 63
-	addi %r14, %r14, 4
-	addi %r15, %r15, 4
-	addi %r16, %r16, 4
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 244b
-	lwz %r0, 0(%r14)
-	subf %r0, %r20, %r0
-	rldicl %r0, %r0, 1, 63
-	li %r3, 0
-	subf %r20, %r0, %r3
+	mflr %r14
+	addi %r15, %r11, 0
+	addi %r16, %r12, 0
+	bl {vg_bignum_sub_mod}
+	mtlr %r14
 	li %r0, 1
 	and %r3, %r20, %r0
 	and %r21, %r21, %r3
@@ -895,14 +757,14 @@ vg_rsa_keygen_candidate:
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-245:
+234:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 245b
+	bne %cr0, 234b
 	li %r5, 3
 	mulld %r5, %r5, %r29
 	add %r5, %r10, %r5
@@ -941,7 +803,7 @@ vg_rsa_keygen_candidate:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-246:
+235:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -953,7 +815,7 @@ vg_rsa_keygen_candidate:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 246b
+	bne %cr0, 235b
 	li %r20, 0
 	addi %r20, %r20, -1
 	li %r8, 6
@@ -969,7 +831,7 @@ vg_rsa_keygen_candidate:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-247:
+236:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -981,7 +843,7 @@ vg_rsa_keygen_candidate:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 247b
+	bne %cr0, 236b
 	ld %r3, 16(%r31)
 	add %r3, %r3, %r21
 	std %r3, 16(%r31)
@@ -1009,7 +871,7 @@ vg_rsa_keygen_candidate:
 	rldicr %r12, %r12, 32, 31
 	rldicl %r12, %r12, 32, 32
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 248f
+	beq %cr0, 237f
 	ld %r3, 176(%r31)
 	addi %r3, %r3, 1
 	std %r3, 176(%r31)
@@ -1035,68 +897,68 @@ vg_rsa_keygen_candidate:
 	li %r4, 4
 	subf %r5, %r5, %r4
 	std %r5, 160(%r31)
-	b 249f
-248:
+	b 238f
+237:
 	li %r3, 2
 	std %r3, 160(%r31)
-249:
-	b 239f
 238:
+	b 231f
+230:
 	li %r3, 0
 	std %r3, 160(%r31)
-239:
+231:
 	ld %r3, 160(%r31)
 	addi %r3, %r3, -4
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 237b
+	beq %cr0, 229b
 	ld %r28, 152(%r31)
 	ld %r3, 160(%r31)
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 250f
+	beq %cr0, 239f
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 252f
+	beq %cr0, 241f
 	std %r28, 0(%r25)
 	li %r3, 3
-	b 253f
-252:
+	b 242f
+241:
 	addi %r10, %r31, 256
 	add %r15, %r10, %r24
 	addi %r15, %r15, -1
 	addi %r16, %r23, 0
 	addi %r17, %r24, 0
-254:
+243:
 	lbz %r0, 0(%r15)
 	stb %r0, 0(%r16)
 	addi %r16, %r16, 1
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 254b
+	bne %cr0, 243b
 	std %r28, 0(%r25)
 	li %r3, 1
-253:
-	b 251f
-250:
+242:
+	b 240f
+239:
 	li %r28, 0
 	std %r28, 0(%r25)
 	li %r3, 0
-251:
-	b 230f
-229:
+240:
+	b 223f
+222:
 	std %r28, 0(%r25)
 	li %r3, 3
-230:
-	b 226f
-225:
+223:
+	b 219f
+218:
 	std %r28, 0(%r25)
 	li %r3, 3
-226:
-	b 215f
-214:
+219:
+	b 28f
+27:
 	std %r28, 0(%r25)
 	li %r3, 2
-215:
+28:
 	b 22f
 21:
 	li %r28, 0

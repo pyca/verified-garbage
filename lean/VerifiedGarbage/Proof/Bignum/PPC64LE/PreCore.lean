@@ -94,7 +94,7 @@ theorem core_ok {s : State} {P N S : Addr} {Z k w : Nat} (hs : Scr s S Z) (hp : 
   obtain hw' : w < 2 ^ 31 := by omega_arith
   unfold core
   -- `n` into array 0.
-  refine WP.seq (WP.mono (loadN_ok (dA := slot w 0) hs h10 (by rw [h12]; simp) h6 h11 (by omega_arith)
+  refine WP.seq (WP.mono (loadNBody_ok (dA := slot w 0) hs h10 (by rw [h12]; simp) h6 h11 (by omega_arith)
     (by omega_arith) hw' (by omega_arith) (by omega_arith) hrd hNS) fun s₁ ⟨hv₁, out₁, k₁⟩ => ?_)
   obtain hN₁ : ∀ i < k, s₁.mem (off N i) = s.mem (off N i) := fun i hi => out₁ _ (Or.inr (by
     have := hNS i hi (off N i)

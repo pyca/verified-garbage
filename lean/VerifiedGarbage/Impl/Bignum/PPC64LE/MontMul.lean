@@ -531,17 +531,21 @@ def sqrFlag : List Instr :=
 
 /-! ## The final subtraction -/
 
-/-- `[tmp] = T - m` over `n` digits, the borrow in `r20` (the sign bit of each
-difference), then `r20` := all ones if `T < m` (the top digit `tₙ` minus the
-borrow is negative), else 0. -/
+/-- `[tmp] = T - m` over `n` digits (even), word by word with the borrow in
+CA, then `r20` := all ones if `T < m` (the top digit `tₙ` minus the borrow is
+negative), else 0. This is a function, and a call leaves unknowns in `r11` and
+`r12`, so it takes `n` in `r15` and returns it in `r11`, and `r12` in `r16`. -/
+def subModFn : Prog isa :=
+  .seq (.block [.addi .r11 .r8 0, .addi .r12 .r9 0, .addi .r17 .r10 0, .lsr .d .r20 .r15 1, .subc .r0 .r0 .r0])
+    (.seq (countLoop .r20 [.load .d .r0 .r11 0, .load .d .r3 .r17 0, .sube .r0 .r0 .r3, .store .d .r0 .r12 0,
+        .addi .r11 .r11 8, .addi .r12 .r12 8, .addi .r17 .r17 8])
+      (.block [.load .w .r0 .r11 0, .li .r3 0, .sube .r0 .r0 .r3, .sube .r20 .r20 .r20, .addi .r11 .r15 0,
+        .addi .r12 .r16 0]))
+
+/-- A call of `subModFn`, the return address waiting in `r14`. -/
 def subMod : Prog isa :=
-  .seq (.block [.addi .r14 .r8 0, .addi .r15 .r9 0, .addi .r16 .r10 0, .addi .r17 .r11 0,
-      .li .r20 0])
-    (.seq (countLoop .r17 [.load .w .r0 .r14 0, .load .w .r3 .r16 0, .sub .r0 .r0 .r3,
-        .sub .r0 .r0 .r20, .store .w .r0 .r15 0, .lsr .d .r20 .r0 63, .addi .r14 .r14 4,
-        .addi .r15 .r15 4, .addi .r16 .r16 4])
-      (.block [.load .w .r0 .r14 0, .sub .r0 .r0 .r20, .lsr .d .r0 .r0 63, .li .r3 0,
-        .sub .r20 .r3 .r0]))
+  .seq (.block [.mflr .r14, .addi .r15 .r11 0, .addi .r16 .r12 0])
+    (.seq (.call "vg_bignum_sub_mod" subModFn) (.block [.mtlr .r14]))
 
 /-- `[o] = mask ? T : [tmp]`, digit by digit, the mask in `r20`. -/
 def selectAcc : Prog isa :=
