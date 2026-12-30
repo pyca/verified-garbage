@@ -700,8 +700,9 @@ end
 
 `ammCoreU l` ends as `ammCore l` does (`ammCoreU_ok`), for the layouts of
 `UOk`: its zeroing (`zerosU_ok`), the lanes' starts (`lanesStartU_ok`) and
-its `S` steps (`stepsU_chain`) leave the lanes' limbs of `Amm52N.steps` in
-the roles of step `S`, which it stores and carries as `ammCore` does.
+its blocks of steps (`loopU_ok`) leave the lanes' limbs of `Amm52N.steps` in
+the roles of step `S`, with the product the last step prepared, which
+`unnextU` takes off; it stores and carries them as `ammCore` does.
 -/
 
 @[expose] public section
@@ -711,7 +712,7 @@ namespace VG.Proof.Bignum.X86_64.Ifma
 open VG VG.X86_64 VG.Proof.Bignum.Amm52
 open VG.Impl.Rsa.X86_64.CrtIfma
 open VG.Proof.Bignum (word)
-open VG.Proof.Bignum.X86_64.AmmSym (ops Ctx Keeps wrList)
+open VG.Proof.Bignum.X86_64.AmmSym (ops Ctx Keeps wrList ofNat_add64 se_ofNat)
 
 /-! ## The zeroing -/
 
@@ -760,64 +761,103 @@ theorem zerosU_ok (hu : UOk l) {s : State} :
 section
 variable {s₀ s : State} {a m : Nat → Nat → Nat} {k : Nat → Nat} {bl : Nat → Nat → Nat}
 
-/-- Lane `p`'s registers before its step `n`: its roles hold the limbs after
-`n` steps, role 0 with `lo(a₀ b_n)` added, and the registers of `n`'s
-parity `b_n` and `u_n`, while `n < S`. -/
-structure LaneU (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (s : State) (a m : Nat → Nat → Nat) (k : Nat → Nat)
-    (bl : Nat → Nat → Nat) (p n : Nat) : Prop where
-  lanes : ∀ kk < l.R, ∀ t < 4, qv s (vreg (regOf l p kk n)) t =
-    BitVec.ofNat 64 (lm l a m k bl p n (kk + l.R * t) +
-      if kk = 0 ∧ n < l.S then lo (a p (kk + l.R * t)) (bl p n) else 0)
-  bv : n < l.S → ∀ t < 4, qv s (vreg (ubN l p (n % 2))) t = BitVec.ofNat 64 (bl p n)
-  uv : n < l.S → ∀ t < 4, qv s (vreg (uuN l p (n % 2))) t =
-    BitVec.ofNat 64 (stepU (ops a m k p) (lm l a m k bl p n) (bl p n))
+/-- The second operand's limb of step `n`; the last step prepares limb 1. -/
+def bx (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (bl : Nat → Nat → Nat) (p n : Nat) : Nat :=
+  if n < l.S then bl p n else bl p 1
 
-/-- What the steps keep: the zero register, the bases, memory and its regions. -/
-structure GlobU (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (s₀ s : State) : Prop where
+/-- Lane `p`'s registers in block `c`, before its step `i`, the `n`th of all
+(`n = perU c + i`): its roles hold the limbs after `n` steps, role 0 with
+`lo(a₀ b_n)` added, which `upnReg` holds too after a step, and the registers
+of `i`'s parity `b_n` and `u_n`. -/
+structure LaneU (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (s : State) (a m : Nat → Nat → Nat) (k : Nat → Nat)
+    (bl : Nat → Nat → Nat) (p c i : Nat) : Prop where
+  lanes : ∀ kk < l.R, ∀ t < 4, qv s (vreg (regOf l p kk i)) t =
+    BitVec.ofNat 64 (lm l a m k bl p (l.perU * c + i) (kk + l.R * t) +
+      if kk = 0 then lo (a p (kk + l.R * t)) (bx l bl p (l.perU * c + i)) else 0)
+  pn : 0 < l.perU * c + i → ∀ t < 4, qv s (vreg (upnN l p)) t =
+    BitVec.ofNat 64 (lo (a p (0 + l.R * t)) (bx l bl p (l.perU * c + i)))
+  bv : ∀ t < 4, qv s (vreg (ubN l p (i % 2))) t = BitVec.ofNat 64 (bx l bl p (l.perU * c + i))
+  uv : ∀ t < 4, qv s (vreg (uuN l p (i % 2))) t =
+    BitVec.ofNat 64 (stepU (ops a m k p) (lm l a m k bl p (l.perU * c + i)) (bx l bl p (l.perU * c + i)))
+
+/-- The blocks of the layouts with the look-ahead. -/
+theorem UOk.per (hu : UOk l) :
+    l.perU = l.R * (l.perU / l.R) ∧ l.perU % 2 = 0 ∧ l.perU * (l.S / l.perU) = l.S ∧ 1 ≤ l.S / l.perU ∧
+      l.S / l.perU ≤ 4 ∧ (l.perU / l.R) * (l.S / l.perU) = 4 ∧ l.S = l.L ∧ l.off l.S = l.off 1 ∧
+      l.S % l.R = 0 ∧ l.perU / l.R ≤ 2 := by
+  rcases hu with rfl | rfl | rfl | rfl <;> decide
+
+/-- What the steps of block `c` keep: the zero register, the bases, memory and
+its regions. -/
+structure GlobU (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (s₀ s : State) (c : Nat) : Prop where
   z : ∀ t < 4, qv s (vreg (uzN l)) t = 0
   r8 : s.gpr .r8 = s₀.gpr .r8
-  r9 : s.gpr .r9 = s₀.gpr .r9
+  r9 : s.gpr .r9 = s₀.gpr .r9 + BitVec.ofNat 64 (8 * (l.perU / l.R * c))
   r10 : s.gpr .r10 = s₀.gpr .r10
   mem : s.mem = s₀.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
-theorem GlobU.keep (g : GlobU l s₀ s) {s' : State} (hk : Keeps s s')
-    (hz : ∀ t < 4, qv s' (vreg (uzN l)) t = 0) : GlobU l s₀ s' :=
+theorem GlobU.keep {c : Nat} (g : GlobU l s₀ s c) {s' : State} (hk : Keeps s s')
+    (hz : ∀ t < 4, qv s' (vreg (uzN l)) t = 0) : GlobU l s₀ s' c :=
   ⟨hz, (hk.gpr _ (by decide)).trans g.r8, (hk.gpr _ (by decide)).trans g.r9, (hk.gpr _ (by decide)).trans g.r10,
     hk.mem.trans g.mem, hk.rd.trans g.rd, hk.wr.trans g.wr⟩
 
-theorem GlobU.ctx (e : Env l s₀ a m k bl) (g : GlobU l s₀ s) : Ctx (limU l) s := by
+theorem GlobU.ctx (hu : UOk l) (e : Env l s₀ a m k bl) {c : Nat} (hc : c < l.S / l.perU) (g : GlobU l s₀ s c) :
+    Ctx (limU l) s := by
   intro b d n hn hdn
   rw [g.rd, g.wr]
   by_cases b8 : b = .r8
   · subst b8; rw [g.r8]; exact e.rd8 d n hn hdn
   by_cases b9 : b = .r9
-  · subst b9; rw [g.r9]; refine e.rd9 d n hn ?_
-    simp only [limU, lim, reduceCtorEq, ↓reduceIte, Lay.NB] at hdn ⊢
+  · subst b9; rw [g.r9, ofNat_add64]; refine e.rd9 _ n hn ?_
+    obtain ⟨-, -, -, -, -, h4, -, -, -, -⟩ := hu.per
+    have := Nat.mul_le_mul_left (l.perU / l.R) (show c + 1 ≤ l.S / l.perU from hc)
+    rw [Nat.mul_add, Nat.mul_one] at this
+    simp only [limU, lim, reduceCtorEq, ↓reduceIte] at hdn ⊢
     omega_arith
   by_cases b10 : b = .r10
   · subst b10; rw [g.r10]; exact e.rd10 d n hn hdn
   · simp only [limU, b8, b9, b10, ite_false] at hdn
     omega_arith
 
-theorem LaneU.stepIn (hu : UOk l) (e : Env l s₀ a m k bl) (g : GlobU l s₀ s) {p n : Nat} (hp : p < l.nl)
-    (hn : n < l.S) (h : LaneU l s a m k bl p n) :
-    StepInU l s p n (lm l a m k bl p n) (a p) (m p) (k p) (bl p n)
-      (if n + 1 < l.S then bl p (n + 1) else 0) := by
+/-- The place of the limb of the step after step `i` of block `c`. -/
+theorem off_blkU (hu : UOk l) (c j : Nat) :
+    l.off (l.perU * c + j) = l.off j + 8 * (l.perU / l.R * c) := by
+  obtain ⟨hR, -⟩ := hu.regs.2
+  have h := hu.per.1
+  generalize l.perU / l.R = q at h
+  rw [h, Nat.mul_assoc]
+  unfold Lay.off
+  rw [Nat.add_comm (l.R * _), Nat.add_mul_mod_self_left, Nat.add_mul_div_left _ _ (by omega_arith)]
+  omega_arith
+
+theorem LaneU.stepIn (hu : UOk l) (e : Env l s₀ a m k bl) {p c i : Nat} (g : GlobU l s₀ s c) (hp : p < l.nl)
+    (hn : l.perU * c + i < l.S) (h : LaneU l s a m k bl p c i) :
+    StepInU l s p i (lm l a m k bl p (l.perU * c + i)) (a p) (m p) (k p) (bl p (l.perU * c + i))
+      (bx l bl p (l.perU * c + i + 1)) := by
   obtain ⟨hl, -, h20, -, -⟩ := hu.regs
-  have hS := hl.steps.2.2.2.1
-  refine ⟨g.z, fun kk hk t ht => ?_, h.bv hn, h.uv hn, fun j hj => lm_lt h20 (by omega_arith) hj,
-    fun kk hk t ht => ?_, fun kk hk t ht => ?_, fun t ht => ?_, fun hn' => ?_, e.alt p hp, e.mlt p hp,
-    e.klt p hp, e.blt p hp n (by omega_arith), ?_⟩
-  · rw [h.lanes kk hk t ht]; simp only [hn, and_true]
+  obtain ⟨-, -, -, -, -, -, hSL, ho, -, -⟩ := hu.per
+  have hS := hl.steps.2.2.1
+  have hb : bx l bl p (l.perU * c + i) = bl p (l.perU * c + i) := ite_eq_left hn
+  refine ⟨g.z, fun kk hk t ht => ?_, fun t ht => hb ▸ h.bv t ht, fun t ht => hb ▸ h.uv t ht,
+    fun j hj => lm_lt h20 (by omega_arith) hj,
+    fun kk hk t ht => ?_, fun kk hk t ht => ?_, fun t ht => ?_, ?_, e.alt p hp, e.mlt p hp,
+    e.klt p hp, e.blt p hp _ (by omega_arith), ?_⟩
+  · rw [h.lanes kk hk t ht, hb]
   · rw [g.mem, g.r8]; exact e.ina p hp kk hk t ht
   · rw [g.mem, g.r10]; exact e.inm p hp kk hk t ht
   · rw [g.mem, g.r10]; exact e.ink p hp t ht
-  · rw [g.mem, g.r9, ite_eq_left (by omega_arith)]; exact e.inb p hp (n + 1) (by omega_arith)
-  · split
-    · exact e.blt p hp (n + 1) (by omega_arith)
-    · decide
+  · rw [g.mem, g.r9, ofNat_add64, show 8 * (l.perU / l.R * c) + (l.D * p + l.off (i + 1)) =
+      l.D * p + l.off (l.perU * c + i + 1) by rw [Nat.add_assoc (l.perU * c), off_blkU hu]; omega_arith]
+    unfold bx
+    split
+    · exact e.inb p hp _ (by omega_arith)
+    · rw [show l.perU * c + i + 1 = l.S by omega_arith, ho]; exact e.inb p hp 1 (by omega_arith)
+  · unfold bx
+    split
+    · exact e.blt p hp _ (by omega_arith)
+    · exact e.blt p hp 1 (by omega_arith)
 
 /-- The registers of lane `p`: its roles and its eight of the look-ahead. -/
 def Frame (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (s s' : State) (p : Nat) : Prop :=
@@ -838,49 +878,47 @@ theorem lanes_apart {p q : Nat} (hp : p < l.nl) (hq : q < l.nl) (hpq : p ≠ q) 
     rw [Nat.mul_add, Nat.mul_one] at this; omega_arith
 
 /-- Lane `q`'s registers, kept by lane `p`'s step. -/
-theorem LaneU.frame (hu : UOk l) {p q n : Nat} (hp : p < l.nl) (hq : q < l.nl) (hpq : p ≠ q) {s' : State}
-    (hf : Frame l s s' p) (h : LaneU l s a m k bl q n) : LaneU l s' a m k bl q n := by
+theorem LaneU.frame (hu : UOk l) {p q c i : Nat} (hp : p < l.nl) (hq : q < l.nl) (hpq : p ≠ q) {s' : State}
+    (hf : Frame l s s' p) (h : LaneU l s a m k bl q c i) : LaneU l s' a m k bl q c i := by
   obtain ⟨-, hR, -, -, hb⟩ := hu.regs
-  have hm := Nat.mod_lt n (show 0 < 2 by decide)
+  have hm := Nat.mod_lt i (show 0 < 2 by decide)
   have ha := lanes_apart hp hq hpq
-  have eu : ubN l q (n % 2) = l.nl * l.R + 8 * q + n % 2 := rfl
-  have ev : uuN l q (n % 2) = l.nl * l.R + 8 * q + 2 + n % 2 := rfl
-  refine ⟨fun kk hk t ht => ?_, fun hn t ht => ?_, fun hn t ht => ?_⟩
-  · have hr := regOf_bounds (l := l) (by omega_arith) (p := q) (kk := kk) (j := n)
+  have eu : ubN l q (i % 2) = l.nl * l.R + 8 * q + i % 2 := rfl
+  have ev : uuN l q (i % 2) = l.nl * l.R + 8 * q + 2 + i % 2 := rfl
+  have ew : upnN l q = l.nl * l.R + 8 * q + 7 := rfl
+  refine ⟨fun kk hk t ht => ?_, fun hn t ht => ?_, fun t ht => ?_, fun t ht => ?_⟩
+  · have hr := regOf_bounds (l := l) (by omega_arith) (p := q) (kk := kk) (j := i)
     rw [hf _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact h.lanes kk hk t ht
-  · rw [hf _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact h.bv hn t ht
-  · rw [hf _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact h.uv hn t ht
+  · rw [hf _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact h.pn hn t ht
+  · rw [hf _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact h.bv t ht
+  · rw [hf _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact h.uv t ht
 
-/-- Lane `p`'s step `n`. -/
-theorem laneStepU_ok (hu : UOk l) (e : Env l s₀ a m k bl) (g : GlobU l s₀ s) {p n : Nat} (hp : p < l.nl)
-    (hn : n < l.S) (h : LaneU l s a m k bl p n) :
-    WP isa (.block (ammStepU l p n)) s fun s' => GlobU l s₀ s' ∧ LaneU l s' a m k bl p (n + 1) ∧
+/-- Lane `p`'s step `i` of block `c`. -/
+theorem laneStepU_ok (hu : UOk l) (e : Env l s₀ a m k bl) {p c i : Nat} (g : GlobU l s₀ s c) (hp : p < l.nl)
+    (hc : c < l.S / l.perU) (hi : i < l.perU) (hn : l.perU * c + i < l.S) (h : LaneU l s a m k bl p c i) :
+    WP isa (.block (ammStepU l p i)) s fun s' => GlobU l s₀ s' c ∧ LaneU l s' a m k bl p c (i + 1) ∧
       Frame l s s' p ∧ Keeps s s' := by
   obtain ⟨-, hR, -, -, hb⟩ := hu.regs
   have := (regsS hp).2.1
   have := (regsS hp).2.2.2.2.2
-  refine WP.mono (ammStepU_ok hu hp hn (h.stepIn hu e g hp hn) (g.ctx e)) fun s' ⟨hl, hb', hu', hf, hk⟩ =>
+  refine WP.mono (ammStepU_ok hu hp hi (h.stepIn hu e g hp hn) (g.ctx hu e hc))
+    fun s' ⟨hl, hw', hb', hu', hf, hk⟩ =>
     ⟨g.keep hk fun t ht => by
       rw [hf _ (by simp only [uzN]; omega_arith) (by simp only [uzN]; omega_arith) (by simp only [uzN]; omega_arith) t ht]
-      exact g.z t ht, ⟨fun kk hk' t ht => ?_, fun hn' t ht => ?_, fun hn' t ht => ?_⟩, hf, hk⟩
-  · rw [hl kk hk' t ht]
-    by_cases hn' : n + 1 < l.S
-    · simp only [hn', ite_true, show ¬ l.S ≤ n + 1 by omega_arith, not_false_eq_true, and_true]; rfl
-    · simp only [hn', ite_false, show l.S ≤ n + 1 by omega_arith, not_true, and_false]; rfl
-  · rw [hb' (by omega_arith) t ht, ite_eq_left hn']
-  · rw [hu' (by omega_arith) t ht, ite_eq_left hn']; rfl
+      exact g.z t ht, ⟨fun kk hk' t ht => (hl kk hk' t ht).trans rfl, fun _ => hw', hb', hu'⟩, hf, hk⟩
 
-/-- All lanes before step `n`. -/
+/-- All lanes before step `i` of block `c`. -/
 def AllU (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (s₀ s : State) (a m : Nat → Nat → Nat) (k : Nat → Nat)
-    (bl : Nat → Nat → Nat) (n : Nat) : Prop :=
-  GlobU l s₀ s ∧ ∀ p < l.nl, LaneU l s a m k bl p n
+    (bl : Nat → Nat → Nat) (c i : Nat) : Prop :=
+  GlobU l s₀ s c ∧ ∀ p < l.nl, LaneU l s a m k bl p c i
 
-/-- Step `n` of the first `q` lanes. -/
-theorem lanesStepU_ok (hu : UOk l) (e : Env l s₀ a m k bl) {n : Nat} (hn : n < l.S) :
-    ∀ q ≤ l.nl, ∀ s, AllU l s₀ s a m k bl n →
-      WP isa (.block ((List.range q).flatMap fun p => ammStepU l p n)) s fun s' =>
-        GlobU l s₀ s' ∧ (∀ p < q, LaneU l s' a m k bl p (n + 1)) ∧
-        (∀ p, q ≤ p → p < l.nl → LaneU l s' a m k bl p n) ∧
+/-- Step `i` of block `c` of the first `q` lanes. -/
+theorem lanesStepU_ok (hu : UOk l) (e : Env l s₀ a m k bl) {c i : Nat} (hc : c < l.S / l.perU) (hi : i < l.perU)
+    (hn : l.perU * c + i < l.S) :
+    ∀ q ≤ l.nl, ∀ s, AllU l s₀ s a m k bl c i →
+      WP isa (.block ((List.range q).flatMap fun p => ammStepU l p i)) s fun s' =>
+        GlobU l s₀ s' c ∧ (∀ p < q, LaneU l s' a m k bl p c (i + 1)) ∧
+        (∀ p, q ≤ p → p < l.nl → LaneU l s' a m k bl p c i) ∧
         (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.mxcsr = s.mxcsr := by
   intro q
   induction q with
@@ -890,7 +928,7 @@ theorem lanesStepU_ok (hu : UOk l) (e : Env l s₀ a m k bl) {n : Nat} (hn : n <
     intro hq s h
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
     refine WP.mono (ih (by omega_arith) s h) fun s₁ ⟨g₁, d₁, t₁, r₁, x₁⟩ => ?_
-    refine WP.mono (laneStepU_ok hu e g₁ (p := q) (by omega_arith) hn (t₁ q (Nat.le_refl _) (by omega_arith)))
+    refine WP.mono (laneStepU_ok hu e g₁ (p := q) (by omega_arith) hc hi hn (t₁ q (Nat.le_refl _) (by omega_arith)))
       fun s₂ ⟨g₂, l₂, f₂, k₂⟩ => ⟨g₂, fun p hp => ?_, fun p hp hp' => ?_,
         fun r hr => (k₂.gpr r hr).trans (r₁ r hr), k₂.mxcsr.trans x₁⟩
     · by_cases hpq : p = q
@@ -898,31 +936,156 @@ theorem lanesStepU_ok (hu : UOk l) (e : Env l s₀ a m k bl) {n : Nat} (hn : n <
       · exact (d₁ p (by omega_arith)).frame hu (p := q) (by omega_arith) (by omega_arith) (Ne.symm hpq) f₂
     · exact (t₁ p (by omega_arith) hp').frame hu (p := q) (by omega_arith) hp' (by omega_arith) f₂
 
-/-- Step `n` of all lanes. -/
-theorem pairStepU_ok (hu : UOk l) (e : Env l s₀ a m k bl) {n : Nat} (hn : n < l.S) (h : AllU l s₀ s a m k bl n) :
-    WP isa (.block ((List.range l.nl).flatMap fun p => ammStepU l p n)) s fun s' =>
-      AllU l s₀ s' a m k bl (n + 1) ∧ (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.mxcsr = s.mxcsr :=
-  WP.mono (lanesStepU_ok hu e hn l.nl (Nat.le_refl _) s h) fun _ ⟨g, d, _, r, x⟩ => ⟨⟨g, d⟩, r, x⟩
-
-/-- The first `n` steps of all lanes. -/
-theorem stepsU_chain (hu : UOk l) (e : Env l s₀ a m k bl) :
-    ∀ n ≤ l.S, ∀ s, AllU l s₀ s a m k bl 0 →
-      WP isa (.block ((List.range n).flatMap fun i => (List.range l.nl).flatMap fun p => ammStepU l p i)) s
-        fun s' => AllU l s₀ s' a m k bl n ∧ (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.mxcsr = s.mxcsr := by
-  intro n
-  induction n with
+/-- The first `i` steps of block `c`, of all lanes. -/
+theorem stepsU_chain (hu : UOk l) (e : Env l s₀ a m k bl) {c : Nat} (hc : c < l.S / l.perU) :
+    ∀ i ≤ l.perU, ∀ s, AllU l s₀ s a m k bl c 0 →
+      WP isa (.block ((List.range i).flatMap fun i => (List.range l.nl).flatMap fun p => ammStepU l p i)) s
+        fun s' => AllU l s₀ s' a m k bl c i ∧ (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.mxcsr = s.mxcsr := by
+  have hS := Nat.mul_le_mul_left l.perU (show c + 1 ≤ l.S / l.perU from hc)
+  rw [hu.per.2.2.1, Nat.mul_add, Nat.mul_one] at hS
+  intro i
+  induction i with
   | zero => intro _ s h; exact WP.block_nil ⟨h, fun _ _ => rfl, rfl⟩
-  | succ n ih =>
-    intro hn s h
+  | succ i ih =>
+    intro hi s h
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
     refine WP.mono (ih (by omega_arith) s h) fun s₁ ⟨h₁, g₁, x₁⟩ => ?_
-    exact WP.mono (pairStepU_ok hu e (by omega_arith) h₁) fun s₂ ⟨h₂, g₂, x₂⟩ =>
-      ⟨h₂, fun r hr => (g₂ r hr).trans (g₁ r hr), x₂.trans x₁⟩
+    exact WP.mono (lanesStepU_ok hu e hc (by omega_arith) (by omega_arith) l.nl (Nat.le_refl _) s₁ h₁)
+      fun s₂ ⟨h₂, l₂, _, g₂, x₂⟩ => ⟨⟨h₂, l₂⟩, fun r hr => (g₂ r hr).trans (g₁ r hr), x₂.trans x₁⟩
+
+/-- The end of block `c` is the start of the next: the roles and parities are
+back in their registers. -/
+theorem LaneU.next (hu : UOk l) {p c : Nat} {s' : State} (hq : ∀ r t, qv s' r t = qv s r t)
+    (h : LaneU l s a m k bl p c l.perU) : LaneU l s' a m k bl p (c + 1) 0 := by
+  obtain ⟨h1, h2, -⟩ := hu.per
+  have er : ∀ kk, regOf l p kk l.perU = regOf l p kk 0 := fun kk => by
+    unfold regOf; rw [h1, Nat.add_mul_mod_self_left, Nat.add_zero]
+  have en : l.perU * (c + 1) + 0 = l.perU * c + l.perU := by rw [Nat.mul_add, Nat.mul_one, Nat.add_zero]
+  obtain ⟨a1, a2, a3, a4⟩ := h
+  rw [h2] at a3 a4
+  refine ⟨fun kk hk t ht => ?_, fun h0 t ht => ?_, fun t ht => ?_, fun t ht => ?_⟩
+  · rw [hq, en, ← er kk]; exact a1 kk hk t ht
+  · rw [hq, en]; exact a2 (en ▸ h0) t ht
+  · rw [hq, en]; exact a3 t ht
+  · rw [hq, en]; exact a4 t ht
+
+/-- Block `c`: `perU` steps, `r9` to the next block's limbs, the count down. -/
+theorem ammBlockU_ok (hu : UOk l) (e : Env l s₀ a m k bl) {c : Nat} (hc : c < l.S / l.perU)
+    (h : AllU l s₀ s a m k bl c 0) (hcx : s.gpr .rcx = BitVec.ofNat 64 (l.S / l.perU - c)) :
+    WP isa (.block (ammBlockU l)) s fun s' =>
+      AllU l s₀ s' a m k bl (c + 1) 0 ∧ s'.gpr .rcx = BitVec.ofNat 64 (l.S / l.perU - (c + 1)) ∧
+      s'.zf = some (decide (c + 1 = l.S / l.perU)) ∧
+      (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r9 → s'.gpr r = s.gpr r) ∧ s'.mxcsr = s.mxcsr := by
+  rw [ammBlockU, WP.block_append_iff]
+  refine WP.mono (stepsU_chain hu e hc l.perU (Nat.le_refl _) s h) fun s₁ ⟨⟨h₁, l₁⟩, g₁, x₁⟩ => ?_
+  obtain ⟨-, -, -, -, hn4, -, -, -, -, hq2⟩ := hu.per
+  generalize hnb : l.S / l.perU = nb at hc hcx hn4 ⊢
+  have cx₁ : s₁.gpr .rcx = BitVec.ofNat 64 (nb - c) := by rw [g₁ _ (by decide)]; exact hcx
+  have e8 : BitVec.signExtend 64 (BitVec.ofNat 32 (8 * (l.perU / l.R))) = BitVec.ofNat 64 (8 * (l.perU / l.R)) :=
+    se_ofNat (by omega_arith)
+  have e1 : BitVec.signExtend 64 (1 : BitVec 32) = 1 := rfl
+  have hcs : BitVec.ofNat 64 (nb - c) - 1 = BitVec.ofNat 64 (nb - (c + 1)) := by
+    rw [show nb - c = (nb - (c + 1)) + 1 by omega_arith, BitVec.ofNat_add]
+    exact BitVec.add_sub_cancel _ _
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some,
+    Option.some.injEq, exists_eq_left', e8, e1]
+  generalize hS₂ : (arithFlags s₁ (s₁.gpr .r9 + BitVec.ofNat 64 (8 * (l.perU / l.R))) _ _).setReg .r9
+    (s₁.gpr .r9 + BitVec.ofNat 64 (8 * (l.perU / l.R))) = S₂
+  have g₂ : ∀ r, r ≠ .r9 → S₂.gpr r = s₁.gpr r := fun r hr => by
+    rw [← hS₂, RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_arithFlags]
+  have r9₂ : S₂.gpr .r9 = s₁.gpr .r9 + BitVec.ofNat 64 (8 * (l.perU / l.R)) := by rw [← hS₂, RegUpd.gpr_setReg_self]
+  have q₂ : ∀ r t, qv S₂ r t = qv s₁ r t := fun r t => by rw [← hS₂]; rfl
+  have v₂ : S₂.mem = s₁.mem ∧ S₂.rd = s₁.rd ∧ S₂.wr = s₁.wr ∧ S₂.mxcsr = s₁.mxcsr := by
+    rw [← hS₂]; exact ⟨rfl, rfl, rfl, rfl⟩
+  generalize hS₃ : (arithFlags S₂ (S₂.gpr .rcx - 1) _ _).setReg .rcx (S₂.gpr .rcx - 1) = S₃
+  have g₃ : ∀ r, r ≠ .rcx → S₃.gpr r = S₂.gpr r := fun r hr => by
+    rw [← hS₃, RegUpd.gpr_setReg_of_ne _ _ hr, RegUpd.gpr_arithFlags]
+  have cx₃ : S₃.gpr .rcx = S₂.gpr .rcx - 1 := by rw [← hS₃, RegUpd.gpr_setReg_self]
+  have z₃ : S₃.zf = some (S₂.gpr .rcx - 1 == 0) := by rw [← hS₃]; rfl
+  have q₃ : ∀ r t, qv S₃ r t = qv s₁ r t := fun r t => by rw [← q₂, ← hS₃]; rfl
+  have v₃ : S₃.mem = S₂.mem ∧ S₃.rd = S₂.rd ∧ S₃.wr = S₂.wr ∧ S₃.mxcsr = S₂.mxcsr := by
+    rw [← hS₃]; exact ⟨rfl, rfl, rfl, rfl⟩
+  have cx₂ : S₂.gpr .rcx = BitVec.ofNat 64 (nb - c) := by rw [g₂ _ (by decide), cx₁]
+  refine ⟨⟨⟨fun t ht => ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, fun p hp => (l₁ p hp).next hu q₃⟩, ?_, ?_,
+    fun r r1 r2 r3 => ?_, ?_⟩
+  · rw [q₃]; exact h₁.z t ht
+  · rw [g₃ _ (by decide), g₂ _ (by decide)]; exact h₁.r8
+  · rw [g₃ _ (by decide), r9₂, h₁.r9, ofNat_add64, Nat.mul_add, Nat.mul_one, Nat.mul_add]
+  · rw [g₃ _ (by decide), g₂ _ (by decide)]; exact h₁.r10
+  · rw [v₃.1, v₂.1]; exact h₁.mem
+  · rw [v₃.2.1, v₂.2.1]; exact h₁.rd
+  · rw [v₃.2.2.1, v₂.2.2.1]; exact h₁.wr
+  · rw [cx₃, cx₂, hcs]
+  · rw [z₃, cx₂, hcs]
+    rcases (by omega_arith : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3) with rfl | rfl | rfl | rfl <;>
+      rcases (by omega_arith : nb = 1 ∨ nb = 2 ∨ nb = 3 ∨ nb = 4) with rfl | rfl | rfl | rfl <;>
+      first | rfl | omega_arith
+  · rw [g₃ _ r2, g₂ _ r3]; exact g₁ r r1
+  · rw [v₃.2.2.2, v₂.2.2.2]; exact x₁
+
+/-- The blocks, `n` of them left. -/
+theorem loopU_ok (hu : UOk l) (e : Env l s₀ a m k bl) :
+    ∀ n s, 1 ≤ n → n ≤ l.S / l.perU → AllU l s₀ s a m k bl (l.S / l.perU - n) 0 →
+      s.gpr .rcx = BitVec.ofNat 64 n →
+      WP isa (.loop (.block (ammBlockU l)) .ne) s fun s' =>
+        AllU l s₀ s' a m k bl (l.S / l.perU) 0 ∧
+        (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r9 → s'.gpr r = s.gpr r) ∧ s'.mxcsr = s.mxcsr := by
+  intro n s h1 h4 hi hc
+  refine WP.loop (M := isa) (body := .block (ammBlockU l)) (c := .ne)
+    (Q := fun s' => AllU l s₀ s' a m k bl (l.S / l.perU) 0 ∧
+      (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r9 → s'.gpr r = s.gpr r) ∧ s'.mxcsr = s.mxcsr)
+    (fun n (t : State) => 1 ≤ n ∧ n ≤ l.S / l.perU ∧ AllU l s₀ t a m k bl (l.S / l.perU - n) 0 ∧
+      t.gpr .rcx = BitVec.ofNat 64 n ∧
+      (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r9 → t.gpr r = s.gpr r) ∧ t.mxcsr = s.mxcsr) ?_ n s
+    ⟨h1, h4, hi, hc, fun _ _ _ _ => rfl, rfl⟩
+  intro n t ⟨h1, h4, hi, hc, hg, hx⟩
+  refine WP.mono (ammBlockU_ok hu e (c := l.S / l.perU - n) (by omega_using [h1, h4]) hi
+      (by rw [hc]; congr 1; omega_using [h4]))
+    fun t' ⟨hi', hc', hz, hg', hx'⟩ => ?_
+  simp only [eval, hz, Option.map_some]
+  rcases Nat.eq_or_lt_of_le h1 with rfl | hn
+  · refine .inl ⟨by simp only [show l.S / l.perU - 1 + 1 = l.S / l.perU by omega_using [h4], decide_true, Bool.not_true],
+      ?_, fun r r1 r2 r3 => (hg' r r1 r2 r3).trans (hg r r1 r2 r3), hx'.trans hx⟩
+    rw [show l.S / l.perU - 1 + 1 = l.S / l.perU by omega_using [h4]] at hi'
+    exact hi'
+  · refine .inr ⟨by simp only [decide_eq_false (show ¬ (l.S / l.perU - n + 1 = l.S / l.perU) by omega_using [h4, hn]),
+        Bool.not_false], n - 1,
+      by omega_using [h1], by omega_using [hn], by omega_using [h4],
+      by rw [show l.S / l.perU - (n - 1) = l.S / l.perU - n + 1 by omega_using [h1, h4]]; exact hi',
+      by rw [hc']; congr 1; omega_using [h4], fun r r1 r2 r3 => (hg' r r1 r2 r3).trans (hg r r1 r2 r3), hx'.trans hx⟩
+
+/-- `unnextU` after the last block: the lanes' limbs after `S` steps. -/
+theorem unnextU_lanes (hu : UOk l) (h : AllU l s₀ s a m k bl (l.S / l.perU) 0) :
+    WP isa (.block (unnextU l)) s fun s' =>
+      (∀ p < l.nl, ∀ kk < l.R, ∀ t < 4, qv s' (vreg (regOf l p kk 0)) t =
+        BitVec.ofNat 64 (lm l a m k bl p l.S (kk + l.R * t))) ∧ Keeps s s' := by
+  obtain ⟨-, hR, -, -, hb⟩ := hu.regs
+  have hS : l.perU * (l.S / l.perU) + 0 = l.S := hu.per.2.2.1
+  have hS2 := hu.regs.1.steps.2.2.1
+  refine WP.mono (unnextU_ok hu l.nl (Nat.le_refl _) s) fun s' ⟨h1, h2, hk⟩ => ⟨fun p hp kk hk' t ht => ?_, hk⟩
+  have hl := (h.2 p hp).lanes kk hk' t ht
+  have hw := (h.2 p hp).pn (by omega_arith) t ht
+  rw [hS] at hl hw
+  by_cases k0 : kk = 0
+  · subst k0
+    rw [h1 p hp t ht, hl, hw, ite_eq_left rfl, BitVec.ofNat_add, BitVec.add_sub_cancel]
+  · rw [ite_eq_right k0, Nat.add_zero] at hl
+    have hr := regOf_bounds (l := l) (by omega_arith) (p := p) (kk := kk) (j := 0)
+    have hps := (regsS hp)
+    have e0 : regOf l p kk 0 = l.R * p + kk := by simp only [regOf, Nat.add_zero, Nat.mod_eq_of_lt hk']
+    rw [h2 _ (by omega_arith) (fun q hq' he => ?_) t ht]
+    · exact hl
+    · have hqs := regsS hq'
+      by_cases hpq : p = q
+      · subst hpq; omega_arith
+      · have := lanes_apart hp hq' hpq
+        omega_arith
 
 /-- Lane `p`'s start. -/
-theorem laneStartU_ok (hu : UOk l) (e : Env l s₀ a m k bl) (g : GlobU l s₀ s) {p : Nat} (hp : p < l.nl)
+theorem laneStartU_ok (hu : UOk l) (e : Env l s₀ a m k bl) (g : GlobU l s₀ s 0) {p : Nat} (hp : p < l.nl)
     (h0 : ∀ t < 4, qv s (vreg (regOf l p 0 0)) t = 0) :
-    WP isa (.block (ammStartU l p)) s fun s' => GlobU l s₀ s' ∧
+    WP isa (.block (ammStartU l p)) s fun s' => GlobU l s₀ s' 0 ∧
       (∀ t < 4, qv s' (vreg (regOf l p 0 0)) t = BitVec.ofNat 64 (0 + lo (a p (0 + l.R * t)) (bl p 0))) ∧
       (∀ t < 4, qv s' (vreg (ubN l p 0)) t = BitVec.ofNat 64 (bl p 0)) ∧
       (∀ t < 4, qv s' (vreg (uuN l p 0)) t = BitVec.ofNat 64 (stepU (ops a m k p) (fun _ => 0) (bl p 0))) ∧
@@ -934,9 +1097,9 @@ theorem laneStartU_ok (hu : UOk l) (e : Env l s₀ a m k bl) (g : GlobU l s₀ s
   have hb := e.inb p hp 0 (by simp only [Lay.L]; omega_arith)
   rw [show l.D * p + l.off 0 = l.D * p by simp only [Lay.off, Nat.zero_mod, Nat.zero_div,
     Nat.mul_zero, Nat.add_zero]] at hb
-  refine WP.mono (ammStartU_ok (m := m p) hu hp (g.ctx e) h0
+  refine WP.mono (ammStartU_ok (m := m p) hu hp (g.ctx hu e hu.per.2.2.2.1) h0
     (fun t ht => by rw [g.mem, g.r8]; exact e.ina p hp 0 (by omega_arith) t ht)
-    (by rw [g.mem, g.r10]; exact e.ink p hp 0 (by decide)) (by rw [g.mem, g.r9]; exact hb))
+    (by rw [g.mem, g.r10]; exact e.ink p hp 0 (by decide)) (by rw [g.mem, g.r9, Nat.mul_zero, Nat.mul_zero, BitVec.add_zero]; exact hb))
     fun s' ⟨h₀, hb', hu', hf, hk⟩ => ⟨g.keep hk fun t ht => by
       rw [hf _ (by simp only [uzN]; omega_arith) (by simp only [uzN]; omega_arith) (by simp only [uzN]; omega_arith)
         (by simp only [uzN]; omega_arith) (by simp only [uzN]; omega_arith) t ht]; exact g.z t ht, h₀, hb', hu',
@@ -944,9 +1107,9 @@ theorem laneStartU_ok (hu : UOk l) (e : Env l s₀ a m k bl) (g : GlobU l s₀ s
 
 /-- The first `q` lanes' starts, from roles zero. -/
 theorem lanesStartU_ok (hu : UOk l) (e : Env l s₀ a m k bl) :
-    ∀ q ≤ l.nl, ∀ s, GlobU l s₀ s → (∀ r < l.nl * l.R, ∀ t < 4, qv s (vreg r) t = 0) →
+    ∀ q ≤ l.nl, ∀ s, GlobU l s₀ s 0 → (∀ r < l.nl * l.R, ∀ t < 4, qv s (vreg r) t = 0) →
       WP isa (.block ((List.range q).flatMap (ammStartU l))) s fun s' =>
-        GlobU l s₀ s' ∧ (∀ p < q, LaneU l s' a m k bl p 0) ∧
+        GlobU l s₀ s' 0 ∧ (∀ p < q, LaneU l s' a m k bl p 0 0) ∧
         (∀ r, l.R * q ≤ r → r < l.nl * l.R → ∀ t < 4, qv s' (vreg r) t = 0) ∧
         (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.mxcsr = s.mxcsr := by
   obtain ⟨-, hR, -, -, hbud⟩ := hu.regs
@@ -965,9 +1128,13 @@ theorem lanesStartU_ok (hu : UOk l) (e : Env l s₀ a m k bl) :
         fun r hr => (k₂.gpr r hr).trans (r₁ r hr), k₂.mxcsr.trans x₁⟩
     · by_cases hpq : p = q
       · subst hpq
-        refine ⟨fun kk hk t ht => ?_, fun _ t ht => b₂ t ht, fun _ t ht => u₂ t ht⟩
+        have hb0 : bx l bl p (l.perU * 0 + 0) = bl p 0 :=
+          ite_eq_left (by have := hu.regs.1.steps.2.2.1; omega_arith)
+        refine ⟨fun kk hk t ht => ?_, fun h0 => absurd h0 (by omega_arith), fun t ht => hb0 ▸ b₂ t ht,
+          fun t ht => hb0 ▸ u₂ t ht⟩
+        rw [hb0]
         by_cases k0 : kk = 0
-        · subst k0; rw [ite_eq_left ⟨rfl, by have := hu.regs.1.steps.2.2.1; omega_arith⟩]; exact a₂ t ht
+        · subst k0; rw [ite_eq_left rfl]; exact a₂ t ht
         · have hr := regOf_bounds (l := l) (by omega_arith) (p := p) (kk := kk) (j := 0)
           have e0 : regOf l p kk 0 = l.R * p + kk := by
             simp only [regOf, Nat.add_zero, Nat.mod_eq_of_lt hk]
@@ -975,13 +1142,13 @@ theorem lanesStartU_ok (hu : UOk l) (e : Env l s₀ a m k bl) :
             z₁ _ (by omega_arith) (by omega_arith) t ht]; rfl
       · have ha := lanes_apart (show p < l.nl by omega_arith) (show q < l.nl by omega_arith) hpq
         have h1 := d₁ p (by omega_arith)
-        refine ⟨fun kk hk t ht => ?_, fun hn t ht => ?_, fun hn t ht => ?_⟩
+        refine ⟨fun kk hk t ht => ?_, fun h0 => absurd h0 (by omega_arith), fun t ht => ?_, fun t ht => ?_⟩
         · have hr := regOf_bounds (l := l) (by omega_arith) (p := p) (kk := kk) (j := 0)
           rw [f₂ _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact h1.lanes kk hk t ht
         · have eu : ubN l p (0 % 2) = l.nl * l.R + 8 * p := rfl
-          rw [f₂ _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact h1.bv hn t ht
+          rw [f₂ _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact h1.bv t ht
         · have ev : uuN l p (0 % 2) = l.nl * l.R + 8 * p + 2 := rfl
-          rw [f₂ _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact h1.uv hn t ht
+          rw [f₂ _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact h1.uv t ht
     · rw [Nat.mul_add, Nat.mul_one] at hr
       rw [f₂ _ (by omega_arith) (by omega_arith) (by omega_arith) t ht]; exact z₁ r (by omega_arith) hr' t ht
 
@@ -989,10 +1156,10 @@ end
 
 /-! ## The whole multiplication -/
 
-theorem ammCoreU_code : ammCoreU l = .block (Instr.mov .r10 (.reg .rbx) :: (zerosU l ++
-    ((List.range l.nl).flatMap (ammStartU l) ++
-    ((List.range l.S).flatMap (fun i => (List.range l.nl).flatMap fun p => ammStepU l p i) ++
-    (storeCode .r11 (accStores l) ++ (Instr.movImm64 .r12 mask52 :: carryOut l)))))) := by
+theorem ammCoreU_code : ammCoreU l = .seq (.block (Instr.mov .r10 (.reg .rbx) ::
+      Instr.mov32 .rcx (.imm (BitVec.ofNat 32 (l.S / l.perU))) :: (zerosU l ++ (List.range l.nl).flatMap (ammStartU l))))
+    (.seq (.loop (.block (ammBlockU l)) .ne) (.block (unnextU l ++
+      (storeCode .r11 (accStores l) ++ (Instr.movImm64 .r12 mask52 :: carryOut l))))) := by
   simp only [ammCoreU, zerosU, ← accStores_code, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- `ammCoreU l` ends as `ammCore l` does (`ammCore_ok`). -/
@@ -1010,24 +1177,37 @@ theorem ammCoreU_ok (hu : UOk l) {s : State} {B : Addr} {a m : Nat → Nat → N
   have hst := hl.steps
   have hD := hl.D_bounds
   have hDn : l.D * (l.nl - 1) ≤ l.D := D_le hl (show l.nl - 1 < l.nl by omega_arith)
-  rw [ammCoreU_code, WP.block_cons_iff]
+  rw [ammCoreU_code]
+  refine WP.seq ?_
+  rw [WP.block_cons_iff]
   refine ⟨s.setReg .r10 (s.gpr .rbx), rfl, ?_⟩
+  rw [WP.block_cons_iff]
+  refine ⟨(s.setReg .r10 (s.gpr .rbx)).setReg32 .rcx (BitVec.ofNat 32 (l.S / l.perU)), rfl, ?_⟩
+  have hper := hu.per
   rw [WP.block_append_iff]
   refine WP.mono (zerosU_ok hu) fun s₁ ⟨hz, k₁⟩ => ?_
-  have g₁ : GlobU l (s.setReg .r10 (s.gpr .rbx)) s₁ :=
+  have q₁ : ∀ r, r ≠ .rax → r ≠ .rcx → s₁.gpr r = (s.setReg .r10 (s.gpr .rbx)).gpr r := fun r a c => by
+    rw [k₁.gpr r a]; exact RegUpd.gpr_setReg_of_ne _ _ c
+  have g₁ : GlobU l (s.setReg .r10 (s.gpr .rbx)) s₁ 0 :=
     ⟨fun t ht => by rw [hz (uzN l) (by simp only [uzN]; omega_arith) t ht, ite_eq_left (Or.inr rfl)],
-      k₁.gpr _ (by decide), k₁.gpr _ (by decide), k₁.gpr _ (by decide), k₁.mem, k₁.rd, k₁.wr⟩
-  rw [WP.block_append_iff]
+      q₁ _ (by decide) (by decide), by rw [q₁ _ (by decide) (by decide), Nat.mul_zero, Nat.mul_zero, BitVec.add_zero],
+      q₁ _ (by decide) (by decide), k₁.mem, k₁.rd, k₁.wr⟩
   refine WP.mono (lanesStartU_ok hu e l.nl (Nat.le_refl _) s₁ g₁ fun r hr t ht => by
       rw [hz r (by omega_arith) t ht, ite_eq_left (Or.inl hr)])
     fun s₂ ⟨g₂', d₂, _, g₂, x₂⟩ => ?_
+  refine WP.seq (WP.mono (loopU_ok hu e (l.S / l.perU) s₂ hper.2.2.2.1 (Nat.le_refl _)
+      (by rw [Nat.sub_self]; exact ⟨g₂', d₂⟩)
+      (by rw [g₂ _ (by decide), k₁.gpr _ (by decide)]; rcases hu with rfl | rfl | rfl | rfl <;> rfl))
+    fun s₂ₐ ⟨h₂ₐ, g₂ₐ, x₂ₐ⟩ => ?_)
   rw [WP.block_append_iff]
-  refine WP.mono (stepsU_chain hu e l.S (Nat.le_refl _) s₂ ⟨g₂', d₂⟩) fun s₃ ⟨h₃, g₃, x₃⟩ => ?_
-  have hB₃ : s₃.gpr .r11 = B := by
-    rw [g₃ _ (by decide), g₂ _ (by decide), k₁.gpr _ (by decide)]
-    exact (RegUpd.gpr_setReg_of_ne _ _ (by decide)).trans hB
-  have wr₃ : s₃.wr = s.wr := by rw [h₃.1.wr]; rfl
-  have m₃ : s₃.mem = s.mem := h₃.1.mem
+  refine WP.mono (unnextU_lanes hu h₂ₐ) fun s₃ ⟨h₃, k₃⟩ => ?_
+  have g₃ : ∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r9 → s₃.gpr r = (s.setReg .r10 (s.gpr .rbx)).gpr r := fun r a c n => by
+    rw [k₃.gpr r a, g₂ₐ r a c n, g₂ r a, q₁ r a c]
+  have hB₃ : s₃.gpr .r11 = B :=
+    (g₃ _ (by decide) (by decide) (by decide)).trans ((RegUpd.gpr_setReg_of_ne _ _ (by decide)).trans hB)
+  have wr₃ : s₃.wr = s.wr := by rw [k₃.wr, h₂ₐ.1.wr]; rfl
+  have m₃ : s₃.mem = s.mem := k₃.mem.trans h₂ₐ.1.mem
+  have x₃ : s₃.mxcsr = s.mxcsr := by rw [k₃.mxcsr, x₂ₐ, x₂, k₁.mxcsr]; rfl
   rw [WP.block_append_iff]
   refine WP.mono (stores_gen (accStores l) s₃ hB₃ fun x hx =>
     wr₃ ▸ (let ⟨_, h, c⟩ := hs.region (accStores_lt x hx) (by decide); ⟨_, h, c⟩)) fun s₄ h₄ => ?_
@@ -1042,9 +1222,7 @@ theorem ammCoreU_ok (hu : UOk l) {s : State} {B : Addr} {a m : Nat → Nat → N
   · have h1 := Nat.mod_lt q (show 0 < l.R by omega_arith)
     have h2 : q / l.R < 4 := Nat.div_lt_of_lt_mul (by simp only [Lay.L] at hq; rw [Nat.mul_comm]; exact hq)
     have := read_stores hl s₃.mem B s₃ hp (k := q % l.R) (t := q / l.R) h1 h2
-    have er : regOf l p (q % l.R) (l.S % l.R) = regOf l p (q % l.R) l.S := by
-      simp only [regOf, Nat.add_mod_mod]
-    rw [er, (h₃.2 p hp).lanes _ h1 _ h2, ite_eq_right (by omega_arith), Nat.add_zero, Nat.mod_add_div] at this
+    rw [hper.2.2.2.2.2.2.2.2.1, h₃ p hp _ h1 _ h2, Nat.mod_add_div] at this
     rw [RegUpd.mem_setReg, show l.D * p + l.off q =
       l.D * p + 32 * (q % l.R) + 8 * (q / l.R) by unfold Lay.off; omega_arith]
     exact this
@@ -1052,8 +1230,8 @@ theorem ammCoreU_ok (hu : UOk l) {s : State} {B : Addr} {a m : Nat → Nat → N
     fun p hp => by rw [h.c p hp]; simp only [Nat.not_lt_zero, ↓reduceIte], ?_,
     fun r r1 r2 r3 r4 r5 r6 r7 => ?_,
     by rw [g _ (by decide) (by decide) (by decide) (by decide)]; exact RegUpd.gpr_setReg_self _ _ _,
-    by rw [rd, RegUpd.rd_setReg, h₃.1.rd]; rfl, by rw [wr, RegUpd.wr_setReg, wr₃],
-    by rw [x, RegUpd.mxcsr_setReg, x₃, x₂, k₁.mxcsr]; rfl⟩
+    by rw [rd, RegUpd.rd_setReg, k₃.rd, h₂ₐ.1.rd]; rfl, by rw [wr, RegUpd.wr_setReg, wr₃],
+    by rw [x, RegUpd.mxcsr_setReg, x₃]⟩
   · have o := wrList_outN (l := l) B (o := 0) (n := l.NB) (by omega_arith)
       ((accStores l).map fun x => (x.1, s₃.vy x.2)) s₃.mem fun x hx => by
         obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
@@ -1064,7 +1242,7 @@ theorem ammCoreU_ok (hu : UOk l) {s : State} {B : Addr} {a m : Nat → Nat → N
         (wrList s₃.mem B ((accStores l).map fun x => (x.1, s₃.vy x.2))) :=
       fun x hx => (o x hx).trans (congrFun m₃ x)
     exact o'.trans hf
-  · rw [g r r1 r2 r3 r4, RegUpd.gpr_setReg_of_ne _ _ r7, g₃ r r1, g₂ r r1, k₁.gpr r r1,
+  · rw [g r r1 r2 r3 r4, RegUpd.gpr_setReg_of_ne _ _ r7, g₃ r r1 r2 r5,
       RegUpd.gpr_setReg_of_ne _ _ r6]
 
 theorem ammCoreU_core (hu : UOk l) : CoreOk l (ammCoreU l) := fun e hB hs => ammCoreU_ok hu e hB hs

@@ -25,7 +25,7 @@ At the step's start, role 0 holds the low halves of `a₀ b_i` already, and
 the registers of the step's parity hold `b_i` (`bU`) and `u_i` (`uU`). Role 0
 gets the low halves of `u m₀` (`a0U`); `m1U` and `m2U` are `u`'s products
 for limb 1; role 1 gets the halves of `a b` for limb 1 (`r1aU`), the next
-step's `lo(a₀ b_(i+1))` (`pnU`, unless the step is the last), `m1U`, `m2U`
+step's `lo(a₀ b_(i+1))` (`pnU`), `m1U`, `m2U`
 and role 0's carry (`cU`), and becomes the next role 0 (`r1U`), from which
 the next `u` is computed (`kU`); role 0, shifted down a lane, gets the high
 halves of the top limbs (`topU`); the other roles get their four products
@@ -42,9 +42,9 @@ open VG.Proof.Bignum.X86_64.AmmSym (G)
 variable (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay)
 
 /-- The bytes each base may be loaded from: the operands, the second
-operand whole, and the modulus' region. -/
+operand up to the quadword a block ends with, and the modulus' region. -/
 def limU : Reg → Nat := fun b =>
-  if b = .r8 then l.D * (l.nl - 1) + l.NB else if b = .r9 then l.D * (l.nl - 1) + l.NB
+  if b = .r8 then l.D * (l.nl - 1) + l.NB else if b = .r9 then l.D * (l.nl - 1) + 32 * (l.R - 1) + 8 * (l.perU / l.R)
   else if b = .r10 then l.D * (l.nl - 1) + l.NB + 32 else 0
 
 /-- The look-ahead's register numbers (`ubReg`, `uuReg`, …). -/
@@ -67,11 +67,10 @@ def m2U (p i : Nat) : T := .mad true .zero (uU l p i) (ldM l p 0)
 def r1aU (p i : Nat) : T :=
   .mad true (.mad false (.reg (regOf l p 1 i)) (bU l p i) (ldA l p 1)) (bU l p i) (ldA l p 0)
 def pnU (p i : Nat) : T := .mad false .zero (bnU l p i) (ldA l p 0)
-def r1bU (p i : Nat) : T := if l.S ≤ i + 1 then r1aU l p i else .add (r1aU l p i) (pnU l p i)
+def r1bU (p i : Nat) : T := .add (r1aU l p i) (pnU l p i)
 def cU (p i : Nat) : T := .low (.shr (a0U l p i) 52)
 def r1U (p i : Nat) : T := .add (.add (.add (r1bU l p i) (m1U l p i)) (m2U l p i)) (cU l p i)
 def kU (p i : Nat) : T := .mad false .zero (r1U l p i) (.ld .r10 (l.D * p + l.oK0))
-def tU (p i : Nat) : T := if l.S ≤ i + 1 then cU l p i else kU l p i
 def restU (p k i : Nat) : T :=
   .mad true (.mad false (.mad true (.mad false (.reg (regOf l p k i)) (bU l p i) (ldA l p k)) (bU l p i)
     (ldA l p (k - 1))) (uU l p i) (ldM l p k)) (uU l p i) (ldM l p (k - 1))
@@ -87,21 +86,21 @@ def expRegU (p i r : Nat) : T :=
   if l.R * p ≤ r ∧ r < l.R * p + l.R then
     if roleAt l r i = 0 then topU l p i else if roleAt l r i = 1 then r1U l p i
     else restU l p (roleAt l r i) i
-  else if r = ubN l p ((i + 1) % 2) ∧ ¬ l.S ≤ i + 1 then bnU l p i
-  else if r = uuN l p ((i + 1) % 2) ∧ ¬ l.S ≤ i + 1 then .bc (kU l p i)
-  else if r = utN l p then tU l p i
+  else if r = ubN l p ((i + 1) % 2) then bnU l p i
+  else if r = uuN l p ((i + 1) % 2) then .bc (kU l p i)
+  else if r = utN l p then kU l p i
   else if r = um1N l p then m1U l p i
   else if r = um2N l p then m2U l p i
-  else if r = upnN l p ∧ ¬ l.S ≤ i + 1 then pnU l p i
+  else if r = upnN l p then pnU l p i
   else .reg r
 
 /-- The runs of the lanes' steps give `expRegU p i` in the 32 registers,
-and load `rax` but in the last step. -/
+and load `rax`. -/
 abbrev StepsUOk : Prop :=
-  ((List.range l.nl).map fun p => (List.range l.S).map fun i =>
+  ((List.range l.nl).map fun p => (List.range l.perU).map fun i =>
     ESym.runK (limU l) (ammStepU l p i) (List.range 32)) =
-  (List.range l.nl).map fun p => (List.range l.S).map fun i =>
-    some ((List.range 32).map (expRegU l p i), if l.S ≤ i + 1 then .gpr .rax else .ld .r9 (l.D * p + l.off (i + 1)))
+  (List.range l.nl).map fun p => (List.range l.perU).map fun i =>
+    some ((List.range 32).map (expRegU l p i), .ld .r9 (l.D * p + l.off (i + 1)))
 
 theorem checkStepU_2048 : StepsUOk lay2048 := by delta StepsUOk; kernel_rfl
 
@@ -151,10 +150,10 @@ theorem UOk.checkStep (hu : UOk l) : StepsUOk l := by
   · exact checkStepU_p1536
 
 variable {l} in
-theorem run_ammStepU (hu : UOk l) {p i : Nat} (hp : p < l.nl) (hi : i < l.S) :
+theorem run_ammStepU (hu : UOk l) {p i : Nat} (hp : p < l.nl) (hi : i < l.perU) :
     ∃ σ, ESym.init.run (limU l) (ammStepU l p i) = some σ ∧
       (∀ r < 32, σ.reg r = expRegU l p i r) ∧
-      σ.rax = (if l.S ≤ i + 1 then .gpr .rax else .ld .r9 (l.D * p + l.off (i + 1))) := by
+      σ.rax = .ld .r9 (l.D * p + l.off (i + 1)) := by
   have h := List.map_inj_left.mp hu.checkStep p (List.mem_range.mpr hp)
   obtain ⟨σ, hσ, h, hx⟩ := ESym.runK_ok (fun _ => List.mem_range.mp)
     (List.map_inj_left.mp h i (List.mem_range.mpr hi))
@@ -175,7 +174,7 @@ Under `StepInU` (the lanes of lane `p`'s roles hold the limbs `L`, below
 step's parity hold `b` and its `u`; the operands' limbs, `k₀`, and the next
 limb `bn` of the second operand in memory, below `2⁵²`; the zero register
 zero), the terms of `expRegU` hold the limbs of `Amm52N.step` (with the next
-`lo(a₀ bn)` in the new role 0, unless the step is the last), and the next
+`lo(a₀ bn)` in the new role 0), and the next
 `b` and `u`.
 -/
 
@@ -206,7 +205,7 @@ structure StepInU (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) (s : State) (p i : Nat) (
     s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (l.D * p + oM + 32 * kk + 8 * t)) 64 =
       BitVec.ofNat 64 (m (kk + l.R * t))
   ink : ∀ t < 4, s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (l.D * p + l.oK0 + 8 * t)) 64 = BitVec.ofNat 64 k
-  inbn : ¬ l.S ≤ i + 1 → s.mem.readW (s.gpr .r9 + BitVec.ofNat 64 (l.D * p + l.off (i + 1))) 64 = BitVec.ofNat 64 bn
+  inbn : s.mem.readW (s.gpr .r9 + BitVec.ofNat 64 (l.D * p + l.off (i + 1))) 64 = BitVec.ofNat 64 bn
   alt : ∀ j < l.L, a j < 2 ^ 52
   mlt : ∀ j < l.L, m j < 2 ^ 52
   klt : k < 2 ^ 52
@@ -257,10 +256,10 @@ theorem r1aU_eval (h : StepInU l s p i L a m k b bn) (hR : 2 ≤ l.R) {t : Nat} 
     h.ina 0 (by omega_arith) t ht, mad_hi (by split <;> omega_arith)]
   simp only [Nat.one_ne_zero, ite_false, Nat.add_zero]
 
-theorem pnU_eval (h : StepInU l s p i L a m k b bn) (hR : 2 ≤ l.R) (hn : ¬ l.S ≤ i + 1) {t : Nat} (ht : t < 4) :
+theorem pnU_eval (h : StepInU l s p i L a m k b bn) (hR : 2 ≤ l.R) {t : Nat} (ht : t < 4) :
     (pnU l p i).eval s t = BitVec.ofNat 64 (lo (a (0 + l.R * t)) bn) := by
   simp only [pnU, bnU, ldA, T.eval, ite_true, G.eval]
-  rw [h.inbn hn, h.ina 0 (by omega_arith) t ht, show (0 : BitVec 64) = BitVec.ofNat 64 0 from rfl,
+  rw [h.inbn, h.ina 0 (by omega_arith) t ht, show (0 : BitVec 64) = BitVec.ofNat 64 0 from rfl,
     mad_lo (by decide), Nat.zero_add]
 
 theorem lowU_lt (h : StepInU l s p i L a m k b bn) {j : Nat} (hj : j < l.L) :
@@ -284,7 +283,7 @@ theorem cU_eval (h : StepInU l s p i L a m k b bn) (hR : 2 ≤ l.R) {t : Nat} (h
 
 theorem r1U_eval (h : StepInU l s p i L a m k b bn) (hR : 2 ≤ l.R) {t : Nat} (ht : t < 4) :
     (r1U l p i).eval s t = BitVec.ofNat 64 (Amm52N.step l.L ⟨a, m, k⟩ L b (0 + l.R * t) +
-      if l.S ≤ i + 1 then 0 else lo (a (0 + l.R * t)) bn) := by
+      lo (a (0 + l.R * t)) bn) := by
   have hl := h.lt (1 + l.R * t) (idxU_lt hR ht)
   have h0 := lowU_lt h (j := 0) (by simp only [Lay.L]; omega_arith)
   have hc : low ⟨a, m, k⟩ L b 0 / 2 ^ 52 < 2 ^ 12 := Nat.div_lt_of_lt_mul (by omega_arith)
@@ -295,12 +294,9 @@ theorem r1U_eval (h : StepInU l s p i L a m k b bn) (hR : 2 ≤ l.R) {t : Nat} (
   have := hi_lt (m (0 + l.R * t)) (stepU ⟨a, m, k⟩ L b)
   have hRt := Nat.mul_le_mul_left l.R (Nat.le_of_lt_succ ht)
   have e1 : (r1bU l p i).eval s t = BitVec.ofNat 64 (L (1 + l.R * t) + lo (a (1 + l.R * t)) b +
-      hi (a (0 + l.R * t)) b + if l.S ≤ i + 1 then 0 else lo (a (0 + l.R * t)) bn) := by
-    unfold r1bU
-    by_cases hn : l.S ≤ i + 1
-    · simp only [hn, ite_true, Nat.add_zero]; exact r1aU_eval h hR ht
-    · simp only [hn, ite_false, T.eval]
-      rw [r1aU_eval h hR ht, pnU_eval h hR hn ht, add_ofNat (by omega_arith)]
+      hi (a (0 + l.R * t)) b + lo (a (0 + l.R * t)) bn) := by
+    simp only [r1bU, T.eval]
+    rw [r1aU_eval h hR ht, pnU_eval h hR ht, add_ofNat (by omega_arith)]
   have hst : Amm52N.step l.L ⟨a, m, k⟩ L b (0 + l.R * t) =
       L (1 + l.R * t) + lo (a (1 + l.R * t)) b + lo (m (1 + l.R * t)) (stepU ⟨a, m, k⟩ L b) +
         (if t = 0 then low ⟨a, m, k⟩ L b 0 / 2 ^ 52 else 0) + hi (a (0 + l.R * t)) b +
@@ -313,17 +309,17 @@ theorem r1U_eval (h : StepInU l s p i L a m k b bn) (hR : 2 ≤ l.R) {t : Nat} (
       · have := Nat.mul_le_mul_left l.R h1; omega_arith, fun h0 => by subst h0; omega_arith⟩
     simp only [e0, low]
   simp only [r1U, T.eval]
-  rw [e1, m1U_eval h hR ht, add_ofNat (by split <;> omega_arith), m2U_eval h hR ht, add_ofNat (by split <;> omega_arith),
-    cU_eval h hR ht, add_ofNat (by split <;> split <;> omega_arith), hst]
+  rw [e1, m1U_eval h hR ht, add_ofNat (by omega_arith), m2U_eval h hR ht, add_ofNat (by omega_arith),
+    cU_eval h hR ht, add_ofNat (by split <;> omega_arith), hst]
   refine congrArg (BitVec.ofNat 64) ?_
-  split <;> split <;> omega_arith
+  split <;> omega_arith
 
-theorem kU_eval (h : StepInU l s p i L a m k b bn) (hR : 2 ≤ l.R) (hn : ¬ l.S ≤ i + 1) :
+theorem kU_eval (h : StepInU l s p i L a m k b bn) (hR : 2 ≤ l.R) :
     (kU l p i).eval s 0 = BitVec.ofNat 64 (stepU ⟨a, m, k⟩ (Amm52N.step l.L ⟨a, m, k⟩ L b) bn) := by
   simp only [kU, T.eval]
   rw [r1U_eval h hR (by decide), h.ink 0 (by decide),
     show (0 : BitVec 64) = BitVec.ofNat 64 0 from rfl, mad_lo (by decide), Nat.zero_add, lo_comm]
-  simp only [hn, ite_false, Nat.mul_zero, Nat.add_zero, stepU]
+  simp only [Nat.mul_zero, Nat.add_zero, stepU]
 
 theorem restU_eval (h : StepInU l s p i L a m k b bn) {kk t : Nat} (h2 : 2 ≤ kk) (hk : kk < l.R) (ht : t < 4) :
     (restU l p kk i).eval s t = BitVec.ofNat 64 (Amm52N.step l.L ⟨a, m, k⟩ L b (kk - 1 + l.R * t)) := by
@@ -393,8 +389,9 @@ end
 `lo(a₀ b₀)` to role 0 and computes `u₀` (`ammStartU_ok`); from `StepInU`,
 lane `p`'s step `i` leaves the limbs of `Amm52N.step` in the roles of step
 `i + 1`, with the next `lo(a₀ bn)` in role 0 and `bn` and its `u` in the
-registers of the next parity unless the step is the last, and changes no
-other register of the other lane (`ammStepU_ok`).
+registers of the next parity, and changes no other register of the other
+lane (`ammStepU_ok`). `unnextU` takes the last `lo(a₀ bn)` off again
+(`unnextU_ok`).
 -/
 
 @[expose] public section
@@ -540,25 +537,30 @@ theorem expRegU_other {p i r : Nat} (h1 : r < l.R * p ∨ l.R * p + l.R ≤ r)
     ⟨rfl, rfl, rfl, rfl, rfl, rfl, Nat.mod_lt _ (by decide)⟩
   simp (disch := omega_arith) only [expRegU, ↓ite_eq_right]
 
-theorem expRegU_ub {p i : Nat} (hp : p < l.nl) (hn : ¬ l.S ≤ i + 1) :
+theorem expRegU_ub {p i : Nat} (hp : p < l.nl) :
     expRegU l p i (ubN l p ((i + 1) % 2)) = bnU l p i := by
   have := regsU hp i
   simp (disch := omega_arith) only [expRegU, ↓ite_eq_right, ↓ite_eq_left]
 
-theorem expRegU_uu {p i : Nat} (hp : p < l.nl) (hn : ¬ l.S ≤ i + 1) :
+theorem expRegU_uu {p i : Nat} (hp : p < l.nl) :
     expRegU l p i (uuN l p ((i + 1) % 2)) = .bc (kU l p i) := by
   have := regsU hp i
   simp (disch := omega_arith) only [expRegU, ↓ite_eq_right, ↓ite_eq_left]
 
+theorem expRegU_upn {p i : Nat} (hp : p < l.nl) : expRegU l p i (upnN l p) = pnU l p i := by
+  have := regsU hp i
+  simp (disch := omega_arith) only [expRegU, ↓ite_eq_right, ↓ite_eq_left]
+
 /-- Lane `p`'s step `i`. -/
-theorem ammStepU_ok (hu : UOk l) {s : State} {p i : Nat} (hp : p < l.nl) (hi : i < l.S) {L a m : Nat → Nat}
+theorem ammStepU_ok (hu : UOk l) {s : State} {p i : Nat} (hp : p < l.nl) (hi : i < l.perU) {L a m : Nat → Nat}
     {k b bn : Nat} (h : StepInU l s p i L a m k b bn) (hc : Ctx (limU l) s) :
     WP isa (.block (ammStepU l p i)) s fun s' =>
       (∀ kk < l.R, ∀ t < 4, qv s' (vreg (regOf l p kk (i + 1))) t =
         BitVec.ofNat 64 (Amm52N.step l.L ⟨a, m, k⟩ L b (kk + l.R * t) +
-          if kk = 0 ∧ ¬ l.S ≤ i + 1 then lo (a (kk + l.R * t)) bn else 0)) ∧
-      (¬ l.S ≤ i + 1 → ∀ t < 4, qv s' (vreg (ubN l p ((i + 1) % 2))) t = BitVec.ofNat 64 bn) ∧
-      (¬ l.S ≤ i + 1 → ∀ t < 4, qv s' (vreg (uuN l p ((i + 1) % 2))) t =
+          if kk = 0 then lo (a (kk + l.R * t)) bn else 0)) ∧
+      (∀ t < 4, qv s' (vreg (upnN l p)) t = BitVec.ofNat 64 (lo (a (0 + l.R * t)) bn)) ∧
+      (∀ t < 4, qv s' (vreg (ubN l p ((i + 1) % 2))) t = BitVec.ofNat 64 bn) ∧
+      (∀ t < 4, qv s' (vreg (uuN l p ((i + 1) % 2))) t =
         BitVec.ofNat 64 (stepU ⟨a, m, k⟩ (Amm52N.step l.L ⟨a, m, k⟩ L b) bn)) ∧
       (∀ r < 32, (r < l.R * p ∨ l.R * p + l.R ≤ r) → (r < l.nl * l.R + 8 * p ∨ l.nl * l.R + 8 * p + 8 ≤ r) →
         ∀ t < 4, qv s' (vreg r) t = qv s (vreg r) t) ∧
@@ -566,23 +568,93 @@ theorem ammStepU_ok (hu : UOk l) {s : State} {p i : Nat} (hp : p < l.nl) (hi : i
   obtain ⟨-, hR, -, -, hb⟩ := hu.regs
   have hg := regsU hp i
   obtain ⟨σ, e, hσ, _⟩ := run_ammStepU hu hp hi
-  refine WP.mono (run_ok hc (SRel.init s) e) fun s' hs => ⟨fun kk hk t ht => ?_, fun hn t ht => ?_,
-    fun hn t ht => ?_, fun r hr h1 h2 t ht => ?_, ⟨fun r hr => hs.gpr hr, hs.mem, hs.rd, hs.wr, hs.mxcsr, hs.flags⟩⟩
+  refine WP.mono (run_ok hc (SRel.init s) e) fun s' hs => ⟨fun kk hk t ht => ?_, fun t ht => ?_,
+    fun t ht => ?_, fun t ht => ?_, fun r hr h1 h2 t ht => ?_, ⟨fun r hr => hs.gpr hr, hs.mem, hs.rd, hs.wr, hs.mxcsr, hs.flags⟩⟩
   · have hr := regOf_bounds (l := l) (by omega_using [hR]) (p := p) (kk := kk) (j := i + 1)
     rw [hs.reg _ t ht, vi_vreg _ (by omega_using [hb, hg, hr]), hσ _ (by omega_using [hb, hg, hr]), expRegU_role hR hk]
     rcases (by omega_using [hk] : kk = 0 ∨ (1 ≤ kk ∧ kk + 2 ≤ l.R) ∨ kk = l.R - 1) with rfl | hk' | rfl
-    · rw [ite_eq_right (by omega_using [hR]), ite_eq_left rfl, r1U_eval h hR ht]
-      by_cases hn : l.S ≤ i + 1 <;> simp only [hn, ite_true, ite_false, true_and, not_true, not_false_eq_true]
+    · rw [ite_eq_right (by omega_using [hR]), ite_eq_left rfl, r1U_eval h hR ht, ite_eq_left rfl]
     · rw [ite_eq_right (by omega_using [hk']), ite_eq_right (by omega_using [hk']), restU_eval h (by omega_using [hk']) (by omega_using [hk']) ht,
         ite_eq_right (by omega_using [hk']), Nat.add_sub_cancel]
       exact congrArg _ (Nat.add_zero _).symm
     · rw [ite_eq_left rfl, topU_eval h hR ht, ite_eq_right (by omega_using [hR]), Nat.add_zero]
-  · rw [hs.reg _ t ht, vi_vreg _ (by omega_using [hb, hg]), hσ _ (by omega_using [hb, hg]), expRegU_ub hp hn]
+  · rw [hs.reg _ t ht, vi_vreg _ (by omega_using [hb, hg]), hσ _ (by omega_using [hb, hg]), expRegU_upn hp]
+    exact pnU_eval h hR ht
+  · rw [hs.reg _ t ht, vi_vreg _ (by omega_using [hb, hg]), hσ _ (by omega_using [hb, hg]), expRegU_ub hp]
     simp only [bnU, T.eval, ite_true, G.eval]
-    exact h.inbn hn
-  · rw [hs.reg _ t ht, vi_vreg _ (by omega_using [hb, hg]), hσ _ (by omega_using [hb, hg]), expRegU_uu hp hn]
-    exact kU_eval h hR hn
+    exact h.inbn
+  · rw [hs.reg _ t ht, vi_vreg _ (by omega_using [hb, hg]), hσ _ (by omega_using [hb, hg]), expRegU_uu hp]
+    exact kU_eval h hR
   · rw [hs.reg _ t ht, vi_vreg _ hr, hσ _ hr, expRegU_other h1 h2]
     rfl
+
+/-! ## The end -/
+
+theorem keeps_trans {s s₁ s₂ : State} (h : Keeps s s₁) (h' : Keeps s₁ s₂) : Keeps s s₂ :=
+  ⟨fun r hr => (h'.gpr r hr).trans (h.gpr r hr), h'.mem.trans h.mem, h'.rd.trans h.rd, h'.wr.trans h.wr,
+    h'.mxcsr.trans h.mxcsr, h'.flags.1.trans h.flags.1, h'.flags.2.1.trans h.flags.2.1,
+    h'.flags.2.2.1.trans h.flags.2.2.1, h'.flags.2.2.2.trans h.flags.2.2.2⟩
+
+theorem keeps_setVy (s : State) (d : VReg) (v : BitVec 256) : Keeps s (s.setVy d v) := by
+  cases d <;> exact ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem qv_vpsubq (s : State) (d a b r : VReg) {t : Nat} (ht : t < 4) :
+    qv (s.setVy d (lanes256 EBinOp.vpsubq.sse.eval (s.vy a) (s.vy b))) r t =
+      if r = d then qv s a t - qv s b t else qv s r t := by
+  rw [qv_setVy]
+  split
+  · rw [qword256_lanes _ _ _ ht]
+    have hk : t % 2 < 2 := Nat.mod_lt _ (by decide)
+    simp only [EBinOp.sse]
+    rw [VG.Proof.X25519.X86_64.Ifma.qword_psubq _ _ hk, qword_lane256, qword_lane256]; rfl
+  · rfl
+
+/-- The first `q` lanes' part of `unnextU`: the prepared products off role 0. -/
+theorem unnextU_ok (hu : UOk l) : ∀ q ≤ l.nl, ∀ s : State,
+    WP isa (.block ((List.range q).map fun p =>
+      .eop (.bin .vpsubq (acc l p 0 0) (acc l p 0 0) (upnReg l p)))) s fun s' =>
+      (∀ p < q, ∀ t < 4, qv s' (vreg (regOf l p 0 0)) t =
+        qv s (vreg (regOf l p 0 0)) t - qv s (vreg (upnN l p)) t) ∧
+      (∀ r < 32, (∀ p < q, r ≠ regOf l p 0 0) → ∀ t < 4, qv s' (vreg r) t = qv s (vreg r) t) ∧
+      Keeps s s' := by
+  obtain ⟨-, hR, -, -, hb⟩ := hu.regs
+  intro q
+  induction q with
+  | zero => exact fun _ s => WP.block_nil ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ _ => rfl,
+      ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
+  | succ q ih =>
+    intro hq s
+    have hqs := regsS (l := l) (p := q) (by omega_using [hq])
+    rw [List.range_succ, List.map_append, List.map_singleton, WP.block_append_iff]
+    refine WP.mono (ih (by omega_using [hq]) s) fun s₁ ⟨h₁, f₁, k₁⟩ => ?_
+    refine WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil ?_⟩
+    have inj : ∀ r < 32, (vreg r = acc l q 0 0 ↔ r = regOf l q 0 0) := fun r hr =>
+      ⟨fun h => by
+        have := congrArg vi h
+        rwa [vi_vreg r hr, show acc l q 0 0 = vreg (regOf l q 0 0) from rfl,
+          vi_vreg _ (by omega_using [hb, hqs, hR])] at this, fun h => h ▸ rfl⟩
+    have ne : ∀ p < q, regOf l p 0 0 ≠ regOf l q 0 0 := fun p hp h => by
+      have hps := regsS (l := l) (p := p) (by omega_using [hq, hp])
+      have := Nat.mul_le_mul_left l.R (show p + 1 ≤ q by omega_using [hp])
+      rw [Nat.mul_add, Nat.mul_one] at this
+      omega_using [this, h, hps, hqs, hR]
+    refine ⟨fun p hp t ht => ?_, fun r hr h t ht => ?_,
+      keeps_trans k₁ (keeps_setVy _ _ _)⟩
+    · refine (qv_vpsubq s₁ _ _ _ _ ht).trans ?_
+      by_cases hpq : p = q
+      · subst hpq
+        rw [ite_eq_left (show vreg (regOf l p 0 0) = acc l p 0 0 from rfl)]
+        rw [show acc l p 0 0 = vreg (regOf l p 0 0) from rfl, show upnReg l p = vreg (upnN l p) from rfl,
+          f₁ _ (by omega_using [hb, hqs, hR]) (fun p' hp' h => ne p' hp' h.symm) t ht,
+          f₁ _ (by simp only [upnN]; omega_using [hb, hqs]) (fun p' hp' h => by
+            have hps := regsS (l := l) (p := p') (by omega_using [hq, hp'])
+            simp only [upnN] at h; omega_using [h, hps, hR]) t ht]
+      · have hp' : p < q := by omega_using [hp, hpq]
+        have hps := regsS (l := l) (p := p) (by omega_using [hq, hp'])
+        rw [ite_eq_right (fun h => ne p hp' ((inj _ (by omega_using [hb, hps, hR])).1 h))]
+        exact h₁ p hp' t ht
+    · refine (qv_vpsubq s₁ _ _ _ _ ht).trans ?_
+      rw [ite_eq_right (fun h' => h q (Nat.lt_succ_self q) ((inj r hr).1 h'))]
+      exact f₁ r hr (fun p hp => h p (by omega_using [hp])) t ht
 
 end VG.Proof.Bignum.X86_64.Ifma
