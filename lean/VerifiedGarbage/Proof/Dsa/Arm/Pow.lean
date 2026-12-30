@@ -69,9 +69,9 @@ section
 
 The facts about `m` a context gives (`Context.odd`, `Context.coprime`), the
 Montgomery forms of one and of the base (`mont_one`, `mont_encode`), the
-table's entry a register chooses (`pick_ok`, `scanFrom_ok`), the exponent's
-top four bits and the exponent shifted up by them (`shiftUp_ok`, `window_ok`),
-and a number copied to the table's next entry (`copyOut_ok`).
+table's entry a register chooses (`pick_ok`, `scan_ok`), the exponent's four
+bits at a position a register holds (`digit_ok`), an exponent shifted up by two
+bits (`shiftUp2_ok`), and a number copied to the table's next entry (`copyOut_ok`).
 -/
 
 @[expose] public section
@@ -79,8 +79,8 @@ and a number copied to the table's next entry (`copyOut_ok`).
 namespace VG.Proof.Mont.Arm.Dyn
 
 open VG VG.Arm VG.Impl.Mont VG.Impl.Mont.Arm VG.Impl.Mont.Arm.Dynamic VG.Proof.Mont VG.Proof.Mont.Arm
-open VG.Proof.X25519.Arm (Rest Upd Mupd Fupd wp_mov wp_str wp_ldr wp_dp op2_imm op2_reg op2_lsr op2_lsl dpVal
-  toNat_shr toNat_shl)
+open VG.Proof.X25519.Arm (Rest Upd Mupd Fupd wp_mov wp_str wp_ldr wp_ldrb wp_dp wp_cmp op2_imm op2_reg op2_lsr
+  op2_lsl dpVal toNat_shr toNat_shl toNat_imm ofNat_beq_zero)
 
 variable {umaal : Bool}
 
@@ -197,6 +197,16 @@ theorem exponentRanges2_op {n o : Nat} {base : Addr} {m m' : Mem} (O : Outs base
   simp only [opRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl <;> simp only <;> omega_using [l8, bo, e28, e2, st, h1, h2]
 
+theorem exponentRanges2_wider {n : Nat} {base : Addr} {m m' : Mem} (O : Outs base (exponentRanges n) m m') :
+    Outs base (exponentRanges2 n) m m' := by
+  intro x hx
+  have h1 := hx (slot n 1, 5 * stride n) (by simp [exponentRanges2])
+  have h2 := hx (slot n 8, 22 * stride n) (by simp [exponentRanges2])
+  simp only at h1 h2
+  refine O x fun r hr => ?_
+  simp only [exponentRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl <;> simp only <;> omega_using [h1, h2]
+
 /-- The modulus, one and `R²` are not among them either. -/
 theorem exponentRanges2_slot {n i k : Nat} {base : Addr} {m m' : Mem}
     (O : Outs base (exponentRanges2 n) m m') (hi : i = 0 ∨ i = 6 ∨ i = 7) (hk : k ≤ 2 * n)
@@ -214,148 +224,262 @@ theorem maskEq_val : ∀ v < 16, ∀ j < 16,
     (0 : BitVec 32) - (((BitVec.ofNat 32 v ^^^ BitVec.ofNat 32 j) - 1) >>> 31) =
       if v = j then BitVec.allOnes 32 else 0 := by decide
 
-/-- `r3` all ones if `r2 = j`, else zero. -/
-theorem maskEq_ok {s : State} {v j : Nat} (hv : v < 16) (hj : j < 16) (h2 : s.gpr .r2 = BitVec.ofNat 32 v) :
-    WP isa (.block (maskEq .r2 j)) s fun t =>
-      t.gpr .r3 = (if v = j then BitVec.allOnes 32 else 0) ∧ Rest [.r3, .r4] s t ∧ t.mem = s.mem := by
+/-- `r3` all ones if `r2 = r0`, else zero. -/
+theorem maskEq_ok {s : State} {v j : Nat} {is : List Instr} {Q : State → Prop} (hv : v < 16) (hj : j < 16)
+    (h2 : s.gpr .r2 = BitVec.ofNat 32 v) (h0 : s.gpr .r0 = BitVec.ofNat 32 j)
+    (k : ∀ t, t.gpr .r3 = (if v = j then BitVec.allOnes 32 else 0) → Rest [.r3, .r4] s t → t.mem = s.mem →
+      WP isa (.block is) t Q) :
+    WP isa (.block (maskEq ++ is)) s Q := by
   unfold maskEq
-  refine wp_dp (op2_imm (encodable_lt (n := j) (by omega_using [hj]))) fun s₁ u₁ =>
+  simp only [List.cons_append, List.nil_append]
+  refine wp_dp (op2_reg _ _) fun s₁ u₁ =>
     wp_dp (op2_imm (by decide)) fun s₂ u₂ => wp_mov (op2_lsr (by decide)) fun s₃ u₃ =>
-    wp_mov (op2_imm (by decide)) fun s₄ u₄ => wp_dp (op2_reg _ _) fun t u₅ => WP.block_nil ⟨?_, ?_, ?_⟩
-  · simp only [u₅.get, u₄.get, u₃.get, u₂.get, u₁.get, reduceCtorEq, ↓reduceIte, dpVal, h2]
+    wp_mov (op2_imm (by decide)) fun s₄ u₄ => wp_dp (op2_reg _ _) fun t u₅ => k t ?_ ?_ ?_
+  · simp only [u₅.get, u₄.get, u₃.get, u₂.get, u₁.get, reduceCtorEq, ↓reduceIte, dpVal, h2, h0]
     exact maskEq_val v hv j hj
   · exact ((((u₁.rest (by decide)).trans (u₂.rest (by decide))).trans (u₃.rest (by decide))).trans
       (u₄.rest (by decide))).trans (u₅.rest (by decide))
   · rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
 
-/-- `[slot 10]` becomes the table's entry `j` if `r2 = j`. -/
+theorem choose_val (b : Bool) (x y : BitVec 32) :
+    y ^^^ ((x ^^^ y) &&& (if b then BitVec.allOnes 32 else 0)) = if b then x else y := by
+  cases b
+  · simp
+  · simp only [↓reduceIte, BitVec.and_allOnes]
+    rw [BitVec.xor_comm x y, ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
+
+/-- The registers a scan changes. -/
+abbrev scanRegs : List Reg := [.r0, .r3, .r4, .r5, .r7, .r8, .r9, .r10]
+
+/-- `[slot 10]` becomes the table's entry `j` if `r2 = j`, and `r10` and `r0` move to the next. -/
 theorem pick_ok {n size v j : Nat} {base : Addr} {s : State} (hs : Ws s base size) (hn : 0 < n)
     (hz : contextBytes n ≤ size) (h16 : contextBytes n < 2 ^ 16) (hv : v < 16) (hj : j < 16)
-    (h2 : s.gpr .r2 = BitVec.ofNat 32 v) :
-    WP isa (pick n j) s fun t => Ws t base size ∧
+    (h2 : s.gpr .r2 = BitVec.ofNat 32 v) (h0 : s.gpr .r0 = BitVec.ofNat 32 j)
+    (h10 : s.gpr .r10 = s.gpr .r12 + BitVec.ofNat 32 (slot n (12 + j))) :
+    WP isa (pick n) s fun t => Ws t base size ∧
       val32 t.mem base (slot n 10) (2 * n) =
         (if v = j then val32 s.mem base (slot n (12 + j)) (2 * n) else val32 s.mem base (slot n 10) (2 * n)) ∧
-      Outside base (slot n 10) (8 * n) s.mem t.mem ∧ Rest [.r1, .r3, .r4, .r5, .r7, .r8, .r9, .r10] s t := by
+      Outside base (slot n 10) (8 * n) s.mem t.mem ∧ Rest scanRegs s t ∧
+      t.gpr .r0 = BitVec.ofNat 32 (j + 1) ∧
+      t.gpr .r10 = s.gpr .r12 + BitVec.ofNat 32 (slot n (12 + (j + 1))) ∧ t.z = decide (j + 1 = 16) := by
   have b10 := slot_bound (n := n) (i := 10) (by decide)
   have bj := slot_bound (n := n) (i := 12 + j) (by omega_using [hj])
   have lj := slot_le (n := n) (i := 10) (j := 12 + j) (by omega_using [])
+  have hnw := hs.nowrap
   simp only [stride] at b10 bj lj
-  unfold pick
-  refine WP.seq (WP.mono (maskEq_ok hv hj h2) fun s₁ ⟨r3, R₁, m₁⟩ => ?_)
-  refine WP.mono (selectW_ok (hs.of_rest R₁ (by decide)) (k := 2 * n) (src := slot n 10) (tmp := slot n (12 + j))
-    (o := slot n 10) (decide (v = j)) (by rw [r3]; simp only [decide_eq_true_eq]) (by omega_using [hn])
-    (by omega_using [hz, b10]) (by omega_using [hz, bj])
-    (by omega_using [hz, b10]) (by omega_using [h16, b10])
-    (by omega_using [h16, bj]) (by omega_using [h16, b10])
-    (.inl rfl) (.inl (by omega_using [lj]))) fun t ⟨wt, W, O, R⟩ => ?_
-  rw [m₁] at W O
-  rw [show 4 * (2 * n) = 8 * n by omega_using []] at O
-  refine ⟨wt, ?_, O, (R₁.mono (by decide)).trans (R.mono (by decide))⟩
-  by_cases e : v = j
-  · rw [ite_eq_left e]
-    exact val32_move fun i hi => by simp only [W i hi, decide_eq_true e, ↓reduceIte]
-  · rw [ite_eq_right e]
-    exact val32_congr fun i hi => by simp only [W i hi, decide_eq_false e, Bool.false_eq_true, ↓reduceIte]
-
-/-- `[slot 10]` becomes the table's entry `r2`: with the entries from `j` on
-left to read, it is the entry already if that is below `j`. -/
-theorem scanFrom_ok {n size v : Nat} {base : Addr} (T : Nat → Nat) (hn : 0 < n)
-    (hz : contextBytes n ≤ size) (h16 : contextBytes n < 2 ^ 16) (hv : v < 16) :
-    ∀ (k j : Nat) (s : State), j + k = 16 → Ws s base size → s.gpr .r2 = BitVec.ofNat 32 v →
-      (v < j → val32 s.mem base (slot n 10) (2 * n) = T v) →
-      (∀ i, j ≤ i → i < 16 → val32 s.mem base (slot n (12 + i)) (2 * n) = T i) →
-      WP isa (scanFrom n k j) s fun t => Ws t base size ∧ val32 t.mem base (slot n 10) (2 * n) = T v ∧
-        Outside base (slot n 10) (8 * n) s.mem t.mem ∧ Rest [.r1, .r3, .r4, .r5, .r7, .r8, .r9, .r10] s t
-  | 0, j, s, hjk, hs, _, hsel, _ =>
-    WP.block_nil ⟨hs, hsel (by omega_using [hjk, hv]), Outside.refl _ _ _ _, Rest.refl _ _⟩
-  | k + 1, j, s, hjk, hs, h2, hsel, htab => by
-    rw [scanFrom]
-    refine WP.seq (WP.mono (pick_ok hs hn hz h16 hv (by omega_using [hjk]) h2) fun s₁ ⟨w₁, V₁, O₁, R₁⟩ => ?_)
-    refine WP.mono (scanFrom_ok T hn hz h16 hv k (j + 1) s₁ (by omega_using [hjk]) w₁
-      (by rw [R₁.gpr .r2 (by decide)]; exact h2) (fun hlt => ?_) (fun i hi hi16 => ?_))
-      fun t ⟨wt, V, O, R⟩ => ⟨wt, V, O₁.trans O, R₁.trans R⟩
-    · rw [V₁]
+  unfold pick prodS
+  refine WP.seq (maskEq_ok hv hj h2 h0 fun s₁ r3 R₁ m₁ =>
+    wp_ptr (d := .r8) (by decide) (by omega_using [h16, b10]) fun s₂ u₂ => ?_)
+  rw [← List.append_nil (ptr .r9 _)]
+  refine wp_ptr (d := .r9) (by decide) (by omega_using [h16, b10]) fun t u₃ => WP.block_nil ?_
+  obtain R : Rest scanRegs s t := ((R₁.mono (by decide)).trans (u₂.rest (by decide))).trans (u₃.rest (by decide))
+  obtain wt : Ws t base size := hs.of_rest R (by decide)
+  obtain mt : t.mem = s.mem := by rw [u₃.mem, u₂.mem, m₁]
+  obtain e12 : s₁.gpr .r12 = s.gpr .r12 := R₁.gpr _ (by decide)
+  obtain p8 : t.gpr .r8 = s.gpr .r12 + BitVec.ofNat 32 (slot n 10) := by
+    simp only [u₃.get, u₂.get, reduceCtorEq, ↓reduceIte, e12]
+  obtain p9 : t.gpr .r9 = s.gpr .r12 + BitVec.ofNat 32 (slot n 10 + 8 * n) := by
+    simp only [u₃.get, u₂.get, reduceCtorEq, ↓reduceIte, e12]
+  obtain p10 : t.gpr .r10 = s.gpr .r12 + BitVec.ofNat 32 (slot n (12 + j)) := by
+    rw [u₃.other _ (by decide), u₂.other _ (by decide), R₁.gpr _ (by decide)]; exact h10
+  obtain p3 : t.gpr .r3 = if decide (v = j) then BitVec.allOnes 32 else 0 := by
+    rw [u₃.other _ (by decide), u₂.other _ (by decide), r3]; simp only [decide_eq_true_eq]
+  obtain p0 : t.gpr .r0 = BitVec.ofNat 32 j := by
+    rw [u₃.other _ (by decide), u₂.other _ (by decide), R₁.gpr _ (by decide)]; exact h0
+  clear u₂ u₃
+  refine WP.seq (ptrLoop_ok (A := s.gpr .r12 + BitVec.ofNat 32 (slot n 10)) (step := 4) (k := 2 * n)
+    (fun i u => Ws u base size ∧ Rest scanRegs s u ∧
+      u.gpr .r10 = s.gpr .r12 + BitVec.ofNat 32 (slot n (12 + j)) + BitVec.ofNat 32 (4 * i) ∧
+      u.gpr .r3 = (if decide (v = j) then BitVec.allOnes 32 else 0) ∧ u.gpr .r0 = BitVec.ofNat 32 j ∧
+      (∀ l < i, w32 u.mem base (slot n 10 + 4 * l) = if decide (v = j) then w32 s.mem base (slot n (12 + j) + 4 * l)
+        else w32 s.mem base (slot n 10 + 4 * l)) ∧
+      Outside base (slot n 10) (4 * i) s.mem u.mem)
+    (by decide) (by omega_using [hn]) (by omega_using [h16, b10])
+    (fun i u u' ⟨a, c, d, e, e', f, g⟩ F => ⟨a.of_fupd F, c.trans (F.rest _),
+      by rw [F.gpr]; exact d, by rw [F.gpr]; exact e, by rw [F.gpr]; exact e', by rw [F.mem]; exact f,
+      by rw [F.mem]; exact g⟩)
+    ⟨wt, R, by rw [p10]; exact (BitVec.add_zero _).symm, p3, p0, fun i hi => absurd hi (Nat.not_lt_zero _),
+      by rw [mt]; exact Outside.refl _ _ _ _⟩
+    p8 (by rw [p9, Offset.add_add, show 4 * (2 * n) = 8 * n by omega_using []]) ?_
+    fun u ⟨a, c, d, _, e', f, g⟩ _ => ?_)
+  · intro i hi u ⟨wu, Ru, p10u, p3u, p0u, Vu, Ou⟩ pu p9u
+    obtain e12u : u.gpr .r12 = s.gpr .r12 := Ru.gpr _ (by decide)
+    obtain xt : w32 u.mem base (slot n (12 + j) + 4 * i + 0) = w32 s.mem base (slot n (12 + j) + 4 * i) :=
+      Ou.w32 (by omega_using [lj, hi]) (by omega_using [h16, bj, hi])
+    obtain xs : w32 u.mem base (slot n 10 + 4 * i + 0) = w32 s.mem base (slot n 10 + 4 * i) :=
+      Ou.w32 (by omega_using [hi]) (by omega_using [h16, b10, hi])
+    refine wp_ldr (by decide) (wu.ea (K := slot n (12 + j) + 4 * i) (at_ptr p10u e12u) (by omega_using [hz, bj, hi]))
+      (wu.read (d := slot n (12 + j) + 4 * i + 0) (n := 4) (by omega_using [hz, bj, hi])) fun u₁ v₁ => ?_
+    obtain w₁ := wu.of_upd v₁ (by decide)
+    refine wp_ldr (by decide) (w₁.ea (K := slot n 10 + 4 * i) (at_ptr (by rw [v₁.other .r8 (by decide)]; exact pu)
+      (by rw [v₁.other .r12 (by decide)]; exact e12u)) (by omega_using [hz, b10, hi]))
+      (w₁.read (d := slot n 10 + 4 * i + 0) (n := 4) (by omega_using [hz, b10, hi])) fun u₂ v₂ =>
+      wp_dp (op2_reg _ _) fun u₃ v₃ => wp_dp (op2_reg _ _) fun u₄ v₄ => wp_dp (op2_reg _ _) fun u₅ v₅ => ?_
+    obtain w₅ : Ws u₅ base size :=
+      (((w₁.of_upd v₂ (by decide)).of_upd v₃ (by decide)).of_upd v₄ (by decide)).of_upd v₅ (by decide)
+    obtain m5 : u₅.mem = u.mem := by rw [v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem]
+    refine wp_str (by decide) (w₅.ea (K := slot n 10 + 4 * i)
+      (at_ptr (by simp only [v₅.get, v₄.get, v₃.get, v₂.get, v₁.get, reduceCtorEq, ↓reduceIte]; exact pu)
+        (by simp only [v₅.get, v₄.get, v₃.get, v₂.get, v₁.get, reduceCtorEq, ↓reduceIte]; exact e12u))
+      (by omega_using [hz, b10, hi])) (w₅.write (d := slot n 10 + 4 * i + 0) (n := 4) (by omega_using [hz, b10, hi]))
+      fun u₆ m₆ => wp_bump (by decide) fun u₇ v₇ => wp_bump (by decide) fun u₈ v₈ => WP.block_nil ?_
+    obtain m8 : u₈.mem = u.mem.writeW (off base (slot n 10 + 4 * i)) (u₅.gpr .r7) := by
+      rw [v₈.mem, v₇.mem, m₆.mem, m5, Nat.add_zero]
+    obtain val : u₅.gpr .r7 = if decide (v = j) then u.mem.readW (off base (slot n (12 + j) + 4 * i + 0)) 32
+        else u.mem.readW (off base (slot n 10 + 4 * i + 0)) 32 := by
+      simp only [v₅.get, v₄.get, v₃.get, v₂.get, v₁.get, reduceCtorEq, ↓reduceIte, dpVal, p3u]
+      rw [v₁.mem, choose_val]
+    refine ⟨⟨((w₅.of_mupd m₆).of_upd v₇ (by decide)).of_upd v₈ (by decide), ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+    · exact Ru.trans ((((((v₁.rest (by decide)).trans (v₂.rest (by decide))).trans (v₃.rest (by decide))).trans
+        (v₄.rest (by decide))).trans (v₅.rest (by decide))).trans ((m₆.rest _).trans
+        ((v₇.rest (by decide)).trans (v₈.rest (by decide)))))
+    · simp only [v₈.get, v₇.get, m₆.gpr, v₅.get, v₄.get, v₃.get, v₂.get, v₁.get, reduceCtorEq, ↓reduceIte]
+      exact ptr_step p10u
+    · simp only [v₈.get, v₇.get, m₆.gpr, v₅.get, v₄.get, v₃.get, v₂.get, v₁.get, reduceCtorEq, ↓reduceIte]; exact p3u
+    · simp only [v₈.get, v₇.get, m₆.gpr, v₅.get, v₄.get, v₃.get, v₂.get, v₁.get, reduceCtorEq, ↓reduceIte]; exact p0u
+    · intro l hl
+      rw [m8]
+      rcases Nat.lt_or_ge l i with h | h
+      · rw [w32_write_lt (by omega_using [hz, b10, hnw, hi]) (by omega_using [h]), Vu l h]
+      · rw [show l = i by omega_using [hl, h], w32_write_self, val]
+        by_cases e : v = j
+        · simp only [e, decide_true, ↓reduceIte] at xt ⊢; exact xt
+        · simp only [e, decide_false, Bool.false_eq_true, ↓reduceIte] at xs ⊢; exact xs
+    · rw [m8]
+      exact (Ou.mono (Nat.le_refl _) (by omega_using [])).trans
+        ((writeW32_outside _ _ _ (by omega_using [h16, b10, hi])).mono (by omega_using []) (by omega_using []))
+    · simp only [v₈.get, v₇.get, m₆.gpr, v₅.get, v₄.get, v₃.get, v₂.get, v₁.get, reduceCtorEq, ↓reduceIte]
+      exact ptr_step pu
+    · simp only [v₈.get, v₇.get, m₆.gpr, v₅.get, v₄.get, v₃.get, v₂.get, v₁.get, reduceCtorEq, ↓reduceIte]; exact p9u
+  · refine wp_bump (by decide) fun u₁ v₁ => wp_bump (by decide) fun u₂ v₂ => wp_cmp (op2_imm (by decide))
+      fun t f' z => WP.block_nil ⟨(((a.of_upd v₁ (by decide)).of_upd v₂ (by decide)).of_fupd f'), ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [f'.mem, v₂.mem, v₁.mem]
       by_cases e : v = j
-      · rw [ite_eq_left e, e]; exact htab j (Nat.le_refl _) (by omega_using [hjk])
-      · rw [ite_eq_right e]; exact hsel (by omega_using [hlt, e])
-    · rw [← htab i (by omega_using [hi]) hi16]
-      exact slot_outside O₁ (by simp only [stride]; omega_using []) (by omega_using []) (by simp only [stride]; omega_using [])
-        (by omega_using [hi16]) h16
+      · rw [ite_eq_left e]
+        exact val32_move fun i hi => by simp only [f i hi, decide_eq_true e, ↓reduceIte]
+      · rw [ite_eq_right e]
+        exact val32_congr fun i hi => by simp only [f i hi, decide_eq_false e, Bool.false_eq_true, ↓reduceIte]
+    · rw [f'.mem, v₂.mem, v₁.mem, show 8 * n = 4 * (2 * n) by omega_using []]; exact g
+    · exact c.trans (((v₁.rest (by decide)).trans (v₂.rest (by decide))).trans (f'.rest _))
+    · rw [f'.gpr, v₂.gpr, v₁.other _ (by decide), e', ← BitVec.ofNat_add]
+    · rw [f'.gpr, v₂.other _ (by decide), v₁.gpr, d, Offset.add_add, Offset.add_add]
+      refine congrArg (fun k => s.gpr .r12 + BitVec.ofNat 32 k) ?_
+      rw [show 12 + (j + 1) = 12 + j + 1 from rfl, slot_succ]; simp only [stride]; omega_using []
+    · rw [z, v₂.gpr, v₁.other _ (by decide), e', ← BitVec.ofNat_add]
+      exact cmp_ofNat (by omega_using [hj]) (by decide)
 
-/-! ## The exponent shifted up four bits -/
+/-- `[slot 10]` becomes the table's entry `r2`. -/
+theorem scan_ok {n size v : Nat} {base : Addr} {s : State} (T : Nat → Nat) (hs : Ws s base size) (hn : 0 < n)
+    (hz : contextBytes n ≤ size) (h16 : contextBytes n < 2 ^ 16) (hv : v < 16)
+    (h2 : s.gpr .r2 = BitVec.ofNat 32 v)
+    (htab : ∀ i < 16, val32 s.mem base (slot n (12 + i)) (2 * n) = T i) :
+    WP isa (scan n) s fun t => Ws t base size ∧ val32 t.mem base (slot n 10) (2 * n) = T v ∧
+      Outside base (slot n 10) (8 * n) s.mem t.mem ∧ Rest scanRegs s t := by
+  have b12 := slot_bound (n := n) (i := 12) (by decide)
+  unfold scan
+  refine WP.seq (wp_ptr (d := .r10) (by decide) (by simp only [tabS, Nat.add_zero]; simp only [stride] at b12; omega_using [b12, h16])
+    fun s₁ u₁ => wp_mov (op2_imm (by decide)) fun s₂ u₂ => WP.block_nil ?_)
+  refine WP.loop (M := isa) (fun r u => ∃ j, r = 16 - j ∧ j < 16 ∧ Ws u base size ∧
+      u.gpr .r0 = BitVec.ofNat 32 j ∧ u.gpr .r10 = u.gpr .r12 + BitVec.ofNat 32 (slot n (12 + j)) ∧
+      (v < j → val32 u.mem base (slot n 10) (2 * n) = T v) ∧
+      Outside base (slot n 10) (8 * n) s.mem u.mem ∧ Rest scanRegs s u) ?_ 16 s₂
+    ⟨0, rfl, by decide, (hs.of_upd u₁ (by decide)).of_upd u₂ (by decide), u₂.gpr, ?_,
+      fun h => absurd h (Nat.not_lt_zero _), by rw [u₂.mem, u₁.mem]; exact Outside.refl _ _ _ _,
+      (u₁.rest (by decide)).trans (u₂.rest (by decide))⟩
+  · rintro r u ⟨j, rfl, hj, wu, r0, r10, V, O, R⟩
+    refine WP.mono (pick_ok wu hn hz h16 hv hj (by rw [R.gpr _ (by decide)]; exact h2) r0 r10)
+      fun t ⟨wt, V', O', R', r0', r10', z⟩ => ?_
+    have V₁ : v < j + 1 → val32 t.mem base (slot n 10) (2 * n) = T v := fun hlt => by
+      rw [V']
+      by_cases e : v = j
+      · rw [ite_eq_left e, e, ← htab j hj]
+        exact slot_outside O (by simp only [stride]; omega_using []) (by omega_using [])
+          (by simp only [stride]; omega_using []) (by omega_using [hj]) h16
+      · rw [ite_eq_right e]; exact V (by omega_using [hlt, e])
+    by_cases hd : j + 1 = 16
+    · exact .inl ⟨by rw [VG.Proof.X25519.Arm.eval_ne, z, decide_eq_true hd]; rfl, wt,
+        V₁ (by omega_using [hd, hv]), O.trans O', R.trans R'⟩
+    · exact .inr ⟨by rw [VG.Proof.X25519.Arm.eval_ne, z, decide_eq_false hd]; rfl, 16 - (j + 1),
+        by omega_using [hj], j + 1, rfl, by omega_using [hj, hd], wt, r0',
+        by rw [r10', R'.gpr _ (by decide)], V₁, O.trans O', R.trans R'⟩
+  · rw [u₂.other _ (by decide), u₂.other _ (by decide), u₁.gpr, u₁.other _ (by decide)]; rfl
 
-theorem carry_word (c x : BitVec 32) (hc : c.toNat < 16) :
-    (c ||| x <<< 4).toNat = x.toNat % 2 ^ 28 * 2 ^ 4 + c.toNat := by
-  rw [BitVec.toNat_or, toNat_shl]
-  have e : x.toNat * 2 ^ 4 % 2 ^ 32 = (x.toNat % 2 ^ 28) <<< 4 := by rw [Nat.shiftLeft_eq]; omega_using []
-  rw [e, Nat.or_comm, ← Nat.shiftLeft_add_eq_or_of_lt (by omega_using [hc] : c.toNat < 2 ^ 4), Nat.shiftLeft_eq]
+/-! ## Four bits of the exponent -/
 
-/-- The `k` words at `[r1 + 4j]` (`r1 = r12 + E`) shifted up four bits: the
-bits in `r2` come in, and those that go out are left there. -/
-theorem shiftUp_ok {E size : Nat} {base : Addr} :
-    ∀ (k j : Nat) (s : State), Ws s base size → s.gpr .r1 = s.gpr .r12 + BitVec.ofNat 32 E →
-    E + 4 * (j + k) ≤ size → 4 * (j + k) ≤ 4096 → (s.gpr .r2).toNat < 16 →
-    WP isa (.block (shiftUp k j)) s fun t => Ws t base size ∧
-      Outside base (E + 4 * j) (4 * k) s.mem t.mem ∧ (t.gpr .r2).toNat < 16 ∧
-      val32 t.mem base (E + 4 * j) k + 2 ^ (32 * k) * (t.gpr .r2).toNat =
-        16 * val32 s.mem base (E + 4 * j) k + (s.gpr .r2).toNat ∧ Rest [.r2, .r4, .r5] s t
-  | 0, j, s, hs, _, _, _, h2 =>
-    WP.block_nil ⟨hs, Outside.refl _ _ _ _, h2, by
-      simp only [val32, Nat.mul_zero, Nat.pow_zero, Nat.one_mul, Nat.zero_add], Rest.refl _ _⟩
-  | k + 1, j, s, hs, h1, hk, h4, h2 => by
-    have hnw := hs.nowrap
-    rw [shiftUp]
-    simp only [List.cons_append, List.nil_append]
-    refine wp_ldr (by omega_arith) (hs.ea h1 (by omega_arith)) (hs.read (by omega_arith)) fun s₁ u₁ =>
-      wp_dp (op2_lsl (by decide)) fun s₂ u₂ => wp_mov (op2_lsr (by decide)) fun s₃ u₃ => ?_
-    have w₃ := ((hs.of_upd u₁ (by decide)).of_upd u₂ (by decide)).of_upd u₃ (by decide)
-    have e3 : s₃.gpr .r1 = s₃.gpr .r12 + BitVec.ofNat 32 E := by
-      simp only [u₃.get, u₂.get, u₁.get, reduceCtorEq, ↓reduceIte]; exact h1
-    refine wp_str (by omega_arith) (w₃.ea e3 (by omega_arith)) (w₃.write (by omega_arith)) fun s₄ m₄ => ?_
-    have w₄ := w₃.of_mupd m₄
-    have wlt : w32 s.mem base (E + 4 * j) < 2 ^ 32 := (s.mem.readW (off base (E + 4 * j)) 32).isLt
-    have r5 : (s₃.gpr .r5).toNat = w32 s.mem base (E + 4 * j) % 2 ^ 28 * 2 ^ 4 + (s.gpr .r2).toNat := by
-      simp only [u₃.get, u₂.get, reduceCtorEq, ↓reduceIte, dpVal]
-      rw [u₁.other .r2 (by decide), u₁.gpr, carry_word _ _ h2]
-    have r2 : (s₄.gpr .r2).toNat = w32 s.mem base (E + 4 * j) / 2 ^ 28 := by
-      rw [m₄.gpr, u₃.gpr, toNat_shr, u₂.other .r4 (by decide), u₁.gpr]
-    have m4 : s₄.mem = s.mem.writeW (off base (E + 4 * j)) (s₃.gpr .r5) := by
-      rw [m₄.mem, u₃.mem, u₂.mem, u₁.mem]
-    refine WP.mono (shiftUp_ok (E := E) k (j + 1) s₄ w₄ (by rw [m₄.gpr]; exact e3) (by omega_arith) (by omega_arith)
-      (by rw [r2]; omega_using [wlt])) fun t ⟨wt, O, c2, V, R⟩ => ⟨wt, ?_, c2, ?_, ?_⟩
-    · rw [m4] at O
-      exact ((writeW32_outside _ _ _ (by omega_arith)).mono (by omega_arith) (by omega_arith)).trans
-        (O.mono (by omega_arith) (by omega_arith))
-    · rw [m4, show E + 4 * (j + 1) = E + 4 * j + 4 by omega_arith] at O V
-      have head : w32 t.mem base (E + 4 * j) = (s₃.gpr .r5).toNat := by
-        rw [O.w32 (by omega_arith) (by omega_arith), w32_write_self]
-      have tail : val32 (s.mem.writeW (off base (E + 4 * j)) (s₃.gpr .r5)) base (E + 4 * j + 4) k =
-          val32 s.mem base (E + 4 * j + 4) k :=
-        (writeW32_outside s.mem base (d := E + 4 * j) (s₃.gpr .r5) (by omega_arith)).val32 (by omega_arith) (by omega_arith)
-      rw [tail, r2] at V
-      rw [val32, val32, head, r5, pow32_succ, Nat.mul_assoc]
-      omega_using [V, wlt]
-    · exact (((u₁.rest (by decide)).trans (u₂.rest (by decide))).trans (u₃.rest (by decide))).trans
-        ((m₄.rest _).trans R)
+theorem read_eq_val32 (m : Mem) (base : Addr) : ∀ (k d : Nat),
+    (m.read (off base d) (4 * k)).toNat = val32 m base d k
+  | 0, d => by simp [Mem.read, val32]
+  | k + 1, d => by
+    rw [show 4 * (k + 1) = 4 * k + 4 from rfl, read_toNat_add, val32, ← read_eq_val32 m base k (d + 4),
+      Offset.add_add]
+    congr 1
 
-/-- `r2` is the exponent's top four bits, and the exponent is shifted up by them. -/
-theorem window_ok {n size expWords : Nat} {base : Addr} {s : State} (hs : Ws s base size)
-    (he : expS n + 4 * expWords ≤ size) (h16 : expS n < 2 ^ 16) (hew : expWords ≤ 1024) :
-    WP isa (.block (window n expWords)) s fun t => Ws t base size ∧
-      Outside base (expS n) (4 * expWords) s.mem t.mem ∧ (t.gpr .r2).toNat < 16 ∧
-      val32 t.mem base (expS n) expWords + 2 ^ (32 * expWords) * (t.gpr .r2).toNat =
-        16 * val32 s.mem base (expS n) expWords ∧ Rest [.r1, .r2, .r4, .r5] s t := by
-  unfold window
-  refine wp_ptr (d := .r1) (by decide) h16 fun s₁ u₁ => wp_mov (op2_imm (by decide)) fun s₂ u₂ => ?_
-  have w₂ := (hs.of_upd u₁ (by decide)).of_upd u₂ (by decide)
-  have z2 : (s₂.gpr .r2).toNat = 0 := by rw [u₂.gpr]; rfl
-  refine WP.mono (shiftUp_ok (E := expS n) expWords 0 s₂ w₂
-    (by rw [u₂.other .r1 (by decide), u₂.other .r12 (by decide), u₁.gpr, u₁.other .r12 (by decide)])
-    (by omega_using [he]) (by omega_using [hew]) (by omega_using [z2])) fun t ⟨wt, O, c, V, R⟩ => ?_
-  simp only [Nat.mul_zero, Nat.add_zero] at O V
-  rw [u₂.mem, u₁.mem] at O V
-  exact ⟨wt, O, c, by rw [V, z2, Nat.add_zero],
-    ((u₁.rest (by decide)).trans (u₂.rest (by decide))).trans (R.mono (by decide))⟩
+/-- A byte of a number of `k` words. -/
+theorem val32_byte (m : Mem) (base : Addr) (d : Nat) {k i : Nat} (hi : i < 4 * k) :
+    (m (off base (d + i))).toNat = val32 m base d k / 2 ^ (8 * i) % 2 ^ 8 := by
+  rw [← read_eq_val32, off, off, BitVec.ofNat_add, ← BitVec.add_assoc, ← Mem.extractLsb'_read m (off base d) hi, BitVec.extractLsb'_toNat,
+    Nat.shiftRight_eq_div_pow]
+
+/-- `r2` is the exponent's digit `j` in base 16, for `lr = 4 j`. -/
+theorem digit_ok {n size e j : Nat} {base : Addr} {s : State} (hs : Ws s base size) (hen : e ≤ 2 * n)
+    (hz : contextBytes n ≤ size) (h16 : contextBytes n < 2 ^ 16) (hj : j < 8 * e)
+    (hc : s.gpr .lr = BitVec.ofNat 32 (4 * j)) :
+    WP isa (digit n) s fun t => t.gpr .r2 = BitVec.ofNat 32 (val32 s.mem base (slot n 11) e / 16 ^ j % 16) ∧
+      t.mem = s.mem ∧ Rest [.r1, .r2, .r4] s t := by
+  have b11 := slot_bound (n := n) (i := 11) (by decide)
+  simp only [stride] at b11
+  have cl : (s.gpr .lr).toNat = 4 * j := by rw [hc, toNat_imm (by omega_using [hj, hen, h16, b11])]
+  unfold digit expS
+  refine WP.seq (wp_ptr (d := .r1) (by decide) (by omega_using [b11, h16]) fun s₁ u₁ =>
+    wp_mov (op2_lsr (by decide)) fun s₂ u₂ => wp_dp (op2_reg _ _) fun s₃ u₃ => ?_)
+  have w₃ := ((hs.of_upd u₁ (by decide)).of_upd u₂ (by decide)).of_upd u₃ (by decide)
+  have r1 : s₃.gpr .r1 = s₃.gpr .r12 + BitVec.ofNat 32 (slot n 11 + j / 2) := by
+    have h : s.gpr .lr >>> 3 = BitVec.ofNat 32 (j / 2) := BitVec.eq_of_toNat_eq (by
+      rw [toNat_shr, cl, toNat_imm (by omega_using [hj, hen, h16, b11])]; omega_using [])
+    simp only [u₃.get, u₂.get, u₁.get, reduceCtorEq, ↓reduceIte, dpVal, h, Offset.add_add]
+  refine wp_ldrb (by decide) (w₃.ea r1 (by omega_using [hj, hen, hz, b11]))
+    (w₃.read (by omega_using [hj, hen, hz, b11])) fun s₄ u₄ => wp_dp (op2_imm (by decide)) fun s₅ u₅ =>
+    wp_cmp (op2_imm (by decide)) fun s₆ f z => WP.block_nil ?_
+  have m3 : s₃.mem = s.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
+  have B : (s₆.gpr .r2).toNat = val32 s.mem base (slot n 11) e / 2 ^ (8 * (j / 2)) % 2 ^ 8 := by
+    rw [f.gpr, u₅.other _ (by decide), u₄.gpr, m3, Nat.add_zero, BitVec.toNat_setWidth, val32_byte (k := e) _ _ _ (by omega_using [hj]),
+      Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide))]
+  have Z : s₆.z = decide (j % 2 = 0) := by
+    have e4 : s₅.gpr .r4 = BitVec.ofNat 32 (4 * (j % 2)) := by
+      rw [u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), dpVal, hc]
+      apply BitVec.eq_of_toNat_eq
+      rw [BitVec.toNat_and, toNat_imm (by omega_using [hj, hen, h16, b11]), toNat_imm (by omega_using []),
+        show (4 : BitVec 32).toNat = 2 ^ 2 from rfl, show 4 * j = j <<< 2 by rw [Nat.shiftLeft_eq]; omega_using [],
+        show (2 : Nat) ^ 2 = 1 <<< 2 from rfl, ← Nat.shiftLeft_and_distrib, Nat.and_one_is_mod, Nat.shiftLeft_eq]
+      omega_using []
+    rw [z, e4, show ∀ x : BitVec 32, x - 0 = x from BitVec.sub_zero, ofNat_beq_zero (by omega_using [])]
+    simp only [decide_eq_decide]; omega_using []
+  have R : Rest [.r1, .r2, .r4] s s₆ := (((((u₁.rest (by decide)).trans (u₂.rest (by decide))).trans
+    (u₃.rest (by decide))).trans (u₄.rest (by decide))).trans (u₅.rest (by decide))).trans (f.rest _)
+  have M : s₆.mem = s.mem := by rw [f.mem, u₅.mem, u₄.mem, m3]
+  -- The digit from the byte.
+  have last : ∀ {t : State} {y : Nat}, (t.gpr .r2).toNat = y → y % 16 = val32 s.mem base (slot n 11) e / 16 ^ j % 16 →
+      t.mem = s.mem → Rest [.r1, .r2, .r4] s t →
+      WP isa (.block [.dp .and .r2 .r2 (.imm 15)]) t fun t =>
+        t.gpr .r2 = BitVec.ofNat 32 (val32 s.mem base (slot n 11) e / 16 ^ j % 16) ∧
+        t.mem = s.mem ∧ Rest [.r1, .r2, .r4] s t := fun {t y} hy e' m r => by
+    refine wp_dp (op2_imm (by decide)) fun u v => WP.block_nil ⟨?_, by rw [v.mem, m], r.trans (v.rest (by decide))⟩
+    rw [v.gpr, dpVal]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_and, hy, show (15 : BitVec 32).toNat = 2 ^ 4 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+      toNat_imm (Nat.lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide))]
+    exact e'
+  have p16 : (16 : Nat) ^ j = 2 ^ (4 * j) := by rw [show (16 : Nat) = 2 ^ 4 from rfl, ← Nat.pow_mul]
+  rcases Nat.mod_two_eq_zero_or_one j with h | h
+  · refine WP.seq (WP.ite false (by rw [VG.Proof.X25519.Arm.eval_ne, Z, decide_eq_true h]; rfl)
+      (fun e => Bool.noConfusion e) (fun _ => WP.block_nil (last B ?_ M R)))
+    rw [p16, show 8 * (j / 2) = 4 * j by omega_using [h]]; omega_using []
+  · refine WP.seq (WP.ite true (by rw [VG.Proof.X25519.Arm.eval_ne, Z, decide_eq_false (by omega_using [h])]; rfl)
+      (fun _ => wp_mov (op2_lsr (by decide)) fun s₇ u₇ => WP.block_nil
+        (last (by rw [u₇.gpr, toNat_shr, B]) ?_ (by rw [u₇.mem, M]) (R.trans (u₇.rest (by decide)))))
+      (fun e => Bool.noConfusion e))
+    rw [p16, show 4 * j = 8 * (j / 2) + 4 by omega_using [h], Nat.pow_add, ← Nat.div_div_eq_div_mul]
+    omega_using []
 
 /-! ## An exponent shifted up two bits -/
 
@@ -1061,14 +1185,6 @@ theorem words_scratch (n : Nat) :
 
 
 /-- The `4k` bytes at `base + d` are its `k` 32-bit words. -/
-theorem read_eq_val32 (m : Mem) (base : Addr) : ∀ (k d : Nat),
-    (m.read (off base d) (4 * k)).toNat = val32 m base d k
-  | 0, d => by simp [Mem.read, val32]
-  | k + 1, d => by
-    rw [show 4 * (k + 1) = 4 * k + 4 from rfl, read_toNat_add, val32, ← read_eq_val32 m base k (d + 4),
-      Offset.add_add]
-    congr 1
-
 theorem numAt_eq8 (m : Mem) (base : Addr) (d n : Nat) : numAt m base d (8 * n) = val32 m base d (2 * n) := by
   rw [← wordsVal_eq_val32, ← read_eq_wordsVal]; rfl
 
@@ -1322,10 +1438,11 @@ section
 `exponentiateP n expWords` (`Impl/Dsa/Arm/Pow.lean`) writes `[slot 9] = [slot 8]^[slot 11] mod m`
 (`exponentiateP_ok`), from one in slot 6 and `R² mod m` in slot 7, by windows
 of four bits: the table of the base's sixteen powers, encoded (`table_ok`),
-then `8 expWords` windows (`windowStep_ok`, counted in `lr`), each of which
-raises the result to its sixteenth power (`squareFour_ok`) and multiplies it
-by the power that the exponent's top four bits choose, which it shifts out;
-then the result is decoded.
+then `8 expWords` windows from the top (`windowStep_ok`; `lr` holds the
+window's position), each of which raises the result to its sixteenth power
+(`squareFour_ok`) and multiplies it by the power that the exponent's four bits
+there choose; then the result is decoded (`lastC_ok`). The windows are a
+function that every length of exponent shares (`windowsCall_ok`).
 -/
 
 @[expose] public section
@@ -1333,7 +1450,7 @@ then the result is decoded.
 namespace VG.Proof.Mont.Arm.Dyn
 
 open VG VG.Arm VG.Impl.Mont VG.Impl.Mont.Arm VG.Impl.Mont.Arm.Dynamic VG.Proof.Mont VG.Proof.Mont.Arm
-open VG.Proof.X25519.Arm (Rest Upd Mupd Fupd wp_mov wp_movw wp_subs wp_dp wp_cmp op2_imm op2_reg dpVal)
+open VG.Proof.X25519.Arm (Rest Upd Mupd Fupd wp_mov wp_movw wp_ldr wp_str wp_subs wp_dp wp_cmp op2_imm op2_reg dpVal)
 
 variable {umaal : Bool}
 
@@ -1355,6 +1472,155 @@ theorem ptr_ok {s : State} {d : Reg} {k : Nat} (hd : d ≠ .r12) (hk : k < 2 ^ 1
   have h := wp_ptr (is := []) (s := s) (Q := fun t => Upd s t d (s.gpr .r12 + BitVec.ofNat 32 k)) hd hk
     fun _ u => WP.block_nil u
   rwa [List.append_nil] at h
+
+/-! ## Copies and products by calls
+
+`copyS` copies a slot into another, `montCall` calls `vg_dsa_mul_{n}` on the result's and the
+product's slots, and `mulC n o a b` copies `[a]` and `[b]` into those, calls it, and copies the
+result into `[o]` (`context_mulC_ok`), as `mul` would compute it in place; it changes those two
+slots too, which the tables' products leave unused. -/
+
+/-- `[slot o] = [slot a]`. -/
+theorem copyS_ok {n size m o a : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+    (ho : 6 ≤ o ∧ o < 30) (ha : a < 30) (hoa : a ≠ o) :
+    WP isa (copyS n (slot n o) (slot n a)) s fun t => Context n m base size t ∧
+      val32 t.mem base (slot n o) (2 * n) = val32 s.mem base (slot n a) (2 * n) ∧
+      Outside base (slot n o) (8 * n) s.mem t.mem ∧ Rest [.r5, .r9, .r10, .lr] s t ∧
+      ∀ i k, i < 30 → k ≤ 2 * n → i ≠ o → val32 t.mem base (slot n i) k = val32 s.mem base (slot n i) k := by
+  have sm := h.small
+  have sz := h.size_le
+  have n0 := h.n0
+  have st : stride n = 8 * n + 8 := rfl
+  have bo := slot_bound (n := n) ho.2
+  have ba := slot_bound (n := n) ha
+  have sep := slot_sep (n := n) hoa
+  unfold copyS
+  refine WP.seq (WP.mono (ptr_ok (d := .lr) (by decide) (by omega_using [bo, sm])) fun s₁ u₁ => ?_)
+  refine WP.mono (copyOut_ok (h.ws.of_upd u₁ (by decide)) (k := 2 * n) (src := slot n a) (dst := slot n o)
+    (by rw [u₁.gpr, u₁.other _ (by decide)]) (by omega_using [n0]) (by omega_using [ba, sz, st])
+    (by omega_using [bo, sz, st]) (by omega_using [ba, sm, st]) (by omega_using [bo, sm, st])
+    (by omega_using [sep, st])) fun t ⟨w, V, O, _, R⟩ => ?_
+  rw [show 4 * (2 * n) = 8 * n by omega_using [], u₁.mem] at O
+  rw [u₁.mem] at V
+  exact ⟨h.of_slot w O ho.1, V, O, (u₁.rest (by decide)).trans R, fun i k hi hk hio =>
+    slot_outside O (by omega_using [st]) hio (by omega_using [hk, st]) hi sm⟩
+
+/-- What a product by a call keeps: every register but `lr` and `r0`–`r10`; the memory outside what
+an exponentiation, or with the second base's and exponent's slots a product of two powers, may
+change; and every slot but the product's, the result's, the product slot's, the temporary and the
+accumulator. -/
+structure OpKeepC (n : Nat) (base : Addr) (o : Nat) (s t : State) : Prop where
+  rest : Rest (.lr :: dclob) s t
+  mem : Outs base (exponentRanges2 n) s.mem t.mem
+  mem1 : o < 28 → Outs base (exponentRanges n) s.mem t.mem
+  val : ∀ i k, i < 30 → k ≤ 2 * n → i ≠ o → i ≠ 9 → i ≠ 10 → i ≠ 1 → (6 ≤ i ∨ i = 0) →
+    val32 t.mem base (slot n i) k = val32 s.mem base (slot n i) k
+
+/-- A call of code that returns to where it was called from. -/
+theorem wp_callRaw {nm : String} {c : Prog isa} {s : State} {Q : State → Prop}
+    (h : WP isa c s.callEntry fun t => t.gpr .lr = s.callEntry.gpr .lr ∧ Q t) : WP isa (.call nm c) s Q := by
+  obtain ⟨tr, t, he, hl, hq⟩ := h
+  exact ⟨_, t, .call (call_callEntry s) he (by show (if _ then _ else _) = _; rw [ite_eq_left hl]), hq⟩
+
+/-- `[slot 9] = [slot 9] [slot 10] / R mod m`. -/
+theorem montCall_ok {n size m : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+    (hB : val32 s.mem base (slot n 10) (2 * n) < m) :
+    WP isa (montCall umaal n) s fun t =>
+      Context n m base size t ∧ Outs base (opRanges n 9) s.mem t.mem ∧ Rest (.lr :: dclob) s t ∧
+      val32 t.mem base (slot n 9) (2 * n) < m ∧
+      val32 t.mem base (slot n 9) (2 * n) * 2 ^ (64 * n) % m =
+        val32 s.mem base (slot n 9) (2 * n) * val32 s.mem base (slot n 10) (2 * n) % m ∧
+      t.gpr .r0 = t.gpr .r12 := by
+  unfold montCall
+  refine WP.seq (wp_mov (op2_reg s .r12) fun s₅ u₅ => WP.block_nil ?_)
+  have c₅ := h.of_upd u₅ (by decide)
+  refine WP.seq (wp_callRaw ?_)
+  unfold mulFn
+  refine WP.seq (wp_mov (op2_reg s₅.callEntry .r0) fun s₆ u₆ => WP.block_nil ?_)
+  have b₆ : s₆.gpr .r12 = s₅.gpr .r12 := by
+    rw [u₆.gpr, State.callEntry_gpr _ (by decide), u₅.gpr, u₅.other _ (by decide)]
+  have mem₆ : s₆.mem = s.mem := by rw [u₆.mem, State.callEntry_mem, u₅.mem]
+  have c₆ : Context n m base size s₆ :=
+    ⟨⟨by rw [b₆]; exact c₅.ws.wb, by rw [u₆.wr, State.callEntry_wr]; exact c₅.ws.wr, c₅.ws.nowrap⟩,
+      c₅.size_le, c₅.small, c₅.n0, by rw [mem₆]; exact h.modulus, c₅.gt_one, by rw [mem₆]; exact h.inverse⟩
+  refine WP.seq (WP.mono (context_mul_ok c₆ (o := 9) (a := 9) (b := 10) (by decide) (by decide) (by decide)
+    (by rw [mem₆]; exact hB)) fun t₀ ⟨c₀, K₀, lt₀, V₀⟩ =>
+      wp_mov (op2_reg t₀ .r12) fun t' u' => WP.block_nil ⟨?_, ?_⟩)
+  · rw [u'.other _ (by decide), K₀.rest.gpr _ (by decide), u₆.other _ (by decide)]
+  refine wp_mov (op2_reg t' .r0) fun t w => WP.block_nil ?_
+  have bt : t.gpr .r12 = t₀.gpr .r12 := by rw [w.gpr, u'.gpr]
+  have mt : t.mem = t₀.mem := by rw [w.mem, u'.mem]
+  have K := K₀.mem
+  rw [mem₆] at K V₀
+  refine ⟨⟨⟨by rw [bt]; exact c₀.ws.wb, by rw [w.wr, u'.wr]; exact c₀.ws.wr, c₀.ws.nowrap⟩, c₀.size_le, c₀.small,
+    c₀.n0, by rw [mt]; exact c₀.modulus, c₀.gt_one, by rw [mt]; exact c₀.inverse⟩, by rw [mt]; exact K,
+    ⟨fun r hr => ?_, ?_, ?_, ?_⟩, by rw [mt]; exact lt₀, by rw [mt]; exact V₀,
+    by rw [w.gpr, w.other _ (by decide)]⟩
+  · have H : r = .r11 ∨ r = .r12 := by revert hr; cases r <;> decide
+    rcases H with rfl | rfl
+    · rw [w.other _ (by decide), u'.other _ (by decide), K₀.rest.gpr _ (by decide), u₆.other _ (by decide),
+        State.callEntry_gpr _ (by decide), u₅.other _ (by decide)]
+    · rw [bt, K₀.rest.gpr _ (by decide), b₆, u₅.other _ (by decide)]
+  · rw [w.rd, u'.rd, K₀.rest.rd, u₆.rd, State.callEntry_rd, u₅.rd]
+  · rw [w.wr, u'.wr, K₀.rest.wr, u₆.wr, State.callEntry_wr, u₅.wr]
+  · rw [w.sp, u'.sp, K₀.rest.sp, u₆.sp, State.callEntry_sp, u₅.sp]
+
+theorem context_mulC_ok {n size m o a b : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+    (ho : 8 ≤ o ∧ o < 30 ∧ o ≠ 9) (ha : 6 ≤ a ∧ a < 30) (hb : 6 ≤ b ∧ b < 30)
+    (ha' : a ≠ 9 ∧ a ≠ 10) (hb' : b ≠ 9 ∧ b ≠ 10)
+    (hB : val32 s.mem base (slot n b) (2 * n) < m) :
+    WP isa (mulC umaal n (slot n o) (slot n a) (slot n b)) s fun t =>
+      Context n m base size t ∧ OpKeepC n base o s t ∧
+      val32 t.mem base (slot n o) (2 * n) < m ∧
+      val32 t.mem base (slot n o) (2 * n) * 2 ^ (64 * n) % m =
+        val32 s.mem base (slot n a) (2 * n) * val32 s.mem base (slot n b) (2 * n) % m := by
+  have st : 8 * n ≤ stride n := by simp only [stride]; omega_using []
+  have nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by have := h.ws.nowrap; have := h.size_le; omega_arith
+  unfold mulC
+  refine WP.seq (WP.mono (copyS_ok h (o := 9) (by decide) ha.2 ha'.1) fun s₁ ⟨c₁, V₁, O₁, R₁, M₁⟩ => ?_)
+  refine WP.seq (WP.mono (copyS_ok c₁ (o := 10) (by decide) hb.2 hb'.2) fun s₂ ⟨c₂, V₂, O₂, R₂, M₂⟩ => ?_)
+  have A : val32 s₂.mem base (slot n 9) (2 * n) = val32 s.mem base (slot n a) (2 * n) := by
+    rw [M₂ 9 _ (by decide) (Nat.le_refl _) (by decide), V₁]
+  have B : val32 s₂.mem base (slot n 10) (2 * n) = val32 s.mem base (slot n b) (2 * n) := by
+    rw [V₂, M₁ b _ hb.2 (Nat.le_refl _) hb'.1]
+  refine WP.seq (WP.mono (montCall_ok c₂ (by rw [B]; exact hB)) fun s₃ ⟨c₃, K₃, R₃, lt₃, V₃, _⟩ => ?_)
+  refine WP.mono (copyS_ok c₃ (o := o) ⟨by omega_using [ho], ho.2.1⟩ (a := 9) (by decide) (Ne.symm ho.2.2))
+    fun t ⟨ct, Vt, Ot, Rt, Mt⟩ => ⟨ct, ⟨?_, ?_, fun h28 => ?_, ?_⟩, by rw [Vt]; exact lt₃, by rw [Vt, V₃, A, B]⟩
+  · exact (((R₁.mono (by decide)).trans (R₂.mono (by decide))).trans R₃).trans (Rt.mono (by decide))
+  · exact (((exponentRanges2_of O₁ (by decide) (by decide) st).trans
+      (exponentRanges2_of O₂ (by decide) (by decide) st)).trans (exponentRanges2_op K₃ (by decide) (by decide))).trans
+      (exponentRanges2_of Ot ho.1 ho.2.1 st)
+  · exact (((exponentRanges_of O₁ (by decide) (by decide) st).trans
+      (exponentRanges_of O₂ (by decide) (by decide) st)).trans (exponentRanges_op K₃ (by decide) (by decide))).trans
+      (exponentRanges_of Ot ho.1 h28 st)
+  · intro i k hi hk hio h9 h10 h1 h6
+    rw [Mt i k hi hk hio, slot_val32 K₃ hi hk h9 h1 h6 nw', M₂ i k hi hk h10, M₁ i k hi hk h9]
+
+/-- `[slot 9] / R mod m` into slot 9, from one in slot 6. -/
+theorem lastC_ok {n size m x : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+    (hone : val32 s.mem base (slot n 6) (2 * n) = 1)
+    (hx : val32 s.mem base (slot n 9) (2 * n) = x * 2 ^ (64 * n) % m) :
+    WP isa (lastC umaal n) s fun t => Context n m base size t ∧
+      val32 t.mem base (slot n 9) (2 * n) = x % m ∧
+      Outs base (exponentRanges n) s.mem t.mem ∧ Rest (.lr :: dclob) s t ∧ t.gpr .r0 = t.gpr .r12 ∧
+      ∀ i k, i < 30 → k ≤ 2 * n → i ≠ 9 → i ≠ 10 → 6 ≤ i →
+        val32 t.mem base (slot n i) k = val32 s.mem base (slot n i) k := by
+  obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by have a := h.ws.nowrap; have b := h.size_le; omega_using [a, b]
+  have st : 8 * n ≤ stride n := by simp only [stride]; omega_using []
+  unfold lastC
+  refine WP.seq (WP.mono (copyS_ok h (o := 10) (a := 6) (by decide) (by decide) (by decide))
+    fun s₁ ⟨c₁, V₁, O₁, R₁, M₁⟩ => ?_)
+  rw [hone] at V₁
+  refine WP.mono (montCall_ok c₁ (by rw [V₁]; exact h.gt_one)) fun t ⟨ct, Kt, Rt, ltt, Vt, r0⟩ => ⟨ct, ?_, ?_, ?_, r0, fun i k hi hk h9 h10 h6 => by
+    rw [slot_val32 Kt hi hk h9 (by omega_using [h6]) (.inl h6) nw', M₁ i k hi hk h10]⟩
+  · have v := VG.Proof.Dsa.mont_decode (A := val32 s₁.mem base (slot n 9) (2 * n))
+      (out := val32 t.mem base (slot n 9) (2 * n)) (a := x) h.coprime
+      (by rw [M₁ 9 _ (by decide) (Nat.le_refl _) (by decide), hx, Nat.mod_mod]) (by rw [Vt, V₁])
+    rwa [Nat.mod_eq_of_lt ltt] at v
+  · exact (exponentRanges_of O₁ (by decide) (by decide) st).trans (exponentRanges_op Kt (by decide) (by decide))
+  · exact (R₁.mono (by decide)).trans Rt
+
+/-! ## The table's entries -/
 
 /-- The invariant of the table's loop after `i` entries. -/
 structure TabInv (n m a size expWords : Nat) (base : Addr) (s : State) (i : Nat) (u : State) : Prop where
@@ -1453,26 +1719,26 @@ theorem table_ok {n size m expWords : Nat} {base : Addr} {s : State} (h : Contex
       val32 t.mem base (slot n 11) expWords = val32 s.mem base (slot n 11) expWords ∧
       Outs base (exponentRanges n) s.mem t.mem ∧ Rest (.lr :: dclob) s t := by
   obtain hm0 : 0 < m := by have := h.gt_one; omega_arith
-  obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by have := h.ws.nowrap; have := h.size_le; omega_arith
   have sm := h.small
   obtain b12 := slot_bound (n := n) (i := 12) (by decide)
   unfold table
-  refine WP.seq (WP.mono (context_mul_ok h (o := 10) (a := 7) (b := 6) (by decide) (by decide) (by decide)
-    (by rw [hone]; exact h.gt_one)) fun s₁ ⟨c₁, K₁, lt₁, V₁⟩ => ?_)
-  obtain Y₁ : val32 s₁.mem base (slot n 10) (2 * n) = 2 ^ (64 * n) % m :=
-    mont_one h.coprime lt₁ (by rw [V₁, hone, hr2, Nat.mul_one, Nat.mod_mod])
-  obtain R₁ : val32 s₁.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m := by
-    rw [K₁.val32 (by decide) (Nat.le_refl _) (by decide) (by decide) (.inl (by decide)) nw', hr2]
-  obtain B₁ := K₁.val32 (i := 8) (by decide) (Nat.le_refl _) (by decide) (by decide) (.inl (by decide)) nw'
-  obtain E₁ := K₁.val32 (i := 11) (by decide) hen (by decide) (by decide) (.inl (by decide)) nw'
-  refine WP.seq (WP.mono (context_mul_ok c₁ (o := 8) (a := 8) (b := 7) (by decide) (by decide) (by decide)
-    (by rw [R₁]; exact Nat.mod_lt _ hm0)) fun s₂ ⟨c₂, K₂, lt₂, V₂⟩ => ?_)
-  obtain B₂ : val32 s₂.mem base (slot n 8) (2 * n) = val32 s.mem base (slot n 8) (2 * n) * 2 ^ (64 * n) % m :=
-    mont_encode h.coprime lt₂ (by rw [V₂, R₁, B₁])
-  obtain Y₂ : val32 s₂.mem base (slot n 10) (2 * n) = 2 ^ (64 * n) % m := by
-    rw [K₂.val32 (by decide) (Nat.le_refl _) (by decide) (by decide) (.inl (by decide)) nw', Y₁]
-  obtain E₂ : val32 s₂.mem base (slot n 11) expWords = val32 s.mem base (slot n 11) expWords := by
-    rw [K₂.val32 (by decide) hen (by decide) (by decide) (.inl (by decide)) nw', E₁]
+  refine WP.seq (WP.mono (context_mulC_ok h (o := 8) (a := 8) (b := 7) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by rw [hr2]; exact Nat.mod_lt _ hm0)) fun s₁ ⟨c₁, K₁, lt₁, V₁⟩ => ?_)
+  obtain B₁ : val32 s₁.mem base (slot n 8) (2 * n) = val32 s.mem base (slot n 8) (2 * n) * 2 ^ (64 * n) % m :=
+    mont_encode h.coprime lt₁ (by rw [V₁, hr2])
+  obtain one₁ := (K₁.val 6 (2 * n) (by decide) (Nat.le_refl _) (by decide) (by decide) (by decide) (by decide)
+    (.inl (by decide))).trans hone
+  obtain rr₁ := (K₁.val 7 (2 * n) (by decide) (Nat.le_refl _) (by decide) (by decide) (by decide) (by decide)
+    (.inl (by decide))).trans hr2
+  refine WP.seq (WP.mono (context_mulC_ok c₁ (o := 10) (a := 7) (b := 6) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by rw [one₁]; exact h.gt_one)) fun s₂ ⟨c₂, K₂, lt₂, V₂⟩ => ?_)
+  obtain Y₂ : val32 s₂.mem base (slot n 10) (2 * n) = 2 ^ (64 * n) % m :=
+    mont_one h.coprime lt₂ (by rw [V₂, one₁, rr₁, Nat.mul_one, Nat.mod_mod])
+  obtain B₂ := (K₂.val 8 (2 * n) (by decide) (Nat.le_refl _) (by decide) (by decide) (by decide) (by decide)
+    (.inl (by decide))).trans B₁
+  obtain E₂ := (K₂.val 11 expWords (by decide) hen (by decide) (by decide) (by decide) (by decide)
+    (.inl (by decide))).trans (K₁.val 11 expWords (by decide) hen (by decide) (by decide) (by decide) (by decide)
+    (.inl (by decide)))
   refine WP.seq (WP.mono (ptr_ok (d := .lr) (by decide)
     (by simp only [tabS, Nat.add_zero]; simp only [stride] at b12; omega_using [b12, sm])) fun s₄ u₄ => ?_)
   obtain I0 : TabInv n m (val32 s.mem base (slot n 8) (2 * n)) size expWords base s 0 s₄ := by
@@ -1482,8 +1748,8 @@ theorem table_ok {n size m expWords : Nat} {base : Addr} {s : State} (h : Contex
     · rw [u₄.mem]; exact E₂
     · rw [u₄.gpr, u₄.other _ (by decide)]; rfl
     · rw [u₄.mem]
-      exact (exponentRanges_op K₁.mem (by decide) (by decide)).trans (exponentRanges_op K₂.mem (by decide) (by decide))
-    · exact ((K₁.rest.trans K₂.rest).mono (by decide)).trans (u₄.rest (by decide))
+      exact (K₁.mem1 (by decide)).trans (K₂.mem1 (by decide))
+    · exact (K₁.rest.trans K₂.rest).trans (u₄.rest (by decide))
   refine WP.loop (M := isa) (fun r u => ∃ i, r = 16 - i ∧ i < 16 ∧
       TabInv n m (val32 s.mem base (slot n 8) (2 * n)) size expWords base s i u) ?_ 16 s₄ ⟨0, rfl, by decide, I0⟩
   rintro r u ⟨i, rfl, hi, I⟩
@@ -1566,19 +1832,19 @@ theorem squareFour_ok {n size m y k : Nat} {base : Addr} {s : State} (h : Contex
   · exact .inr ⟨by rw [VG.Proof.X25519.Arm.eval_ne, hz, decide_eq_false hi1]; rfl, 4 - (i + 1),
       by omega_arith, i + 1, rfl, by omega_arith, I'⟩
 
-/-- A window: the result is raised to its sixteenth power and multiplied by
-the power `w` of the base, the exponent's top four bits, which are shifted out. -/
-theorem windowStep_ok {n size m a P expWords k : Nat} {base : Addr} {s : State} (h : Context n m base size s)
-    (hen : expWords ≤ 2 * n) (hew : expWords ≤ 1024) (T : Tab n m a 16 base s.mem)
-    (hy : val32 s.mem base (slot n 9) (2 * n) = a ^ P * 2 ^ (64 * n) % m)
-    (hk : 0 < k) (hk32 : 4 * k < 2 ^ 32) (hc : s.gpr .lr = BitVec.ofNat 32 (4 * k)) :
-    WP isa (windowStep umaal n expWords) s fun t =>
-      t.gpr .lr = BitVec.ofNat 32 (4 * (k - 1)) ∧ t.z = decide (k = 1) ∧ Context n m base size t ∧
-      Tab n m a 16 base t.mem ∧
-      (∃ w, val32 t.mem base (slot n 9) (2 * n) = a ^ (P * 16 + w) * 2 ^ (64 * n) % m ∧
-        val32 t.mem base (slot n 11) expWords + w * 2 ^ (32 * expWords) =
-          16 * val32 s.mem base (slot n 11) expWords) ∧
-      Outs base (exponentRanges n) s.mem t.mem ∧ Rest (.lr :: dclob) s t := by
+/-- A window: from the base to the power of the exponent's digits from `j + 1` on to that of those
+from `j` on, by its sixteenth power and a multiplication by the power of digit `j`. -/
+theorem windowStep_ok {n size m a E e j : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+    (hen : e ≤ 2 * n) (hj : j < 8 * e) (T : Tab n m a 16 base s.mem)
+    (hE : val32 s.mem base (slot n 11) e = E)
+    (hy : val32 s.mem base (slot n 9) (2 * n) = a ^ (E / 16 ^ (j + 1)) * 2 ^ (64 * n) % m)
+    (hc : s.gpr .lr = BitVec.ofNat 32 (4 * (j + 1))) :
+    WP isa (windowStep umaal n) s fun t =>
+      t.gpr .lr = BitVec.ofNat 32 (4 * j) ∧ t.z = decide (j = 0) ∧ Context n m base size t ∧
+      Tab n m a 16 base t.mem ∧ val32 t.mem base (slot n 11) e = E ∧
+      val32 t.mem base (slot n 9) (2 * n) = a ^ (E / 16 ^ j) * 2 ^ (64 * n) % m ∧
+      Outs base (exponentRanges n) s.mem t.mem ∧ Rest (.lr :: dclob) s t ∧
+      ∀ q, q ≤ 2 * n → val32 t.mem base (slot n 6) q = val32 s.mem base (slot n 6) q := by
   have sz := h.size_le
   have sm := h.small
   have hn := h.n0
@@ -1587,130 +1853,174 @@ theorem windowStep_ok {n size m a P expWords k : Nat} {base : Addr} {s : State} 
   obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by omega_arith
   obtain b11 := slot_bound (n := n) (i := 11) (by decide)
   obtain st : stride n = 8 * n + 8 := rfl
-  unfold windowStep scan
-  refine WP.seq (WP.mono (squareFour_ok h hk hk32 hc hy) fun s₁ ⟨c₁, Y₁, O₁, R₁, L₁⟩ => ?_)
-  obtain T₁ : Tab n m a 16 base s₁.mem := fun j hj => by
-    rw [slot_val32 O₁ (by omega_arith) (Nat.le_refl _) (by omega_arith) (by omega_arith) (.inl (by omega_arith)) nw']
-    exact T j hj
-  obtain E₁ : val32 s₁.mem base (slot n 11) expWords = val32 s.mem base (slot n 11) expWords :=
-    slot_val32 O₁ (by decide) hen (by decide) (by decide) (.inl (by decide)) nw'
-  refine WP.seq (WP.mono (window_ok c₁.ws (n := n) (expWords := expWords) (by simp only [expS]; omega_arith)
-    (by simp only [expS]; omega_arith) hew) fun s₂ ⟨w₂, O₂, cw, V₂, R₂⟩ => ?_)
-  simp only [expS] at O₂ V₂
-  obtain c₂ : Context n m base size s₂ := c₁.of_slot w₂ (O₂.mono (Nat.le_refl _) (by omega_arith)) (by decide)
-  have keep₂ : ∀ {i q : Nat}, i ≠ 11 → i < 30 → 4 * q ≤ stride n →
-      val32 s₂.mem base (slot n i) q = val32 s₁.mem base (slot n i) q := fun hi hi' hq =>
-    slot_outside O₂ (by omega_arith) hi hq hi' sm
-  obtain T₂ : Tab n m a 16 base s₂.mem := fun j hj => by
-    rw [keep₂ (by omega_arith) (by omega_arith) (by omega_arith)]; exact T₁ j hj
-  obtain Y₂ : val32 s₂.mem base (slot n 9) (2 * n) = (a ^ P) ^ 2 ^ 4 * 2 ^ (64 * n) % m := by
-    rw [keep₂ (by decide) (by decide) (by omega_arith)]; exact Y₁
-  obtain h2 : s₂.gpr .r2 = BitVec.ofNat 32 (s₂.gpr .r2).toNat :=
-    BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (s₂.gpr .r2).isLt])
-  refine WP.seq (WP.mono (scanFrom_ok (fun j => a ^ j * 2 ^ (64 * n) % m) hn sz sm cw 16 0 s₂ rfl w₂ h2
-    (fun hlt => absurd hlt (Nat.not_lt_zero _)) (fun i _ hi => T₂ i hi)) fun s₃ ⟨w₃, S₃, O₃, R₃⟩ => ?_)
-  obtain c₃ : Context n m base size s₃ := c₂.of_slot w₃ O₃ (by decide)
+  unfold windowStep
+  refine WP.seq (WP.mono (squareFour_ok h (Nat.succ_pos j) (by omega_arith) hc hy) fun s₁ ⟨c₁, Y₁, O₁, R₁, L₁⟩ => ?_)
+  have keep₁ : ∀ {i q : Nat}, i ≠ 9 → 6 ≤ i → i < 30 → q ≤ 2 * n →
+      val32 s₁.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun h9 h6 hi hq =>
+    slot_val32 O₁ hi hq h9 (by omega_arith) (.inl h6) nw'
+  refine WP.seq (WP.mono (digit_ok c₁.ws hen sz sm hj L₁) fun s₂ ⟨r2, M₂, R₂⟩ => ?_)
+  rw [keep₁ (by decide) (by decide) (by decide) hen, hE] at r2
+  have w₂ := c₁.ws.of_rest R₂ (by decide)
+  refine WP.seq (WP.mono (scan_ok (fun j => a ^ j * 2 ^ (64 * n) % m) w₂ hn sz sm (Nat.mod_lt _ (by decide)) r2
+    fun i hi => by
+      rw [M₂, keep₁ (by omega_arith) (by omega_arith) (by omega_arith) (Nat.le_refl _)]; exact T i hi)
+    fun s₃ ⟨w₃, S₃, O₃, R₃⟩ => ?_)
+  rw [M₂] at O₃
+  obtain c₃ : Context n m base size s₃ := c₁.of_slot w₃ O₃ (by decide)
   have keep₃ : ∀ {i q : Nat}, i ≠ 10 → i < 30 → 4 * q ≤ stride n →
-      val32 s₃.mem base (slot n i) q = val32 s₂.mem base (slot n i) q := fun hi hi' hq =>
+      val32 s₃.mem base (slot n i) q = val32 s₁.mem base (slot n i) q := fun hi hi' hq =>
     slot_outside O₃ (by omega_arith) hi hq hi' sm
-  obtain Y₃ : val32 s₃.mem base (slot n 9) (2 * n) = (a ^ P) ^ 2 ^ 4 * 2 ^ (64 * n) % m := by
-    rw [keep₃ (by decide) (by decide) (by omega_arith)]; exact Y₂
+  obtain Y₃ := (keep₃ (i := 9) (q := 2 * n) (by decide) (by decide) (by omega_arith)).trans Y₁
   refine WP.seq (WP.mono (context_mul_ok c₃ (o := 9) (a := 9) (b := 10) (by decide) (by decide) (by decide)
     (by rw [S₃]; exact Nat.mod_lt _ hm0)) fun s₄ ⟨c₄, K₄, lt₄, V₄⟩ => ?_)
   refine wp_cmp (op2_imm (by decide)) fun t u z => WP.block_nil ?_
-  obtain l₄ : s₄.gpr .lr = BitVec.ofNat 32 (4 * (k - 1)) := by
+  obtain l₄ : s₄.gpr .lr = BitVec.ofNat 32 (4 * j) := by
     rw [K₄.rest.gpr _ (by decide), R₃.gpr _ (by decide), R₂.gpr _ (by decide)]; exact L₁
-  obtain e : (a ^ P) ^ 2 ^ 4 * a ^ (s₂.gpr .r2).toNat = a ^ (P * 16 + (s₂.gpr .r2).toNat) :=
-    (by rw [← Nat.pow_mul, ← Nat.pow_add] :
-      (a ^ P) ^ 2 ^ 4 * a ^ (s₂.gpr .r2).toNat = a ^ (P * 2 ^ 4 + (s₂.gpr .r2).toNat))
+  have keep₄ : ∀ {i q : Nat}, i ≠ 9 → i ≠ 10 → 6 ≤ i → i < 30 → q ≤ 2 * n →
+      val32 s₄.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun h9 h10 h6 hi hq => by
+    rw [K₄.val32 hi hq h9 (by omega_arith) (.inl h6) nw', keep₃ h10 hi (by omega_arith), keep₁ h9 h6 hi hq]
+  obtain e' : (a ^ (E / 16 ^ (j + 1))) ^ 2 ^ 4 * a ^ (E / 16 ^ j % 16) = a ^ (E / 16 ^ j) := by
+    rw [← Nat.pow_mul, ← Nat.pow_add, Nat.pow_succ, ← Nat.div_div_eq_div_mul]
+    exact congrArg (a ^ ·) (by omega_using [])
   refine ⟨by rw [u.gpr, l₄], ?_, ⟨c₄.ws.of_fupd u, c₄.size_le, c₄.small, c₄.n0, by rw [u.mem]; exact c₄.modulus,
-    c₄.gt_one, by rw [u.mem]; exact c₄.inverse⟩, ?_, ⟨(s₂.gpr .r2).toNat, ?_, ?_⟩, ?_, ?_⟩
+    c₄.gt_one, by rw [u.mem]; exact c₄.inverse⟩, fun i hi => ?_, ?_, ?_, ?_, ?_, fun q hq => ?_⟩
   · rw [z, l₄, show ∀ x : BitVec 32, x - 0 = x from BitVec.sub_zero, VG.Proof.X25519.Arm.ofNat_beq_zero (by omega_arith)]
     simp only [decide_eq_decide]
     omega_arith
-  · intro j hj
-    rw [u.mem, K₄.val32 (by omega_arith) (Nat.le_refl _) (by omega_arith) (by omega_arith) (.inl (by omega_arith)) nw',
-      keep₃ (by omega_arith) (by omega_arith) (by omega_arith)]
-    exact T₂ j hj
-  · obtain v := VG.Proof.Dsa.mont_product h.coprime (a := (a ^ P) ^ 2 ^ 4) (b := a ^ (s₂.gpr .r2).toNat)
+  · rw [u.mem, keep₄ (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (Nat.le_refl _)]
+    exact T i hi
+  · rw [u.mem, keep₄ (by decide) (by decide) (by decide) (by decide) hen, hE]
+  · obtain v := VG.Proof.Dsa.mont_product h.coprime (a := (a ^ (E / 16 ^ (j + 1))) ^ 2 ^ 4) (b := a ^ (E / 16 ^ j % 16))
       (by rw [Y₃, Nat.mod_mod]) (by rw [S₃, Nat.mod_mod]) V₄
     rw [u.mem]
-    rwa [Nat.mod_eq_of_lt lt₄, e] at v
-  · rw [u.mem, K₄.val32 (by decide) hen (by decide) (by decide) (.inl (by decide)) nw',
-      keep₃ (by decide) (by decide) (by omega_arith), Nat.mul_comm (s₂.gpr .r2).toNat, ← E₁]
-    exact V₂
+    rwa [Nat.mod_eq_of_lt lt₄, e'] at v
   · rw [u.mem]
-    exact (((exponentRanges_op O₁ (by decide) (by decide)).trans
-      (exponentRanges_of O₂ (by decide) (by decide) (by omega_arith))).trans
+    exact ((exponentRanges_op O₁ (by decide) (by decide)).trans
       (exponentRanges_of O₃ (by decide) (by decide) (by omega_arith))).trans
       (exponentRanges_op K₄.mem (by decide) (by decide))
   · exact (((R₁.mono (by decide)).trans (R₂.mono (by decide))).trans ((R₃.mono (by decide)).trans
       (K₄.rest.mono (by decide)))).trans (u.rest _)
+  · rw [u.mem, keep₄ (by decide) (by decide) (by decide) (by decide) hq]
 
 /-! ## The windows -/
 
-/-- The invariant of the exponentiation's loop after `i` of its `steps`
-windows: the result is the base to the power `P`, the exponent's bits shifted
-out, with those left in the exponent. -/
-structure ExponentInv (n size m expWords a E steps i : Nat) (base : Addr) (s t : State) : Prop where
-  context : Context n m base size t
-  counter : t.gpr .lr = BitVec.ofNat 32 (4 * (steps - i))
-  tab : Tab n m a 16 base t.mem
-  value : ∃ P, val32 t.mem base (slot n 9) (2 * n) = a ^ P * 2 ^ (64 * n) % m ∧
-    P * 2 ^ (32 * expWords) + val32 t.mem base (slot n 11) expWords = E * 16 ^ i
-  mem : Outs base (exponentRanges n) s.mem t.mem
-  rest : Rest (.lr :: dclob) s t
-
-theorem exponentLoop_ok {n size m expWords a : Nat} {base : Addr} {s : State}
-    (h : Context n m base size s) (he : 0 < expWords) (hen : expWords ≤ 2 * n) (hew : expWords ≤ 1024)
+/-- The windows over an exponent of `e` words, and the product out of Montgomery form. -/
+theorem windows_ok {n size m a e : Nat} {base : Addr} {s : State}
+    (h : Context n m base size s) (he : 0 < e) (hen : e ≤ 2 * n)
     (T : Tab n m a 16 base s.mem) (hy : val32 s.mem base (slot n 9) (2 * n) = 2 ^ (64 * n) % m)
-    (hc : s.gpr .lr = BitVec.ofNat 32 (32 * expWords)) :
-    WP isa (.loop (windowStep umaal n expWords) .ne) s
-      (ExponentInv n size m expWords a (val32 s.mem base (slot n 11) expWords) (8 * expWords) (8 * expWords)
-        base s) := by
-  obtain hspos : 0 < 8 * expWords := by omega_arith
-  obtain init : ExponentInv n size m expWords a (val32 s.mem base (slot n 11) expWords) (8 * expWords) 0
-      base s s :=
-    ⟨h, by rw [hc]; exact congrArg _ (by omega_arith), T, ⟨0, by rw [Nat.pow_zero, Nat.one_mul]; exact hy,
-      by rw [Nat.zero_mul, Nat.zero_add, Nat.pow_zero, Nat.mul_one]⟩, Outs.refl _ _ _, Rest.refl _ _⟩
-  refine WP.loop (M := isa)
-    (fun k t => ∃ i, k = 8 * expWords - i ∧ i < 8 * expWords ∧
-      ExponentInv n size m expWords a (val32 s.mem base (slot n 11) expWords) (8 * expWords) i base s t)
-    ?_ (8 * expWords) s ⟨0, rfl, hspos, init⟩
-  rintro k t ⟨i, rfl, hi, I⟩
-  obtain ⟨P, Y, Q⟩ := I.value
-  refine WP.mono (windowStep_ok I.context hen hew I.tab Y (by omega_arith) (by omega_arith) I.counter)
-    fun u ⟨count, zf, C, T', ⟨w, Y', V'⟩, O, K⟩ => ?_
-  obtain next : ExponentInv n size m expWords a (val32 s.mem base (slot n 11) expWords) (8 * expWords) (i + 1)
-      base s u := by
-    refine ⟨C, ?_, T', ⟨P * 16 + w, Y', ?_⟩, I.mem.trans O, I.rest.trans K⟩
-    · rw [count, show 8 * expWords - i - 1 = 8 * expWords - (i + 1) by omega_arith]
-    · rw [Nat.add_mul, Nat.mul_right_comm, Nat.pow_succ, ← Nat.mul_assoc]
-      omega_using [V', Q]
-  by_cases hdone : i + 1 = 8 * expWords
-  · refine .inl ⟨?_, ?_⟩
-    · rw [VG.Proof.X25519.Arm.eval_ne, zf, decide_eq_true (by omega_arith)]; rfl
-    · rw [hdone] at next; exact next
-  · refine .inr ⟨?_, 8 * expWords - (i + 1), by omega_arith, i + 1, rfl, by omega_arith, next⟩
-    rw [VG.Proof.X25519.Arm.eval_ne, zf, decide_eq_false (by omega_arith)]; rfl
+    (hone : val32 s.mem base (slot n 6) (2 * n) = 1)
+    (hc : s.gpr .lr = BitVec.ofNat 32 (32 * e)) :
+    WP isa (.seq (.loop (windowStep umaal n) .ne) (lastC umaal n)) s fun t => Context n m base size t ∧
+      val32 t.mem base (slot n 9) (2 * n) = a ^ val32 s.mem base (slot n 11) e % m ∧
+      Outs base (exponentRanges n) s.mem t.mem ∧ Rest (.lr :: dclob) s t ∧ t.gpr .r0 = t.gpr .r12 := by
+  generalize hE : val32 s.mem base (slot n 11) e = E
+  have hlt : E < 16 ^ (8 * e) := by
+    rw [show (16 : Nat) = 2 ^ 4 from rfl, ← Nat.pow_mul, ← hE, show 4 * (8 * e) = 32 * e by omega_using []]
+    exact val32_lt _ _ _ _
+  refine WP.seq (Q := fun t => _) (WP.loop (M := isa) (fun r u => ∃ j, r = j + 1 ∧ j < 8 * e ∧
+      Context n m base size u ∧ u.gpr .lr = BitVec.ofNat 32 (4 * (j + 1)) ∧ Tab n m a 16 base u.mem ∧
+      val32 u.mem base (slot n 11) e = E ∧
+      val32 u.mem base (slot n 9) (2 * n) = a ^ (E / 16 ^ (j + 1)) * 2 ^ (64 * n) % m ∧
+      val32 u.mem base (slot n 6) (2 * n) = 1 ∧
+      Outs base (exponentRanges n) s.mem u.mem ∧ Rest (.lr :: dclob) s u) ?_ (8 * e) s
+    ⟨8 * e - 1, by omega_using [he], by omega_using [he], h,
+      by rw [hc]; exact congrArg _ (by omega_using [he]), T, hE,
+      by rw [show 8 * e - 1 + 1 = 8 * e by omega_using [he], Nat.div_eq_of_lt hlt, Nat.pow_zero, Nat.one_mul]; exact hy,
+      hone, Outs.refl _ _ _, Rest.refl _ _⟩)
+  rintro r u ⟨j, rfl, hj, C, L, T', E', Y, one', O, R⟩
+  refine WP.mono (windowStep_ok C hen hj T' E' Y L) fun v ⟨L₁, z, C₁, T₁, E₁, Y₁, O₁, R₁, one₁⟩ => ?_
+  have o₁ := (one₁ (2 * n) (Nat.le_refl _)).trans one'
+  rcases Nat.eq_zero_or_pos j with h0 | hpos
+  · subst h0
+    rw [Nat.pow_zero, Nat.div_one] at Y₁
+    exact .inl ⟨by rw [VG.Proof.X25519.Arm.eval_ne, z]; rfl,
+      WP.mono (lastC_ok C₁ o₁ Y₁) fun t ⟨ct, V, Ot, Rt, r0, _⟩ =>
+        ⟨ct, V, (O.trans O₁).trans Ot, (R.trans R₁).trans Rt, r0⟩⟩
+  · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega_using [hpos]⟩
+    exact .inr ⟨by rw [VG.Proof.X25519.Arm.eval_ne, z, decide_eq_false (by omega_using [])]; rfl, i + 1, by omega_using [],
+      i, rfl, by omega_using [hj], C₁, L₁, T₁, E₁, Y₁, o₁, O.trans O₁, R.trans R₁⟩
 
-theorem pow16 (e : Nat) : 16 ^ (8 * e) = 2 ^ (32 * e) := by
-  rw [show (16 : Nat) = 2 ^ 4 from rfl, ← Nat.pow_mul]
-  exact congrArg (2 ^ ·) (by omega_arith)
+/-- The bytes where `vg_dsa_windows_{n}` keeps its return address. -/
+abbrev linkRange : Nat × Nat := (LINK, 4)
+
+/-- A call of `vg_dsa_windows_{n}`. -/
+theorem windowsCall_ok {n size m a e : Nat} {base : Addr} {s : State}
+    (h : Context n m base size s) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n)
+    (T : Tab n m a 16 base s.mem) (hy : val32 s.mem base (slot n 9) (2 * n) = 2 ^ (64 * n) % m)
+    (hone : val32 s.mem base (slot n 6) (2 * n) = 1) :
+    WP isa (windowsCall umaal n e) s fun t => Context n m base size t ∧
+      val32 t.mem base (slot n 9) (2 * n) = a ^ val32 s.mem base (slot n 11) e % m ∧
+      Outs base (linkRange :: exponentRanges n) s.mem t.mem ∧ Rest (.lr :: dclob) s t := by
+  have c256 : 256 ≤ contextBytes n := slot_header n 30
+  have sz := h.size_le
+  have sm := h.small
+  unfold windowsCall
+  refine WP.seq (wp_mov (op2_reg s .r12) fun s₁ u₁ => wp_movw fun s₂ u₂ => WP.block_nil ?_)
+  refine WP.seq (wp_callRaw ?_)
+  have g0 : s₂.callEntry.gpr .r0 = s.gpr .r12 := by
+    rw [State.callEntry_gpr _ (by decide), u₂.other _ (by decide), u₁.gpr]
+  have g1 : s₂.callEntry.gpr .r1 = BitVec.ofNat 32 (32 * e) := by
+    rw [State.callEntry_gpr _ (by decide), u₂.gpr, movw_ofNat (by omega_using [hen, hn48])]
+  have m₂ : s₂.callEntry.mem = s.mem := by rw [State.callEntry_mem, u₂.mem, u₁.mem]
+  unfold windowsFn
+  refine WP.seq (wp_mov (op2_reg _ .r0) fun s₃ u₃ => ?_)
+  have w₃ : Ws s₃ base size := ⟨by rw [u₃.gpr, g0]; exact h.ws.wb,
+    by rw [u₃.wr, State.callEntry_wr, u₂.wr, u₁.wr]; exact h.ws.wr, h.ws.nowrap⟩
+  refine wp_str (by decide) (w₃.ea12 (by simp only [LINK]; omega_using [c256, sz]))
+    (w₃.write (by simp only [LINK]; omega_using [c256, sz])) fun s₄ u₄ => wp_mov (op2_reg s₄ .r1) fun s₅ u₅ => WP.block_nil ?_
+  have w₅ := (w₃.of_mupd u₄).of_upd u₅ (by decide)
+  have m₅ : s₅.mem = s.mem.writeW (off base LINK) (s₃.gpr .lr) := by rw [u₅.mem, u₄.mem, u₃.mem, m₂]
+  have W : Outside base LINK 4 s.mem s₅.mem := by rw [m₅]; exact writeW32_outside _ _ _ (by decide)
+  have k₅ : ∀ {i q : Nat}, i < 30 → q ≤ 2 * n →
+      val32 s₅.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun {i q} hi hq => by
+    have b := slot_bound (n := n) hi
+    have hh := slot_header n i
+    simp only [stride] at b
+    exact W.val32 (.inr (by simp only [LINK]; omega_using [hh])) (by omega_using [b, sm, hq])
+  have c₅ : Context n m base size s₅ := ⟨w₅, sz, sm, h.n0, by rw [k₅ (by decide) (Nat.le_refl _)]; exact h.modulus,
+    h.gt_one, by rw [W.w32 (by decide) (by decide)]; exact h.inverse⟩
+  refine WP.assoc (WP.seq (WP.mono (windows_ok (a := a) c₅ he hen (fun j hj => by
+      rw [k₅ (by omega_using [hj]) (Nat.le_refl _)]; exact T j hj)
+    (by rw [k₅ (by decide) (Nat.le_refl _)]; exact hy) (by rw [k₅ (by decide) (Nat.le_refl _)]; exact hone)
+    (by rw [u₅.gpr, u₄.gpr, u₃.other _ (by decide), g1])) fun s₆ ⟨c₆, V₆, O₆, R₆, r0₆⟩ => ?_))
+  refine wp_ldr (by decide) (c₆.ws.ea12 (by simp only [LINK]; omega_using [c256, sz]))
+    (c₆.ws.read (by simp only [LINK]; omega_using [c256, sz])) fun s₇ u₇ => WP.block_nil ⟨?_, ?_⟩
+  · rw [u₇.gpr, VG.Proof.Dsa.Arm.Pow.outs_readW O₆ (by
+        simp only [exponentRanges, LINK, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+          and_true, slot, stride]
+        omega_using []) (by decide), m₅, Mem.readW_writeW_self32, u₃.other _ (by decide)]
+  refine wp_mov (op2_reg s₇ .r0) fun t u₈ => WP.block_nil ?_
+  have b : t.gpr .r12 = s₆.gpr .r12 := by rw [u₈.gpr, u₇.other _ (by decide), r0₆]
+  have mt : t.mem = s₆.mem := by rw [u₈.mem, u₇.mem]
+  have c₇ := c₆.of_upd u₇ (by decide)
+  refine ⟨⟨⟨by rw [b]; exact c₆.ws.wb, by rw [u₈.wr]; exact c₇.ws.wr, h.ws.nowrap⟩, sz, sm, h.n0,
+    by rw [mt]; exact c₆.modulus, h.gt_one, by rw [mt]; exact c₆.inverse⟩, ?_, ?_, ⟨fun r hr => ?_, ?_, ?_, ?_⟩⟩
+  · rw [mt, V₆, k₅ (by decide) hen]
+  · rw [mt]
+    exact ((Outs.of_outside W (by simp)).mono fun _ h => h).trans (O₆.mono fun _ h => List.mem_cons_of_mem _ h)
+  · have H : r = .r11 ∨ r = .r12 := by revert hr; cases r <;> decide
+    rcases H with rfl | rfl
+    · rw [u₈.other _ (by decide), u₇.other _ (by decide), R₆.gpr _ (by decide), u₅.other _ (by decide), u₄.gpr,
+        u₃.other _ (by decide), State.callEntry_gpr _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
+    · rw [b, R₆.gpr _ (by decide), u₅.other _ (by decide), u₄.gpr, u₃.gpr, g0]
+  · rw [u₈.rd, u₇.rd, R₆.rd, u₅.rd, u₄.rd, u₃.rd, State.callEntry_rd, u₂.rd, u₁.rd]
+  · rw [u₈.wr, u₇.wr, R₆.wr, u₅.wr, u₄.wr, u₃.wr, State.callEntry_wr, u₂.wr, u₁.wr]
+  · rw [u₈.sp, u₇.sp, R₆.sp, u₅.sp, u₄.sp, u₃.sp, State.callEntry_sp, u₂.sp, u₁.sp]
+
+/-- `R mod m` into slot 9, the first entry of a table. -/
+theorem oneC_ok {n size m : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+    (hT : val32 s.mem base (slot n 12) (2 * n) = 2 ^ (64 * n) % m) :
+    WP isa (oneC n) s fun t => Context n m base size t ∧ val32 t.mem base (slot n 9) (2 * n) = 2 ^ (64 * n) % m ∧
+      Outside base (slot n 9) (8 * n) s.mem t.mem ∧ Rest [.r5, .r9, .r10, .lr] s t ∧
+      ∀ i k, i < 30 → k ≤ 2 * n → i ≠ 9 → val32 t.mem base (slot n i) k = val32 s.mem base (slot n i) k :=
+  WP.mono (copyS_ok h (o := 9) (a := 12) (by decide) (by decide) (by decide)) fun _ ⟨c, V, O, R, M⟩ =>
+    ⟨c, V.trans hT, O, R, M⟩
 
 /-- A number shifted up by its whole width has left it. -/
 theorem shifted_out {P v E N : Nat} (hN : 0 < N) (hv : v < N) (Q : P * N + v = E * N) : P = E :=
   calc P = (v + P * N) / N := by rw [Nat.add_mul_div_right _ _ hN, Nat.div_eq_of_lt hv, Nat.zero_add]
     _ = E * N / N := by rw [Nat.add_comm, Q]
     _ = E := Nat.mul_div_cancel _ hN
-
-/-- After the last window, every bit of the exponent is in the power. -/
-theorem ExponentInv.finished {n size m expWords a E : Nat} {base : Addr} {s t : State}
-    (I : ExponentInv n size m expWords a E (8 * expWords) (8 * expWords) base s t) :
-    val32 t.mem base (slot n 9) (2 * n) = a ^ E * 2 ^ (64 * n) % m := by
-  obtain ⟨P, Y, Q⟩ := I.value
-  rw [pow16] at Q
-  rw [Y, shifted_out (Nat.two_pow_pos _) (val32_lt t.mem base (slot n 11) expWords) Q]
 
 /-! ## A product of two powers
 
@@ -1749,159 +2059,6 @@ def opsDone : List (Nat × Nat × Nat) → List Nat → List Nat
   | (k, _, _) :: r, D => opsDone r (k :: D)
 
 theorem tableOps_all : ∀ j < 16, j ∈ opsDone tableOps [4, 1, 0] := by decide
-
-/-! ### A product by a call
-
-`mulC n o a b` copies `[a]` and `[b]` into the result's and the product's
-slots, calls `vg_dsa_mul_{n}` on them, and copies the result into `[o]`
-(`context_mulC_ok`), as `mul` would compute it in place; it changes those
-two slots too, which the table's products leave unused. -/
-
-/-- What a product by a call keeps: every register but `lr` and `r0`–`r10`; the memory outside what a product of two powers may change; and
-every slot but the product's, the result's, the product slot's, the
-temporary and the accumulator. -/
-structure OpKeepC (n : Nat) (base : Addr) (o : Nat) (s t : State) : Prop where
-  rest : Rest (.lr :: dclob) s t
-  mem : Outs base (exponentRanges2 n) s.mem t.mem
-  val : ∀ i k, i < 30 → k ≤ 2 * n → i ≠ o → i ≠ 9 → i ≠ 10 → i ≠ 1 → (6 ≤ i ∨ i = 0) →
-    val32 t.mem base (slot n i) k = val32 s.mem base (slot n i) k
-
-/-- A call of code that returns to where it was called from. -/
-theorem wp_callRaw {nm : String} {c : Prog isa} {s : State} {Q : State → Prop}
-    (h : WP isa c s.callEntry fun t => t.gpr .lr = s.callEntry.gpr .lr ∧ Q t) : WP isa (.call nm c) s Q := by
-  obtain ⟨tr, t, he, hl, hq⟩ := h
-  exact ⟨_, t, .call (call_callEntry s) he (by show (if _ then _ else _) = _; rw [ite_eq_left hl]), hq⟩
-
-theorem context_mulC_ok {n size m o a b : Nat} {base : Addr} {s : State} (h : Context n m base size s)
-    (ho : 12 ≤ o ∧ o < 30) (ha : 6 ≤ a ∧ a < 30) (hb : 6 ≤ b ∧ b < 30)
-    (ha' : a ≠ 9 ∧ a ≠ 10) (hb' : b ≠ 9 ∧ b ≠ 10)
-    (hB : val32 s.mem base (slot n b) (2 * n) < m) :
-    WP isa (mulC umaal n (slot n o) (slot n a) (slot n b)) s fun t =>
-      Context n m base size t ∧ OpKeepC n base o s t ∧
-      val32 t.mem base (slot n o) (2 * n) < m ∧
-      val32 t.mem base (slot n o) (2 * n) * 2 ^ (64 * n) % m =
-        val32 s.mem base (slot n a) (2 * n) * val32 s.mem base (slot n b) (2 * n) % m := by
-  have sm := h.small
-  have sz := h.size_le
-  have n0 := h.n0
-  have st : stride n = 8 * n + 8 := rfl
-  have e8 : 4 * (2 * n) = 8 * n := by omega_using []
-  obtain fit : ∀ i, i < 30 → slot n i + 4 * (2 * n) ≤ size := fun i hi => by
-    have := slot_bound (n := n) hi; omega_using [this, sz, st]
-  obtain f16 : ∀ i, i < 30 → slot n i + 4 * (2 * n) < 2 ^ 16 := fun i hi => by
-    have := slot_bound (n := n) hi; omega_using [this, sm, st]
-  obtain sep : ∀ i j, i ≠ j → slot n i + 4 * (2 * n) ≤ slot n j ∨ slot n j + 4 * (2 * n) ≤ slot n i :=
-    fun i j hij => by have := slot_sep (n := n) hij; omega_using [this, st]
-  obtain ss : 4 * (2 * n) ≤ stride n := by omega_using [st]
-  obtain sk : 4 * (2 * n) ≤ stride n := ss
-  unfold mulC
-  -- `[a]` into the result's slot
-  refine WP.seq (WP.mono (ptr_ok (d := .lr) (k := slot n 9) (by decide) (by have := f16 9 (by decide); omega_using [this]))
-    fun s₁ u₁ => ?_)
-  have w₁ := h.ws.of_upd u₁ (by decide)
-  refine WP.seq (WP.mono (copyOut_ok w₁ (k := 2 * n) (src := slot n a) (dst := slot n 9)
-    (by rw [u₁.gpr, u₁.other _ (by decide)]) (by omega_using [n0]) (fit a ha.2) (fit 9 (by decide))
-    (f16 a ha.2) (f16 9 (by decide)) (sep a 9 ha'.1)) fun s₂ ⟨w₂, V₂, O₂, _, R₂⟩ => ?_)
-  rw [e8] at O₂
-  have m₂ : ∀ i k, i < 30 → k ≤ 2 * n → i ≠ 9 →
-      val32 s₂.mem base (slot n i) k = val32 s.mem base (slot n i) k := fun i k hi hk h9 => by
-    rw [slot_outside O₂ (by omega_using [st]) h9 (by omega_using [hk, st]) hi sm, u₁.mem]
-  -- `[b]` into the product's slot
-  refine WP.seq (WP.mono (ptr_ok (d := .lr) (k := slot n 10) (by decide) (by have := f16 10 (by decide); omega_using [this]))
-    fun s₃ u₃ => ?_)
-  have w₃ := w₂.of_upd u₃ (by decide)
-  refine WP.seq (WP.mono (copyOut_ok w₃ (k := 2 * n) (src := slot n b) (dst := slot n 10)
-    (by rw [u₃.gpr, u₃.other _ (by decide)]) (by omega_using [n0]) (fit b hb.2) (fit 10 (by decide))
-    (f16 b hb.2) (f16 10 (by decide)) (sep b 10 hb'.2)) fun s₄ ⟨w₄, V₄, O₄, _, R₄⟩ => ?_)
-  rw [e8] at O₄
-  have m₄ : ∀ i k, i < 30 → k ≤ 2 * n → i ≠ 10 →
-      val32 s₄.mem base (slot n i) k = val32 s₂.mem base (slot n i) k := fun i k hi hk h10 => by
-    rw [slot_outside O₄ (by omega_using [st]) h10 (by omega_using [hk, st]) hi sm, u₃.mem]
-  have c₄ : Context n m base size s₄ :=
-    Context.of_slot (Context.of_slot h w₂ (by rw [← u₁.mem]; exact O₂) (by decide)) w₄
-      (by rw [← u₃.mem]; exact O₄) (by decide)
-  obtain A₄ : val32 s₄.mem base (slot n 9) (2 * n) = val32 s.mem base (slot n a) (2 * n) := by
-    rw [m₄ 9 _ (by decide) (Nat.le_refl _) (by decide), V₂, u₁.mem]
-  obtain B₄ : val32 s₄.mem base (slot n 10) (2 * n) = val32 s.mem base (slot n b) (2 * n) := by
-    rw [V₄, u₃.mem, m₂ b _ hb.2 (Nat.le_refl _) hb'.1]
-  -- the base into `r0`, and the call
-  refine WP.seq (wp_mov (VG.Proof.X25519.Arm.op2_reg s₄ .r12) fun s₅ u₅ => WP.block_nil ?_)
-  have c₅ : Context n m base size s₅ := Context.of_slot c₄ (w₄.of_upd u₅ (by decide))
-    (by rw [u₅.mem]; exact Outside.refl _ _ _ _) (i := 9) (by decide)
-  refine WP.seq (wp_callRaw ?_)
-  unfold mulFn
-  refine WP.seq (wp_mov (VG.Proof.X25519.Arm.op2_reg s₅.callEntry .r0) fun s₆ u₆ => WP.block_nil ?_)
-  have b₆ : s₆.gpr .r12 = s₅.gpr .r12 := by
-    rw [u₆.gpr, State.callEntry_gpr _ (by decide), u₅.gpr, u₅.other _ (by decide)]
-  have c₆ : Context n m base size s₆ :=
-    ⟨⟨by rw [b₆]; exact c₅.ws.wb, by rw [u₆.wr, State.callEntry_wr]; exact c₅.ws.wr, c₅.ws.nowrap⟩,
-      c₅.size_le, c₅.small, c₅.n0, by rw [u₆.mem, State.callEntry_mem]; exact c₅.modulus, c₅.gt_one,
-      by rw [u₆.mem, State.callEntry_mem]; exact c₅.inverse⟩
-  have mem₆ : s₆.mem = s₄.mem := by rw [u₆.mem, State.callEntry_mem, u₅.mem]
-  refine WP.seq (WP.mono (context_mul_ok c₆ (o := 9) (a := 9) (b := 10) (by decide) (by decide) (by decide)
-    (by rw [mem₆, B₄]; exact hB)) fun t₀ ⟨c₀, K₀, lt₀, V₀⟩ =>
-      wp_mov (op2_reg t₀ .r12) fun t' u' => WP.block_nil ⟨?_, ?_⟩)
-  · rw [u'.other _ (by decide), K₀.rest.gpr _ (by decide), u₆.other _ (by decide)]
-  -- the base back, and the result into `[o]`
-  refine WP.seq (wp_mov (op2_reg t' .r0) fun t w => ?_)
-  have bt : t.gpr .r12 = t₀.gpr .r12 := by rw [w.gpr, u'.gpr]
-  have mt : t.mem = t₀.mem := by rw [w.mem, u'.mem]
-  have ct : Context n m base size t :=
-    ⟨⟨by rw [bt]; exact c₀.ws.wb, by rw [w.wr, u'.wr]; exact c₀.ws.wr, c₀.ws.nowrap⟩, c₀.size_le, c₀.small, c₀.n0,
-      by rw [mt]; exact c₀.modulus, c₀.gt_one, by rw [mt]; exact c₀.inverse⟩
-  have Kt : OpKeep n base 9 s₆ t := by
-    refine ⟨⟨fun r hr => ?_, by rw [w.rd, u'.rd, K₀.rest.rd], by rw [w.wr, u'.wr, K₀.rest.wr],
-      by rw [w.sp, u'.sp, K₀.rest.sp]⟩, by rw [mt]; exact K₀.mem⟩
-    by_cases h12 : r = .r12
-    · subst h12; rw [bt, K₀.rest.gpr _ hr]
-    · rw [w.other _ h12, u'.other _ (fun h => hr (by rw [h]; decide)), K₀.rest.gpr _ hr]
-  have ltt : val32 t.mem base (slot n 9) (2 * n) < m := by rw [mt]; exact lt₀
-  have Vt := V₀
-  rw [← mt] at Vt
-  have wt := ct.ws
-  refine WP.mono (ptr_ok (d := .lr) (by decide) (by have := f16 o ho.2; omega_using [this]))
-    fun t₁ v₁ => ?_
-  have wt₁ := wt.of_upd v₁ (by decide)
-  refine WP.mono (copyOut_ok wt₁ (k := 2 * n) (src := slot n 9) (dst := slot n o)
-    (by rw [v₁.gpr, v₁.other _ (by decide)]) (by omega_using [n0]) (fit 9 (by decide)) (fit o ho.2)
-    (f16 9 (by decide)) (f16 o ho.2) (sep 9 o (by omega_using [ho]))) fun v ⟨wv, Vv, Ov, _, Rv⟩ => ?_
-  rw [e8] at Ov
-  have mv : ∀ i k, i < 30 → k ≤ 2 * n → i ≠ o →
-      val32 v.mem base (slot n i) k = val32 t.mem base (slot n i) k := fun i k hi hk hio => by
-    rw [slot_outside Ov (by omega_using [st]) hio (by omega_using [hk, st]) hi sm, v₁.mem]
-  have nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by have := h.ws.nowrap; omega_arith
-  obtain Rv9 : val32 v.mem base (slot n o) (2 * n) = val32 t.mem base (slot n 9) (2 * n) := by
-    rw [Vv, v₁.mem]
-  refine ⟨Context.of_slot ct wv (by rw [← v₁.mem]; exact Ov) (by omega_using [ho]), ⟨?_, ?_, ?_⟩, ?_, ?_⟩
-  · -- the registers
-    refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
-    · have e : s₆.gpr r = s₅.gpr r := by
-        by_cases h12 : r = .r12
-        · subst h12; exact b₆
-        · rw [u₆.other _ h12, State.callEntry_gpr]
-          revert hr h12; cases r <;> decide
-      have H : r = .r11 ∨ r = .r12 := by revert hr; cases r <;> decide
-      rcases H with rfl | rfl <;>
-        rw [Rv.gpr _ (by decide), v₁.other _ (by decide), Kt.rest.gpr _ (by decide), e, u₅.other _ (by decide),
-          R₄.gpr _ (by decide), u₃.other _ (by decide), R₂.gpr _ (by decide), u₁.other _ (by decide)]
-    · rw [Rv.rd, v₁.rd, Kt.rest.rd, u₆.rd, State.callEntry_rd, u₅.rd, R₄.rd, u₃.rd, R₂.rd, u₁.rd]
-    · rw [Rv.wr, v₁.wr, Kt.rest.wr, u₆.wr, State.callEntry_wr, u₅.wr, R₄.wr, u₃.wr, R₂.wr, u₁.wr]
-    · rw [Rv.sp, v₁.sp, Kt.rest.sp, u₆.sp, State.callEntry_sp, u₅.sp, R₄.sp, u₃.sp, R₂.sp, u₁.sp]
-  · -- the memory
-    have o₂ : Outs base (exponentRanges2 n) s.mem s₂.mem := by
-      rw [← u₁.mem]; exact exponentRanges2_of O₂ (by decide) (by decide) (by omega_using [st])
-    have o₄ : Outs base (exponentRanges2 n) s₂.mem s₄.mem := by
-      rw [← u₃.mem]; exact exponentRanges2_of O₄ (by decide) (by decide) (by omega_using [st])
-    have o₆ : Outs base (exponentRanges2 n) s₄.mem t.mem := by
-      rw [← mem₆]; exact exponentRanges2_op Kt.mem (by decide) (by decide)
-    have o₈ : Outs base (exponentRanges2 n) t.mem v.mem := by
-      rw [← v₁.mem]; exact exponentRanges2_of Ov (by omega_using [ho]) ho.2 (by omega_using [st])
-    exact ((o₂.trans o₄).trans o₆).trans o₈
-  · -- the slots
-    intro i k hi hk hio h9 h10 h1 h6
-    rw [mv i k hi hk hio, Kt.val32 hi hk h9 h1 h6 nw', mem₆, m₄ i k hi hk h10, m₂ i k hi hk h9]
-  · rw [Rv9]; exact ltt
-  · rw [Rv9, Vt, mem₆, A₄, B₄]
 
 theorem tableFill_ok {n size m b1 b2 : Nat} {base : Addr} :
     ∀ (ops : List (Nat × Nat × Nat)) (D : List Nat) (s : State), opsOk ops D = true → Context n m base size s →
@@ -2076,7 +2233,7 @@ theorem windowStep2_ok {n size m b1 b2 P1 P2 expWords k : Nat} {base : Addr} {s 
   obtain hm0 : 0 < m := by have := h.gt_one; omega_arith
   obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by have := h.ws.nowrap; omega_arith
   obtain st : stride n = 8 * n + 8 := rfl
-  unfold windowStep2 scan
+  unfold windowStep2
   refine WP.seq (WP.mono (context_mul_ok h (o := 9) (a := 9) (b := 9) (by decide) (by decide) (by decide)
     (by rw [hy]; exact Nat.mod_lt _ hm0)) fun s₁ ⟨c₁, K₁, lt₁, V₁⟩ => ?_)
   obtain Y₁ : val32 s₁.mem base (slot n 9) (2 * n) =
@@ -2095,9 +2252,9 @@ theorem windowStep2_ok {n size m b1 b2 P1 P2 expWords k : Nat} {base : Addr} {s 
       val32 s₂.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun i q h9 h6 hi hq => by
     rw [K₂.val32 hi hq h9 (by omega_arith) (.inl h6) nw', K₁.val32 hi hq h9 (by omega_arith) (.inl h6) nw']
   refine WP.seq (WP.mono (window2_ok c₂ hen hew) fun s₃ ⟨c₃, ⟨w1, w2, hw1, hw2, r2, E1, E2⟩, keep₃, O₃, R₃⟩ => ?_)
-  refine WP.seq (WP.mono (scanFrom_ok (fun j => tabv b1 b2 j * 2 ^ (64 * n) % m) hn sz sm
-    (show 4 * w2 + w1 < 16 by omega_arith) 16 0 s₃ rfl c₃.ws r2 (fun hlt => absurd hlt (Nat.not_lt_zero _))
-    (fun i _ hi => by
+  refine WP.seq (WP.mono (scan_ok (fun j => tabv b1 b2 j * 2 ^ (64 * n) % m) c₃.ws hn sz sm
+    (show 4 * w2 + w1 < 16 by omega_arith) r2
+    (fun i hi => by
       rw [keep₃ (12 + i) (2 * n) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith),
         keep₂ (12 + i) (2 * n) (by omega_arith) (by omega_arith) (by omega_arith) (Nat.le_refl _)]
       exact T i hi)) fun s₄ ⟨w₄, S₄, O₄, R₄⟩ => ?_)
@@ -2292,24 +2449,20 @@ theorem exponentiate2_ok {n size m expWords : Nat} {base : Addr} {s : State}
       Outs base (exponentRanges2 n) s.mem t.mem ∧ Rest (.lr :: dclob) s t := by
   have sm := h.small
   obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by have := h.ws.nowrap; have := h.size_le; omega_arith
-  unfold exponentiate2
+  unfold exponentiate2 windows2
   refine WP.seq (WP.mono (table2_ok h hone hr2) fun s₁ ⟨c₁, T₁, Kp₁, O₁, R₁⟩ => ?_)
   obtain one₁ : val32 s₁.mem base (slot n 6) (2 * n) = 1 := by
     rw [Kp₁ 6 (2 * n) (by decide) (Nat.le_refl _), hone]
-  obtain rr₁ : val32 s₁.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m := by
-    rw [Kp₁ 7 (2 * n) (by decide) (Nat.le_refl _), hr2]
-  refine WP.seq (WP.mono (context_mul_ok c₁ (o := 9) (a := 7) (b := 6) (by decide) (by decide) (by decide)
-    (by rw [one₁]; exact h.gt_one)) fun s₂ ⟨c₂, K₂, lt₂, V₂⟩ => ?_)
-  obtain Y₂ : val32 s₂.mem base (slot n 9) (2 * n) = 2 ^ (64 * n) % m :=
-    mont_one h.coprime lt₂ (by rw [V₂, one₁, rr₁, Nat.mul_one, Nat.mod_mod])
+  refine WP.seq (WP.mono (oneC_ok c₁ ((T₁ 0 (by decide)).trans (by rw [tabv_zero, Nat.one_mul])))
+    fun s₂ ⟨c₂, Y₂, O₂, R₂, M₂⟩ => ?_)
   have keep₂ : ∀ (i q : Nat), ((6 ≤ i ∧ i < 9) ∨ i = 11 ∨ (28 ≤ i ∧ i < 30)) → i ≠ 9 → q ≤ 2 * n →
       val32 s₂.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun i q hi h9 hq => by
-    rw [K₂.val32 (by omega_arith) hq h9 (by omega_arith) (.inl (by omega_arith)) nw', Kp₁ i q hi hq]
+    rw [M₂ i q (by omega_arith) hq h9, Kp₁ i q hi hq]
   refine WP.seq (wp_movw fun s₃ u₃ => WP.block_nil ?_)
   refine WP.seq (WP.mono (jointLoop_ok (c₂.of_upd u₃ (by decide)) he hen hew
     (b1 := val32 s.mem base (slot n 8) (2 * n)) (b2 := val32 s.mem base (slot n 28) (2 * n))
     (fun j hj => by
-      rw [u₃.mem, K₂.val32 (by omega_arith) (Nat.le_refl _) (by omega_arith) (by omega_arith) (.inl (by omega_arith)) nw']
+      rw [u₃.mem, M₂ _ _ (by omega_arith) (Nat.le_refl _) (by omega_arith)]
       exact T₁ j hj)
     (by rw [u₃.mem]; exact Y₂) (by rw [u₃.gpr, movw_ofNat (by omega_arith)])) fun s₄ I => ?_)
   obtain one₄ : val32 s₄.mem base (slot n 6) (2 * n) = 1 := by
@@ -2323,18 +2476,13 @@ theorem exponentiate2_ok {n size m expWords : Nat} {base : Addr} {s : State}
     rw [Y, shifted_out (Nat.two_pow_pos _) (val32_lt s₄.mem base (slot n 11) expWords) Q1,
       shifted_out (Nat.two_pow_pos _) (val32_lt s₄.mem base (slot n 29) expWords) Q2, u₃.mem,
       keep₂ 11 expWords (by decide) (by decide) hen, keep₂ 29 expWords (by decide) (by decide) hen]
-  refine WP.mono (context_mul_ok I.context (o := 9) (a := 9) (b := 6) (by decide) (by decide) (by decide)
-    (by rw [one₄]; exact h.gt_one)) fun t ⟨ct, Kt, ltt, Vt⟩ => ⟨ct, ?_, ?_, ?_⟩
-  · have v := VG.Proof.Dsa.mont_decode (A := val32 s₄.mem base (slot n 9) (2 * n))
-      (out := val32 t.mem base (slot n 9) (2 * n)) h.coprime (by rw [fin, Nat.mod_mod]) (by rw [Vt, one₄])
-    rw [Nat.mod_eq_of_lt ltt,
-      Nat.mul_comm (val32 s.mem base (slot n 28) (2 * n) ^ val32 s.mem base (slot n 29) expWords)] at v
-    exact v
+  refine WP.mono (lastC_ok I.context one₄ fin) fun t ⟨ct, V, Ot, Rt, _⟩ => ⟨ct, ?_, ?_, ?_⟩
+  · rw [V, Nat.mul_comm (val32 s.mem base (slot n 28) (2 * n) ^ _)]
   · have o₃ : Outs base (exponentRanges2 n) s₂.mem s₃.mem := by rw [u₃.mem]; exact Outs.refl _ _ _
-    exact (((O₁.trans (exponentRanges2_op K₂.mem (by decide) (by decide))).trans o₃).trans I.mem).trans
-      (exponentRanges2_op Kt.mem (by decide) (by decide))
-  · exact ((((R₁.mono (by decide)).trans (K₂.rest.mono (by decide))).trans (u₃.rest (by decide))).trans (I.rest.mono (by decide))).trans
-      (Kt.rest.mono (by decide))
+    exact (((O₁.trans (exponentRanges2_of O₂ (by decide) (by decide) (by simp only [stride]; omega_using []))).trans
+      o₃).trans I.mem).trans (exponentRanges2_wider Ot)
+  · exact ((((R₁.mono (by decide)).trans (R₂.mono (by decide))).trans (u₃.rest (by decide))).trans
+      (I.rest.mono (by decide))).trans Rt
 
 end VG.Proof.Mont.Arm.Dyn
 
@@ -2521,13 +2669,6 @@ theorem exponent2_scratch (n : Nat) :
       contextBytes, slot, stride]
     omega_arith)
 
-theorem opRanges9_scratch (n : Nat) :
-    ∀ r ∈ opRanges n 9, ∃ r' ∈ scratch n, r'.1 ≤ r.1 ∧ r.1 + r.2 ≤ r'.1 + r'.2 :=
-  within_scratch (by
-    simp only [opRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true,
-      contextBytes, slot, stride]
-    omega_arith)
-
 /-! ## `vg_dsa_pow_table_{n}` -/
 
 theorem slotsP_eq : slotsP =
@@ -2697,19 +2838,12 @@ theorem bodyP_ok {s : State} {base : Addr} {size n m e : Nat} (E : Entry s base 
   have c₄ : Context n m base size s₄ :=
     ⟨w₄, hz, h16, hn, by rw [aw (by decide) (Nat.le_refl _)]; exact hv, hm1, by rw [inv₄]; exact hinv⟩
   have sm := c₄.small
-  obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by omega_arith
-  obtain hm0 : 0 < m := by omega_arith
   refine WP.seq (WP.mono (table_ok c₄ hen (by rw [aw (by decide) (Nat.le_refl _)]; exact hone)
     (by rw [aw (by decide) (Nat.le_refl _)]; exact hr2)) fun s₅ ⟨c₅, T₅, E₅, O₅, R₅⟩ => ?_)
-  obtain one₅ : val32 s₅.mem base (slot n 6) (2 * n) = 1 := by
-    rw [exponentRanges_slot O₅ (.inr (.inl rfl)) (Nat.le_refl _) sm, aw (by decide) (Nat.le_refl _), hone]
-  obtain rr₅ : val32 s₅.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m := by
-    rw [exponentRanges_slot O₅ (.inr (.inr rfl)) (Nat.le_refl _) sm, aw (by decide) (Nat.le_refl _), hr2]
-  refine WP.seq (WP.mono (context_mul_ok c₅ (o := 9) (a := 7) (b := 6) (by decide) (by decide) (by decide)
-    (by rw [one₅]; exact hm1)) fun s₆ ⟨c₆, K₆, lt₆, V₆⟩ => ?_)
-  obtain Y₆ : val32 s₆.mem base (slot n 9) (2 * n) = 2 ^ (64 * n) % m :=
-    mont_one c₄.coprime lt₆ (by rw [V₆, one₅, rr₅, Nat.mul_one, Nat.mod_mod])
-  have O₆ : Outs base (exponentRanges n) s₅.mem s₆.mem := exponentRanges_op K₆.mem (by decide) (by decide)
+  refine WP.seq (WP.mono (oneC_ok c₅ ((T₅ 0 (by decide)).trans (by rw [Nat.pow_zero, Nat.one_mul])))
+    fun s₆ ⟨c₆, Y₆, K₆, R₆, M₆⟩ => ?_)
+  have O₆ : Outs base (exponentRanges n) s₅.mem s₆.mem :=
+    exponentRanges_of K₆ (by decide) (by decide) (by omega_arith)
   have hdr : ∀ {d : Nat}, (d + 4 ≤ 256 ∨ (base2S n ≤ d ∧ d + 4 ≤ contextBytes n)) →
       s₆.mem.readW (off base d) 32 = s₄.mem.readW (off base d) 32 := fun hd => by
     rw [outs_readW O₆ (by
@@ -2722,25 +2856,25 @@ theorem bodyP_ok {s : State} {base : Addr} {size n m e : Nat} (E : Entry s base 
         omega_arith) (by omega_arith)]
   refine WP.mono (restoreP_ok c₆.ws hz hn h16) fun t ⟨L, Rt, Mt, _⟩ =>
     ⟨fun j hj => ?_, by rw [Mt]; exact Y₆, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_⟩
-  · rw [Mt, K₆.val32 (by omega_arith) (Nat.le_refl _) (by omega_arith) (by omega_arith) (.inl (by omega_arith)) nw',
+  · rw [Mt, M₆ _ _ (by omega_arith) (Nat.le_refl _) (by omega_arith),
       ← aw (i := 8) (by decide) (Nat.le_refl _)]
     exact T₅ j hj
-  · rw [Mt, K₆.val32 (by decide) hen (by decide) (by decide) (.inl (by decide)) nw', E₅, aw (by decide) hen]
+  · rw [Mt, M₆ _ _ (by decide) hen (by decide), E₅, aw (by decide) hen]
   · rw [Mt]
     exact (O₄.mono (by simp [scratchP])).trans ((O₅.trans O₆).mono (exponent_scratchP n))
   · have P : r = .r11 ∨ ∃ x ∈ slotsP, x.1 = r := by
       simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [slotsP_eq]
     rcases P with rfl | ⟨x, hx, rfl⟩
-    · rw [Rt.gpr _ (by decide), K₆.rest.gpr _ (by decide), R₅.gpr _ (by decide), R₄.gpr _ (by decide)]
+    · rw [Rt.gpr _ (by decide), R₆.gpr _ (by decide), R₅.gpr _ (by decide), R₄.gpr _ (by decide)]
     · have := w _ (List.mem_map_of_mem (f := fun x => (base2S n + x.2, 4)) hx)
       simp only at this
       have b28 := slot_bound (n := n) (i := 28) (by decide)
       have e : x.2 + 4 ≤ 32 := by have := this.2; omega_arith
       rw [L x hx, hdr (.inr ⟨this.1, by simp only [base2S, contextBytes, slot, stride] at *; omega_arith⟩), S₄ x hx]
-  · rw [Rt.sp, K₆.rest.sp, R₅.sp, R₄.sp]
-  · rw [Rt.rd, K₆.rest.rd, R₅.rd, R₄.rd]
-  · rw [Rt.wr, K₆.rest.wr, R₅.wr, R₄.wr]
+  · rw [Rt.sp, R₆.sp, R₅.sp, R₄.sp]
+  · rw [Rt.rd, R₆.rd, R₅.rd, R₄.rd]
+  · rw [Rt.wr, R₆.wr, R₅.wr, R₄.wr]
 
 /-- The table function's contract: the context at `r0` (its modulus, `m'`, `R² mod m` and one), and
 the base in slot 8; the exponent of `e` words in slot 11 is kept. -/
@@ -2782,8 +2916,8 @@ theorem saveP_relCT (n : Nat) :
     (by decide)) (erased_relCT h (by simp only [Code.eraseOff, ptr, List.map_append, List.map_cons, List.map_nil, Instr.eraseOff, slotsP_eq]) (wsT_noBase _) H)
 
 theorem restoreP_relCT (n : Nat) :
-    RelCT isa (VG.Arm.Taint.Agree (wsT true)) (restoreP n) (fun _ _ => True) := by
-  obtain ⟨h, H⟩ : ∃ h, (VG.Taint.check taintU (wsT true)
+    RelCT isa (VG.Arm.Taint.Agree (wsT false)) (restoreP n) (fun _ _ => True) := by
+  obtain ⟨h, H⟩ : ∃ h, (VG.Taint.check taintU (wsT false)
       (.block (ptr .r0 (base2S 1) ++ slotsP.map fun (r, o) => .ldr r .r0 o)) h).map
       (taintU.le (wsT false)) = some true := ⟨_, by taint_decide⟩
   unfold restoreP
@@ -2795,16 +2929,16 @@ theorem tabPK_ct (n e : Nat) :
     ConstantTime isa (tabPK n e).pre (tabPK n e).pub (bodyP umaal n) := by
   have H : RelCT isa (VG.Arm.Taint.Agree (VG.Arm.Taint.ofRegs [.r0])) (bodyP umaal n) (fun _ _ => True) := by
     obtain ⟨h₁, H₁⟩ : ∃ h, (VG.Taint.check taintU (wsT false) (table umaal 1) h).map
-        (taintU.le (wsT true)) = some true := by cases umaal <;> exact ⟨_, by taint_decide⟩
+        (taintU.le (wsT false)) = some true := by cases umaal <;> exact ⟨_, by taint_decide⟩
     unfold bodyP
-    exact RelCT.seq (saveP_relCT n) (RelCT.seq (relCT_of_check (σ := wsT true) (h := h₁)
+    exact RelCT.seq (saveP_relCT n) (RelCT.seq (relCT_of_check (σ := wsT false) (h := h₁)
       (check_erased_map (table_eraseOff n) (wsT_noBase _) H₁))
-      (RelCT.seq (mul_relCT true _ _ _ _ _ _) (restoreP_relCT n)))
+      (RelCT.seq (oneC_relCT n) (restoreP_relCT n)))
   refine SameTrace.constantTime fun s₁ s₂ _ _ E0 => ?_
   exact SameTrace.of_relCT H (VG.Arm.Taint.agree_ofRegs fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact E0)
 
-theorem bodyP_noCalls (n : Nat) : (bodyP umaal n).noCalls = true := by
+theorem bodyP_noFrames (n : Nat) : (bodyP umaal n).noFrames = true := by
   cases umaal <;> rfl
 
 theorem headP_ok {s : State} : WP isa (.block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12)]) s fun u =>
@@ -2840,10 +2974,10 @@ theorem callP_ok {s : State} {base : Addr} {size n e m : Nat} (h : Context n m b
   unfold callP
   refine WP.seq (WP.mono headP_ok fun u ⟨hr10, h0, R₁, M₁⟩ => ?_)
   have W₁ := h.ws.of_rest R₁ (by decide)
-  refine WP.seq (WP.call (k := tabPK n e) (tabPK_correct h.n0 hn48 hen)
+  refine WP.seq (WP.callCalls (k := tabPK n e) (tabPK_correct h.n0 hn48 hen)
     (entryP_pre h h0 M₁ hone hr2)
     (Covers.right (covers_ctx W₁ h.size_le)) (covers_ctx W₁ h.size_le)
-    (fun v RD WR SP _ P _ post => ?_) (bodyP_noCalls n))
+    (fun v RD WR SP _ P _ post => ?_) (bodyP_noFrames n))
   have B : State.addr (u.callEntry.gpr .r0) = base := by rw [State.callEntry_gpr _ (by decide), h0, h.ws.wb]
   simp only [tabPK, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, B, M₁, h.modulus] at post
   obtain ⟨T, Y, X, O⟩ := post
@@ -2878,16 +3012,16 @@ theorem callP_ok {s : State} {base : Addr} {size n e m : Nat} (h : Context n m b
   · rw [U.sp, SP, R₁.sp]
 
 /-- `[slot 9] = [slot 8]^[slot 11] mod m`, the exponent `e` words, from one in slot 6 and
-`R² mod m` in slot 7: the table and `R mod m` from the table function, then the windows. -/
+`R² mod m` in slot 7: the table and `R mod m` from the table function, then `vg_dsa_windows_{n}`. -/
 theorem exponentiateP_ok {n size m e : Nat} {base : Addr} {s : State}
-    (h : Context n m base size s) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n) (hew : e ≤ 1024)
+    (h : Context n m base size s) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n)
     (hone : val32 s.mem base (slot n 6) (2 * n) = 1)
     (hr2 : val32 s.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m) :
     WP isa (exponentiateP umaal n e) s fun t =>
       Context n m base size t ∧
       val32 t.mem base (slot n 9) (2 * n) =
         val32 s.mem base (slot n 8) (2 * n) ^ val32 s.mem base (slot n 11) e % m ∧
-      Outs base (scratchP n) s.mem t.mem ∧ Rest (.lr :: dclob) s t := by
+      Outs base (linkRange :: scratchP n) s.mem t.mem ∧ Rest (.lr :: dclob) s t := by
   have sm := h.small
   unfold exponentiateP
   refine WP.seq (WP.mono (callP_ok h hn48 hen hone hr2) fun s₂ ⟨c₂, T₂, Y₂, E₂, O₂, R₂, _⟩ => ?_)
@@ -2897,22 +3031,11 @@ theorem exponentiateP_ok {n size m e : Nat} {base : Addr} {s : State}
         slot, stride]
       omega_arith) (by have := h.ws.nowrap; have := h.size_le; simp only [contextBytes, slot, stride] at *; omega_arith),
       hone]
-  refine WP.seq (VG.Proof.X25519.Arm.wp_movw fun s₃ u₃ => WP.block_nil ?_)
-  refine WP.seq (WP.mono (exponentLoop_ok (c₂.of_upd u₃ (by decide)) he hen hew
-    (a := val32 s.mem base (slot n 8) (2 * n)) (by rw [u₃.mem]; exact T₂) (by rw [u₃.mem]; exact Y₂)
-    (by rw [u₃.gpr, movw_ofNat (by omega_arith)])) fun s₄ I => ?_)
-  obtain one₄ : val32 s₄.mem base (slot n 6) (2 * n) = 1 := by
-    rw [exponentRanges_slot I.mem (.inr (.inl rfl)) (Nat.le_refl _) sm, u₃.mem, one₂]
-  refine WP.mono (context_mul_ok I.context (o := 9) (a := 9) (b := 6) (by decide) (by decide) (by decide)
-    (by rw [one₄]; exact h.gt_one)) fun t ⟨ct, Kt, ltt, Vt⟩ => ⟨ct, ?_, ?_, ?_⟩
-  · have v := VG.Proof.Dsa.mont_decode (A := val32 s₄.mem base (slot n 9) (2 * n))
-      (out := val32 t.mem base (slot n 9) (2 * n)) h.coprime (by rw [I.finished, Nat.mod_mod]) (by rw [Vt, one₄])
-    rw [Nat.mod_eq_of_lt ltt, u₃.mem, E₂] at v
-    exact v
-  · have o₃ : Outs base (exponentRanges n) s₂.mem s₃.mem := by rw [u₃.mem]; exact Outs.refl _ _ _
-    exact O₂.trans (((o₃.trans I.mem).trans (exponentRanges_op Kt.mem (by decide) (by decide))).mono
-      (exponent_scratchP n))
-  · exact ((R₂.trans (u₃.rest (by decide))).trans (I.rest.mono (by decide))).trans (Kt.rest.mono (by decide))
+  refine WP.mono (windowsCall_ok c₂ hn48 he hen T₂ Y₂ one₂) fun t ⟨ct, Vt, Ot, Rt⟩ =>
+    ⟨ct, by rw [Vt, E₂], (O₂.mono fun _ h => List.mem_cons_of_mem _ h).trans (Ot.mono fun r hr => ?_), R₂.trans Rt⟩
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact List.mem_cons_self ..
+  · exact List.mem_cons_of_mem _ (exponent_scratchP n r hr)
 
 theorem callP_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n m₁ m₂ : Nat}
     (C₁ : Context n m₁ base size₁ s₁) (C₂ : Context n m₂ base size₂ s₂) (hn48 : n ≤ 48)
@@ -2945,18 +3068,9 @@ theorem callP_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n m₁ m�
 public, with the working space in `r12`. -/
 theorem tailP_relCT (n e : Nat) :
     RelCT isa (VG.Arm.Taint.Agree (wsT false))
-      (.seq (.seq (.block [.movw .lr (BitVec.ofNat 16 (32 * e))]) (.seq (.loop (windowStep umaal n e) .ne)
-        (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (oneS n)))) (.block restore))
-      (fun _ _ => True) := by
-  obtain ⟨h₃, H₃⟩ := windowStep_check (umaal := umaal) n e
-  obtain ⟨h₄, H₄⟩ := mul_check (umaal := umaal) true
-  refine RelCT.seq (relCT_of_check (σ := wsT true)
-    (h := .seq (wsT true) (.block []) (.seq (wsT true) (.loop (wsT true) h₃) h₄)) ?_) ?_
-  · refine check_seq_of (check_erased_map (c₀ := .block [.movw .lr 0]) rfl (wsT_noBase _) rfl) ?_
-    refine check_seq_of (check_loop_of rfl H₃) ?_
-    exact check_erased_map (mul_eraseOff ..) (wsT_noBase _) H₄
-  · exact (relCT_of_check (τ := wsT true) (σ := VG.Arm.Taint.ofRegs []) (h := .block [])
-      (by decide)).mono (fun _ _ h => h) fun _ _ _ => trivial
+      (.seq (windowsCall umaal n e) (.block restore)) (fun _ _ => True) :=
+  RelCT.seq (windowsCall_relCT n e) ((relCT_of_check (τ := wsT false) (σ := VG.Arm.Taint.ofRegs []) (h := .block [])
+    (by decide)).mono (fun _ _ h => h) fun _ _ _ => trivial)
 
 /-- Two runs of the exponentiation and the restores, from the same context. -/
 theorem restP_trace {v₁ v₂ : State} {base : Addr} {size₁ size₂ n e m : Nat}
@@ -3002,7 +3116,7 @@ theorem body_ok {s : State} {base : Addr} {size n e m : Nat} (E : Entry s base s
     rw [away (by omega_arith) (by simp only [contextBytes, slot, stride] at *; omega_arith)]; exact hv
   refine WP.seq (WP.mono (Context.call_ok w₂ (by omega_arith) hn hn48 hv₂ hm1 hodd)
     fun s₃ ⟨c₃, one₃, rr₃, O₃, R₃⟩ => ?_)
-  refine WP.seq (WP.mono (exponentiateP_ok c₃ hn48 he hen (by omega_arith) one₃ rr₃) fun s₄ ⟨c₄, V₄, O₄, R₄⟩ => ?_)
+  refine WP.seq (WP.mono (exponentiateP_ok c₃ hn48 he hen one₃ rr₃) fun s₄ ⟨c₄, V₄, O₄, R₄⟩ => ?_)
   refine WP.mono (loads_ok slots c₄.ws (slots_fit (by omega_arith)) slots_r12 slots_nodup) fun t ⟨L, R₅, M₅⟩ =>
     ⟨?_, ?_, fun r hr => ?_, ?_, ?_, ?_⟩
   · have k₃ : ∀ {d k : Nat}, (∀ r ∈ Context.callRanges n, d + 4 * k ≤ r.1 ∨ r.1 + r.2 ≤ d) → d + 4 * k ≤ 2 ^ 64 →
@@ -3015,7 +3129,8 @@ theorem body_ok {s : State} {base : Addr} {size n e m : Nat} (E : Entry s base s
       away (by omega_arith) (by omega_arith), away (by omega_arith) (by omega_arith)]
   · have O₂' : Outs base (scratch n) s.mem s₂.mem := by rw [← u₁.mem]; exact outs_within O₂ (words_scratch n)
     rw [M₅]
-    exact (O₂'.trans (outs_within O₃ (setup_scratch hn))).trans (outs_within O₄ (scratchP_scratch hn))
+    exact (O₂'.trans (outs_within O₃ (setup_scratch hn))).trans (outs_within O₄ fun r hr => (List.mem_cons.mp hr).elim
+      (fun h => ⟨(0, 64), List.mem_cons_self .., by subst h; decide⟩) (scratchP_scratch hn r))
   · rcases slots_or r hr with rfl | hr
     · rw [R₅.gpr _ (by decide), R₄.gpr _ (by decide), R₃.gpr _ (by decide), R₂.gpr _ (by decide), u₁.other _ (by decide)]
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
@@ -3024,7 +3139,7 @@ theorem body_ok {s : State} {base : Addr} {size n e m : Nat} (E : Entry s base s
     simp only at hw
     rw [L x hx,
       outs_readW O₄ (by
-        simp only [scratchP, base2S, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+        simp only [scratchP, base2S, linkRange, LINK, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
           and_true, slot, stride]
         omega_arith) (by omega_arith),
       outs_readW O₃ (by
@@ -3087,36 +3202,32 @@ theorem body2_ok {s : State} {base : Addr} {size n e m b1 b2 k : Nat} (E : Entry
     fun s₄ I => ?_))
   obtain ⟨P1, P2, Y, Q1, Q2⟩ := I.value
   have sm := c₃.small
-  obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by omega_arith
   obtain one₄ : val32 s₄.mem base (slot n 6) (2 * n) = 1 := by
     rw [exponentRanges2_slot I.mem (.inr (.inl rfl)) (Nat.le_refl _) sm, m₃,
       away (sb 6 (by decide)).1 (sb 6 (by decide)).2, hone]
-  refine WP.mono (context_mul_ok I.context (o := 9) (a := 9) (b := 6) (by decide) (by decide) (by decide)
-    (by rw [one₄]; exact hm1)) fun s₅ ⟨c₅, K₅, lt₅, V₅⟩ => ?_
+  refine WP.mono (lastC_ok I.context one₄ Y) fun s₅ ⟨c₅, V₅, K₅, R₅, _, M₅⟩ => ?_
   refine WP.mono (loads_ok slots c₅.ws (slots_fit (by omega_arith)) slots_r12 slots_nodup) fun t ⟨L, R₆, M₆⟩ =>
     ⟨⟨P1, P2, ?_, ?_, ?_⟩, ?_, fun r hr => ?_, ?_, ?_, ?_⟩
-  · have v := VG.Proof.Dsa.mont_decode (A := val32 s₄.mem base (slot n 9) (2 * n))
-      (out := val32 s₅.mem base (slot n 9) (2 * n)) c₃.coprime (by rw [Y, Nat.mod_mod]) (by rw [V₅, one₄])
-    rw [M₆, ← v, Nat.mod_eq_of_lt lt₅]
+  · rw [M₆, V₅]
   · have e11 : val32 s₅.mem base (slot n 11) e = val32 s₄.mem base (slot n 11) e :=
-      K₅.val32 (by decide) hen (by decide) (by omega_arith) (.inl (by decide)) nw'
+      M₅ _ _ (by decide) hen (by decide) (by decide) (by decide)
     rw [M₆, e11, Q1, m₃, away (sb 11 (by decide)).1 (by have := (sb 11 (by decide)).2; omega_arith)]
   · have e29 : val32 s₅.mem base (slot n 29) e = val32 s₄.mem base (slot n 29) e :=
-      K₅.val32 (by decide) hen (by decide) (by omega_arith) (.inl (by decide)) nw'
+      M₅ _ _ (by decide) hen (by decide) (by decide) (by decide)
     rw [M₆, e29, Q2, m₃, away (sb 29 (by decide)).1 (by have := (sb 29 (by decide)).2; omega_arith)]
   · have O₂' : Outs base (scratch n) s.mem s₂.mem := by rw [← u₁.mem]; exact outs_within O₂ (words_scratch n)
     rw [M₆]
     exact ((O₂'.trans (by rw [← m₃]; exact outs_within I.mem (exponent2_scratch n)))).trans
-      (outs_within K₅.mem (opRanges9_scratch n))
+      (outs_within (exponentRanges2_wider K₅) (exponent2_scratch n))
   · rcases slots_or r hr with rfl | hr
-    · rw [R₆.gpr _ (by decide), K₅.rest.gpr _ (by decide), I.rest.gpr _ (by decide), u₃.other _ (by decide), R₂.gpr _ (by decide), u₁.other _ (by decide)]
+    · rw [R₆.gpr _ (by decide), R₅.gpr _ (by decide), I.rest.gpr _ (by decide), u₃.other _ (by decide), R₂.gpr _ (by decide), u₁.other _ (by decide)]
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
     have hx12 := slots_r12 x hx
     have hw := slots_words _ (List.mem_map_of_mem (f := fun x => (x.2, 4)) hx)
     simp only at hw
     rw [L x hx,
-      outs_readW K₅.mem (by
-        simp only [opRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+      outs_readW K₅ (by
+        simp only [exponentRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
           and_true, slot, stride]
         omega_arith) (by omega_arith),
       outs_readW I.mem (by
@@ -3124,9 +3235,9 @@ theorem body2_ok {s : State} {base : Addr} {size n e m b1 b2 k : Nat} (E : Entry
           and_true, slot, stride]
         omega_arith) (by omega_arith),
       m₃, S₂ x hx, u₁.other _ hx12]
-  · rw [R₆.sp, K₅.rest.sp, I.rest.sp, u₃.sp, R₂.sp, u₁.sp]
-  · rw [R₆.rd, K₅.rest.rd, I.rest.rd, u₃.rd, R₂.rd, u₁.rd]
-  · rw [R₆.wr, K₅.rest.wr, I.rest.wr, u₃.wr, R₂.wr, u₁.wr]
+  · rw [R₆.sp, R₅.sp, I.rest.sp, u₃.sp, R₂.sp, u₁.sp]
+  · rw [R₆.rd, R₅.rd, I.rest.rd, u₃.rd, R₂.rd, u₁.rd]
+  · rw [R₆.wr, R₅.wr, I.rest.wr, u₃.wr, R₂.wr, u₁.wr]
 
 /-! ## The function -/
 
@@ -3345,21 +3456,17 @@ theorem bodyT_ok {s : State} {base : Addr} {size n m : Nat} (E : Entry s base si
   obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by omega_arith
   refine WP.seq (WP.mono (table2_ok c₂ (by rw [away (by decide) (Nat.le_refl _)]; exact hone)
     (by rw [away (by decide) (Nat.le_refl _)]; exact hr2)) fun s₃ ⟨c₃, T₃, Kp₃, O₃, R₃⟩ => ?_)
-  obtain one₃ : val32 s₃.mem base (slot n 6) (2 * n) = 1 := by
-    rw [Kp₃ 6 (2 * n) (by decide) (Nat.le_refl _), away (by decide) (Nat.le_refl _), hone]
-  obtain rr₃ : val32 s₃.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m := by
-    rw [Kp₃ 7 (2 * n) (by decide) (Nat.le_refl _), away (by decide) (Nat.le_refl _), hr2]
-  refine WP.seq (WP.mono (context_mul_ok c₃ (o := 9) (a := 7) (b := 6) (by decide) (by decide) (by decide)
-    (by rw [one₃]; exact hm1)) fun s₄ ⟨c₄, K₄, lt₄, V₄⟩ => ?_)
-  obtain Y₄ : val32 s₄.mem base (slot n 9) (2 * n) = 2 ^ (64 * n) % m :=
-    mont_one c₂.coprime lt₄ (by rw [V₄, one₃, rr₃, Nat.mul_one, Nat.mod_mod])
+  refine WP.seq (WP.mono (oneC_ok c₃ ((T₃ 0 (by decide)).trans (by rw [tabv_zero, Nat.one_mul])))
+    fun s₄ ⟨c₄, Y₄, K₄, R₄, M₄⟩ => ?_)
   have keep₄ : ∀ (i q : Nat), ((6 ≤ i ∧ i < 9) ∨ i = 11 ∨ (28 ≤ i ∧ i < 30)) → i ≠ 9 → q ≤ 2 * n →
       val32 s₄.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun i q hi h9 hq => by
-    rw [K₄.val32 (by omega_arith) hq h9 (by omega_arith) (.inl (by omega_arith)) nw', Kp₃ i q hi hq,
+    rw [M₄ i q (by omega_arith) hq h9, Kp₃ i q hi hq,
       away (by omega_arith) hq]
+  have O₄ : Outs base (exponentRanges n) s₃.mem s₄.mem :=
+    exponentRanges_of K₄ (by decide) (by decide) (by simp only [stride]; omega_arith)
   have hdr : ∀ {d : Nat}, d + 4 ≤ 44 → s₄.mem.readW (off base d) 32 = s₂.mem.readW (off base d) 32 := fun hd => by
-    rw [outs_readW K₄.mem (by
-        simp only [opRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+    rw [outs_readW O₄ (by
+        simp only [exponentRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
           and_true, slot, stride]
         omega_arith) (by omega_arith),
       outs_readW O₃ (by
@@ -3368,7 +3475,7 @@ theorem bodyT_ok {s : State} {base : Addr} {size n m : Nat} (E : Entry s base si
         omega_arith) (by omega_arith)]
   refine WP.mono (loads_ok slots c₄.ws (slots_fit (by omega_arith)) slots_r12 slots_nodup) fun t ⟨L, R₅, M₅⟩ =>
     ⟨⟨fun j hj => ?_, ?_, ?_⟩, ⟨fun i q hi hq => ?_, ?_, ?_⟩, ?_, fun r hr => ?_, ?_, ?_, ?_⟩
-  · rw [M₅, K₄.val32 (by omega_arith) (Nat.le_refl _) (by omega_arith) (by omega_arith) (.inl (by omega_arith)) nw',
+  · rw [M₅, M₄ _ _ (by omega_arith) (Nat.le_refl _) (by omega_arith),
       ← away (i := 8) (by decide) (Nat.le_refl _), ← away (i := 28) (by decide) (Nat.le_refl _)]
     exact T₃ j hj
   · rw [M₅]; exact Y₄
@@ -3379,8 +3486,8 @@ theorem bodyT_ok {s : State} {base : Addr} {size n m : Nat} (E : Entry s base si
   · rw [M₅]; exact c₄.modulus.trans hv.symm
   · rw [M₅]
     unfold w32
-    rw [outs_readW K₄.mem (by
-        simp only [opRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+    rw [outs_readW O₄ (by
+        simp only [exponentRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
           and_true, slot, stride, invO]
         omega_arith) (by simp only [invO]; omega_arith),
       outs_readW O₃ (by
@@ -3390,16 +3497,16 @@ theorem bodyT_ok {s : State} {base : Addr} {size n m : Nat} (E : Entry s base si
     exact inv₂
   · have O₂' : Outs base (scratch n) s.mem s₂.mem := by rw [← u₁.mem]; exact outs_within O₂ (words_scratch n)
     rw [M₅]
-    exact (O₂'.trans (outs_within O₃ (exponent2_scratch n))).trans (outs_within K₄.mem (opRanges9_scratch n))
+    exact (O₂'.trans (outs_within O₃ (exponent2_scratch n))).trans (outs_within (exponentRanges2_wider O₄) (exponent2_scratch n))
   · rcases slots_or r hr with rfl | hr
-    · rw [R₅.gpr _ (by decide), K₄.rest.gpr _ (by decide), R₃.gpr _ (by decide), R₂.gpr _ (by decide), u₁.other _ (by decide)]
+    · rw [R₅.gpr _ (by decide), R₄.gpr _ (by decide), R₃.gpr _ (by decide), R₂.gpr _ (by decide), u₁.other _ (by decide)]
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
     have hw := slots_words _ (List.mem_map_of_mem (f := fun x => (x.2, 4)) hx)
     simp only at hw
     rw [L x hx, hdr (by omega_arith), S₂ x hx, u₁.other _ (slots_r12 x hx)]
-  · rw [R₅.sp, K₄.rest.sp, R₃.sp, R₂.sp, u₁.sp]
-  · rw [R₅.rd, K₄.rest.rd, R₃.rd, R₂.rd, u₁.rd]
-  · rw [R₅.wr, K₄.rest.wr, R₃.wr, R₂.wr, u₁.wr]
+  · rw [R₅.sp, R₄.sp, R₃.sp, R₂.sp, u₁.sp]
+  · rw [R₅.rd, R₄.rd, R₃.rd, R₂.rd, u₁.rd]
+  · rw [R₅.wr, R₄.wr, R₃.wr, R₂.wr, u₁.wr]
 
 /-- The table function's contract: the context at `r0` (its modulus, `m'`, `R² mod m` and one),
 and the bases in slots 8 and 28. -/
@@ -3432,19 +3539,10 @@ theorem tabK_correct {n : Nat} (hn : 0 < n) (hn48 : n ≤ 48) (s : State) (h : (
 theorem tabK_ct (n : Nat) :
     ConstantTime isa (tabK n).pre (tabK n).pub (bodyT umaal n) := by
   have H : RelCT isa (VG.Arm.Taint.Agree (VG.Arm.Taint.ofRegs [.r0])) (bodyT umaal n) (fun _ _ => True) := by
-    obtain ⟨h₁, H₁⟩ := mul_check (umaal := umaal) false
-    obtain ⟨h₀, H₀⟩ := mulC_check (umaal := umaal)
-    obtain ⟨h₂, H₂⟩ := tableFill_check (umaal := umaal) n tableOps
-    unfold bodyT table2
+    unfold bodyT
     refine RelCT.seq (relCT_of_check (τ := VG.Arm.Taint.ofRegs [.r0]) (σ := wsT false)
       (h := .block []) (by decide)) ?_
-    refine RelCT.seq (relCT_of_check (σ := wsT false)
-      (h := .seq (wsT false) h₀ (.seq (wsT false) h₀ (.seq (wsT false) h₀ h₂)))
-      (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _) H₀)
-        (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _) H₀)
-          (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _) H₀) H₂)))) ?_
-    refine RelCT.seq (relCT_of_check (σ := wsT false) (h := h₁)
-      (check_erased_map (mul_eraseOff ..) (wsT_noBase _) H₁)) ?_
+    refine RelCT.seq (table2_relCT n) (RelCT.seq (oneC_relCT n) ?_)
     exact (relCT_of_check (τ := wsT false) (σ := VG.Arm.Taint.ofRegs []) (h := .block [])
       (by decide)).mono (fun _ _ h => h) fun _ _ _ => trivial
   refine SameTrace.constantTime fun s₁ s₂ _ _ E0 => ?_
