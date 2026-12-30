@@ -16,9 +16,10 @@ eight on the stack, with the hash function of the table `hash` (of the
 interface `MdHash`, `Spec/MdHashTable.lean`) and MGF1 over that of the table
 `mgf1` (of the interface `MdHash`, `Spec/MdHashTable.lean`), which it calls
 through the tables (`tcall`), with `vg_rsa_public_precomputed_checked`. The
-index of `hash`'s hash function (its word 5) selects the code for that hash
-function's family (`byFam`): its block, hash value and length field, with the
-code that writes the length field (`shapeOf`). The digest length, all else the
+index of `hash`'s hash function (its word 5) selects the code that depends on
+that hash function's family (`byFam`), which is only `ctHash` below: its block,
+hash value and length field, with the code that writes the length field
+(`shapeOf`). The digest length, all else the
 code uses of the hash function, it loads from `hash` (its word 6) on entry,
 and keeps as `dbLen`, from which it computes it again where it needs it
 (`hLenTo`).
@@ -372,30 +373,6 @@ def cmpH (o : Nat) : Prog isa :=
         .addi .r4 .r4 1, .addi .r5 .r5 1, .subi .r6 .r6 1]) (.nonzero .d .r6))
       (.block [.subi .r3 .r24 1, .lsr .d .r3 .r3 63]))
 
-/-- The salt's hash and the result: by the public salt-length mode. -/
-def finish : Prog isa :=
-  .ite (.zero .d .r20)
-    (.seq (mPrefix 8) (.seq copySalt (.seq (hashFixed f hArg hLenTo) (cmpH oDig))))
-    (.seq (mPrefix 2048) (.seq copyDb (.seq shift (.seq (ctHash P f hArg) (cmpH oDig)))))
-
-/-! ## The function -/
-
-/-- After the checks. -/
-def verifyMain : Prog isa :=
-  .seq (.block pubArgs) (.seq Impl.RsaPkcs1Sig.PPC64LE.pubCall (.seq (.block acc0)
-  (.seq (.block dbArgs) (.seq (mgfXorT g gArg) (.seq (.block clearTop) (.seq scan
-  (.seq (.block posCheck) (.seq lenCheck (finish P f)))))))))
-
-/-- The checks, then `verifyMain`. -/
-def checks : Prog isa :=
-  .ite (.zero .d .r9) fail
-    (.seq (.block chkEm) (.ite (.nonzero .d .r3) fail
-      (.seq expLen (.seq (.block chkSalt) (.ite (.nonzero .d .r3) fail (verifyMain P f g))))))
-
-/-- The frame's body, for the hash function's sizes. -/
-def body : Prog isa :=
-  .seq (.block (tword .r11 hArg 6)) <| .seq (.block (Impl.RsaOaep.PPC64LE.save ++ prologue)) (.seq (checks P f g) (.block Impl.RsaOaep.PPC64LE.restore))
-
 /-- `b` of the Merkle–Damgård parameters of the hash function of index `r11`
 (`r12` is written): MD5's for 0, SHA-1's for 1, SHA-256's for 2 and 3
 (`r11 >> 2 = 0`), SHA-512's for the rest. -/
@@ -404,15 +381,38 @@ def byFam (b : Params → Prog isa) : Prog isa :=
     (.seq (.block [.subi .r12 .r11 1]) (.ite (.zero .d .r12) (b (shapeOf 1).2)
       (.seq (.block [.lsr .d .r12 .r11 2]) (.ite (.zero .d .r12) (b (shapeOf 3).2) (b (shapeOf 5).2))))))
 
-/-- The index of the table `hash`'s hash function (its word 5) to `r11`,
-then the frame's body for its family's parameters. -/
-def verifyBody : Prog isa :=
-  .seq (.block (tword .r11 hArg 5)) (byFam fun P => body P f g)
+/-- `ctHash` for the hash function of the table `hash`, by the table's index
+(its word 5). -/
+def famHash : Prog isa := .seq (.block (tword .r11 hArg 5)) (byFam fun P => ctHash P f hArg)
+
+/-- The salt's hash and the result: by the public salt-length mode. -/
+def finish : Prog isa :=
+  .ite (.zero .d .r20)
+    (.seq (mPrefix 8) (.seq copySalt (.seq (hashFixed f hArg hLenTo) (cmpH oDig))))
+    (.seq (mPrefix 2048) (.seq copyDb (.seq shift (.seq (famHash f) (cmpH oDig)))))
+
+/-! ## The function -/
+
+/-- After the checks. -/
+def verifyMain : Prog isa :=
+  .seq (.block pubArgs) (.seq Impl.RsaPkcs1Sig.PPC64LE.pubCall (.seq (.block acc0)
+  (.seq (.block dbArgs) (.seq (mgfXorT g gArg) (.seq (.block clearTop) (.seq scan
+  (.seq (.block posCheck) (.seq lenCheck (finish f)))))))))
+
+/-- The checks, then `verifyMain`. -/
+def checks : Prog isa :=
+  .ite (.zero .d .r9) fail
+    (.seq (.block chkEm) (.ite (.nonzero .d .r3) fail
+      (.seq expLen (.seq (.block chkSalt) (.ite (.nonzero .d .r3) fail (verifyMain f g))))))
+
+/-- The frame's body. -/
+def body : Prog isa :=
+  .seq (.block (tword .r11 hArg 6)) <| .seq (.block (Impl.RsaOaep.PPC64LE.save ++ prologue)) (.seq (checks f g) (.block Impl.RsaOaep.PPC64LE.restore))
 
 /-- `vg_rsa_pss_verify_precomputed`, with the hash function the table that
 is its stack argument 6 (`hash`) and MGF1's the table that is its stack
 argument 7 (`mgf1`). -/
 def verifyPrecomputed : Prog isa :=
-  .frame (.alloc Impl.RsaOaep.PPC64LE.frameBytes) (verifyBody f g) (.free Impl.RsaOaep.PPC64LE.frameBytes)
+  .frame (.alloc Impl.RsaOaep.PPC64LE.frameBytes) (body f g) (.free Impl.RsaOaep.PPC64LE.frameBytes)
 
 end VG.Impl.RsaPss.PPC64LE
