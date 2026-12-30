@@ -29,12 +29,11 @@ frame on entry (`saveArgs`) and reads wherever it needs them, as the lengths
 and counts it passes (all public). Nothing in the code depends on the hash
 function but those two words and the table's functions.
 
-Each HMAC is `init` with the key `K` (`D` bytes, in the frame) or the states
-for `K` restored (`restore`, from a copy `save` made after an earlier
-`init` with the same `K`), the inner state updated with `V` (`D` bytes, in
-the frame), then with the message `b ‖ d ‖ h` or `b` (`msg`, in `scratch`,
-its length the curve's), and `finalize`, which writes the MAC to `K` or `V`
-in the frame, with the count `B + D + len`.
+Each HMAC is `init` with the key `K` (`D` bytes, in the frame), the inner
+state updated with `V` (`D` bytes, in the frame), then, for a new `K`, with
+the message `b ‖ d ‖ h` or `b` (in `scratch`, its length in the frame), and
+`finalize`, which writes the MAC to `K` or `V` in the frame, with the count
+`B + D`, plus the message's length.
 
 The digest's leftmost `min(D, Q)` bytes, after `Q - min(D, Q)` zero bytes,
 are `X` (`prepX`, by a byte loop, `copyLoop`, the minimum chosen without a
@@ -60,24 +59,28 @@ a frame of `frameBytes` bytes is allocated: above its 32-byte header, `K` and
 `V` (64 bytes each, of which the first `D` are used), the length of `T`, the
 number of candidates left, the pointers `scratch`, `digest`, `d` and `out`,
 `D`, `B` and the table's address; then `h` (72 bytes, unless `big`), `X`,
-`core`'s digest if `big` (72 bytes each), and `T` (136 bytes). The calls use
-only `scratch`, which `core` overwrites entirely, and the 96 bytes of stack
-below the frame (word 0 of the table would use 144 for a key longer than a
-block, which it is never given, and the contract reserves them); `K`, `V` and everything above the table's address are
+`core`'s digest if `big` (72 bytes each), `T` (136 bytes) and the message's
+length. The calls use only `scratch`, which `core` overwrites entirely, and
+the 96 bytes of stack below the frame (word 0 of the table would use 144 for
+a key longer than a block, which it is never given, and the contract
+reserves them); `K`, `V` and everything above the table's address are
 cleared before the frame is freed. In `scratch`: HMAC's inner and outer
 streaming states (192 bytes each), the working space of the table's
-functions, the message, the words of a shift, and the copy of the states
-for `K`.
+functions, the message, and the words of a shift.
 
 1. `X`; `h` (`reduce`, or `prepC`); `V = 0x01…`, `K = 0x00…`.
-2. Steps d to g: `K = HMAC_K(V ‖ 0x00 ‖ d ‖ h)`, `V = HMAC_K(V)`,
-   `K = HMAC_K(V ‖ 0x01 ‖ d ‖ h)`, `V = HMAC_K(V)`.
-3. At most `tries` times: the candidate `k` (`cand`) and
-   `core(out, d, digest, k, scratch)`; if it failed and candidates are left,
-   `K = HMAC_K(V ‖ 0x00)`, `V = HMAC_K(V)` and again. Whether to go on, in
-   `r12`, is computed without branches from the low bit of `core`'s result,
-   so that the code branches only on it: the number of candidates tried is
-   all it reveals.
+2. The message `0x00 ‖ d ‖ h`, of step d.
+3. A loop (`step`), whose every turn starts with the only copy of
+   `K = HMAC_K(V ‖ message)`, `V = HMAC_K(V)` (`rekey`): steps d and e in the
+   first turn, f and g in the second, h.3 in the others. The first turn only
+   makes the next message, `0x01 ‖ d ‖ h` (`next`), the byte alone, as `d ‖ h`
+   is still there. Every other one then tries a candidate, at most `tries` in
+   all (`tryOne`): the candidate `k` (`cand`) and `core(out, d, digest, k,
+   scratch)`; if it failed and candidates are left, the next message is
+   `0x00`. Whether to go on, in `r12`, is computed without branches from the
+   low bit of `core`'s result, so that the code branches only on it: the
+   number of candidates tried is all it reveals. Which turn it is is public:
+   the first is told apart by a zero where `T`'s length goes.
 
 `core` writes the signature or zeros to `out`, and its result is ours.
 
@@ -99,7 +102,7 @@ open VG.Impl.RsaOaep.PPC64LE (Fns copyLoop zeroLoop)
 /-! Where things are in the frame. -/
 def fK : Nat := 32
 def fV : Nat := 96
-/-- The length of `T`. -/
+/-- The length of `T`; before a turn of the loop, zero for its first turn only. -/
 def fTlen : Nat := 160
 def fCnt : Nat := 168
 def fScratch : Nat := 176
@@ -119,6 +122,8 @@ def fX : Nat := 304
 def fXc : Nat := 376
 /-- The candidate `T` (136 bytes). -/
 def fT : Nat := 448
+/-- The length of the message. -/
+def fMlen : Nat := 584
 /-- The frame's size, a multiple of 16. -/
 def frameBytes : Nat := 592
 
@@ -129,8 +134,6 @@ def sWork : Nat := 384
 def sMsg : Nat := 2256
 /-- The words of a conversion, if `big`. -/
 def sSlot : Nat := 2560
-/-- A copy of HMAC's two states just after `init`, for the key `K`. -/
-def sSave : Nat := 3072
 
 /-- What the code needs of a curve. -/
 structure Cfg where
@@ -162,9 +165,6 @@ def fHo : Nat := if c.big then fX else fH
 /-- Where `core` reads its digest in the frame. -/
 def fDg : Nat := if c.big then fXc else fX
 
-/-- `r12 ← scratch`, with the frame in `r11`. -/
-def scrBase : List Instr := [.addSp .r11 0, .load .d .r12 .r11 fScratch]
-
 /-! ## HMAC through the table -/
 
 /-- The indirect call of the table's function `j`, among `ts`, with the
@@ -189,17 +189,19 @@ def updVArgs : List Instr :=
   argBase ++ [.load .d .r4 .r11 fBl, .addSp .r5 fV, .load .d .r6 .r11 fDl, .addi .r7 .r3 sWork]
 
 /-- The arguments of the streaming `update` with the message: the inner
-state, the `B + D` bytes it holds, the message's `len` bytes, the working
+state, the `B + D` bytes it holds, the message and its length, the working
 space. -/
-def updMArgs (len : Nat) : List Instr :=
-  argBase ++ [.load .d .r4 .r11 fBl, .load .d .r6 .r11 fDl, .add .r4 .r4 .r6, .addi .r5 .r3 sMsg, .li .r6 len,
-    .addi .r7 .r3 sWork]
+def updMArgs : List Instr :=
+  argBase ++ [.load .d .r4 .r11 fBl, .load .d .r6 .r11 fDl, .add .r4 .r4 .r6, .addi .r5 .r3 sMsg,
+    .load .d .r6 .r11 fMlen, .addi .r7 .r3 sWork]
 
-/-- The arguments of HMAC's `finalize`: the states, the `B + D + len` bytes
-the inner one holds, the MAC's place in the frame, the working space. -/
-def finArgs (len dst : Nat) : List Instr :=
-  argBase ++ [.addi .r4 .r3 sOuter, .load .d .r5 .r11 fBl, .load .d .r6 .r11 fDl, .add .r5 .r5 .r6,
-    .addi .r5 .r5 len, .addSp .r6 dst, .addi .r7 .r3 sWork]
+/-- The arguments of HMAC's `finalize`: the states, the `B + D` bytes the
+inner one holds, and the message's if `m`, the MAC's place in the frame, the
+working space. -/
+def finArgs (m : Bool) (dst : Nat) : List Instr :=
+  argBase ++ ([.addi .r4 .r3 sOuter, .load .d .r5 .r11 fBl, .load .d .r6 .r11 fDl, .add .r5 .r5 .r6] ++
+    ((if m then [.load .d .r6 .r11 fMlen, .add .r5 .r5 .r6] else []) ++
+      ([.addSp .r6 dst, .addi .r7 .r3 sWork] : List Instr)))
 
 /-- HMAC's states for `K`, by `init`. -/
 def initK : Prog isa := .seq (.block initArgs) (tcall 0 c.f.init)
@@ -207,36 +209,20 @@ def initK : Prog isa := .seq (.block initArgs) (tcall 0 c.f.init)
 /-- The inner state updated with `V`. -/
 def updV : Prog isa := .seq (.block updVArgs) (tcall 1 c.f.upd)
 
-/-- The inner state updated with the message's `len` bytes. -/
-def updM (len : Nat) : Prog isa := .seq (.block (updMArgs len)) (tcall 1 c.f.upd)
+/-- The inner state updated with the message. -/
+def updM : Prog isa := .seq (.block updMArgs) (tcall 1 c.f.upd)
 
-/-- The MAC, of `D + len` bytes of text, to the frame at `dst`. -/
-def fin (len dst : Nat) : Prog isa := .seq (.block (finArgs len dst)) (tcall 2 c.f.fin)
+/-- The MAC, of `V` and the message if `m`, to the frame at `dst`. -/
+def fin (m : Bool) (dst : Nat) : Prog isa := .seq (.block (finArgs m dst)) (tcall 2 c.f.fin)
 
-/-- The arguments of the copy of HMAC's two states (384 bytes) from
-`scratch + sInner` to `scratch + sSave` (`toSave`) or back, with `scratch`
-loaded into `r12`: the source in `r4`, the destination in `r5`, the length
-in `r6`. -/
-def copyArgs (toSave : Bool) : List Instr :=
-  scrBase ++ (if toSave then [.addi .r4 .r12 sInner, .addi .r5 .r12 sSave]
-    else [.addi .r4 .r12 sSave, .addi .r5 .r12 sInner]) ++ [.li .r6 384]
+/-- `V = HMAC_K(V)`. -/
+def hmacV : Prog isa := .seq c.initK (.seq c.updV (c.fin false fV))
 
-/-- The states for `K` saved, a byte at a time. -/
-def save : Prog isa := .seq (.block (copyArgs true)) copyLoop
+/-- `K = HMAC_K(V ‖ message)`. -/
+def hmacK : Prog isa := .seq c.initK (.seq c.updV (.seq c.updM (c.fin true fK)))
 
-/-- The states for `K` restored from the copy, a byte at a time. -/
-def restore : Prog isa := .seq (.block (copyArgs false)) copyLoop
-
-/-- `V = HMAC_K(V)`, saving the states for `K`. -/
-def hmacVS : Prog isa := .seq c.initK (.seq save (.seq c.updV (c.fin 0 fV)))
-
-/-- `V = HMAC_K(V)`, from the saved states for `K`. -/
-def hmacVR : Prog isa := .seq restore (.seq c.updV (c.fin 0 fV))
-
-/-- `K = HMAC_K(V ‖ msg)`, for the message's `len` bytes, from the states
-for `K` by `init` (`fresh`) or restored. -/
-def hmacK (fresh : Bool) (len : Nat) : Prog isa :=
-  .seq (if fresh then c.initK else restore) (.seq c.updV (.seq (c.updM len) (c.fin len fK)))
+/-- `K = HMAC_K(V ‖ message)`, then `V = HMAC_K(V)` (steps d–e, f–g, h.3). -/
+def rekey : Prog isa := .seq c.hmacK c.hmacV
 
 /-- The pointers the messages need: the frame in `r11`, `scratch` in `r9`,
 `d` in `r10`. -/
@@ -266,16 +252,14 @@ def msg (b : Nat) (full : Bool) : List Instr :=
   ([.li .r8 b, .stb .r8 .r9 sMsg] : List Instr) ++
     (if full then copyN c.len .r10 0 .r9 (sMsg + 1) ++ copyN c.len .r11 c.fHo .r9 (sMsg + 1 + c.len) else [])
 
-/-- `K = HMAC_K(V ‖ b ‖ d ‖ h)`, then `V = HMAC_K(V)` (steps d–e, f–g), the
-states for the new `K` saved. Step d writes the message; step f only its
-first byte, `d ‖ h` kept since; for `b = 1` (step f), the states for `K`
-are the copy step e saved. -/
-def rekeyFull (b : Nat) : Prog isa :=
-  .seq (.block msgPtrs) (.seq (.block (c.msg b (b = 0))) (.seq (c.hmacK (b = 0) (1 + 2 * c.len)) c.hmacVS))
+/-- The length `len` of the message, `T`'s length `n` (zero before the
+loop's first turn only), and `r12 = 1`, to go on. -/
+def setNext (len n : Nat) : List Instr :=
+  [.addSp .r11 0, .li .r8 len, .store .d .r8 .r11 fMlen, .li .r8 n, .store .d .r8 .r11 fTlen, .li .r12 1]
 
-/-- `K = HMAC_K(V ‖ 0x00)`, then `V = HMAC_K(V)` (step h.3). -/
-def rekey : Prog isa :=
-  .seq (.block msgPtrs) (.seq (.block (c.msg 0 false)) (.seq (c.hmacK true 1) c.hmacVS))
+/-- The next turn's message, of `len` bytes: `b` (`‖ d ‖ h` written after it if `full`). -/
+def next (b : Nat) (full : Bool) (len n : Nat) : Prog isa :=
+  .seq (.block msgPtrs) (.seq (.block (c.msg b full)) (.block (setNext len n)))
 
 /-! ## Bytes, numbers and `h` -/
 
@@ -386,7 +370,7 @@ def tStep : List Instr :=
     .li .r10 c.len, .subc .r12 .r9 .r10, .sube .r12 .r12 .r12]
 
 /-- One `V` of the candidate: `V = HMAC_K(V)`, appended to `T`. -/
-def candStep : Prog isa := .seq c.hmacVR (.seq (.block keepArgs) (.seq copyLoop (.block c.tStep)))
+def candStep : Prog isa := .seq c.hmacV (.seq (.block keepArgs) (.seq copyLoop (.block c.tStep)))
 
 /-- If `big`: `T`'s first `Q` bytes shifted right by `sh` bits. -/
 def candTop : List Instr := if c.big then c.conv fT c.sh else []
@@ -408,20 +392,25 @@ def goOn : List Instr :=
   [.addSp .r11 0, .load .d .r9 .r11 fCnt, .subi .r9 .r9 1, .store .d .r9 .r11 fCnt,
     .li .r10 1, .logic .and .r8 .r3 .r10, .sub .r8 .r8 .r10, .logic .and .r12 .r8 .r9]
 
-/-- Go on. -/
-def again : List Instr := [.li .r12 1]
-
 /-- Stop. -/
 def stop : List Instr := [.li .r12 0]
 
 /-- One candidate: `cand`, `core` with it, then, if it failed and
-candidates are left, step h.3. -/
+candidates are left, step h.3's message. -/
 def tryOne : Prog isa :=
   .seq c.cand
   (.seq (.block c.coreArgs)
   (.seq (.call c.coreN c.coreC)
   (.seq (.block goOn)
-    (.ite (.nonzero .d .r12) (.seq c.rekey (.block again)) (.block stop)))))
+    (.ite (.nonzero .d .r12) (c.next 0 false 1 1) (.block stop)))))
+
+/-- Which turn it is: `r12` zero in the first. -/
+def turn : List Instr := [.addSp .r11 0, .load .d .r12 .r11 fTlen]
+
+/-- A turn of the loop: a new `K` and `V`, then a candidate, or, in the
+first, step f's message. -/
+def step : Prog isa :=
+  .seq c.rekey (.seq (.block turn) (.ite (.nonzero .d .r12) c.tryOne (c.next 1 false (1 + 2 * c.len) 1)))
 
 /-- `K` and `V`, and everything above the table's address, cleared, a byte
 at a time (`r3`, the result, kept). -/
@@ -440,11 +429,10 @@ def body : Prog isa :=
   (.seq c.prepX
   (.seq c.prepH
   (.seq initKV
-  (.seq (c.rekeyFull 0)
-  (.seq (c.rekeyFull 1)
+  (.seq (c.next 0 true (1 + 2 * c.len) 0)
   (.seq (.block c.initCnt)
-  (.seq (.loop c.tryOne (.nonzero .d .r12))
-    wipe)))))))
+  (.seq (.loop c.step (.nonzero .d .r12))
+    wipe))))))
 
 /-- `vg_ecdsa_<curve>_sign`. -/
 def sign : Prog isa :=

@@ -2139,6 +2139,16 @@ vg_ecdsa_brainpoolp512r1_sign:
 	lwz %r8, 292(%r11)
 	stw %r8, 2381(%r9)
 	addi %r11, %r1, 0
+	li %r8, 129
+	std %r8, 584(%r11)
+	li %r8, 0
+	std %r8, 160(%r11)
+	li %r12, 1
+	li %r9, 128
+	addi %r11, %r1, 0
+	std %r9, 168(%r11)
+23:
+	addi %r11, %r1, 0
 	ld %r3, 176(%r11)
 	addi %r4, %r3, 192
 	addi %r5, %r1, 32
@@ -2164,7 +2174,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	ld %r6, 208(%r11)
 	add %r4, %r4, %r6
 	addi %r5, %r3, 2256
-	li %r6, 129
+	ld %r6, 584(%r11)
 	addi %r7, %r3, 384
 	ld %r12, 224(%r11)
 	ld %r12, 8(%r12)
@@ -2176,7 +2186,8 @@ vg_ecdsa_brainpoolp512r1_sign:
 	ld %r5, 216(%r11)
 	ld %r6, 208(%r11)
 	add %r5, %r5, %r6
-	addi %r5, %r5, 129
+	ld %r6, 584(%r11)
+	add %r5, %r5, %r6
 	addi %r6, %r1, 32
 	addi %r7, %r3, 384
 	ld %r12, 224(%r11)
@@ -2194,19 +2205,6 @@ vg_ecdsa_brainpoolp512r1_sign:
 	mtctr %r12
 	bctrl
 	addi %r11, %r1, 0
-	ld %r12, 176(%r11)
-	addi %r4, %r12, 0
-	addi %r5, %r12, 3072
-	li %r6, 384
-23:
-	lbz %r7, 0(%r4)
-	stb %r7, 0(%r5)
-	addi %r4, %r4, 1
-	addi %r5, %r5, 1
-	addi %r6, %r6, -1
-	cmpldi %cr0, %r6, 0
-	bne %cr0, 23b
-	addi %r11, %r1, 0
 	ld %r3, 176(%r11)
 	ld %r4, 216(%r11)
 	addi %r5, %r1, 96
@@ -2222,66 +2220,33 @@ vg_ecdsa_brainpoolp512r1_sign:
 	ld %r5, 216(%r11)
 	ld %r6, 208(%r11)
 	add %r5, %r5, %r6
-	addi %r5, %r5, 0
 	addi %r6, %r1, 96
 	addi %r7, %r3, 384
 	ld %r12, 224(%r11)
 	ld %r12, 16(%r12)
 	mtctr %r12
 	bctrl
+	addi %r11, %r1, 0
+	ld %r12, 160(%r11)
+	cmpldi %cr0, %r12, 0
+	bne %cr0, 24f
 	addi %r11, %r1, 0
 	ld %r9, 176(%r11)
 	ld %r10, 192(%r11)
 	li %r8, 1
 	stb %r8, 2256(%r9)
 	addi %r11, %r1, 0
-	ld %r12, 176(%r11)
-	addi %r4, %r12, 3072
-	addi %r5, %r12, 0
-	li %r6, 384
+	li %r8, 129
+	std %r8, 584(%r11)
+	li %r8, 1
+	std %r8, 160(%r11)
+	li %r12, 1
+	b 25f
 24:
-	lbz %r7, 0(%r4)
-	stb %r7, 0(%r5)
-	addi %r4, %r4, 1
-	addi %r5, %r5, 1
-	addi %r6, %r6, -1
-	cmpldi %cr0, %r6, 0
-	bne %cr0, 24b
+	li %r9, 0
 	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	ld %r4, 216(%r11)
-	addi %r5, %r1, 96
-	ld %r6, 208(%r11)
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 8(%r12)
-	mtctr %r12
-	bctrl
-	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	ld %r4, 216(%r11)
-	ld %r6, 208(%r11)
-	add %r4, %r4, %r6
-	addi %r5, %r3, 2256
-	li %r6, 129
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 8(%r12)
-	mtctr %r12
-	bctrl
-	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	addi %r4, %r3, 192
-	ld %r5, 216(%r11)
-	ld %r6, 208(%r11)
-	add %r5, %r5, %r6
-	addi %r5, %r5, 129
-	addi %r6, %r1, 32
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 16(%r12)
-	mtctr %r12
-	bctrl
+	std %r9, 160(%r11)
+26:
 	addi %r11, %r1, 0
 	ld %r3, 176(%r11)
 	addi %r4, %r3, 192
@@ -2293,19 +2258,6 @@ vg_ecdsa_brainpoolp512r1_sign:
 	mtctr %r12
 	bctrl
 	addi %r11, %r1, 0
-	ld %r12, 176(%r11)
-	addi %r4, %r12, 0
-	addi %r5, %r12, 3072
-	li %r6, 384
-25:
-	lbz %r7, 0(%r4)
-	stb %r7, 0(%r5)
-	addi %r4, %r4, 1
-	addi %r5, %r5, 1
-	addi %r6, %r6, -1
-	cmpldi %cr0, %r6, 0
-	bne %cr0, 25b
-	addi %r11, %r1, 0
 	ld %r3, 176(%r11)
 	ld %r4, 216(%r11)
 	addi %r5, %r1, 96
@@ -2321,51 +2273,6 @@ vg_ecdsa_brainpoolp512r1_sign:
 	ld %r5, 216(%r11)
 	ld %r6, 208(%r11)
 	add %r5, %r5, %r6
-	addi %r5, %r5, 0
-	addi %r6, %r1, 96
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 16(%r12)
-	mtctr %r12
-	bctrl
-	li %r9, 128
-	addi %r11, %r1, 0
-	std %r9, 168(%r11)
-26:
-	li %r9, 0
-	addi %r11, %r1, 0
-	std %r9, 160(%r11)
-27:
-	addi %r11, %r1, 0
-	ld %r12, 176(%r11)
-	addi %r4, %r12, 3072
-	addi %r5, %r12, 0
-	li %r6, 384
-28:
-	lbz %r7, 0(%r4)
-	stb %r7, 0(%r5)
-	addi %r4, %r4, 1
-	addi %r5, %r5, 1
-	addi %r6, %r6, -1
-	cmpldi %cr0, %r6, 0
-	bne %cr0, 28b
-	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	ld %r4, 216(%r11)
-	addi %r5, %r1, 96
-	ld %r6, 208(%r11)
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 8(%r12)
-	mtctr %r12
-	bctrl
-	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	addi %r4, %r3, 192
-	ld %r5, 216(%r11)
-	ld %r6, 208(%r11)
-	add %r5, %r5, %r6
-	addi %r5, %r5, 0
 	addi %r6, %r1, 96
 	addi %r7, %r3, 384
 	ld %r12, 224(%r11)
@@ -2378,14 +2285,14 @@ vg_ecdsa_brainpoolp512r1_sign:
 	ld %r9, 160(%r11)
 	add %r5, %r5, %r9
 	ld %r6, 208(%r11)
-29:
+27:
 	lbz %r7, 0(%r4)
 	stb %r7, 0(%r5)
 	addi %r4, %r4, 1
 	addi %r5, %r5, 1
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 29b
+	bne %cr0, 27b
 	addi %r11, %r1, 0
 	ld %r9, 160(%r11)
 	ld %r10, 208(%r11)
@@ -2395,7 +2302,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	subfc %r12, %r10, %r9
 	subfe %r12, %r12, %r12
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 27b
+	bne %cr0, 26b
 	addi %r11, %r1, 0
 	ld %r3, 200(%r11)
 	ld %r4, 192(%r11)
@@ -2412,128 +2319,43 @@ vg_ecdsa_brainpoolp512r1_sign:
 	subf %r8, %r10, %r8
 	and %r12, %r8, %r9
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 210f
+	bne %cr0, 28f
 	li %r12, 0
-	b 211f
-210:
+	b 29f
+28:
 	addi %r11, %r1, 0
 	ld %r9, 176(%r11)
 	ld %r10, 192(%r11)
 	li %r8, 0
 	stb %r8, 2256(%r9)
 	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	addi %r4, %r3, 192
-	addi %r5, %r1, 32
-	ld %r6, 208(%r11)
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 0(%r12)
-	mtctr %r12
-	bctrl
-	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	ld %r4, 216(%r11)
-	addi %r5, %r1, 96
-	ld %r6, 208(%r11)
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 8(%r12)
-	mtctr %r12
-	bctrl
-	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	ld %r4, 216(%r11)
-	ld %r6, 208(%r11)
-	add %r4, %r4, %r6
-	addi %r5, %r3, 2256
-	li %r6, 1
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 8(%r12)
-	mtctr %r12
-	bctrl
-	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	addi %r4, %r3, 192
-	ld %r5, 216(%r11)
-	ld %r6, 208(%r11)
-	add %r5, %r5, %r6
-	addi %r5, %r5, 1
-	addi %r6, %r1, 32
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 16(%r12)
-	mtctr %r12
-	bctrl
-	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	addi %r4, %r3, 192
-	addi %r5, %r1, 32
-	ld %r6, 208(%r11)
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 0(%r12)
-	mtctr %r12
-	bctrl
-	addi %r11, %r1, 0
-	ld %r12, 176(%r11)
-	addi %r4, %r12, 0
-	addi %r5, %r12, 3072
-	li %r6, 384
-212:
-	lbz %r7, 0(%r4)
-	stb %r7, 0(%r5)
-	addi %r4, %r4, 1
-	addi %r5, %r5, 1
-	addi %r6, %r6, -1
-	cmpldi %cr0, %r6, 0
-	bne %cr0, 212b
-	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	ld %r4, 216(%r11)
-	addi %r5, %r1, 96
-	ld %r6, 208(%r11)
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 8(%r12)
-	mtctr %r12
-	bctrl
-	addi %r11, %r1, 0
-	ld %r3, 176(%r11)
-	addi %r4, %r3, 192
-	ld %r5, 216(%r11)
-	ld %r6, 208(%r11)
-	add %r5, %r5, %r6
-	addi %r5, %r5, 0
-	addi %r6, %r1, 96
-	addi %r7, %r3, 384
-	ld %r12, 224(%r11)
-	ld %r12, 16(%r12)
-	mtctr %r12
-	bctrl
+	li %r8, 1
+	std %r8, 584(%r11)
+	li %r8, 1
+	std %r8, 160(%r11)
 	li %r12, 1
-211:
+29:
+25:
 	cmpldi %cr0, %r12, 0
-	bne %cr0, 26b
+	bne %cr0, 23b
 	addi %r4, %r1, 32
 	li %r5, 128
 	li %r6, 0
-213:
+210:
 	stb %r6, 0(%r4)
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 213b
+	bne %cr0, 210b
 	addi %r4, %r1, 232
 	li %r5, 360
 	li %r6, 0
-214:
+211:
 	stb %r6, 0(%r4)
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 214b
+	bne %cr0, 211b
 	addi %r1, %r1, 592
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
