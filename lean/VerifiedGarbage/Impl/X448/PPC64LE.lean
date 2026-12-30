@@ -421,6 +421,9 @@ def freeze : List Instr :=
   [.li .r8 1, .li .r10 1] ++ pass .r6 Y (foldSrc X2) ++ [.li .r4 0, .sub .r11 .r4 .r8] ++
     (List.range 14).flatMap outStep
 
+/-- `freeze`, as the function `vg_x448_freeze`, which Ed448 shares. -/
+def freezeC : Prog isa := .call "vg_x448_freeze" (.block freeze)
+
 /-- Limb `k` of `u` (word `k` at `r5`) into `X1` and `X3`. -/
 def decodeStep (k : Nat) : List Instr :=
   [.load .w .r7 .r5 (4 * k), .store .w .r7 .r6 (X1 + 4 * k), .store .w .r7 .r6 (X3 + 4 * k)]
@@ -447,14 +450,14 @@ def bits : Prog isa :=
       (.block [.li .r7 0, .stb .r7 .r6 BITS, .stb .r7 .r6 (BITS + 1), .li .r7 1, .stb .r7 .r6 (BITS + 447)]))
 
 /-- What `vg_x448` saves at `NV`: `r15`–`r31`, then the link register, which
-waits in `r0` (the call of the inversion changes it). -/
+goes through `r0` (the calls change it). -/
 def nvSlots : List (Reg × Nat) := slotsOf nvR 17 ++ [(.r0, 136)]
 
 /-- What follows the setup. -/
 def afterSetup : Prog isa :=
   .seq (.block (.mflr .r0 :: stdsAt NV nvSlots)) <|
   .seq bits <| .seq ladder <| .seq (.block lastSwap) <| .seq invertCall <|
-  .seq (mulC X2 X2 R) (.block (ldsAt NV nvSlots ++ .mtlr .r0 :: freeze))
+  .seq (mulC X2 X2 R) <| .seq freezeC (.block (ldsAt NV nvSlots ++ [.mtlr .r0]))
 
 def x448 : Prog isa := .seq (.block setup) afterSetup
 

@@ -45,7 +45,7 @@ pointers can affect timing.
 namespace VG.Impl.Ed448.PPC64LE
 
 open VG.PPC64LE
-open VG.Impl.X448.PPC64LE (mul mulC add sub cswap invertCall freeze bitsBody BITS R X2 Z2 slotsOf stdsAt ldsAt nvR)
+open VG.Impl.X448.PPC64LE (mul mulC add sub cswap invertCall freezeC bitsBody BITS R X2 Z2 slotsOf stdsAt ldsAt nvR)
 
 /-! ## The slots -/
 
@@ -114,13 +114,14 @@ def SNV : Nat := 3856
 /-! ## The encoding -/
 
 /-- `1/Z` into `R` (X448's inversion); `x = X/Z` fully reduced into `out`,
-and its low bit as bit 7 of `r12`; `y = Y/Z` fully reduced into `out`, and
-the bit as the top bit of its 57th byte. The products are calls, after which
-the return address comes back from `LRS`. -/
+and its low bit as the top bit of `out`'s 57th byte; `y = Y/Z` fully reduced
+into the 56 before it. The products and reductions are calls, after which the
+return address comes back from `LRS`. -/
 def baseEncode : Prog isa :=
   .seq invertCall <| .seq (mulC X2 RX R) <|
-  .seq (.block (freeze ++ [.lbz .r12 .r3 0, .li .r9 1, .logic .and .r12 .r12 .r9, .lsl .r12 .r12 7])) <|
-  .seq (mulC X2 RY R) (.block (freeze ++ [.stb .r12 .r3 56, .load .d .r7 .r6 LRS, .mtlr .r7]))
+  .seq freezeC <| .seq (.block [.lbz .r12 .r3 0, .li .r9 1, .logic .and .r12 .r12 .r9, .lsl .r12 .r12 7,
+    .stb .r12 .r3 56]) <|
+  .seq (mulC X2 RY R) <| .seq freezeC (.block [.load .d .r7 .r6 LRS, .mtlr .r7])
 
 /-! ## The four-column comb
 
@@ -223,26 +224,28 @@ def combDigit : List Instr :=
     .add .r10 .r10 .r10, .add .r10 .r10 .r8, .lbz .r8 .r9 (BITS + 114), .add .r10 .r10 .r10,
     .add .r10 .r10 .r8, .lbz .r8 .r9 BITS, .add .r10 .r10 .r10, .add .r10 .r10 .r8]
 
-/-- Doubleword `k` of entry `i` into doubleword `k` of `(SX, SY)` if the
-mask `r11` is all ones. -/
-def selWord (i k : Nat) : List Instr :=
-  [.load .d .r4 .r6 (SX + 8 * k), .load .d .r5 .r6 (CTAB + 112 * i + 8 * k), .logic .and .r5 .r5 .r11,
+/-- Doubleword `k` of the entry at `r9 + CTAB` into doubleword `k` of
+`(SX, SY)` if the mask `r11` is all ones. -/
+def selWord (k : Nat) : List Instr :=
+  [.load .d .r4 .r6 (SX + 8 * k), .load .d .r5 .r9 (CTAB + 8 * k), .logic .and .r5 .r5 .r11,
     .logic .or .r4 .r4 .r5, .store .d .r4 .r6 (SX + 8 * k)]
 
-/-- Entry `i`, under the mask `r11 = -((i ⊕ r10) - 1 >> 63)`: all ones
-exactly when `r10 = i`. -/
-def selEntry (i : Nat) : List Instr :=
-  [.li .r4 i, .logic .xor .r4 .r4 .r10, .subi .r4 .r4 1, .lsr .d .r4 .r4 63, .li .r11 0,
-    .sub .r11 .r11 .r4] ++ (List.range 14).flatMap (selWord i)
+/-- Entry `i = r7`, under the mask `r11 = -((i ⊕ r10) - 1 >> 63)`: all ones
+exactly when `r10 = i`. Then the next entry's `r7` and `r9`, and the count
+`r8` of those left. -/
+def selEntry : List Instr :=
+  [.logic .xor .r4 .r7 .r10, .subi .r4 .r4 1, .lsr .d .r4 .r4 63, .li .r11 0,
+    .sub .r11 .r11 .r4] ++ (List.range 14).flatMap selWord ++
+    [.addi .r7 .r7 1, .addi .r9 .r9 112, .subi .r8 .r8 1]
 
 /-- `(SX, SY)` zeroed, then every entry scanned. -/
-def combSelect : List Instr :=
-  .li .r4 0 :: (List.range 14).flatMap (fun k => [.store .d .r4 .r6 (SX + 8 * k)]) ++
-    (List.range 16).flatMap selEntry
+def combSelect : Prog isa :=
+  .seq (.block (.li .r4 0 :: (List.range 14).flatMap (fun k => [.store .d .r4 .r6 (SX + 8 * k)]) ++
+    [.li .r7 0, .addi .r9 .r6 0, .li .r8 16])) (.loop (.block selEntry) (.nonzero .d .r8))
 
 /-- One row, `t = r3 - 1`. -/
 def combStep : Prog isa :=
-  .seq (.block [.subi .r3 .r3 1]) <| .seq callDbl <| .seq (.block (combDigit ++ combSelect)) callAdd
+  .seq (.block [.subi .r3 .r3 1]) <| .seq callDbl <| .seq (.block combDigit) <| .seq combSelect callAdd
 
 /-- The 114 rows, from 113 down to 0. -/
 def combLoop : Prog isa := .seq (.block [.li .r3 114]) (.loop combStep (.nonzero .d .r3))

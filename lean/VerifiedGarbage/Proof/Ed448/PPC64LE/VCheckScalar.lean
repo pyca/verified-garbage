@@ -130,7 +130,7 @@ namespace VG.Proof.Ed448.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Ed448.PPC64LE VG.Proof.X448.PPC64LE
 open VG.Proof.X25519.PPC64LE hiding V FS V_lt pass_ok limb_frame ACC_eq
-open VG.Impl.X448.PPC64LE (X2 Y ACC freeze)
+open VG.Impl.X448.PPC64LE (X2 Y ACC freezeC)
 open VG.Spec.X448 (P)
 
 /-- The number of the 56 bytes at `p`, as fourteen words. -/
@@ -220,7 +220,7 @@ theorem toNat_and127 (x : Nat) (hx : x < 2 ^ 64) :
     show (127 : Nat) = 2 ^ 7 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
 
 theorem decodeY_ok {s : State} (hc : VCtx b s) {p : Nat} (hp : 1064 ≤ p) (hp' : p + 57 ≤ 3520) :
-    WP isa (.block (decodeY p)) s fun t => VCtx b t ∧ Rest [.r4, .r5, .r7, .r8, .r9, .r10, .r11] s t ∧
+    WP isa (decodeY p) s fun t => VCtx b t ∧ Rest work s t ∧
       Frame (yW b) s.mem t.mem ∧ V t.mem b DY = yw s.mem b p ∧ V t.mem b DON = 1 ∧
       FS t.mem b DK = FS s.mem b DK ∧
       t.mem (b + BitVec.ofNat 64 SIGN) = BitVec.ofNat 8 ((s.mem (b + BitVec.ofNat 64 (p + 56))).toNat / 128) ∧
@@ -233,16 +233,16 @@ theorem decodeY_ok {s : State} (hc : VCtx b s) {p : Nat} (hp : 1064 ≤ p) (hp' 
   unfold decodeY
   simp only [List.append_assoc, List.cons_append, List.nil_append]
   -- The copy.
-  refine WP.append (copyIn_ok hc.ctx (by omega_arith) hp) fun s1 h1 => ?_
+  refine WP.seq (WP.mono (copyIn_ok hc.ctx (by omega_arith) hp) fun s1 h1 => ?_)
   obtain hc1 : VCtx b s1 := hc.of_rest h1.rest (by decide) (by decide)
   obtain f1 : Frame (yW b) s.mem s1.mem := h1.frame.sub fun r hr => ⟨_, List.mem_cons_self .., by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl <;> exact Offset.sub_base _ (by omega_arith)⟩
   -- The full reduction.
-  refine WP.append (freeze_ok hc1.ctx hc1.r3 (fun k hk => by
+  refine WP.seq (WP.mono (freezeC_ok hc1.ctx hc1.r3 (fun k hk => by
       rw [Offset.add_add]; exact hc1.inW (by unfold OUT; omega_arith))
     ((Offset.disjoint_base b (d := OUT) (n := 56) (k := 4096) (by decide) (by decide)).symm))
-    fun s2 ⟨_, hr2, hf2, hw2⟩ => ?_
+    fun s2 ⟨_, hr2, hf2, hw2⟩ => ?_)
   obtain hc2 : VCtx b s2 := hc1.of_rest hr2 (by decide) (by decide)
   obtain f2 : Frame (yW b) s1.mem s2.mem := hf2.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -287,7 +287,7 @@ theorem decodeY_ok {s : State} (hc : VCtx b s) {p : Nat} (hp : 1064 ≤ p) (hp' 
     exact (Frame.refl _ _).writeW (by simp) _ (Region.contains_self _ (8 / 8))
   obtain f7 : Frame (yW b) s3.mem s7.mem := by
     rw [← hm6]; exact hf7.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp
-  obtain hrt' : Rest [.r4, .r5, .r7, .r8, .r9, .r10, .r11] s t :=
+  obtain hrt' : Rest work s t :=
     (h1.rest.mono (by decide)).trans ((hr2.mono (by decide)).trans ((hr3.mono (by decide)).trans
       ((hr6.mono (by decide)).trans ((hr7.mono (by decide)).trans (((u8.rest (ws := [.r7]) (by decide)).trans
         (u9.rest _)).trans hrt |>.mono (by decide))))))
@@ -383,7 +383,7 @@ namespace VG.Proof.Ed448.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Ed448.PPC64LE VG.Proof.X448.PPC64LE
 open VG.Proof.X25519.PPC64LE hiding V FS V_lt pass_ok limb_frame ACC_eq
-open VG.Impl.X448.PPC64LE (X2 Y ACC freeze)
+open VG.Impl.X448.PPC64LE (X2 Y ACC freezeC)
 open VG.Spec.X448 (P Fe)
 
 /-- `z - 1 >> 63` is 1 exactly when `z` is 0, for `z < 2³²`. -/
@@ -406,7 +406,8 @@ section
 variable {b : Addr}
 
 theorem decodeCheck_eq : decodeCheck = opsCodeW Impl.X448.PPC64LE.mulC [.mul DTMP DXX DXX, .mul DTMP DV DTMP]
-    (.block (Impl.X448.PPC64LE.sub X2 DTMP DU ++ freeze ++ outZero ++ copySlot X2 DXX ++ freeze ++ outOr ++
+    (.seq (.block (Impl.X448.PPC64LE.sub X2 DTMP DU)) <| .seq freezeC <|
+      .seq (.block (outZero ++ copySlot X2 DXX)) <| .seq freezeC <| .block (outOr ++
       ([.subi .r10 .r10 1, .lsr .d .r10 .r10 63, .lbz .r7 .r6 SIGN, .logic .and .r8 .r10 .r7] : List Instr) ++
         orBad .r8)) := rfl
 
@@ -428,9 +429,8 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
   simp only [outZero, List.append_assoc, List.cons_append, List.nil_append]
   obtain hc1 : VCtx b s1 := hc.of_rest h1.stp.rest (by decide) (by decide)
   -- `v x² - u` into `X2`.
-  refine WP.append (subS (o := X2) (x := DTMP) (y := DU) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide)
-    h1.ctx h1.slots) fun s2 ⟨hr2, hf2, hS2⟩ => ?_
+  refine WP.seq (WP.mono (subS (o := X2) (x := DTMP) (y := DU) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h1.ctx h1.slots) fun s2 ⟨hr2, hf2, hS2⟩ => ?_)
   obtain hc2 : VCtx b s2 := hc1.of_rest hr2 (by decide) (by decide)
   obtain e2 : FS s2.mem b X2 = v * (x * x) - u := by
     rw [hS2 X2 (by decide)]
@@ -439,26 +439,26 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
     have hu' : FS s.mem b 0 = u := hu
     simp only [upd, runOps, FOp.out, FOp.val, X2, DTMP, DXX, DV, DU, Nat.reduceEqDiff, ↓reduceIte, hx', hv', hu']
   -- Its full reduction, checked to be 0.
-  refine WP.append (freeze_ok hc2.ctx hc2.r3 (fun k hk => by rw [Offset.add_add]; exact hc2.inW (by omega_arith))
+  refine WP.seq (WP.mono (freezeC_ok hc2.ctx hc2.r3 (fun k hk => by rw [Offset.add_add]; exact hc2.inW (by omega_arith))
     ((Offset.disjoint_base b (d := OUT) (n := 56) (k := 4096) (by omega_arith) (by omega_arith)).symm))
-    fun s3 ⟨_, hr3, hf3, hw3⟩ => ?_
+    fun s3 ⟨_, hr3, hf3, hw3⟩ => ?_)
   obtain hc3 : VCtx b s3 := hc2.of_rest hr3 (by decide) (by decide)
   obtain hdo : Region.Disjoint ⟨b, 4096⟩ ⟨b + BitVec.ofNat 64 OUT, 56⟩ :=
     (Offset.disjoint_base b (d := OUT) (n := 56) (k := 4096) (by omega_arith) (by omega_arith)).symm
   obtain hS3 := slots_freeze hf3 hdo hS2 (by decide)
-  refine WP.append (outOr_ok hc3) fun s4 ⟨hr4, hm4, hv4⟩ => ?_
+  refine WP.seq (WP.append (outOr_ok hc3) fun s4 ⟨hr4, hm4, hv4⟩ => ?_)
   obtain hc4 : VCtx b s4 := hc3.of_rest hr4 (by decide) (by decide)
   refine WP.append (orBad_ok hc4 (r := .r10) (by decide)) fun s5 ⟨hr5, hf5, hb5⟩ => ?_
   obtain hc5 : VCtx b s5 := hc4.of_rest hr5 (by decide) (by decide)
   obtain hS5 := SlotsOk.lo (m := s3.mem) (m' := s5.mem) (by rw [← hm4]; exact hf5) (fun r hr => by
     rw [List.mem_singleton.mp hr]; exact disj_hi (by omega_arith) (by omega_arith)) hS3 (by decide)
   -- `x` into `X2`, and its full reduction.
-  refine WP.append (copyS_ok (o := X2) (q := DXX) 0 (by decide) (by decide) (by decide) (by decide) (by decide) hc5)
-    fun s7 h7 => ?_
+  refine WP.mono (copyS_ok (o := X2) (q := DXX) 0 (by decide) (by decide) (by decide) (by decide)
+    (by decide) hc5) fun s7 h7 => ?_
   obtain hc7 : VCtx b s7 := hc5.of_rest h7.rest (by decide) (by decide)
   obtain e7 : V s7.mem b X2 = V s5.mem b DXX := val32_congr fun j hj => h7.lo j hj
-  refine WP.append (freeze_ok hc7.ctx hc7.r3 (fun k hk => by rw [Offset.add_add]; exact hc7.inW (by omega_arith))
-    hdo) fun s8 ⟨hb8, hr8, hf8, hw8⟩ => ?_
+  refine WP.seq (WP.mono (freezeC_ok hc7.ctx hc7.r3 (fun k hk => by rw [Offset.add_add]; exact hc7.inW (by omega_arith))
+    hdo) fun s8 ⟨hb8, hr8, hf8, hw8⟩ => ?_)
   obtain hc8 : VCtx b s8 := hc7.of_rest hr8 (by decide) (by decide)
   refine WP.append (outOr_ok hc8) fun s9 ⟨hr9, hm9, hv9⟩ => ?_
   obtain hc9 : VCtx b s9 := hc8.of_rest hr9 (by decide) (by decide)
@@ -944,7 +944,7 @@ section
 variable {b : Addr}
 
 theorem decode_eq (p xo yo : Nat) : decode p xo yo =
-    .seq (.block (decodeY p)) (.seq decodeX (.seq decodeCheck (.block (decodeNeg xo yo)))) := rfl
+    .seq (decodeY p) (.seq decodeX (.seq decodeCheck (.block (decodeNeg xo yo)))) := rfl
 
 /-- The 57 bytes at `p` in terms of the words and the last byte. -/
 theorem bytes57 (m : Mem) (p : Nat) :

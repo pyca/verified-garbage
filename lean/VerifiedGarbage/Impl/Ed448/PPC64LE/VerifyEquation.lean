@@ -69,7 +69,7 @@ public.
 namespace VG.Impl.Ed448.PPC64LE
 
 open VG.PPC64LE
-open VG.Impl.X448.PPC64LE (mulC add sub cswap freeze chain223W sqnW T6 BITS R X2 Z2 Y slotsOf stdsAt ldsAt nvR)
+open VG.Impl.X448.PPC64LE (mulC add sub cswap freezeC chain223W sqnW T6 BITS R X2 Z2 Y slotsOf stdsAt ldsAt nvR)
 
 /-! ## The working space -/
 
@@ -147,11 +147,11 @@ def root : Prog isa := .seq (chain223W mulC Z2) (.seq (sqnW mulC R R 223) (mulC 
 
 /-- `y` from the bytes at `p` into `DY` and `X2`, its full reduction compared
 with them, and the last byte's bits 0–6 checked and bit 7 into `SIGN`. -/
-def decodeY (p : Nat) : List Instr :=
-  (List.range 14).flatMap (fun k => [.load .w .r7 .r6 (p + 4 * k), .store .w .r7 .r6 (DY + 4 * k),
-    .store .w .r7 .r6 (X2 + 4 * k)]) ++ freeze ++ outSame p ++
+def decodeY (p : Nat) : Prog isa :=
+  .seq (.block ((List.range 14).flatMap fun k => [.load .w .r7 .r6 (p + 4 * k), .store .w .r7 .r6 (DY + 4 * k),
+    .store .w .r7 .r6 (X2 + 4 * k)])) <| .seq freezeC (.block (outSame p ++
   [.lbz .r7 .r6 (p + 56), .li .r8 127, .logic .and .r8 .r7 .r8] ++ orBad .r8 ++
-  [.lsr .d .r7 .r7 7, .stb .r7 .r6 SIGN] ++ constField DON 1
+  [.lsr .d .r7 .r7 7, .stb .r7 .r6 SIGN] ++ constField DON 1))
 
 /-- `u`, `v`, `t = u³v` and `t (uv)²` (into `Z2`), its power into `R`, and
 `x = t R`. The products are calls of `vg_x448_mul_core` (`mulC`). -/
@@ -165,8 +165,8 @@ def decodeX : Prog isa :=
 `OUT`, checked not to be 0 with the sign 1. -/
 def decodeCheck : Prog isa :=
   .seq (mulC DTMP DXX DXX) <| .seq (mulC DTMP DV DTMP) <|
-  .block (sub X2 DTMP DU ++ freeze ++ outZero ++ copySlot X2 DXX ++ freeze ++ outOr ++
-    [.subi .r10 .r10 1, .lsr .d .r10 .r10 63, .lbz .r7 .r6 SIGN, .logic .and .r8 .r10 .r7] ++ orBad .r8)
+  .seq (.block (sub X2 DTMP DU)) <| .seq freezeC <| .seq (.block (outZero ++ copySlot X2 DXX)) <|
+  .seq freezeC <| .block (outOr ++ [.subi .r10 .r10 1, .lsr .d .r10 .r10 63, .lbz .r7 .r6 SIGN, .logic .and .r8 .r10 .r7] ++ orBad .r8)
 
 /-- `-x'` into `xo` and `y` into `yo`: `-x = (x - x) - x` if the low bit of
 `x` (at `OUT`) is the sign, else `x`. -/
@@ -177,7 +177,7 @@ def decodeNeg (xo yo : Nat) : List Instr :=
 
 /-- The negation of the point at `p` into `xo` and `yo`. -/
 def decode (p xo yo : Nat) : Prog isa :=
-  .seq (.block (decodeY p)) <| .seq decodeX <| .seq decodeCheck (.block (decodeNeg xo yo))
+  .seq (decodeY p) <| .seq decodeX <| .seq decodeCheck (.block (decodeNeg xo yo))
 
 /-! ## `S < L` -/
 
@@ -366,10 +366,10 @@ def vRestore : List Instr :=
 
 /-- `X = 0` and `Y - Z = 0` checked, and the result: 1 less the top bit of
 `BAD | -BAD`, which is set exactly when `BAD` is not 0. -/
-def vFinish : List Instr :=
-  freeze ++ outZero ++ sub TA RY RZ ++ copySlot X2 TA ++ freeze ++ outZero ++
+def vFinish : Prog isa :=
+  .seq freezeC <| .seq (.block (outZero ++ sub TA RY RZ ++ copySlot X2 TA)) <| .seq freezeC <| .block (outZero ++
   [.load .d .r9 .r6 BAD, .li .r8 0, .sub .r8 .r8 .r9, .logic .or .r9 .r9 .r8, .lsr .d .r9 .r9 63, .li .r3 1,
-    .sub .r3 .r3 .r9]
+    .sub .r3 .r3 .r9])
 
 /-- Everything before the joint loop, whose branches are only on loop counters. -/
 def vPrefix : Prog isa :=
@@ -378,6 +378,6 @@ def vPrefix : Prog isa :=
   .seq (recode 0) <| .seq (recode 1) <| .seq keyTable (.block baseTable)
 
 def verifyEquation : Prog isa :=
-  .seq vPrefix <| .seq jointLoop <| .seq addNegR (.block (vRestore ++ vFinish))
+  .seq vPrefix <| .seq jointLoop <| .seq addNegR <| .seq vFinish (.block vRestore)
 
 end VG.Impl.Ed448.PPC64LE

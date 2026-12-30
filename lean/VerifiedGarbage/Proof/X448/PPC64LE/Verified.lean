@@ -431,7 +431,15 @@ theorem afterSetup_correct {s s1 : State} {pb : List Byte}
   obtain hst6 : StpW work (s.gpr .r6) s2 s6 :=
     hst3.trans ((hst4.mono (by decide)).trans (hst5.trans ⟨hr6.mono (by decide), hf6⟩))
   obtain hc6 : Ctx (s.gpr .r6) s6 := hc5.of_rest hr6 (by decide)
-  -- `r14`–`r31` restored.
+  -- The result.
+  obtain h36 : s6.gpr .r3 = s.gpr .r3 := by
+    rw [hst6.rest.gpr _ (by decide), hr2.gpr _ (by decide), hr1'.gpr _ (by decide)]
+  obtain hwr6 : s6.wr = s.wr := by rw [hst6.rest.wr, hr2.wr, hr1'.wr]
+  refine WP.seq (WP.mono (freezeC_ok hc6 h36
+    (fun k hk => in_base (len := 56) (by rw [hwr6]; exact hout) (by omega_using [hk]) (by omega_using [hk]))
+    (disj4096 out_ws).symm) fun s8 ⟨hbytes, hr8, hf8, _⟩ => ?_)
+  obtain hc8 : Ctx (s.gpr .r6) s8 := hc6.of_rest hr8 (by decide)
+  -- `r15`–`r31` and the link register back.
   obtain hsv6 : Saved (s.gpr .r6 + BitVec.ofNat 64 NV) s1m.gpr nvSlots s6.mem := by
     obtain h2 := hsv1.frame_in (lo := 0) (n := 144) (by decide)
       hf2 (fun r hr => by
@@ -441,23 +449,23 @@ theorem afterSetup_correct {s s1 : State} {pb : List Byte}
       hst6.frame (fun r hr => by
         rw [List.mem_singleton.mp hr]; simpa using Offset.disjoint_base (s.gpr .r6) (d := NV) (n := 144)
           (k := ACC + 112) (by omega_using [hNV, hA]) (by omega_using [hNV]))
-  refine ldsAt_ok (l := nvSlots) (by decide) (by decide) (by decide) (by decide) hc6 fun s7 hc7 r7 m7 _ v7 => ?_
+  obtain hsv8 : Saved (s.gpr .r6 + BitVec.ofNat 64 NV) s1m.gpr nvSlots s8.mem :=
+    hsv6.frame_in (lo := 0) (n := 144) (by decide) hf8 (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · simpa using Offset.disjoint (s.gpr .r6) (d := NV) (n := 144) (e := Y) (k := 56)
+          (.inr (by decide)) (by omega_using [hNV]) (by decide)
+      · simpa using ((disj4096 out_ws).symm.sub_left (Offset.sub_base _ (by omega_using [hNV])) :
+          Region.Disjoint ⟨s.gpr .r6 + BitVec.ofNat 64 NV, 144⟩ ⟨s.gpr .r3, 56⟩))
+  refine ldsAt_ok (l := nvSlots) (by decide) (by decide) (by decide) (by decide) hc8 fun s7 hc7 r7 m7 _ v7 => ?_
   obtain nv7 : ∀ i < 17, s7.gpr (nvR i) = s1.gpr (nvR i) := fun i hi => by
     have hm : (nvR i, 8 * i) ∈ nvSlots := List.mem_append_left _ (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩)
-    rw [v7 _ hm, hsv6 _ hm, g1m i hi]
+    rw [v7 _ hm, hsv8 _ hm, g1m i hi]
   obtain lr7 : s7.gpr .r0 = s1.lr := by
-    rw [v7 (.r0, 136) (by decide), hsv6 (.r0, 136) (by decide)]; exact RegUpd.gpr_write_self _ _ _
-  obtain h3' : s7.gpr .r3 = s.gpr .r3 := by
-    rw [r7.gpr _ (by decide), hst6.rest.gpr _ (by decide), hr2.gpr _ (by decide), hr1'.gpr _ (by decide)]
-  obtain hwr7 : s7.wr = s.wr := by rw [r7.wr, hst6.rest.wr, hr2.wr, hr1'.wr]
-  -- The link register back.
-  refine WP.cons exec_mtlr ?_
-  refine WP.mono (WP.keepLr (by decide) (freeze_ok (s := { s7 with lr := s7.gpr .r0 }) ⟨hc7.r6, hc7.wr⟩ h3'
-    (fun k hk => in_base (len := 56) (by rw [hwr7]; exact hout) (by omega_using [hk]) (by omega_using [hk])) (disj4096 out_ws).symm))
-    fun s8 ⟨l8, hbytes, hr8, _⟩ => ⟨?_, fun i hi => by
-      rw [hr8.gpr _ (by revert i; decide)]; exact nv7 i hi, l8.trans lr7⟩
-  -- The result.
-  rw [hbytes, m7, VG.Proof.X448.x448_eq]
+    rw [v7 (.r0, 136) (by decide), hsv8 (.r0, 136) (by decide)]; exact RegUpd.gpr_write_self _ _ _
+  refine WP.cons exec_mtlr (WP.block_nil ⟨?_, nv7, lr7⟩)
+  show bytesAt s7.mem _ _ = _
+  rw [m7, hbytes, VG.Proof.X448.x448_eq]
   -- The scalar, as read by `bits`.
   obtain hk : bytesAt s1'.mem (s.gpr .r4) 56 = bytesAt s.mem (s.gpr .r4) 56 :=
     bytesAt_frame hf1' fun r hr => by rw [List.mem_singleton.mp hr]; exact sc_ws
