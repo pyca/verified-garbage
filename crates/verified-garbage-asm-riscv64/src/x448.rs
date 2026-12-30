@@ -69,16 +69,16 @@ pub(crate) mod vg_x448;
 pub(crate) mod vg_x448_chain223;
 
 #[rustfmt::skip]
-#[path = "internal/vg_x448_mul_run.rs"]
-pub(crate) mod vg_x448_mul_run;
+#[path = "internal/vg_x448_mul.rs"]
+pub(crate) mod vg_x448_mul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_x448_square.rs"]
+pub(crate) mod vg_x448_square;
 
 #[rustfmt::skip]
 #[path = "internal/vg_x448_square_run.rs"]
 pub(crate) mod vg_x448_square_run;
-
-#[rustfmt::skip]
-#[path = "internal/vg_x448_square_to.rs"]
-pub(crate) mod vg_x448_square_to;
 
 #[rustfmt::skip]
 #[path = "internal/vg_x448_tail.rs"]

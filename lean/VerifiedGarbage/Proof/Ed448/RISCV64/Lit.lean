@@ -26,8 +26,8 @@ literals of their callers refer to theirs.
 namespace VG.Proof.Ed448.RISCV64.Lit
 open VG.Impl.Ed448.RISCV64
 
-materialize_code dblBody := opsProg dblOps
-materialize_code addAffBody := opsProg addOps
+materialize_code dblBody := pointProg dblOps
+materialize_code addAffBody := pointProg addOps
 
 end VG.Proof.Ed448.RISCV64.Lit
 

@@ -30,7 +30,7 @@ open VG.Impl.Scrub.X86_64 (scrubAll)
 /-- The key expansion core also called by SM4-GCM. Its frame is wiped by
 its caller. -/
 def keyCore : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratch 3144 .rdx Impl.Sm4.X86_64.expandKey
+  Impl.StackScratch.X86_64.withStackScratch 3144 .rdx Shared.expandKey
 
 /-- Call the shared core with the System V stack alignment. -/
 def keyCall : Prog isa :=

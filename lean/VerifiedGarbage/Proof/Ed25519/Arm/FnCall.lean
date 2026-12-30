@@ -97,7 +97,7 @@ def limsAfter : List FieldOp → List Slot → Option (List Slot)
 
 theorem field_updateOn {b : BitVec 32} {m m' : Mem} (o : Slot) {S : List Slot} (hl : LimOn m b S)
     (hf : Frame [⟨State.addr b + BitVec.ofNat 64 (offset o), 64⟩,
-      ⟨State.addr b + BitVec.ofNat 64 ACC, 160⟩] m m')
+      ⟨State.addr b + BitVec.ofNat 64 ACC, 156⟩] m m')
     (ho : Lim m' (State.addr b) (offset o)) :
     LimOn m' b (o :: S) ∧ env m' b = Fun.update (env m b) o (FS m' (State.addr b) (offset o)) := by
   constructor
@@ -113,12 +113,12 @@ theorem field_updateOn {b : BitVec 32} {m m' : Mem} (o : Slot) {S : List Slot} (
     · rw [Fun.update_of_ne hi]
       exact congrArg VG.Proof.X25519.toFe (val16_congr (limb_slot_frame hi hf))
 
-/-- An operation that reads only slots of `S`: it changes no register but
+/-- An operation with `umaal`, inlined, that reads only slots of `S`: it changes no register but
 X25519's `clob` and no memory but `FA0`. -/
 theorem fieldOpOn_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {S : List Slot} (hl : LimOn s.mem b S)
     (op : FieldOp) (hin : op.inline = true) (hr : ∀ i ∈ opReads op, i ∈ S) {W : List Slot}
     (hw : opOut op ∈ W) :
-    WP isa (op.code umaal) s fun t => Rest clob s t ∧ Frame (wRegions b W) s.mem t.mem ∧ LimOn t.mem b (opOut op :: S) ∧
+    WP isa (op.code true) s fun t => Rest clob s t ∧ Frame (wRegions b W) s.mem t.mem ∧ LimOn t.mem b (opOut op :: S) ∧
       env t.mem b = evalOp op (env s.mem b) := by
   cases op with
   | copy o a =>
@@ -165,12 +165,12 @@ theorem fieldOpOn_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {S : List Slot} 
     rw [hv'] at e
     exact ⟨hrt, frame_w hw (frame_o hf), l, e⟩
 
-/-- Field code whose every operation reads only slots with limbs below
+/-- Field code with `umaal` whose every operation reads only slots with limbs below
 `2^16` (`limsAfter ops S = some S'`) and writes a slot of `W`. -/
 theorem fieldCodeOn_ok (ops : List FieldOp) {S S' : List Slot} (h : limsAfter ops S = some S')
     {W : List Slot} (hW : ∀ op ∈ ops, opOut op ∈ W)
     {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : LimOn s.mem b S) :
-    WP isa (fieldCode umaal ops) s fun t => Rest clob s t ∧ Frame (wRegions b W) s.mem t.mem ∧ LimOn t.mem b S' ∧
+    WP isa (fieldCode true ops) s fun t => Rest clob s t ∧ Frame (wRegions b W) s.mem t.mem ∧ LimOn t.mem b S' ∧
       env t.mem b = evalOps ops (env s.mem b) := by
   induction ops generalizing s S with
   | nil =>
@@ -202,7 +202,9 @@ end
 `asFn_ok`: field code that changes no memory but the slots it writes and
 `ACC` (`wRegions`), from the slots `S` with limbs below `2^16` (`LimOn`), run as a function (`asFn`), between saving the callee-saved registers
 it changes at `SAVE` and restoring them (`Spill`), computes what it computed
-inline, and changes no register but `r1`–`r3`.
+inline, and changes no register but `fnClob`. `linkFn_ok`: the same for field
+code that is calls, between saving `lr` in the word that the field's functions
+leave alone (`FAL`) and restoring it.
 -/
 
 @[expose] public section
@@ -230,8 +232,9 @@ theorem frameS_FA {b : BitVec 32} {W : List Slot} {m m' : Mem} (hf : Frame (wReg
   · rw [List.mem_singleton.mp hr]
     exact Offset.sub _ (by rw [SAVE_eq]; omega_using []) (by rw [SAVE_eq]; omega_using [])
 
-/-- The registers a function made by `asFn` changes. -/
-abbrev fnClob : List Reg := [.r1, .r2, .r3]
+/-- The registers a function of field code changes: those of `asFn`, and `r12`, which the calls of
+`linkFn`'s body change. -/
+abbrev fnClob : List Reg := [.r1, .r2, .r3, .r12]
 
 /-- Memory changed only above `ACC`'s 128 bytes keeps the elements. -/
 theorem highFrame_limb {b : BitVec 32} {m m' : Mem} {o n : Nat}
@@ -246,9 +249,9 @@ theorem highFrame_limb {b : BitVec 32} {m m' : Mem} {o n : Nat}
 
 /-- `body` as a function: from the working space at `r0` with the limbs of
 the slots of `S` below `2^16`, if `body` changes no register but `R` (each
-either `r1`–`r3` or saved) and no memory but the slots `W` and `ACC`, and
+either in `fnClob` or saved) and no memory but the slots `W` and `ACC`, and
 maps the elements by `f`, then so does `asFn c body`, which changes no
-register but `r1`–`r3` and no memory but those and `SAVE`. -/
+register but `fnClob` and no memory but those and `SAVE`. -/
 theorem asFnG_ok {b : BitVec 32} {c : Bool} {body : Prog isa} {R : List Reg} {f : Env → Env}
     {S S' W : List Slot} {s : State}
     (hR : ∀ r ∈ R, r ∈ fnClob ∨ r ∈ (regSlots c).map Prod.fst)
@@ -262,7 +265,7 @@ theorem asFnG_ok {b : BitVec 32} {c : Bool} {body : Prog isa} {R : List Reg} {f 
   have hS := SAVE_eq
   have hA := ACC_eq
   have hB : State.addr (s.gpr .r0) = State.addr b := by rw [hc.r0]
-  rw [asFn, WP.seq_iff]
+  rw [asFn, savedFn, WP.seq_iff]
   rw [← List.append_nil (List.map _ (regSlots c))]
   refine Spill.save_slots_ok (regSlots_ok c) (by rw [hc.r0, hS]; omega_using [hfit])
     (fun d hd hd' => by rw [hB]; exact hc.inW (by rw [hS] at hd'; omega_using [hd'])) (WP.block_nil ?_)
@@ -321,6 +324,47 @@ theorem asFn_ok {b : BitVec 32} {c : Bool} {body : Prog isa} {R : List Reg} {f :
         env t.mem b = f (env s.mem b) :=
   asFnG_ok hR (fun s₁ hc₁ hl₁ _ => hbody s₁ hc₁ hl₁) hc hl
 
+/-- `body`, which changes no register but what a call of the field's functions does (`callClob`) and
+no memory but `FAL`, and maps the elements by `f`, as a function (`linkFn`): it changes no register
+but `fnClob`. -/
+theorem linkFn_ok {b : BitVec 32} {body : Prog isa} {f : Env → Env}
+    (hbody : ∀ s₁ : State, Ctx b s₁ → AllLim s₁.mem b → WP isa body s₁ fun t =>
+      Rest callClob s₁ t ∧ Frame [FAL b] s₁.mem t.mem ∧ AllLim t.mem b ∧ env t.mem b = f (env s₁.mem b))
+    {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
+    WP isa (linkFn body) s fun t => Rest fnClob s t ∧ Frame [FA b] s.mem t.mem ∧ AllLim t.mem b ∧
+      env t.mem b = f (env s.mem b) := by
+  have hfit : b.toNat + 4096 ≤ 2 ^ 32 := by have := hc.fit; omega_using [this]
+  rw [linkFn, WP.seq_iff]
+  refine wp_str (a := State.addr b + BitVec.ofNat 64 LINK) (by decide)
+    (by rw [hc.r0]; exact addrO' hfit (by decide)) (hc.inW (by decide)) fun u hu => WP.block_nil ?_
+  have hfu : Frame [⟨State.addr b + BitVec.ofNat 64 LINK, 4⟩] s.mem u.mem := by
+    rw [hu.mem]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 4)
+  have hlimb := highFrame_limb hfu (by decide) (by decide)
+  have hcu : Ctx b u := hc.of_rest (hu.rest []) (by decide)
+  have hlu : AllLim u.mem b := fun i k hk => by rw [hlimb i k hk]; exact hl i k hk
+  have heu : env u.mem b = env s.mem b := funext fun i =>
+    congrArg VG.Proof.X25519.toFe (val16_congr (hlimb i))
+  refine WP.seq (WP.mono (hbody u hcu hlu) fun t ⟨hrt, hft, hlt, het⟩ => ?_)
+  have hct : Ctx b t := hcu.of_rest hrt (by decide)
+  refine wp_ldr (a := State.addr b + BitVec.ofNat 64 LINK) (by decide)
+    (by rw [hct.r0]; exact addrO' hfit (by decide)) (hct.inR (by decide)) fun v hv => WP.block_nil ?_
+  have hlr : v.gpr .lr = s.gpr .lr := by
+    rw [hv.gpr]
+    refine Eq.trans ?_ (show u.mem.readW (State.addr b + BitVec.ofNat 64 LINK) 32 = _ by
+      rw [hu.mem, Mem.readW_writeW_self32])
+    apply BitVec.eq_of_toNat_eq
+    exact wd_frame hft fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inr (by decide)) (by decide) (by decide)
+  have hrv := (hu.rest callClob).trans (hrt.trans (hv.rest (ws := callClob) (by decide)))
+  refine ⟨⟨fun r hr => ?_, hrv.rd, hrv.wr, hrv.sp⟩, ?_, by rw [hv.mem]; exact hlt, by rw [hv.mem, het, heu]⟩
+  · by_cases h : r = .lr
+    · rw [h, hlr]
+    · exact hrv.gpr r (by revert hr h; cases r <;> decide)
+  · rw [hv.mem]
+    exact (hfu.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+      rw [List.mem_singleton.mp hr]; exact Offset.sub _ (by decide) (by decide)⟩).trans (frame_FAL hft)
+
 end VG.Proof.Ed25519.Arm
 
 end
@@ -332,10 +376,10 @@ end
 
 `fnCall_ok`: a call of a function on the working space at `r0` that, from
 any state whose elements' limbs are below `2^16` (`AllLim`), changes no
-register but `r1`–`r3` and no memory but `FA`, and maps the elements by `f`
-(as `asFn_ok` proves of field code made a function), keeps what field code
-keeps (`Keep`: a call also changes `lr`) and maps the elements by `f`. The
-call runs on the working space alone (`WP.call`).
+register but `fnClob` and no memory but `FA`, and maps the elements by `f`
+(as `asFn_ok` and `linkFn_ok` prove of field code made a function), keeps what
+field code keeps (`Keep`: a call also changes `lr`) and maps the elements by
+`f`. The function may itself call others.
 
 `addCall_ok` and `doubleCall_ok`: the calls of point addition and doubling,
 as the inlined formulas (`fieldCode_ok`).
@@ -349,47 +393,27 @@ open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
 
 variable {umaal : Bool}
 
-/-- What `fnCallG_ok` asks of the function, as a contract on the working
-space, with the value `v` of `r10` on entry. -/
-def fnK (b : BitVec 32) (f : Env → Env) (v : BitVec 32) : Contract isa where
-  pre t := t.rd = [] ∧ t.wr = [⟨State.addr b, 8192⟩] ∧ Ctx b t ∧ AllLim t.mem b ∧ t.gpr .r10 = v
-  post t t' := Rest fnClob t t' ∧ Frame [FA b] t.mem t'.mem ∧ AllLim t'.mem b ∧
-    env t'.mem b = f (env t.mem b)
-  pub _ _ := True
-
 /-- A call of a function that may read the value of `r10` on entry (a
 count of iterations), which a call keeps. -/
 theorem fnCallG_ok {n : String} {c : Prog isa} {b : BitVec 32} {f : Env → Env} {s : State}
     (hfn : ∀ t, Ctx b t → AllLim t.mem b → t.gpr .r10 = s.gpr .r10 → WP isa c t fun t' => Rest fnClob t t' ∧
       Frame [FA b] t.mem t'.mem ∧ AllLim t'.mem b ∧ env t'.mem b = f (env t.mem b))
-    (hn : c.noCalls = true) (hc : Ctx b s) (hl : AllLim s.mem b) :
+    (hc : Ctx b s) (hl : AllLim s.mem b) :
     WP isa (.call n c) s fun t => Keep b s t ∧ AllLim t.mem b ∧ env t.mem b = f (env s.mem b) := by
-  have hv : ∀ t, (fnK b f (s.gpr .r10)).pre t →
-      ∃ tr t', Exec isa c t tr t' ∧ abiPreserved t t' ∧ (fnK b f (s.gpr .r10)).post t t' :=
-    fun t ⟨_, _, ht, hlt, h10⟩ => by
-      obtain ⟨tr, t', he, hR, hF, hL, hV⟩ := hfn t ht hlt h10
-      exact ⟨tr, t', he, ⟨fun r hr => hR.gpr r (by revert hr; cases r <;> decide), hR.sp⟩, hR, hF, hL, hV⟩
-  have g : ∀ q, q ∉ VG.Arm.linkRegs → (s.callEntry.withRegions [] [⟨State.addr b, 8192⟩]).gpr q = s.gpr q :=
-    fun q hq => by rw [State.withRegions_gpr, State.callEntry_gpr _ hq]
-  have hcov : Covers [⟨State.addr b, 8192⟩] s.wr :=
-    Covers.of_mem fun r hr => by rw [List.mem_singleton.mp hr]; exact hc.wr
-  refine WP.call (k := fnK b f (s.gpr .r10)) hv (rd := []) (wr := [⟨State.addr b, 8192⟩])
-    ⟨rfl, rfl, ⟨by rw [g _ (by decide)]; exact hc.r0, hc.fit, List.mem_singleton_self _⟩,
-      by rw [State.withRegions_mem, State.callEntry_mem]; exact hl, g _ (by decide)⟩
-    (Covers.right hcov) hcov ?_ hn
-  intro t hrd hwr hsp _ _ _ ⟨hR, hF, hL, hV⟩
-  simp only [State.withRegions_mem, State.callEntry_mem] at hF hL hV
-  refine ⟨⟨⟨fun q hq => ?_, hrd, hwr, hsp⟩, hF⟩, hL, hV⟩
-  have hR' := hR.gpr q (by revert hq; cases q <;> decide)
-  simp only [State.withRegions_gpr] at hR'
-  rw [hR', State.callEntry_gpr _ (by revert hq; cases q <;> decide)]
+  have ce : Rest fclob s s.callEntry := ⟨fun r hr => State.callEntry_gpr _ (by
+    revert hr; cases r <;> decide), rfl, rfl, rfl⟩
+  obtain ⟨tt, t, te, hR, hF, hL, hV⟩ := hfn s.callEntry (hc.of_rest ce (by decide)) hl
+    (ce.gpr _ (by decide))
+  refine ⟨_, t, Exec.call rfl te ?_, ⟨ce.trans (hR.mono (by decide)), hF⟩, hL, hV⟩
+  show (if t.gpr .lr = s.callEntry.gpr .lr then some t else none) = some t
+  rw [hR.gpr .lr (by decide), ite_eq_left rfl]
 
 theorem fnCall_ok {n : String} {c : Prog isa} {b : BitVec 32} {f : Env → Env}
     (hfn : ∀ s, Ctx b s → AllLim s.mem b → WP isa c s fun t => Rest fnClob s t ∧
       Frame [FA b] s.mem t.mem ∧ AllLim t.mem b ∧ env t.mem b = f (env s.mem b))
-    (hn : c.noCalls = true) {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
+    {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
     WP isa (.call n c) s fun t => Keep b s t ∧ AllLim t.mem b ∧ env t.mem b = f (env s.mem b) :=
-  fnCallG_ok (fun t ht hlt _ => hfn t ht hlt) hn hc hl
+  fnCallG_ok (fun t ht hlt _ => hfn t ht hlt) hc hl
 
 /-- `limsAfter` keeps the slots it starts from. -/
 theorem limsAfter_sup : ∀ {ops : List FieldOp} {S S' : List Slot}, limsAfter ops S = some S' →
@@ -410,44 +434,46 @@ theorem mem_allSlots (i : Slot) : i ∈ allSlots := List.mem_finRange i
 slots with limbs below `2^16`, from every slot's. -/
 theorem asFnAll_ok {c : Bool} {ops : List FieldOp} {S' : List Slot} (h : limsAfter ops allSlots = some S')
     {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
-    WP isa (asFn c (fieldCode umaal ops)) s fun t => Rest fnClob s t ∧ Frame [FA b] s.mem t.mem ∧
+    WP isa (asFn c (fieldCode true ops)) s fun t => Rest fnClob s t ∧ Frame [FA b] s.mem t.mem ∧
       AllLim t.mem b ∧ env t.mem b = evalOps ops (env s.mem b) :=
   WP.mono (asFn_ok (R := clob) (fun r hr => by cases c <;> revert r <;> decide)
       (fun s₁ hc₁ hl₁ => fieldCodeOn_ok ops h (W := allSlots) (fun _ _ => mem_allSlots _) hc₁ hl₁) hc
       (LimOn.of_all hl allSlots))
     fun _ ⟨hr, hf, hl', he⟩ => ⟨hr, frameS_FA hf, hl'.all fun i => limsAfter_sup h i (mem_allSlots i), he⟩
 
-theorem addFn_noCalls (umaal : Bool) : (Point16.addFn umaal).noCalls = true := by cases umaal <;> decide +kernel
-
-theorem doubleFn_noCalls (umaal : Bool) : (Point16.doubleFn umaal).noCalls = true := by cases umaal <;> decide +kernel
+/-- `fieldFn`, whichever way it is a function, for field code that every operation of which reads
+only slots with limbs below `2^16`, from every slot's. -/
+theorem fieldFn_ok {ops : List FieldOp} {S' : List Slot} (h : limsAfter ops allSlots = some S')
+    {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
+    WP isa (fieldFn umaal ops) s fun t => Rest fnClob s t ∧ Frame [FA b] s.mem t.mem ∧
+      AllLim t.mem b ∧ env t.mem b = evalOps ops (env s.mem b) := by
+  cases umaal
+  · exact linkFn_ok (fun _ hc₁ hl₁ => fieldCodeCall_ok ops hc₁ hl₁) hc hl
+  · exact asFnAll_ok h hc hl
 
 /-- A call of `vg_ed25519_r16_point_add`, as the inlined addition. -/
 theorem addCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
     WP isa (Point16.addCall umaal) s fun t => Keep b s t ∧ AllLim t.mem b ∧
       env t.mem b = evalOps pointAddOps (env s.mem b) :=
-  fnCall_ok (fun _ hc hl => asFnAll_ok rfl hc hl) (addFn_noCalls umaal) hc hl
+  fnCall_ok (fun _ hc hl => fieldFn_ok rfl hc hl) hc hl
 
 /-- A call of `vg_ed25519_r16_point_double`, as the inlined doubling. -/
 theorem doubleCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
     WP isa (Point16.doubleCall umaal) s fun t => Keep b s t ∧ AllLim t.mem b ∧
       env t.mem b = evalOps pointDoubleOps (env s.mem b) :=
-  fnCall_ok (fun _ hc hl => asFnAll_ok rfl hc hl) (doubleFn_noCalls umaal) hc hl
-
-theorem doubleTFn_noCalls (umaal : Bool) : (Point16.doubleTFn umaal).noCalls = true := by cases umaal <;> rfl
+  fnCall_ok (fun _ hc hl => fieldFn_ok rfl hc hl) hc hl
 
 /-- A call of `vg_ed25519_r16_double_t`, as the inlined product. -/
 theorem doubleTCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
     WP isa (Point16.doubleTCall umaal) s fun t => Keep b s t ∧ AllLim t.mem b ∧
       env t.mem b = evalOps doubleTOps (env s.mem b) :=
-  fnCall_ok (fun _ hc hl => asFnAll_ok rfl hc hl) (doubleTFn_noCalls umaal) hc hl
-
-theorem copyQFn_noCalls : Point16.copyQFn.noCalls = true := rfl
+  fnCall_ok (fun _ hc hl => fieldFn_ok rfl hc hl) hc hl
 
 /-- A call of `vg_ed25519_r16_copy_q`, as the inlined copy. -/
 theorem copyQCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
     WP isa Point16.copyQCall s fun t => Keep b s t ∧ AllLim t.mem b ∧
       env t.mem b = evalOps copyPointToQOps (env s.mem b) :=
-  fnCall_ok (fun _ hc hl => asFnAll_ok (umaal := false) rfl hc hl) copyQFn_noCalls hc hl
+  fnCall_ok (fun _ hc hl => asFnAll_ok (ops := copyPointToQOps) rfl hc hl) hc hl
 
 /-- What `wsCall_ok` asks of the function: entered on the working space with the memory `m` and
 the registers `g` (but the linker's), it changes no register but `R` and ends with `P m` of its

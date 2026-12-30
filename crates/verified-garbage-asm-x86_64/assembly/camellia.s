@@ -872,18 +872,19 @@ vg_camellia_ecb_encrypt:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3216
+	sub rsp, 3224
 	test byte ptr [rsp], 0
 	mov ecx, 3200
 212:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
 	sub ecx, 64
 	jne 212b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3216
+	movdqu XMMWORD PTR [rsp+8], xmm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 3224
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -1018,18 +1019,19 @@ vg_camellia_ecb_decrypt:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3216
+	sub rsp, 3224
 	test byte ptr [rsp], 0
 	mov ecx, 3200
 212:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
 	sub ecx, 64
 	jne 212b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 3216
+	movdqu XMMWORD PTR [rsp+8], xmm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 3224
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx

@@ -12,7 +12,7 @@ public import VerifiedGarbage.Impl.Ed448.Comb
 
 X448's field code on this target does the arithmetic: field elements are
 seven 64-bit words (the same 56 bytes as fourteen 32-bit limbs) in the
-56-byte slots of the working space, and the operations are `mul`, `add`,
+56-byte slots of the working space, and the operations are `mulC`, `add`,
 `sub` and `invert` of `Impl/X448/RISCV64/R64.lean` (with `mul` and `mulhu`,
 in the registers `t0`, `t3`–`t6`, `a1`, `a2`, `a4`–`a7`) and `freeze` of
 `Impl/X448/RISCV64.lean`. Points are the specification's projective
@@ -46,7 +46,7 @@ namespace VG.Impl.Ed448.RISCV64
 
 open VG.RISCV64 VG.Impl.Words.RISCV64
 open VG.Impl.X448.RISCV64 (freeze bitsBody BITS R X2 Z2 align)
-open VG.Impl.X448.RISCV64.R64 (mul add sub cswap invert product reduce)
+open VG.Impl.X448.RISCV64.R64 (mulC add sub cswap invert)
 
 /-! ## The slots -/
 
@@ -94,27 +94,39 @@ def selStep (o q r k : Nat) : List Instr :=
 
 def sel (o q r : Nat) : List Instr := (List.range 14).flatMap (selStep o q r)
 
+/-- Where a point operation keeps its return address while it calls the field
+products: in X448's slot `Y`, past what its callers keep there. -/
+def PRA : Nat := 936
+
+/-- A function of field operations, whose products are calls. -/
+def pointFn (body : Prog isa) : Prog isa :=
+  .seq (.block [.store .d .ra .a3 PRA]) (.seq body (.block [.load .d .ra .a3 PRA]))
+
 /-- `T = R + P` (RFC 8032 §5.2.4's addition, in its order): `A = Z₁Z₂`,
 `B = A²`, `C = X₁X₂`, `D = Y₁Y₂`, `E = dCD`, `F = B - E`, `G = B + E`,
 `H = (X₁ + Y₁)(X₂ + Y₂)`, `X₃ = AF(H - C - D)`, `Y₃ = AG(D - C)`,
 `Z₃ = FG`. -/
 def addition : Prog isa :=
-  .seq (mul TA RZ PZ) <| .seq (mul TY TA TA) <| .seq (mul TC RX PX) <| .seq (mul TD RY PY) <|
-  .seq (mul TZ DK TC) <| .seq (mul TZ TZ TD) <| .seq (.block (sub TF TY TZ)) <|
+  pointFn <|
+  .seq (mulC TA RZ PZ) <| .seq (mulC TY TA TA) <| .seq (mulC TC RX PX) <| .seq (mulC TD RY PY) <|
+  .seq (mulC TZ DK TC) <| .seq (mulC TZ TZ TD) <| .seq (.block (sub TF TY TZ)) <|
   .seq (.block (add TG TY TZ)) <| .seq (.block (add TH RX RY)) <| .seq (.block (add TX PX PY)) <|
-  .seq (mul TH TH TX) <| .seq (mul TX TA TF) <| .seq (.block (sub TH TH TC)) <|
-  .seq (.block (sub TH TH TD)) <| .seq (mul TX TX TH) <| .seq (mul TY TA TG) <|
-  .seq (.block (sub TH TD TC)) <| .seq (mul TY TY TH) (mul TZ TF TG)
+  .seq (mulC TH TH TX) <| .seq (mulC TX TA TF) <| .seq (.block (sub TH TH TC)) <|
+  .seq (.block (sub TH TH TD)) <| .seq (mulC TX TX TH) <| .seq (mulC TY TA TG) <|
+  .seq (.block (sub TH TD TC)) <| .seq (mulC TY TY TH) (mulC TZ TF TG)
 
 /-! ## The encoding -/
 
-/-- `1/Z` into `R`; `x = X/Z` fully reduced into `out`, and its low bit as
-bit 7 of `t1`; `y = Y/Z` fully reduced into `out`, and the bit as the top
-bit of its 57th byte. -/
+/-- The dead slot in which the products of the encoding save registers. -/
+def ESV : Nat := Impl.X448.RISCV64.R64.T0
+
+/-- `1/Z` into `R`; `x = X/Z` fully reduced into `out`, and its low bit as the
+top bit of `out`'s 57th byte; `y = Y/Z` fully reduced into the first 56. -/
 def baseEncode : Prog isa :=
-  .seq invert <| .seq (mul X2 RX R) <|
-  .seq (.block (freeze ++ [.load .b .t1 .a0 0, .li .a6 1, .logic .and .t1 .t1 .a6, .shift .sll .d .t1 .t1 7])) <|
-  .seq (mul X2 RY R) (.block (freeze ++ [.store .b .t1 .a0 56]))
+  .seq invert <| .seq (Impl.X448.RISCV64.R64.mulAt ESV X2 RX R) <|
+  .seq (.block (freeze ++ [.load .b .a5 .a0 0, .li .a6 1, .logic .and .a5 .a5 .a6, .shift .sll .d .a5 .a5 7,
+    .store .b .a5 .a0 56])) <|
+  .seq (Impl.X448.RISCV64.R64.mulAt ESV X2 RY R) (.block freeze)
 
 /-! ## The four-column comb
 
@@ -145,14 +157,14 @@ def U8 : Nat := 784
 /-- The table, at `a3 + CTAB`: entry `i`'s `x` at `112 i`, its `y` at `112 i + 56`. -/
 def CTAB : Nat := 2048
 
-/-- A field operation of `R64`. -/
+/-- A field operation of `R64`, a product a call. -/
 inductive COp where
   | mul (o x y : Nat)
   | add (o x y : Nat)
   | sub (o x y : Nat)
 
 def COp.code : COp → Prog isa
-  | .mul o x y => Impl.X448.RISCV64.R64.mul o x y
+  | .mul o x y => mulC o x y
   | .add o x y => .block (Impl.X448.RISCV64.R64.add o x y)
   | .sub o x y => .block (Impl.X448.RISCV64.R64.sub o x y)
 
@@ -160,6 +172,9 @@ def COp.code : COp → Prog isa
 def opsProg : List COp → Prog isa
   | [] => .block []
   | op :: ops => .seq op.code (opsProg ops)
+
+/-- The operations as a function. -/
+def pointProg (ops : List COp) : Prog isa := pointFn (opsProg ops)
 
 /-- `R = 2R` (RFC 8032 §5.2.4): `B = (X + Y)²`, `C = X²`, `D = Y²`,
 `E = C + D`, `H = Z²`, `J = E - 2H`, `X = (B - E) J`, `Y = E (C - D)`,
@@ -197,10 +212,10 @@ def viaCall (name : String) (body : Prog isa) : Prog isa :=
     (.seq (.call name body) (.block [.load .d .ra .a3 SAVRA, .load .d .t1 .a3 SAVT1, .load .d .t2 .a3 SAVT2]))
 
 /-- The doubling, `vg_ed448_point_double`. -/
-def dblCall : Prog isa := viaCall "vg_ed448_point_double" (opsProg dblOps)
+def dblCall : Prog isa := viaCall "vg_ed448_point_double" (pointProg dblOps)
 
 /-- The affine addition, `vg_ed448_point_add_affine`. -/
-def addAffCall : Prog isa := viaCall "vg_ed448_point_add_affine" (opsProg addOps)
+def addAffCall : Prog isa := viaCall "vg_ed448_point_add_affine" (pointProg addOps)
 
 /-- RFC 8032's addition, `vg_ed448_point_add`. -/
 def additionCall : Prog isa := viaCall "vg_ed448_point_add" addition
@@ -240,47 +255,18 @@ def combSelect : List Instr :=
   .li .a2 0 :: (List.range 14).flatMap (fun k => [.store .d .a2 .a3 (SX + 8 * k)]) ++
     [.addi .t2 .a3 2047, .addi .t2 .t2 1] ++ (List.range 16).flatMap selEntry
 
-/-- Use `s1` and `s2` for the product's inputs, `a0` for its output, and `a3`
-for the working space's accumulator. -/
-def productArg : Instr → Instr
-  | .load z d .a3 off =>
-    if off < 56 then .load z d .s1 off
-    else if off < 112 then .load z d .s2 (off - 56)
-    else .load z d .a3 off
-  | .store z r .a3 off =>
-    if 112 ≤ off && off < 168 then .store z r .a0 (off - 112)
-    else .store z r .a3 off
-  | i => i
-
-def combProduct : List Instr := (product 0 56 ++ reduce 112).map productArg
-
-/-- Call the shared field product, then restore the output pointer from `s5`. -/
-def productCall (o x y : Nat) : Prog isa :=
-  .seq (.block [.addi .a0 .a3 o, .addi .s1 .a3 x, .addi .s2 .a3 y])
-    (.seq (.call "vg_ed448_comb_product" (.block combProduct)) (.block [.addi .a0 .s5 0]))
-
-def addOp : COp → Prog isa
-  | .mul o x y => if x = y then mul o x y else productCall o x y
-  | op => op.code
-
-def addProg : List COp → Prog isa
-  | [] => .block []
-  | op :: ops => .seq (addOp op) (addProg ops)
-
-/-- One row, `t = s3 - 1`, its doubling a call of `vg_ed448_point_double`
-(`ra`, the only register the row needs back that a call writes, is saved by
-the loop). The extra registers are saved in X448's slot `Y`. -/
+/-- One row, `t = s3 - 1`, its doubling and its addition calls (`ra`, the only
+register the row needs back that a call writes, is saved by the loop). -/
 def combStep : Prog isa :=
-  .seq (.block [.addi .s3 .s3 (-1)]) <| .seq (.call "vg_ed448_point_double" (opsProg dblOps)) <|
-    .seq (.block (combDigitAt .s3 ++ combSelect)) (addProg addOps)
+  .seq (.block [.addi .s3 .s3 (-1)]) <| .seq (.call "vg_ed448_point_double" (pointProg dblOps)) <|
+    .seq (.block (combDigitAt .s3 ++ combSelect)) (.call "vg_ed448_point_add_affine" (pointProg addOps))
 
-/-- Saved registers in the 56 bytes of slot `Y`, which the field code does not use. -/
-def combSpill : List (Reg × Nat) := [(.s5, 920), (.s1, 896), (.s2, 904), (.ra, 912), (.s3, 928)]
+/-- Saved registers in slot `Y`, which the field code does not use. -/
+def combSpill : List (Reg × Nat) := [(.ra, 912), (.s3, 928)]
 
-def combSave : List Instr :=
-  combSpill.map (fun (r, off) => .store .d r .a3 off) ++ [.addi .s5 .a0 0, .li .s3 114]
+def combSave : List Instr := combSpill.map (fun (r, off) => .store .d r .a3 off) ++ [.li .s3 114]
 
-def combReload : List (Reg × Nat) := [(.s5, 920), (.s1, 896), (.s2, 904), (.s3, 928), (.ra, 912)]
+def combReload : List (Reg × Nat) := [(.s3, 928), (.ra, 912)]
 
 def combRestore : List Instr := combReload.map fun (r, off) => .load .d r .a3 off
 

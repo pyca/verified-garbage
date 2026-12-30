@@ -316,13 +316,19 @@ def normalize3072 : List Instr :=
 
 /-! ### The multiplication with a look-ahead of `u`
 
-`ammCoreU`: `ammCore` with its `S` steps unrolled and the next step's `u`
+`ammCoreU`: `ammCore` with the next step's `u`
 computed from limb 1 of the accumulator alone, before the rest of the row,
 so that the chain from one `u` to the next is a multiplication, the carry,
 the additions into limb 1, the multiplication by `k₀` and the broadcast,
 and the row's other products run beside it. The limbs of the second
 operand and the `u`s alternate between two registers of each lane (`par`,
-the step's parity), so no step copies one. -/
+the step's parity), so no step copies one. The steps run in blocks of `perU`,
+after which the roles and the parities are back in the same registers.
+
+Every step prepares the next, also the last one, for which there is none: it
+adds the low halves of the first operand's row 0 with another limb (limb 1,
+whose place `r9` has come to) to what ends as role 0, and `unnextU` takes
+them off again. -/
 
 /-- Lane `p`'s registers after the roles: the limb of the second operand and
 `u` of a step of parity `par`, a temporary, the two products of `u` for limb
@@ -335,10 +341,13 @@ def um2Reg (p : Nat) : VReg := vreg (l.nl * l.R + 8 * p + 6)
 def upnReg (p : Nat) : VReg := vreg (l.nl * l.R + 8 * p + 7)
 def uzReg : VReg := vreg (l.nl * l.R + 8 * l.nl)
 
-/-- Step `i` of lane `p`: `b_i` in `ubReg p (i % 2)`, `u_i` in
-`uuReg p (i % 2)`, and role 0 already holding `lo(a₀ b_i)`; it leaves
-`b_(i+1)`, `u_(i+1)` and role 0's `lo(a₀ b_(i+1))` for the next, unless `i`
-is the last step. -/
+/-- The steps of a block of `ammCoreU`: `R`, or `2 R` for an odd `R`, for the
+parities. -/
+def _root_.VG.Impl.Rsa.X86_64.CrtIfma.Lay.perU : Nat := if l.R % 2 = 0 then l.R else 2 * l.R
+
+/-- Step `i` of a block, lane `p`: `b` in `ubReg p (i % 2)`, `u` in
+`uuReg p (i % 2)`, and role 0 already holding `lo(a₀ b)`; it leaves the next
+step's `b'`, `u'` and role 0's `lo(a₀ b')` (also in `upnReg p`). -/
 def ammStepU (p i : Nat) : List Instr :=
   let D := l.D
   let par := i % 2
@@ -350,23 +359,20 @@ def ammStepU (p i : Nat) : List Instr :=
   let hiA (k : Nat) : Instr := .evMadd52Load true (acc l p (k + 1) i) B (at_ .r8 (D * p + 32 * k))
   let loM (k : Nat) : Instr := .evMadd52Load false (acc l p k i) U (at_ .r10 (D * p + oM + 32 * k))
   let hiM (k : Nat) : Instr := .evMadd52Load true (acc l p k (i + 1)) U (at_ .r10 (D * p + oM + 32 * k))
-  let last := l.S ≤ i + 1
   [loM 0, z (um1Reg l p), .evMadd52Load false (um1Reg l p) U (at_ .r10 (D * p + oM + 32)),
     z (um2Reg l p), .evMadd52Load true (um2Reg l p) U (at_ .r10 (D * p + oM)),
-    loA 1, hiA 0] ++
-  (if last then [] else
-    [.mov .rax (.mem (at_ .r9 (D * p + l.off (i + 1)))), .eop (.vmovq (ubReg l p nxt) .rax),
-      .eop (.vpbroadcastq (ubReg l p nxt) (ubReg l p nxt)), z (upnReg l p),
-      .evMadd52Load false (upnReg l p) (ubReg l p nxt) (at_ .r8 (D * p)),
-      .eop (.bin .vpaddq (acc l p 1 i) (acc l p 1 i) (upnReg l p))]) ++
-  [.eop (.bin .vpaddq (acc l p 1 i) (acc l p 1 i) (um1Reg l p)),
+    loA 1, hiA 0,
+    .mov .rax (.mem (at_ .r9 (D * p + l.off (i + 1)))), .eop (.vmovq (ubReg l p nxt) .rax),
+    .eop (.vpbroadcastq (ubReg l p nxt) (ubReg l p nxt)), z (upnReg l p),
+    .evMadd52Load false (upnReg l p) (ubReg l p nxt) (at_ .r8 (D * p)),
+    .eop (.bin .vpaddq (acc l p 1 i) (acc l p 1 i) (upnReg l p)),
+    .eop (.bin .vpaddq (acc l p 1 i) (acc l p 1 i) (um1Reg l p)),
     .eop (.bin .vpaddq (acc l p 1 i) (acc l p 1 i) (um2Reg l p)),
     .eop (.shift .vpsrlq (utReg l p) (acc l p 0 i) 52), .eop (.vmovqx (utReg l p) (utReg l p)),
-    .eop (.bin .vpaddq (acc l p 1 i) (acc l p 1 i) (utReg l p))] ++
-  (if last then [] else
-    [z (utReg l p), .evMadd52Load false (utReg l p) (acc l p 1 i) (at_ .r10 (D * p + l.oK0)),
-      .eop (.vpbroadcastq (uuReg l p nxt) (utReg l p))]) ++
-  [.eop (.valignq (acc l p 0 i) (uzReg l) (acc l p 0 i) 1)] ++
+    .eop (.bin .vpaddq (acc l p 1 i) (acc l p 1 i) (utReg l p)),
+    z (utReg l p), .evMadd52Load false (utReg l p) (acc l p 1 i) (at_ .r10 (D * p + l.oK0)),
+    .eop (.vpbroadcastq (uuReg l p nxt) (utReg l p)),
+    .eop (.valignq (acc l p 0 i) (uzReg l) (acc l p 0 i) 1)] ++
   (List.range (l.R - 2)).flatMap (fun j => [loA (j + 2), hiA (j + 1), loM (j + 2), hiM (j + 1)]) ++
   [hiA (l.R - 1), hiM (l.R - 1)]
 
@@ -379,16 +385,28 @@ def ammStartU (p : Nat) : List Instr :=
     .evMadd52Load false (utReg l p) (acc l p 0 0) (at_ .r10 (l.D * p + l.oK0)),
     .eop (.vpbroadcastq (uuReg l p 0) (utReg l p))]
 
-/-- `ammCore` with the look-ahead, its `S` steps unrolled. -/
+/-- A block: `perU` steps, then the next block's limbs of the second operand
+and the count of blocks. -/
+def ammBlockU : List Instr :=
+  (List.range l.perU).flatMap (fun i => (List.range l.nl).flatMap fun p => ammStepU l p i) ++
+    ([.alu .add .r9 (.imm (BitVec.ofNat 32 (8 * (l.perU / l.R)))), .alu .sub .rcx (.imm 1)] : List Instr)
+
+/-- Take off role 0 what the last step prepared. -/
+def unnextU : List Instr :=
+  (List.range l.nl).map fun p => .eop (.bin .vpsubq (acc l p 0 0) (acc l p 0 0) (upnReg l p))
+
+/-- `ammCore` with the look-ahead, in blocks of `perU` steps, which divide
+`S`. -/
 def ammCoreU : Prog isa :=
-  .block (([.mov .r10 (.reg .rbx)] : List Instr) ++
-    (List.range (l.nl * l.R)).map (fun r => .eop (.bin .vpxorq (vreg r) (vreg r) (vreg r))) ++
-    [.eop (.bin .vpxorq (uzReg l) (uzReg l) (uzReg l))] ++
-    (List.range l.nl).flatMap (ammStartU l) ++
-    (List.range l.S).flatMap (fun i => (List.range l.nl).flatMap fun p => ammStepU l p i) ++
-    ((List.range l.nl).flatMap fun p => (List.range l.R).map fun k =>
-      .evStore (at_ .r11 (l.D * p + 32 * k)) (acc l p k (l.S % l.R))) ++
-    ([.movImm64 .r12 mask52] : List Instr) ++ carryOut l)
+  .seq (.block (([.mov .r10 (.reg .rbx), .mov32 .rcx (.imm (BitVec.ofNat 32 (l.S / l.perU)))] : List Instr) ++
+      (List.range (l.nl * l.R)).map (fun r => .eop (.bin .vpxorq (vreg r) (vreg r) (vreg r))) ++
+      [.eop (.bin .vpxorq (uzReg l) (uzReg l) (uzReg l))] ++
+      (List.range l.nl).flatMap (ammStartU l)))
+    (.seq (.loop (.block (ammBlockU l)) .ne)
+      (.block (unnextU l ++
+        ((List.range l.nl).flatMap fun p => (List.range l.R).map fun k =>
+          .evStore (at_ .r11 (l.D * p + 32 * k)) (acc l p k (l.S % l.R))) ++
+        ([.movImm64 .r12 mask52] : List Instr) ++ carryOut l)))
 
 /-- Normalize the 3072-bit CRT accumulators in registers. The other
 layouts use the shared scalar carry pass over their stored accumulators. -/

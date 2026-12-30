@@ -475,238 +475,10 @@ movw r1, #384
 movw r2, #128
 movw r3, #128
 bl {vg_gf25519_r16_mul}
-movw r6, #65535
-mov r8, #38
-mov r5, #0
-ldr r3, [r0, #384]
-add r3, r3, #262144
-sub r3, r3, #76
-ldr r2, [r0, #320]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #448]
-lsr r5, r3, #16
-ldr r3, [r0, #388]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #324]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #452]
-lsr r5, r3, #16
-ldr r3, [r0, #392]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #328]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #456]
-lsr r5, r3, #16
-ldr r3, [r0, #396]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #332]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #460]
-lsr r5, r3, #16
-ldr r3, [r0, #400]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #336]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #464]
-lsr r5, r3, #16
-ldr r3, [r0, #404]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #340]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #468]
-lsr r5, r3, #16
-ldr r3, [r0, #408]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #344]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #472]
-lsr r5, r3, #16
-ldr r3, [r0, #412]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #348]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #476]
-lsr r5, r3, #16
-ldr r3, [r0, #416]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #352]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #480]
-lsr r5, r3, #16
-ldr r3, [r0, #420]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #356]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #484]
-lsr r5, r3, #16
-ldr r3, [r0, #424]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #360]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #488]
-lsr r5, r3, #16
-ldr r3, [r0, #428]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #364]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #492]
-lsr r5, r3, #16
-ldr r3, [r0, #432]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #368]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #496]
-lsr r5, r3, #16
-ldr r3, [r0, #436]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #372]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #500]
-lsr r5, r3, #16
-ldr r3, [r0, #440]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #376]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #504]
-lsr r5, r3, #16
-ldr r3, [r0, #444]
-add r3, r3, #131072
-sub r3, r3, #4
-ldr r2, [r0, #380]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #508]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #448]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #448]
-lsr r5, r3, #16
-ldr r3, [r0, #452]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #452]
-lsr r5, r3, #16
-ldr r3, [r0, #456]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #456]
-lsr r5, r3, #16
-ldr r3, [r0, #460]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #460]
-lsr r5, r3, #16
-ldr r3, [r0, #464]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #464]
-lsr r5, r3, #16
-ldr r3, [r0, #468]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #468]
-lsr r5, r3, #16
-ldr r3, [r0, #472]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #472]
-lsr r5, r3, #16
-ldr r3, [r0, #476]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #476]
-lsr r5, r3, #16
-ldr r3, [r0, #480]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #480]
-lsr r5, r3, #16
-ldr r3, [r0, #484]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #484]
-lsr r5, r3, #16
-ldr r3, [r0, #488]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #488]
-lsr r5, r3, #16
-ldr r3, [r0, #492]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #492]
-lsr r5, r3, #16
-ldr r3, [r0, #496]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #496]
-lsr r5, r3, #16
-ldr r3, [r0, #500]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #500]
-lsr r5, r3, #16
-ldr r3, [r0, #504]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #504]
-lsr r5, r3, #16
-ldr r3, [r0, #508]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #508]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #448]
-add r3, r3, r5
-str r3, [r0, #448]
+movw r1, #448
+movw r2, #384
+movw r3, #320
+bl {vg_gf25519_r16_sub}
 movw r1, #512
 movw r2, #1088
 movw r3, #128
@@ -715,206 +487,10 @@ movw r1, #512
 movw r2, #512
 movw r3, #128
 bl {vg_gf25519_r16_mul}
-movw r6, #65535
-mov r8, #38
-mov r5, #0
-ldr r3, [r0, #512]
-ldr r2, [r0, #320]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #512]
-lsr r5, r3, #16
-ldr r3, [r0, #516]
-ldr r2, [r0, #324]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #516]
-lsr r5, r3, #16
-ldr r3, [r0, #520]
-ldr r2, [r0, #328]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #520]
-lsr r5, r3, #16
-ldr r3, [r0, #524]
-ldr r2, [r0, #332]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #524]
-lsr r5, r3, #16
-ldr r3, [r0, #528]
-ldr r2, [r0, #336]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #528]
-lsr r5, r3, #16
-ldr r3, [r0, #532]
-ldr r2, [r0, #340]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #532]
-lsr r5, r3, #16
-ldr r3, [r0, #536]
-ldr r2, [r0, #344]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #536]
-lsr r5, r3, #16
-ldr r3, [r0, #540]
-ldr r2, [r0, #348]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #540]
-lsr r5, r3, #16
-ldr r3, [r0, #544]
-ldr r2, [r0, #352]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #544]
-lsr r5, r3, #16
-ldr r3, [r0, #548]
-ldr r2, [r0, #356]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #548]
-lsr r5, r3, #16
-ldr r3, [r0, #552]
-ldr r2, [r0, #360]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #552]
-lsr r5, r3, #16
-ldr r3, [r0, #556]
-ldr r2, [r0, #364]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #556]
-lsr r5, r3, #16
-ldr r3, [r0, #560]
-ldr r2, [r0, #368]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #560]
-lsr r5, r3, #16
-ldr r3, [r0, #564]
-ldr r2, [r0, #372]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #564]
-lsr r5, r3, #16
-ldr r3, [r0, #568]
-ldr r2, [r0, #376]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #568]
-lsr r5, r3, #16
-ldr r3, [r0, #572]
-ldr r2, [r0, #380]
-add r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #572]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #512]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #512]
-lsr r5, r3, #16
-ldr r3, [r0, #516]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #516]
-lsr r5, r3, #16
-ldr r3, [r0, #520]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #520]
-lsr r5, r3, #16
-ldr r3, [r0, #524]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #524]
-lsr r5, r3, #16
-ldr r3, [r0, #528]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #528]
-lsr r5, r3, #16
-ldr r3, [r0, #532]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #532]
-lsr r5, r3, #16
-ldr r3, [r0, #536]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #536]
-lsr r5, r3, #16
-ldr r3, [r0, #540]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #540]
-lsr r5, r3, #16
-ldr r3, [r0, #544]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #544]
-lsr r5, r3, #16
-ldr r3, [r0, #548]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #548]
-lsr r5, r3, #16
-ldr r3, [r0, #552]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #552]
-lsr r5, r3, #16
-ldr r3, [r0, #556]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #556]
-lsr r5, r3, #16
-ldr r3, [r0, #560]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #560]
-lsr r5, r3, #16
-ldr r3, [r0, #564]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #564]
-lsr r5, r3, #16
-ldr r3, [r0, #568]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #568]
-lsr r5, r3, #16
-ldr r3, [r0, #572]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #572]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #512]
-add r3, r3, r5
-str r3, [r0, #512]
+movw r1, #512
+movw r2, #512
+movw r3, #320
+bl {vg_gf25519_r16_add}
 movw r1, #576
 movw r2, #512
 movw r3, #512
@@ -968,7 +544,13 @@ movw r2, #1024
 movw r3, #1024
 bl {vg_gf25519_r16_mul}
 movw r10, #4
-bl {vg_gf25519_r16_sqr16}
+26:
+movw r1, #1088
+movw r2, #1088
+movw r3, #1088
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 26b
 movw r1, #1024
 movw r2, #1088
 movw r3, #1024
@@ -978,7 +560,13 @@ movw r2, #1024
 movw r3, #1024
 bl {vg_gf25519_r16_mul}
 movw r10, #9
-bl {vg_gf25519_r16_sqr16}
+27:
+movw r1, #1088
+movw r2, #1088
+movw r3, #1088
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 27b
 movw r1, #1088
 movw r2, #1088
 movw r3, #1024
@@ -988,7 +576,13 @@ movw r2, #1088
 movw r3, #1088
 bl {vg_gf25519_r16_mul}
 movw r10, #19
-bl {vg_gf25519_r16_sqr17}
+28:
+movw r1, #1152
+movw r2, #1152
+movw r3, #1152
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 28b
 movw r1, #1088
 movw r2, #1152
 movw r3, #1088
@@ -998,7 +592,13 @@ movw r2, #1088
 movw r3, #1088
 bl {vg_gf25519_r16_mul}
 movw r10, #9
-bl {vg_gf25519_r16_sqr16}
+29:
+movw r1, #1088
+movw r2, #1088
+movw r3, #1088
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 29b
 movw r1, #1024
 movw r2, #1088
 movw r3, #1024
@@ -1008,7 +608,13 @@ movw r2, #1024
 movw r3, #1024
 bl {vg_gf25519_r16_mul}
 movw r10, #49
-bl {vg_gf25519_r16_sqr16}
+210:
+movw r1, #1088
+movw r2, #1088
+movw r3, #1088
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 210b
 movw r1, #1088
 movw r2, #1088
 movw r3, #1024
@@ -1018,7 +624,13 @@ movw r2, #1088
 movw r3, #1088
 bl {vg_gf25519_r16_mul}
 movw r10, #99
-bl {vg_gf25519_r16_sqr17}
+211:
+movw r1, #1152
+movw r2, #1152
+movw r3, #1152
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 211b
 movw r1, #1088
 movw r2, #1152
 movw r3, #1088
@@ -1028,13 +640,25 @@ movw r2, #1088
 movw r3, #1088
 bl {vg_gf25519_r16_mul}
 movw r10, #49
-bl {vg_gf25519_r16_sqr16}
+212:
+movw r1, #1088
+movw r2, #1088
+movw r3, #1088
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 212b
 movw r1, #1024
 movw r2, #1088
 movw r3, #1024
 bl {vg_gf25519_r16_mul}
 movw r10, #2
-bl {vg_gf25519_r16_sqr15}
+213:
+movw r1, #1024
+movw r2, #1024
+movw r3, #1024
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 213b
 movw r1, #1024
 movw r2, #1024
 movw r3, #192
@@ -1071,238 +695,10 @@ movw r3, #0
 str r3, [r0, #440]
 movw r3, #0
 str r3, [r0, #444]
-movw r6, #65535
-mov r8, #38
-mov r5, #0
-ldr r3, [r0, #384]
-add r3, r3, #262144
-sub r3, r3, #76
-ldr r2, [r0, #448]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #832]
-lsr r5, r3, #16
-ldr r3, [r0, #388]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #452]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #836]
-lsr r5, r3, #16
-ldr r3, [r0, #392]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #456]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #840]
-lsr r5, r3, #16
-ldr r3, [r0, #396]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #460]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #844]
-lsr r5, r3, #16
-ldr r3, [r0, #400]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #464]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #848]
-lsr r5, r3, #16
-ldr r3, [r0, #404]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #468]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #852]
-lsr r5, r3, #16
-ldr r3, [r0, #408]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #472]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #856]
-lsr r5, r3, #16
-ldr r3, [r0, #412]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #476]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #860]
-lsr r5, r3, #16
-ldr r3, [r0, #416]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #480]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #864]
-lsr r5, r3, #16
-ldr r3, [r0, #420]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #484]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #868]
-lsr r5, r3, #16
-ldr r3, [r0, #424]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #488]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #872]
-lsr r5, r3, #16
-ldr r3, [r0, #428]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #492]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #876]
-lsr r5, r3, #16
-ldr r3, [r0, #432]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #496]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #880]
-lsr r5, r3, #16
-ldr r3, [r0, #436]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #500]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #884]
-lsr r5, r3, #16
-ldr r3, [r0, #440]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #504]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #888]
-lsr r5, r3, #16
-ldr r3, [r0, #444]
-add r3, r3, #131072
-sub r3, r3, #4
-ldr r2, [r0, #508]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #892]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #832]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #832]
-lsr r5, r3, #16
-ldr r3, [r0, #836]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #836]
-lsr r5, r3, #16
-ldr r3, [r0, #840]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #840]
-lsr r5, r3, #16
-ldr r3, [r0, #844]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #844]
-lsr r5, r3, #16
-ldr r3, [r0, #848]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #848]
-lsr r5, r3, #16
-ldr r3, [r0, #852]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #852]
-lsr r5, r3, #16
-ldr r3, [r0, #856]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #856]
-lsr r5, r3, #16
-ldr r3, [r0, #860]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #860]
-lsr r5, r3, #16
-ldr r3, [r0, #864]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #864]
-lsr r5, r3, #16
-ldr r3, [r0, #868]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #868]
-lsr r5, r3, #16
-ldr r3, [r0, #872]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #872]
-lsr r5, r3, #16
-ldr r3, [r0, #876]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #876]
-lsr r5, r3, #16
-ldr r3, [r0, #880]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #880]
-lsr r5, r3, #16
-ldr r3, [r0, #884]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #884]
-lsr r5, r3, #16
-ldr r3, [r0, #888]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #888]
-lsr r5, r3, #16
-ldr r3, [r0, #892]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #892]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #832]
-add r3, r3, r5
-str r3, [r0, #832]
+movw r1, #832
+movw r2, #384
+movw r3, #448
+bl {vg_gf25519_r16_sub}
 movw r1, #64
 movw r2, #448
 movw r3, #640
@@ -1319,238 +715,10 @@ movw r1, #768
 movw r2, #768
 movw r3, #64
 bl {vg_gf25519_r16_mul}
-movw r6, #65535
-mov r8, #38
-mov r5, #0
-ldr r3, [r0, #768]
-add r3, r3, #262144
-sub r3, r3, #76
-ldr r2, [r0, #448]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1408]
-lsr r5, r3, #16
-ldr r3, [r0, #772]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #452]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1412]
-lsr r5, r3, #16
-ldr r3, [r0, #776]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #456]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1416]
-lsr r5, r3, #16
-ldr r3, [r0, #780]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #460]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1420]
-lsr r5, r3, #16
-ldr r3, [r0, #784]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #464]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1424]
-lsr r5, r3, #16
-ldr r3, [r0, #788]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #468]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1428]
-lsr r5, r3, #16
-ldr r3, [r0, #792]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #472]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1432]
-lsr r5, r3, #16
-ldr r3, [r0, #796]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #476]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1436]
-lsr r5, r3, #16
-ldr r3, [r0, #800]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #480]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1440]
-lsr r5, r3, #16
-ldr r3, [r0, #804]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #484]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1444]
-lsr r5, r3, #16
-ldr r3, [r0, #808]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #488]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1448]
-lsr r5, r3, #16
-ldr r3, [r0, #812]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #492]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1452]
-lsr r5, r3, #16
-ldr r3, [r0, #816]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #496]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1456]
-lsr r5, r3, #16
-ldr r3, [r0, #820]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #500]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1460]
-lsr r5, r3, #16
-ldr r3, [r0, #824]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #504]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1464]
-lsr r5, r3, #16
-ldr r3, [r0, #828]
-add r3, r3, #131072
-sub r3, r3, #4
-ldr r2, [r0, #508]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1468]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #1408]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1408]
-lsr r5, r3, #16
-ldr r3, [r0, #1412]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1412]
-lsr r5, r3, #16
-ldr r3, [r0, #1416]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1416]
-lsr r5, r3, #16
-ldr r3, [r0, #1420]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1420]
-lsr r5, r3, #16
-ldr r3, [r0, #1424]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1424]
-lsr r5, r3, #16
-ldr r3, [r0, #1428]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1428]
-lsr r5, r3, #16
-ldr r3, [r0, #1432]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1432]
-lsr r5, r3, #16
-ldr r3, [r0, #1436]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1436]
-lsr r5, r3, #16
-ldr r3, [r0, #1440]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1440]
-lsr r5, r3, #16
-ldr r3, [r0, #1444]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1444]
-lsr r5, r3, #16
-ldr r3, [r0, #1448]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1448]
-lsr r5, r3, #16
-ldr r3, [r0, #1452]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1452]
-lsr r5, r3, #16
-ldr r3, [r0, #1456]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1456]
-lsr r5, r3, #16
-ldr r3, [r0, #1460]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1460]
-lsr r5, r3, #16
-ldr r3, [r0, #1464]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1464]
-lsr r5, r3, #16
-ldr r3, [r0, #1468]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1468]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #1408]
-add r3, r3, r5
-str r3, [r0, #1408]
+movw r1, #1408
+movw r2, #768
+movw r3, #448
+bl {vg_gf25519_r16_sub}
 ldr r3, [r0, #1408]
 str r3, [r0, #1472]
 ldr r3, [r0, #1412]
@@ -1618,239 +786,11 @@ add r9, r9, r3
 ldr r3, [r0, #1532]
 add r9, r9, r3
 cmp r9, #0
-beq 26f
-movw r6, #65535
-mov r8, #38
-mov r5, #0
-ldr r3, [r0, #768]
-add r3, r3, #262144
-sub r3, r3, #76
-ldr r2, [r0, #832]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1408]
-lsr r5, r3, #16
-ldr r3, [r0, #772]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #836]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1412]
-lsr r5, r3, #16
-ldr r3, [r0, #776]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #840]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1416]
-lsr r5, r3, #16
-ldr r3, [r0, #780]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #844]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1420]
-lsr r5, r3, #16
-ldr r3, [r0, #784]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #848]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1424]
-lsr r5, r3, #16
-ldr r3, [r0, #788]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #852]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1428]
-lsr r5, r3, #16
-ldr r3, [r0, #792]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #856]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1432]
-lsr r5, r3, #16
-ldr r3, [r0, #796]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #860]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1436]
-lsr r5, r3, #16
-ldr r3, [r0, #800]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #864]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1440]
-lsr r5, r3, #16
-ldr r3, [r0, #804]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #868]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1444]
-lsr r5, r3, #16
-ldr r3, [r0, #808]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #872]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1448]
-lsr r5, r3, #16
-ldr r3, [r0, #812]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #876]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1452]
-lsr r5, r3, #16
-ldr r3, [r0, #816]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #880]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1456]
-lsr r5, r3, #16
-ldr r3, [r0, #820]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #884]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1460]
-lsr r5, r3, #16
-ldr r3, [r0, #824]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #888]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1464]
-lsr r5, r3, #16
-ldr r3, [r0, #828]
-add r3, r3, #131072
-sub r3, r3, #4
-ldr r2, [r0, #892]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1468]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #1408]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1408]
-lsr r5, r3, #16
-ldr r3, [r0, #1412]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1412]
-lsr r5, r3, #16
-ldr r3, [r0, #1416]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1416]
-lsr r5, r3, #16
-ldr r3, [r0, #1420]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1420]
-lsr r5, r3, #16
-ldr r3, [r0, #1424]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1424]
-lsr r5, r3, #16
-ldr r3, [r0, #1428]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1428]
-lsr r5, r3, #16
-ldr r3, [r0, #1432]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1432]
-lsr r5, r3, #16
-ldr r3, [r0, #1436]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1436]
-lsr r5, r3, #16
-ldr r3, [r0, #1440]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1440]
-lsr r5, r3, #16
-ldr r3, [r0, #1444]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1444]
-lsr r5, r3, #16
-ldr r3, [r0, #1448]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1448]
-lsr r5, r3, #16
-ldr r3, [r0, #1452]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1452]
-lsr r5, r3, #16
-ldr r3, [r0, #1456]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1456]
-lsr r5, r3, #16
-ldr r3, [r0, #1460]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1460]
-lsr r5, r3, #16
-ldr r3, [r0, #1464]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1464]
-lsr r5, r3, #16
-ldr r3, [r0, #1468]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1468]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #1408]
-add r3, r3, r5
-str r3, [r0, #1408]
+beq 214f
+movw r1, #1408
+movw r2, #768
+movw r3, #832
+bl {vg_gf25519_r16_sub}
 ldr r3, [r0, #1408]
 str r3, [r0, #1472]
 ldr r3, [r0, #1412]
@@ -1918,9 +858,9 @@ add r9, r9, r3
 ldr r3, [r0, #1532]
 add r9, r9, r3
 cmp r9, #0
-beq 27f
-b 28f
-27:
+beq 215f
+b 216f
+215:
 movw r3, #41136
 str r3, [r0, #1216]
 movw r3, #18958
@@ -1958,12 +898,12 @@ movw r2, #64
 movw r3, #1216
 bl {vg_gf25519_r16_mul}
 cmp r3, r3
-28:
-26:
-beq 29f
+216:
+214:
+beq 217f
 mov r9, #0
-b 210f
-29:
+b 218f
+217:
 ldr r3, [r0, #64]
 str r3, [r0, #1472]
 ldr r3, [r0, #68]
@@ -2031,14 +971,14 @@ add r9, r9, r3
 ldr r3, [r0, #1532]
 add r9, r9, r3
 cmp r9, #0
-beq 211f
+beq 219f
 cmp r3, r3
-b 212f
-211:
+b 220f
+219:
 ldr r3, [r0, #60]
 cmp r3, #0
-212:
-bne 213f
+220:
+bne 221f
 ldr r3, [r0, #64]
 str r3, [r0, #1472]
 ldr r3, [r0, #68]
@@ -2077,7 +1017,7 @@ and r9, r3, #1
 ldr r2, [r0, #60]
 eor r9, r9, r2
 cmp r9, #0
-beq 215f
+beq 223f
 movw r3, #0
 str r3, [r0, #384]
 movw r3, #0
@@ -2110,239 +1050,11 @@ movw r3, #0
 str r3, [r0, #440]
 movw r3, #0
 str r3, [r0, #444]
-movw r6, #65535
-mov r8, #38
-mov r5, #0
-ldr r3, [r0, #384]
-add r3, r3, #262144
-sub r3, r3, #76
-ldr r2, [r0, #64]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #64]
-lsr r5, r3, #16
-ldr r3, [r0, #388]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #68]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #68]
-lsr r5, r3, #16
-ldr r3, [r0, #392]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #72]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #72]
-lsr r5, r3, #16
-ldr r3, [r0, #396]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #76]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #76]
-lsr r5, r3, #16
-ldr r3, [r0, #400]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #80]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #80]
-lsr r5, r3, #16
-ldr r3, [r0, #404]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #84]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #84]
-lsr r5, r3, #16
-ldr r3, [r0, #408]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #88]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #88]
-lsr r5, r3, #16
-ldr r3, [r0, #412]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #92]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #92]
-lsr r5, r3, #16
-ldr r3, [r0, #416]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #96]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #96]
-lsr r5, r3, #16
-ldr r3, [r0, #420]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #100]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #100]
-lsr r5, r3, #16
-ldr r3, [r0, #424]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #104]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #104]
-lsr r5, r3, #16
-ldr r3, [r0, #428]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #108]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #108]
-lsr r5, r3, #16
-ldr r3, [r0, #432]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #112]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #112]
-lsr r5, r3, #16
-ldr r3, [r0, #436]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #116]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #116]
-lsr r5, r3, #16
-ldr r3, [r0, #440]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #120]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #120]
-lsr r5, r3, #16
-ldr r3, [r0, #444]
-add r3, r3, #131072
-sub r3, r3, #4
-ldr r2, [r0, #124]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #124]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #64]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #64]
-lsr r5, r3, #16
-ldr r3, [r0, #68]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #68]
-lsr r5, r3, #16
-ldr r3, [r0, #72]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #72]
-lsr r5, r3, #16
-ldr r3, [r0, #76]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #76]
-lsr r5, r3, #16
-ldr r3, [r0, #80]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #80]
-lsr r5, r3, #16
-ldr r3, [r0, #84]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #84]
-lsr r5, r3, #16
-ldr r3, [r0, #88]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #88]
-lsr r5, r3, #16
-ldr r3, [r0, #92]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #92]
-lsr r5, r3, #16
-ldr r3, [r0, #96]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #96]
-lsr r5, r3, #16
-ldr r3, [r0, #100]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #100]
-lsr r5, r3, #16
-ldr r3, [r0, #104]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #104]
-lsr r5, r3, #16
-ldr r3, [r0, #108]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #108]
-lsr r5, r3, #16
-ldr r3, [r0, #112]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #112]
-lsr r5, r3, #16
-ldr r3, [r0, #116]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #116]
-lsr r5, r3, #16
-ldr r3, [r0, #120]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #120]
-lsr r5, r3, #16
-ldr r3, [r0, #124]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #124]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #64]
-add r3, r3, r5
-str r3, [r0, #64]
-215:
+movw r1, #64
+movw r2, #384
+movw r3, #64
+bl {vg_gf25519_r16_sub}
+223:
 movw r3, #1
 str r3, [r0, #192]
 movw r3, #0
@@ -2380,11 +1092,11 @@ movw r2, #64
 movw r3, #128
 bl {vg_gf25519_r16_mul}
 mov r9, #1
-b 214f
-213:
+b 222f
+221:
 mov r9, #0
-214:
-210:
+222:
+218:
 25:
 ldr r3, [r0, #40]
 and r3, r3, r9
@@ -2405,10 +1117,10 @@ cmp r3, r2
 bne 23b
 ldr r9, [r0, #40]
 cmp r9, #0
-bne 216f
+bne 224f
 mov r9, #0
-b 217f
-216:
+b 225f
+224:
 movw r12, #8164
 add r12, r0, r12
 ldr r12, [r12, #0]
@@ -2471,7 +1183,7 @@ add r12, r0, r12
 mov r1, r12
 bl {vg_ed25519_r16_point_from_table}
 mov r10, #1
-218:
+226:
 bl {vg_ed25519_r16_point_add}
 movw r12, #4096
 add r12, r12, r10, lsl #7
@@ -2480,100 +1192,16 @@ mov r1, r12
 bl {vg_ed25519_r16_point_to_table}
 add r10, r10, #1
 cmp r10, #8
-bne 218b
+bne 226b
 mov r9, #0
 mov r8, #0
 mov r7, #0
 mov r6, r0
-219:
+227:
 ldr r3, [r0, #52]
 lsr r2, r9, #3
 add r3, r3, r2
 ldrb r10, [r3, #0]
-add r3, r0, r9
-and r1, r10, #1
-cmp r8, #0
-beq 220f
-mov r2, #0
-strb r2, [r3, #2304]
-sub r2, r2, r1
-and r2, r2, r8
-add r7, r7, r2
-strb r7, [r6, #2304]
-lsl r8, r8, #1
-and r8, r8, #15
-b 221f
-220:
-mov r7, r1
-lsl r8, r1, #1
-mov r6, r3
-strb r7, [r6, #2304]
-221:
-lsr r10, r10, #1
-add r9, r9, #1
-add r3, r0, r9
-and r1, r10, #1
-cmp r8, #0
-beq 222f
-mov r2, #0
-strb r2, [r3, #2304]
-sub r2, r2, r1
-and r2, r2, r8
-add r7, r7, r2
-strb r7, [r6, #2304]
-lsl r8, r8, #1
-and r8, r8, #15
-b 223f
-222:
-mov r7, r1
-lsl r8, r1, #1
-mov r6, r3
-strb r7, [r6, #2304]
-223:
-lsr r10, r10, #1
-add r9, r9, #1
-add r3, r0, r9
-and r1, r10, #1
-cmp r8, #0
-beq 224f
-mov r2, #0
-strb r2, [r3, #2304]
-sub r2, r2, r1
-and r2, r2, r8
-add r7, r7, r2
-strb r7, [r6, #2304]
-lsl r8, r8, #1
-and r8, r8, #15
-b 225f
-224:
-mov r7, r1
-lsl r8, r1, #1
-mov r6, r3
-strb r7, [r6, #2304]
-225:
-lsr r10, r10, #1
-add r9, r9, #1
-add r3, r0, r9
-and r1, r10, #1
-cmp r8, #0
-beq 226f
-mov r2, #0
-strb r2, [r3, #2304]
-sub r2, r2, r1
-and r2, r2, r8
-add r7, r7, r2
-strb r7, [r6, #2304]
-lsl r8, r8, #1
-and r8, r8, #15
-b 227f
-226:
-mov r7, r1
-lsl r8, r1, #1
-mov r6, r3
-strb r7, [r6, #2304]
-227:
-lsr r10, r10, #1
-add r9, r9, #1
 add r3, r0, r9
 and r1, r10, #1
 cmp r8, #0
@@ -2658,23 +1286,107 @@ strb r7, [r6, #2304]
 235:
 lsr r10, r10, #1
 add r9, r9, #1
-cmp r9, #256
-bne 219b
-mov r10, #256
+add r3, r0, r9
+and r1, r10, #1
+cmp r8, #0
+beq 236f
+mov r2, #0
+strb r2, [r3, #2304]
+sub r2, r2, r1
+and r2, r2, r8
+add r7, r7, r2
+strb r7, [r6, #2304]
+lsl r8, r8, #1
+and r8, r8, #15
+b 237f
 236:
+mov r7, r1
+lsl r8, r1, #1
+mov r6, r3
+strb r7, [r6, #2304]
+237:
+lsr r10, r10, #1
+add r9, r9, #1
+add r3, r0, r9
+and r1, r10, #1
+cmp r8, #0
+beq 238f
+mov r2, #0
+strb r2, [r3, #2304]
+sub r2, r2, r1
+and r2, r2, r8
+add r7, r7, r2
+strb r7, [r6, #2304]
+lsl r8, r8, #1
+and r8, r8, #15
+b 239f
+238:
+mov r7, r1
+lsl r8, r1, #1
+mov r6, r3
+strb r7, [r6, #2304]
+239:
+lsr r10, r10, #1
+add r9, r9, #1
+add r3, r0, r9
+and r1, r10, #1
+cmp r8, #0
+beq 240f
+mov r2, #0
+strb r2, [r3, #2304]
+sub r2, r2, r1
+and r2, r2, r8
+add r7, r7, r2
+strb r7, [r6, #2304]
+lsl r8, r8, #1
+and r8, r8, #15
+b 241f
+240:
+mov r7, r1
+lsl r8, r1, #1
+mov r6, r3
+strb r7, [r6, #2304]
+241:
+lsr r10, r10, #1
+add r9, r9, #1
+add r3, r0, r9
+and r1, r10, #1
+cmp r8, #0
+beq 242f
+mov r2, #0
+strb r2, [r3, #2304]
+sub r2, r2, r1
+and r2, r2, r8
+add r7, r7, r2
+strb r7, [r6, #2304]
+lsl r8, r8, #1
+and r8, r8, #15
+b 243f
+242:
+mov r7, r1
+lsl r8, r1, #1
+mov r6, r3
+strb r7, [r6, #2304]
+243:
+lsr r10, r10, #1
+add r9, r9, #1
+cmp r9, #256
+bne 227b
+mov r10, #256
+244:
 sub r10, r10, #1
 add r3, r0, r10
 ldrb r3, [r3, #2304]
 cmp r3, #0
-beq 237f
+beq 245f
 cmp r3, r3
-b 238f
-237:
+b 246f
+245:
 cmp r10, #0
-238:
-bne 236b
+246:
+bne 244b
 cmp r3, #0
-bne 239f
+bne 247f
 movw r3, #0
 str r3, [r0, #64]
 movw r3, #0
@@ -2803,8 +1515,8 @@ movw r3, #0
 str r3, [r0, #312]
 movw r3, #0
 str r3, [r0, #316]
-b 240f
-239:
+b 248f
+247:
 add r3, r0, r10
 ldrb r3, [r3, #2304]
 movw r12, #4032
@@ -2812,26 +1524,26 @@ add r12, r12, r3, lsl #6
 add r12, r0, r12
 mov r1, r12
 bl {vg_ed25519_r16_point_from_table}
-240:
+248:
 cmp r10, #0
-bne 241f
-b 242f
-241:
-243:
+bne 249f
+b 250f
+249:
+251:
 sub r10, r10, #1
 bl {vg_ed25519_r16_point_double}
 add r3, r0, r10
 ldrb r3, [r3, #2304]
 cmp r3, #0
-bne 244f
+bne 252f
 cmp r10, #0
-beq 246f
-b 247f
-246:
+beq 254f
+b 255f
+254:
 bl {vg_ed25519_r16_double_t}
-247:
-b 245f
-244:
+255:
+b 253f
+252:
 bl {vg_ed25519_r16_double_t}
 bl {vg_ed25519_r16_copy_q}
 add r3, r0, r10
@@ -2842,10 +1554,10 @@ add r12, r0, r12
 mov r1, r12
 bl {vg_ed25519_r16_point_from_table}
 bl {vg_ed25519_r16_point_add}
-245:
+253:
 cmp r10, #0
-bne 243b
-242:
+bne 251b
+250:
 bl {vg_ed25519_r16_copy_q}
 movw r12, #7904
 add r12, r0, r12
@@ -2873,238 +1585,10 @@ movw r1, #768
 movw r2, #384
 movw r3, #192
 bl {vg_gf25519_r16_mul}
-movw r6, #65535
-mov r8, #38
-mov r5, #0
-ldr r3, [r0, #576]
-add r3, r3, #262144
-sub r3, r3, #76
-ldr r2, [r0, #640]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1408]
-lsr r5, r3, #16
-ldr r3, [r0, #580]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #644]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1412]
-lsr r5, r3, #16
-ldr r3, [r0, #584]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #648]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1416]
-lsr r5, r3, #16
-ldr r3, [r0, #588]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #652]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1420]
-lsr r5, r3, #16
-ldr r3, [r0, #592]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #656]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1424]
-lsr r5, r3, #16
-ldr r3, [r0, #596]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #660]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1428]
-lsr r5, r3, #16
-ldr r3, [r0, #600]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #664]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1432]
-lsr r5, r3, #16
-ldr r3, [r0, #604]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #668]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1436]
-lsr r5, r3, #16
-ldr r3, [r0, #608]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #672]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1440]
-lsr r5, r3, #16
-ldr r3, [r0, #612]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #676]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1444]
-lsr r5, r3, #16
-ldr r3, [r0, #616]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #680]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1448]
-lsr r5, r3, #16
-ldr r3, [r0, #620]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #684]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1452]
-lsr r5, r3, #16
-ldr r3, [r0, #624]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #688]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1456]
-lsr r5, r3, #16
-ldr r3, [r0, #628]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #692]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1460]
-lsr r5, r3, #16
-ldr r3, [r0, #632]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #696]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1464]
-lsr r5, r3, #16
-ldr r3, [r0, #636]
-add r3, r3, #131072
-sub r3, r3, #4
-ldr r2, [r0, #700]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1468]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #1408]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1408]
-lsr r5, r3, #16
-ldr r3, [r0, #1412]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1412]
-lsr r5, r3, #16
-ldr r3, [r0, #1416]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1416]
-lsr r5, r3, #16
-ldr r3, [r0, #1420]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1420]
-lsr r5, r3, #16
-ldr r3, [r0, #1424]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1424]
-lsr r5, r3, #16
-ldr r3, [r0, #1428]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1428]
-lsr r5, r3, #16
-ldr r3, [r0, #1432]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1432]
-lsr r5, r3, #16
-ldr r3, [r0, #1436]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1436]
-lsr r5, r3, #16
-ldr r3, [r0, #1440]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1440]
-lsr r5, r3, #16
-ldr r3, [r0, #1444]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1444]
-lsr r5, r3, #16
-ldr r3, [r0, #1448]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1448]
-lsr r5, r3, #16
-ldr r3, [r0, #1452]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1452]
-lsr r5, r3, #16
-ldr r3, [r0, #1456]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1456]
-lsr r5, r3, #16
-ldr r3, [r0, #1460]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1460]
-lsr r5, r3, #16
-ldr r3, [r0, #1464]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1464]
-lsr r5, r3, #16
-ldr r3, [r0, #1468]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1468]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #1408]
-add r3, r3, r5
-str r3, [r0, #1408]
+movw r1, #1408
+movw r2, #576
+movw r3, #640
+bl {vg_gf25519_r16_sub}
 ldr r3, [r0, #1408]
 str r3, [r0, #1472]
 ldr r3, [r0, #1412]
@@ -3172,242 +1656,14 @@ add r9, r9, r3
 ldr r3, [r0, #1532]
 add r9, r9, r3
 cmp r9, #0
-beq 248f
+beq 256f
 mov r9, #0
-b 249f
-248:
-movw r6, #65535
-mov r8, #38
-mov r5, #0
-ldr r3, [r0, #704]
-add r3, r3, #262144
-sub r3, r3, #76
-ldr r2, [r0, #768]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1408]
-lsr r5, r3, #16
-ldr r3, [r0, #708]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #772]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1412]
-lsr r5, r3, #16
-ldr r3, [r0, #712]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #776]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1416]
-lsr r5, r3, #16
-ldr r3, [r0, #716]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #780]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1420]
-lsr r5, r3, #16
-ldr r3, [r0, #720]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #784]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1424]
-lsr r5, r3, #16
-ldr r3, [r0, #724]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #788]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1428]
-lsr r5, r3, #16
-ldr r3, [r0, #728]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #792]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1432]
-lsr r5, r3, #16
-ldr r3, [r0, #732]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #796]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1436]
-lsr r5, r3, #16
-ldr r3, [r0, #736]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #800]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1440]
-lsr r5, r3, #16
-ldr r3, [r0, #740]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #804]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1444]
-lsr r5, r3, #16
-ldr r3, [r0, #744]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #808]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1448]
-lsr r5, r3, #16
-ldr r3, [r0, #748]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #812]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1452]
-lsr r5, r3, #16
-ldr r3, [r0, #752]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #816]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1456]
-lsr r5, r3, #16
-ldr r3, [r0, #756]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #820]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1460]
-lsr r5, r3, #16
-ldr r3, [r0, #760]
-add r3, r3, #262144
-sub r3, r3, #4
-ldr r2, [r0, #824]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1464]
-lsr r5, r3, #16
-ldr r3, [r0, #764]
-add r3, r3, #131072
-sub r3, r3, #4
-ldr r2, [r0, #828]
-sub r3, r3, r2
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1468]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #1408]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1408]
-lsr r5, r3, #16
-ldr r3, [r0, #1412]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1412]
-lsr r5, r3, #16
-ldr r3, [r0, #1416]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1416]
-lsr r5, r3, #16
-ldr r3, [r0, #1420]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1420]
-lsr r5, r3, #16
-ldr r3, [r0, #1424]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1424]
-lsr r5, r3, #16
-ldr r3, [r0, #1428]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1428]
-lsr r5, r3, #16
-ldr r3, [r0, #1432]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1432]
-lsr r5, r3, #16
-ldr r3, [r0, #1436]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1436]
-lsr r5, r3, #16
-ldr r3, [r0, #1440]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1440]
-lsr r5, r3, #16
-ldr r3, [r0, #1444]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1444]
-lsr r5, r3, #16
-ldr r3, [r0, #1448]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1448]
-lsr r5, r3, #16
-ldr r3, [r0, #1452]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1452]
-lsr r5, r3, #16
-ldr r3, [r0, #1456]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1456]
-lsr r5, r3, #16
-ldr r3, [r0, #1460]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1460]
-lsr r5, r3, #16
-ldr r3, [r0, #1464]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1464]
-lsr r5, r3, #16
-ldr r3, [r0, #1468]
-add r3, r3, r5
-and r4, r3, r6
-str r4, [r0, #1468]
-lsr r5, r3, #16
-mul r5, r5, r8
-ldr r3, [r0, #1408]
-add r3, r3, r5
-str r3, [r0, #1408]
+b 257f
+256:
+movw r1, #1408
+movw r2, #704
+movw r3, #768
+bl {vg_gf25519_r16_sub}
 ldr r3, [r0, #1408]
 str r3, [r0, #1472]
 ldr r3, [r0, #1412]
@@ -3475,14 +1731,14 @@ add r9, r9, r3
 ldr r3, [r0, #1532]
 add r9, r9, r3
 cmp r9, #0
-beq 250f
+beq 258f
 mov r9, #0
-b 251f
-250:
+b 259f
+258:
 mov r9, #1
-251:
-249:
-217:
+259:
+257:
+225:
 21:
 mov r1, r9
 ldr r4, [r0, #0]
@@ -3498,9 +1754,8 @@ bx lr
 .p2align 6",
         vg_gf25519_r16_freeze = sym crate::ed25519::vg_gf25519_r16_freeze::vg_gf25519_r16_freeze,
         vg_gf25519_r16_mul = sym crate::ed25519::vg_gf25519_r16_mul::vg_gf25519_r16_mul,
-        vg_gf25519_r16_sqr16 = sym crate::ed25519::vg_gf25519_r16_sqr16::vg_gf25519_r16_sqr16,
-        vg_gf25519_r16_sqr17 = sym crate::ed25519::vg_gf25519_r16_sqr17::vg_gf25519_r16_sqr17,
-        vg_gf25519_r16_sqr15 = sym crate::ed25519::vg_gf25519_r16_sqr15::vg_gf25519_r16_sqr15,
+        vg_gf25519_r16_sub = sym crate::ed25519::vg_gf25519_r16_sub::vg_gf25519_r16_sub,
+        vg_gf25519_r16_add = sym crate::ed25519::vg_gf25519_r16_add::vg_gf25519_r16_add,
         vg_ed25519_r16_point_to_table = sym crate::ed25519::vg_ed25519_r16_point_to_table::vg_ed25519_r16_point_to_table,
         vg_ed25519_comb_multiply = sym crate::ed25519::vg_ed25519_comb_multiply::vg_ed25519_comb_multiply,
         vg_ed25519_r16_point_from_table = sym crate::ed25519::vg_ed25519_r16_point_from_table::vg_ed25519_r16_point_from_table,

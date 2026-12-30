@@ -606,13 +606,18 @@ theorem roundA_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → Spec
   refine WP.mono h4.next fun s5 h5 => h5.congr fun k _ => ?_
   rw [kr, ite_eq_right (by omega), round63 _ (h.ready.len i hn), rnd]
 
-theorem roundB_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → Spec.Aes.State} (hi : i % 2 = 0) (h0 : i ≠ 0)
-    (hn : i ≤ nr) (h : RS s₁ b nr w cnt i true q S s) :
-    WP isa (.block roundB) s (RS s₁ b nr w cnt (i + 1) false q fun k => rnd w i (S k)) := by
-  refine WP.block_append (WP.block_append (WP.block_append (WP.block_append ?_)))
-  refine WP.mono (h.step (sub_holds h.env h.holds)) fun s2 h2 => ?_
-  refine WP.mono (h2.step (sr2_holds h2.env h2.holds)) fun s3 h3 => ?_
-  refine WP.mono (h3.step (mc_holds false h3.env h3.holds)) fun s4 h4 => ?_
+/-- The round from form 1 to 0 up to its MixColumns, and the rest of it. -/
+theorem roundB1_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → Spec.Aes.State} (h : RS s₁ b nr w cnt i true q S s) :
+    WP isa (.block (subBytes ++ sr2 p .xmm0 .xmm1)) s
+      (RS s₁ b nr w cnt i false p fun k => Spec.Aes.shiftRows ((S k).map sbox0)) :=
+  WP.block_append (WP.mono (h.step (sub_holds h.env h.holds)) fun _ h2 => h2.step (sr2_holds h2.env h2.holds))
+
+theorem roundB2_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → Spec.Aes.State} (hi : i % 2 = 0) (h0 : i ≠ 0)
+    (hn : i ≤ nr) (h : RS s₁ b nr w cnt i false p (fun k => Spec.Aes.shiftRows ((S k).map sbox0)) s) :
+    WP isa (.block (mixColumns false ++ addRoundKey q .xmm8 .xmm9 ++ [nextKey])) s
+      (RS s₁ b nr w cnt (i + 1) false q fun k => rnd w i (S k)) := by
+  refine WP.block_append (WP.block_append ?_)
+  refine WP.mono (h.step (mc_holds false h.env h.holds)) fun s4 h4 => ?_
   refine WP.mono (h4.ark regs_q (by simp [hi]) hn) fun s5 h5 => ?_
   refine WP.mono h5.next fun s6 h6 => h6.congr fun k _ => ?_
   rw [kr, ite_eq_right h0, round63 _ (h.ready.len i hn), rnd]
@@ -925,7 +930,7 @@ theorem storeBuf_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → Sp
   · rw [h3 l hl k hk _ (by omega), h2 l hl k hk n hn j hj]
 
 theorem sh1 : ∀ n, n = 10 ∨ n = 12 ∨ n = 14 →
-    (BitVec.ofNat 64 n >>> (1 : Nat) : BitVec 64) - BitVec.signExtend 64 (1 : BitVec 32) = BitVec.ofNat 64 (n / 2 - 1) := by
+    (BitVec.ofNat 64 n >>> (1 : Nat) : BitVec 64) = BitVec.ofNat 64 (n / 2) := by
   rintro n (rfl | rfl | rfl) <;> decide
 
 theorem keyAddr_zero (b : Addr) : keyAddr b 0 = b + BitVec.signExtend 64 (BitVec.ofNat 32 keysOff) := rfl
@@ -934,7 +939,7 @@ theorem keyAddr_zero (b : Addr) : keyAddr b 0 = b + BitVec.signExtend 64 (BitVec
 theorem setup_ok {S T : Nat → Spec.Aes.State} {s s1 : State} (h : BatchPre b nr w S s) (k : Keep s s1)
     (hh : Holds false q s1 T) :
     WP isa (.block (pairs ++ ([.mov kp (.reg .r9), .alu .add kp (.imm (BitVec.ofNat 32 keysOff))] : List Instr))) s1
-      (RS s b nr w (BitVec.ofNat 64 (nr / 2 - 1)) 0 false q T) := by
+      (RS s b nr w (BitVec.ofNat 64 (nr / 2)) 0 false q T) := by
   have hsi : s1.gpr .rsi = BitVec.ofNat 64 nr := by rw [k.gpr, h.rsi]
   have h9 : s1.gpr .r9 = b := by rw [k.gpr, h.r9]
   have hf : Frame [⟨b, 288⟩] s.mem s1.mem := by
@@ -952,7 +957,7 @@ theorem setup_ok {S T : Nat → Spec.Aes.State} {s s1 : State} (h : BatchPre b n
   apply WP.of_runBlock
   simp only [pairs, List.cons_append, List.nil_append, runBlock_cons, runStep_some, runBlock_nil, isa, reduceExec,
     execAlu, execShift, readSrc, Option.bind_some, Option.map_some, show kp = Reg.rax from rfl, Nat.le_refl,
-    Nat.reduceLeDiff, and_self, ite_true, Option.some.injEq, exists_eq_left', gpr_setReg, gpr_arithFlags, gpr_setFlags,
+    Nat.reduceLeDiff, and_self, ite_true, Option.some.injEq, exists_eq_left', gpr_setReg, gpr_setFlags,
     reduceCtorEq, ite_false, hsi, h9]
   refine ⟨hready, ?_, fun x a c => ?_, ?_, ?_, k.rd, k.wr, hf, hh⟩
   · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, reduceCtorEq, ite_false, h9]
@@ -990,12 +995,52 @@ theorem RS.count {s₁ s : State} {c i : Nat} {r : Nat → XReg} {S : Nat → Sp
     rw [beq_zero (by omega)]
     simp
 
-theorem encPair_ok {s₁ s : State} {cnt : BitVec 64} {m : Nat} {S : Nat → Spec.Aes.State} (hm : 2 * m + 2 ≤ nr)
-    (h : RS s₁ b nr w cnt (2 * m + 1) false q (fun k => encMid w (2 * m) (S k)) s) :
-    WP isa (.block (roundA ++ roundB)) s (RS s₁ b nr w cnt (2 * (m + 1) + 1) false q fun k => encMid w (2 * (m + 1)) (S k)) := by
-  refine WP.block_append (WP.mono (roundA_ok (by omega) (by omega) h) fun s2 h2 => ?_)
-  refine WP.mono (roundB_ok (by omega) (by omega) (by omega) h2) fun s3 h3 => h3.congr fun k _ => ?_
-  rw [show 2 * (m + 1) = 2 * m + 1 + 1 by omega, encMid_succ, encMid_succ]
+/-- `test r10, r10`: whether the loop goes on. -/
+theorem RS.test {s₁ s : State} {c i : Nat} {r : Nat → XReg} {S : Nat → Spec.Aes.State} {f : Bool}
+    (h : RS s₁ b nr w (BitVec.ofNat 64 c) i f r S s) (hc : c < 2 ^ 32) :
+    WP isa (.block ([.alu .test .r10 (.reg .r10)] : List Instr)) s fun s' =>
+      RS s₁ b nr w (BitVec.ofNat 64 c) i f r S s' ∧ X86_64.eval .ne s' = some (decide (c ≠ 0)) := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, isa, reduceExec,
+    execAlu, readSrc, Option.bind_some, Option.some.injEq, exists_eq_left', h.cnt, BitVec.and_self]
+  refine ⟨⟨h.ready, h.r9, h.gpr, h.cnt, h.kpAt, h.rd, h.wr, h.frame, h.holds⟩, ?_⟩
+  simp only [X86_64.eval, zf_arithFlags, Option.map_some, Option.some.injEq]
+  rw [beq_zero (by omega)]
+  simp
+
+theorem eval_e {s : State} {c : Nat} (h : X86_64.eval .ne s = some (decide (c ≠ 0))) :
+    X86_64.eval .e s = some (decide (c = 0)) := by
+  simp only [X86_64.eval, Option.map_eq_some_iff] at h ⊢
+  obtain ⟨z, hz, h⟩ := h
+  rw [hz]
+  cases z <;> simp_all
+
+/-- `n` pairs of rounds: `x` takes the state before pair `m` (`S m`) to the
+one before its end (`T m`), and `y` ends every pair but the last. -/
+theorem pairLoop_ok {x y : List Instr} {s₁ : State} {n : Nat} (hn : n < 2 ^ 32) (h0 : 0 < n) {i j : Nat → Nat}
+    {S T : Nat → Nat → Spec.Aes.State}
+    (hx : ∀ m < n, ∀ c s, RS s₁ b nr w c (i m) false q (S m) s →
+      WP isa (.block x) s (RS s₁ b nr w c (j m) false p (T m)))
+    (hy : ∀ m, m + 1 < n → ∀ c s, RS s₁ b nr w c (j m) false p (T m) s →
+      WP isa (.block y) s (RS s₁ b nr w c (i (m + 1)) false q (S (m + 1))))
+    {s : State} (h : RS s₁ b nr w (BitVec.ofNat 64 n) (i 0) false q (S 0) s) :
+    WP isa (pairLoop x y) s (RS s₁ b nr w 0 (j (n - 1)) false p (T (n - 1))) := by
+  let I : Nat → State → Prop := fun c s' => ∃ m, c = n - m ∧ m < n ∧
+    RS s₁ b nr w (BitVec.ofNat 64 (n - m)) (i m) false q (S m) s'
+  refine WP.loop (M := isa) I ?_ n s ⟨0, rfl, h0, h⟩
+  rintro c s' ⟨m, rfl, hm, hs'⟩
+  refine WP.seq (WP.block_append (WP.mono (hx m hm _ _ hs') fun s2 h2 => ?_))
+  rw [show n - m = (n - (m + 1)) + 1 by omega] at h2
+  refine WP.mono (h2.count (by omega)) fun s3 ⟨h3, hz⟩ => ?_
+  refine WP.ite (decide (n - (m + 1) = 0)) (eval_e hz) (fun hl => ?_) (fun hl => ?_)
+  · have hl : n - (m + 1) = 0 := by simpa using hl
+    refine WP.block_nil (.inl ⟨by rw [show isa.eval = X86_64.eval from rfl, hz]; simp [hl], ?_⟩)
+    rw [hl, show m = n - 1 by omega] at h3
+    exact h3
+  · have hl : n - (m + 1) ≠ 0 := by simpa using hl
+    refine WP.block_append (WP.mono (hy m (by omega) _ _ h3) fun s4 h4 => ?_)
+    refine WP.mono (h4.test (by omega)) fun s5 ⟨h5, hz5⟩ => ?_
+    exact .inr ⟨by rw [show isa.eval = X86_64.eval from rfl, hz5]; simp [hl], _, by omega, m + 1, rfl, by omega, h5⟩
 
 theorem moveBack_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → Spec.Aes.State} {f : Bool}
     (h : RS s₁ b nr w cnt i f p S s) : WP isa (.block moveBack) s (RS s₁ b nr w cnt i f q S) := by
@@ -1005,47 +1050,39 @@ theorem moveBack_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → Sp
   rw [hb l hl j hj x hx]
   simp [termsXor, idT]
 
-/-- The last two rounds. -/
-theorem encFin_ok {s₁ s : State} {cnt : BitVec 64} {S : Nat → Spec.Aes.State}
-    (h : RS s₁ b nr w cnt (nr - 1) false q (fun k => encMid w (nr - 2) (S k)) s) :
-    WP isa (.block (roundA ++ lastB)) s (RS s₁ b nr w cnt nr false q fun k => Spec.Aes.cipher nr w (S k)) := by
+/-- The rounds, from the first round key on, up to the last one's round key. -/
+theorem encRounds_ok {s₁ s : State} {S : Nat → Spec.Aes.State}
+    (h : RS s₁ b nr w (BitVec.ofNat 64 (nr / 2)) 1 false q (fun k => Spec.Aes.addRoundKey (S k) (kr w 0)) s) :
+    WP isa encRounds s
+      (RS s₁ b nr w 0 nr false p fun k => Spec.Aes.shiftRows ((encMid w (nr - 1) (S k)).map sbox0)) := by
   have hn := h.ready.nrs
-  refine WP.block_append (WP.mono (roundA_ok (by omega) (by omega) h) fun s2 h2 => ?_)
-  refine WP.block_append (WP.block_append (WP.block_append ?_))
-  refine WP.mono (h2.step (sub_holds h2.env h2.holds)) fun s3 h3 => ?_
-  refine WP.mono (h3.step (sr2_holds h3.env h3.holds)) fun s4 h4 => ?_
-  rw [show nr - 1 + 1 = nr by omega] at h4
-  refine WP.mono (h4.ark regs_p (by rcases hn with rfl | rfl | rfl <;> rfl) (Nat.le_refl _)) fun s5 h5 => ?_
+  refine WP.mono (pairLoop_ok (n := nr / 2) (by omega) (by omega) (i := fun m => 2 * m + 1) (j := fun m => 2 * m + 2)
+    (S := fun m k => encMid w (2 * m) (S k))
+    (T := fun m k => Spec.Aes.shiftRows ((encMid w (2 * m + 1) (S k)).map sbox0)) (fun m hm c s2 h2 => ?_)
+    (fun m hm c s2 h2 => ?_) (h.congr fun k _ => rfl)) fun s2 h2 => ?_
+  · refine WP.block_append (WP.mono (roundA_ok (by omega) (by omega) h2) fun s3 h3 => ?_)
+    refine WP.mono (roundB1_ok h3) fun s4 h4 => h4.congr fun k _ => ?_
+    rw [encMid_succ]
+  · refine WP.mono (roundB2_ok (by omega) (by omega) (by omega) h2) fun s3 h3 => h3.congr fun k _ => ?_
+    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by omega, encMid_succ _ (2 * m + 1)]
+  · rw [show 2 * (nr / 2 - 1) + 2 = nr by omega, show 2 * (nr / 2 - 1) + 1 = nr - 1 by omega] at h2
+    exact h2
+
+/-- The end of the last round. -/
+theorem encFin_ok {s₁ s : State} {cnt : BitVec 64} {S : Nat → Spec.Aes.State}
+    (h : RS s₁ b nr w cnt nr false p (fun k => Spec.Aes.shiftRows ((encMid w (nr - 1) (S k)).map sbox0)) s) :
+    WP isa (.block lastB) s (RS s₁ b nr w cnt nr false q fun k => Spec.Aes.cipher nr w (S k)) := by
+  have hn := h.ready.nrs
+  refine WP.block_append ?_
+  refine WP.mono (h.ark regs_p (by rcases hn with rfl | rfl | rfl <;> rfl) (Nat.le_refl _)) fun s5 h5 => ?_
   refine WP.mono (moveBack_ok h5) fun s6 h6 => h6.congr fun k _ => ?_
-  rw [kr, ite_eq_right (by omega), lastRound63 _ (h.ready.len nr (Nat.le_refl _)), cipher_encMid,
-    show nr - 1 = (nr - 2) + 1 by omega, encMid_succ]
+  rw [kr, ite_eq_right (by omega), lastRound63 _ (h.ready.len nr (Nat.le_refl _)), cipher_encMid]
 
 theorem encLast_ok {s₁ s : State} {cnt : BitVec 64} {S : Nat → Spec.Aes.State}
-    (h : RS s₁ b nr w cnt (nr - 1) false q (fun k => encMid w (nr - 2) (S k)) s) :
-    WP isa (.block (roundA ++ lastB ++ fromBs ++ storeBuf)) s (BatchPost b nr w (fun k => Spec.Aes.cipher nr w (S k)) s₁) := by
+    (h : RS s₁ b nr w cnt nr false p (fun k => Spec.Aes.shiftRows ((encMid w (nr - 1) (S k)).map sbox0)) s) :
+    WP isa (.block (lastB ++ fromBs ++ storeBuf)) s (BatchPost b nr w (fun k => Spec.Aes.cipher nr w (S k)) s₁) := by
   rw [List.append_assoc]
   exact WP.block_append (WP.mono (encFin_ok h) fun _ h6 => storeBuf_ok h6)
-
-/-- The pairs of rounds before the last, from the first round key on. -/
-theorem encLoop_ok {s₁ s : State} {S : Nat → Spec.Aes.State}
-    (h : RS s₁ b nr w (BitVec.ofNat 64 (nr / 2 - 1)) 1 false q (fun k => Spec.Aes.addRoundKey (S k) (kr w 0)) s) :
-    WP isa (.loop (.block (roundA ++ roundB ++ ([.alu .sub .r10 (.imm 1)] : List Instr))) .ne) s
-      (RS s₁ b nr w 0 (nr - 1) false q fun k => encMid w (nr - 2) (S k)) := by
-  have hn := h.ready.nrs
-  let I : Nat → State → Prop := fun c s' => ∃ m, c = nr / 2 - 1 - m ∧ m < nr / 2 - 1 ∧
-    RS s₁ b nr w (BitVec.ofNat 64 (nr / 2 - 1 - m)) (2 * m + 1) false q (fun k => encMid w (2 * m) (S k)) s'
-  refine WP.loop (M := isa) I ?_ (nr / 2 - 1) s ⟨0, rfl, by omega, h.congr fun k _ => rfl⟩
-  rintro c s' ⟨m, rfl, hm, hs'⟩
-  refine WP.block_append (WP.mono (encPair_ok (by omega) hs') fun s6 h6 => ?_)
-  rw [show nr / 2 - 1 - m = (nr / 2 - 1 - (m + 1)) + 1 by omega] at h6
-  refine WP.mono (h6.count (by omega)) fun s7 ⟨h7, hz⟩ => ?_
-  by_cases hl : nr / 2 - 1 - (m + 1) = 0
-  · refine .inl ⟨by rw [show isa.eval = X86_64.eval from rfl, hz]; simp [hl], ?_⟩
-    have e1 : 2 * (m + 1) + 1 = nr - 1 := by omega
-    have e2 : 2 * (m + 1) = nr - 2 := by omega
-    rw [hl, e1, e2] at h7
-    exact h7
-  · exact .inr ⟨by rw [show isa.eval = X86_64.eval from rfl, hz]; simp [hl], _, by omega, m + 1, rfl, by omega, h7⟩
 
 theorem encrypt8_ok {S : Nat → Spec.Aes.State} {s : State} (h : BatchPre b nr w S s) :
     WP isa encrypt8 s (BatchPost b nr w (fun k => Spec.Aes.cipher nr w (S k)) s) := by
@@ -1056,7 +1093,7 @@ theorem encrypt8_ok {S : Nat → Spec.Aes.State} {s : State} (h : BatchPre b nr 
   refine WP.mono (setup_ok h k1 h1) fun s2 h2 => ?_
   refine WP.mono (h2.ark regs_q rfl (Nat.zero_le _)) fun s3 h3 => ?_
   refine WP.mono h3.next fun s4 h4 => ?_
-  exact WP.seq (WP.mono (encLoop_ok h4) fun s5 h5 => encLast_ok h5)
+  exact WP.seq (WP.mono (encRounds_ok h4) fun s5 h5 => encLast_ok h5)
 
 /-! ## The inverse cipher on the buffer -/
 
@@ -1086,7 +1123,7 @@ theorem setupDec_ok {S : Nat → Spec.Aes.State} {s s1 : State} (h : BatchPre b 
     (hh : Holds false q s1 S) :
     WP isa (.block (pairs ++ ([.mov kp (.reg .rsi), .shift .shl kp 6, .alu .add kp (.reg .r9),
         .alu .add kp (.imm (BitVec.ofNat 32 keysOff))] : List Instr))) s1
-      (RS s b nr w (BitVec.ofNat 64 (nr / 2 - 1)) nr false q S) := by
+      (RS s b nr w (BitVec.ofNat 64 (nr / 2)) nr false q S) := by
   have hsi : s1.gpr .rsi = BitVec.ofNat 64 nr := by rw [k.gpr, h.rsi]
   have h9 : s1.gpr .r9 = b := by rw [k.gpr, h.r9]
   obtain ⟨hf, hready⟩ := Keep.ready h k
@@ -1136,48 +1173,62 @@ theorem invRoundA_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → S
   refine WP.mono (h4.step (invMc_holds true h4.env h4.holds)) fun s5 h5 => ?_
   exact h5.prev
 
-theorem invRoundB_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → Spec.Aes.State} (hi : i % 2 = 1) (hn : i + 1 ≤ nr)
-    (h : RS s₁ b nr w cnt (i + 1) true q S s) :
-    WP isa (.block invRoundB) s (RS s₁ b nr w cnt i false q fun k => irnd0 w (i + 1) (S k)) := by
-  refine WP.block_append (WP.block_append (WP.block_append ?_))
-  refine WP.mono (h.skipInv.step (invSub_holds h.env h.skipInv.holds)) fun s3 h3 => ?_
-  refine WP.mono (h3.ark regs_p (by simp; omega) hn) fun s4 h4 => ?_
-  refine WP.mono (h4.step (invMc_holds false h4.env h4.holds)) fun s5 h5 => ?_
-  exact h5.prev
+/-- The round from form 1 to 0 up to its InvMixColumns, and the rest of it. -/
+theorem invRoundB1_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → Spec.Aes.State} (hi : i % 2 = 0) (hn : i ≤ nr)
+    (h : RS s₁ b nr w cnt i true q S s) :
+    WP isa (.block (invSubBytes ++ addRoundKey p .xmm0 .xmm1)) s (RS s₁ b nr w cnt i false p fun k =>
+      Spec.Aes.addRoundKey ((Spec.Aes.invShiftRows (S k)).map invSbox0) (kr w i)) :=
+  WP.block_append (WP.mono (h.skipInv.step (invSub_holds h.env h.skipInv.holds)) fun _ h3 =>
+    h3.ark regs_p (by simp [hi]) hn)
+
+theorem invRoundB2_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → Spec.Aes.State}
+    (h : RS s₁ b nr w cnt (i + 1) false p
+      (fun k => Spec.Aes.addRoundKey ((Spec.Aes.invShiftRows (S k)).map invSbox0) (kr w (i + 1))) s) :
+    WP isa (.block (invMixColumns false ++ [prevKey])) s (RS s₁ b nr w cnt i false q fun k => irnd0 w (i + 1) (S k)) :=
+  WP.block_append (WP.mono (h.step (invMc_holds false h.env h.holds)) fun _ h5 => h5.prev)
 
 /-- The states before the pair of rounds `m`. -/
 def decMid (nr : Nat) (w : List Byte) (m : Nat) (x : Spec.Aes.State) : Spec.Aes.State :=
   c63 (invMid nr w m (Spec.Aes.addRoundKey x (Spec.Aes.roundKey w nr)))
 
-theorem decPair_ok {s₁ s : State} {cnt : BitVec 64} {m : Nat} {S : Nat → Spec.Aes.State} (hm : 2 * m + 4 ≤ nr)
-    (h : RS s₁ b nr w cnt (nr - 1 - 2 * m) false q (fun k => decMid nr w (2 * m) (S k)) s) :
-    WP isa (.block (invRoundA ++ invRoundB)) s
-      (RS s₁ b nr w cnt (nr - 1 - 2 * (m + 1)) false q fun k => decMid nr w (2 * (m + 1)) (S k)) := by
-  have hn := h.ready.nrs
-  have e1 : nr - 1 - 2 * m = nr - 1 - 2 * (m + 1) + 1 + 1 := by omega
-  rw [e1] at h
-  refine WP.block_append (WP.mono (invRoundA_ok (by omega) (by omega) h) fun s2 h2 => ?_)
-  refine WP.mono (invRoundB_ok (by omega) (by omega) h2) fun s3 h3 => h3.congr fun k _ => ?_
-  simp only [decMid]
-  rw [irnd0_c63 (nr := nr) (j := 2 * m) (by omega) (h.ready.len _ (by omega)) (by omega),
-    irnd0_c63 (nr := nr) (j := 2 * m + 1) (by omega) (h.ready.len _ (by omega)) (by omega),
-    show 2 * (m + 1) = 2 * m + 1 + 1 by omega, invMid_succ, invMid_succ]
+/-- The states before the round key of the second round of the pair `m`. -/
+def decEnd (nr : Nat) (w : List Byte) (m : Nat) (x : Spec.Aes.State) : Spec.Aes.State :=
+  Spec.Aes.addRoundKey ((Spec.Aes.invShiftRows (decMid nr w (2 * m + 1) x)).map invSbox0) (kr w (nr - 2 - 2 * m))
 
-theorem decLast_ok {s₁ s : State} {cnt : BitVec 64} {S : Nat → Spec.Aes.State}
-    (h : RS s₁ b nr w cnt 1 false q (fun k => decMid nr w (nr - 2) (S k)) s) :
-    WP isa (.block (invRoundA ++ invLastB ++ fromBs ++ storeBuf)) s
-      (BatchPost b nr w (fun k => Spec.Aes.invCipher nr w (S k)) s₁) := by
+theorem decMid_succ {m : Nat} (hm : m + 1 < nr) (hl : (Spec.Aes.roundKey w (nr - 1 - m)).length = 16)
+    (x : Spec.Aes.State) : irnd0 w (nr - 1 - m) (decMid nr w m x) = decMid nr w (m + 1) x := by
+  rw [decMid, irnd0_c63 (nr := nr) (j := m) (by omega) hl rfl, decMid, invMid_succ]
+
+theorem decRounds_ok {s₁ s : State} {S : Nat → Spec.Aes.State}
+    (h : RS s₁ b nr w (BitVec.ofNat 64 (nr / 2)) (nr - 1) false q (fun k => decMid nr w 0 (S k)) s) :
+    WP isa decRounds s (RS s₁ b nr w 0 0 false p fun k => Spec.Aes.invCipher nr w (S k)) := by
   have hn := h.ready.nrs
-  rw [List.append_assoc, List.append_assoc]
-  refine WP.block_append (WP.mono (invRoundA_ok (i := 0) rfl (by omega) h) fun s2 h2 => ?_)
-  refine WP.block_append (WP.block_append (WP.block_append ?_))
-  refine WP.mono (h2.skipInv.step (invSub_holds h2.env h2.skipInv.holds)) fun s3 h3 => ?_
-  refine WP.mono (h3.ark regs_p rfl (Nat.zero_le _)) fun s5 h5 => ?_
-  refine WP.mono (moveBack_ok h5) fun s6 h6 => ?_
-  refine storeBuf_ok (h6.congr fun k _ => ?_)
-  simp only [decMid]
-  rw [irnd0_c63 (nr := nr) (j := nr - 2) (by omega) (h.ready.len _ (by omega)) (by omega), invShiftRows_c63,
-    map_invSbox0, kr, ite_eq_left rfl, invCipher_eq, show nr - 1 = (nr - 2) + 1 by omega, invMid_succ]
+  refine WP.mono (pairLoop_ok (n := nr / 2) (by omega) (by omega) (i := fun m => nr - 1 - 2 * m)
+    (j := fun m => nr - 2 - 2 * m) (S := fun m k => decMid nr w (2 * m) (S k)) (T := fun m k => decEnd nr w m (S k))
+    (fun m hm c s2 h2 => ?_) (fun m hm c s2 h2 => ?_) h) fun s2 h2 => ?_
+  · dsimp only at h2 ⊢
+    have e : nr - 1 - 2 * m = nr - 2 - 2 * m + 1 := by omega
+    rw [e] at h2
+    refine WP.block_append (WP.mono (invRoundA_ok (by omega) (by omega) h2) fun s3 h3 => ?_)
+    refine WP.mono (invRoundB1_ok (by omega) (by omega) h3) fun s4 h4 => h4.congr fun k _ => ?_
+    rw [decEnd, ← e, decMid_succ (by omega) (h.ready.len _ (by omega))]
+  · dsimp only at h2 ⊢
+    have e : nr - 2 - 2 * m = nr - 1 - 2 * (m + 1) + 1 := by omega
+    simp only [decEnd] at h2
+    rw [e] at h2
+    refine WP.mono (invRoundB2_ok h2) fun s3 h3 => h3.congr fun k _ => ?_
+    rw [← e, show nr - 2 - 2 * m = nr - 1 - (2 * m + 1) by omega, decMid_succ (by omega) (h.ready.len _ (by omega))]
+    rfl
+  · rw [show nr - 2 - 2 * (nr / 2 - 1) = 0 by omega] at h2
+    refine h2.congr fun k _ => ?_
+    rw [decEnd, show nr - 2 - 2 * (nr / 2 - 1) = 0 by omega, show 2 * (nr / 2 - 1) + 1 = nr - 1 by omega, decMid,
+      invShiftRows_c63, map_invSbox0, kr, ite_eq_left rfl, invCipher_eq]
+
+theorem decLast_ok {s₁ s : State} {cnt : BitVec 64} {i : Nat} {S : Nat → Spec.Aes.State}
+    (h : RS s₁ b nr w cnt i false p S s) :
+    WP isa (.block (moveBack ++ fromBs ++ storeBuf)) s (BatchPost b nr w S s₁) := by
+  rw [List.append_assoc]
+  exact WP.block_append (WP.mono (moveBack_ok h) fun _ h6 => storeBuf_ok h6)
 
 theorem decrypt8_ok {S : Nat → Spec.Aes.State} {s : State} (h : BatchPre b nr w S s) :
     WP isa decrypt8 s (BatchPost b nr w (fun k => Spec.Aes.invCipher nr w (S k)) s) := by
@@ -1191,24 +1242,9 @@ theorem decrypt8_ok {S : Nat → Spec.Aes.State} {s : State} (h : BatchPre b nr 
   rw [show nr = nr - 1 + 1 by omega] at h3
   refine WP.mono h3.prev fun s4 h4 => ?_
   rw [← show nr = nr - 1 + 1 by omega] at h4
-  refine WP.seq (WP.mono (Q := RS s b nr w 0 1 false q fun k => decMid nr w (nr - 2) (S k)) ?_
-    fun s5 h5 => decLast_ok h5)
-  let I : Nat → State → Prop := fun c s' => ∃ m, c = nr / 2 - 1 - m ∧ m < nr / 2 - 1 ∧
-    RS s b nr w (BitVec.ofNat 64 (nr / 2 - 1 - m)) (nr - 1 - 2 * m) false q (fun k => decMid nr w (2 * m) (S k)) s'
-  refine WP.loop (M := isa) I ?_ (nr / 2 - 1) s4 ⟨0, rfl, by omega, h4.congr fun k _ => ?_⟩
-  · rintro c s' ⟨m, rfl, hm, hs'⟩
-    refine WP.block_append (WP.mono (decPair_ok (by omega) hs') fun s6 h6 => ?_)
-    rw [show nr / 2 - 1 - m = (nr / 2 - 1 - (m + 1)) + 1 by omega] at h6
-    refine WP.mono (h6.count (by omega)) fun s7 ⟨h7, hz⟩ => ?_
-    by_cases hl : nr / 2 - 1 - (m + 1) = 0
-    · refine .inl ⟨by rw [show isa.eval = X86_64.eval from rfl, hz]; simp [hl], ?_⟩
-      have e1 : nr - 1 - 2 * (m + 1) = 1 := by omega
-      have e2 : 2 * (m + 1) = nr - 2 := by omega
-      rw [hl, e1, e2] at h7
-      exact h7
-    · exact .inr ⟨by rw [show isa.eval = X86_64.eval from rfl, hz]; simp [hl], _, by omega, m + 1, rfl, by omega, h7⟩
-  · rw [kr, ite_eq_right (by omega), addRoundKey_rk63 _ (h.ready.len nr (Nat.le_refl _))]
-    rfl
+  refine WP.seq (WP.mono (decRounds_ok (h4.congr fun k _ => ?_)) fun s5 h5 => decLast_ok h5)
+  rw [kr, ite_eq_right (by omega), addRoundKey_rk63 _ (h.ready.len nr (Nat.le_refl _))]
+  rfl
 
 end VG.Proof.Aes.X86_64.Sse
 

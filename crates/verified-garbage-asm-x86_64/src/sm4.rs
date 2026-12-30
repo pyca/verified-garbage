@@ -167,6 +167,10 @@ pub(crate) mod vg_sm4_ctr32;
 pub(crate) mod vg_sm4_expand_key_core;
 
 #[rustfmt::skip]
+#[path = "internal/vg_sm4_from_planes.rs"]
+pub(crate) mod vg_sm4_from_planes;
+
+#[rustfmt::skip]
 #[path = "internal/vg_sm4_sbox.rs"]
 pub(crate) mod vg_sm4_sbox;
 
@@ -177,3 +181,7 @@ pub(crate) mod vg_sm4_table_decrypt;
 #[rustfmt::skip]
 #[path = "internal/vg_sm4_table_encrypt.rs"]
 pub(crate) mod vg_sm4_table_encrypt;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sm4_to_planes.rs"]
+pub(crate) mod vg_sm4_to_planes;

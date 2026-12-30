@@ -4,10 +4,10 @@ public import VerifiedGarbage.Impl.Ed25519.Arm.Point16
 
 /-! A fixed addition chain shared by inversion and square-root recovery,
 inlined where it is used. Each product outside a loop is a call of
-`vg_gf25519_r16_mul` (`mulPc`), and each run of squarings a call of
-`vg_gf25519_r16_sqr{o}` (`sqrCall`), a function of the inlined squaring
-of slot `o` in a loop counted by `r10`, which its caller sets: the counter
-never crosses a call within the loop. The chain runs once per inversion or
+`vg_gf25519_r16_mul` (`mulPc`), and each run of squarings (`sqrCall`) a loop
+counted by `r10`, which the products do not write: with `umaal`, the product
+inlined, a call of `vg_gf25519_r16_sqr{o}_umaal`, a function of the squaring
+of slot `o`; without it, the loop where it is used, its product a call. The chain runs once per inversion or
 square root, where a call costs little next to a product. -/
 
 @[expose] public section
@@ -24,9 +24,9 @@ def mulPc (umaal : Bool) (o a b : Slot) : Prog isa := mulCall umaal (offset o) (
 def sqLoop (umaal : Bool) (o : Slot) : Prog isa :=
   .loop (.seq (mulP umaal o o o) (.block [.subs .r10 .r10 (.imm 1)])) .ne
 
-/-- `vg_gf25519_r16_sqr{o}`: `sqLoop`, saving and restoring the registers it
-changes, `r10` among them. -/
-def sqrFn (umaal : Bool) (o : Slot) : Prog isa := asFn true (sqLoop umaal o)
+/-- `vg_gf25519_r16_sqr{o}_umaal`: `sqLoop`, saving and restoring the registers
+it changes, `r10` among them. -/
+def sqrFn (o : Slot) : Prog isa := asFn true (sqLoop true o)
 
 /-- Each slot's number, as text: literals, which the kernel compares as they
 are where it checks the code's literals (`materialize_code`). -/
@@ -34,12 +34,13 @@ def slotTags : List String :=
   ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18",
     "19", "20", "21"]
 
-def sqrName (umaal : Bool) (o : Slot) : String := "vg_gf25519_r16_sqr" ++ slotTags.getD o.val "" ++ suffix umaal
+def sqrName (o : Slot) : String := "vg_gf25519_r16_sqr" ++ slotTags.getD o.val "" ++ suffix true
 
-/-- Slot `o` squared in place `n` times (`1 ≤ n < 2¹⁶`), by a call of
-`vg_gf25519_r16_sqr{o}`. -/
+/-- Slot `o` squared in place `n` times (`1 ≤ n < 2¹⁶`): with the flag `umaal` by a call of
+`vg_gf25519_r16_sqr{o}_umaal`, and without it the loop itself, whose products are calls. -/
 def sqrCall (umaal : Bool) (o : Slot) (n : Nat) : Prog isa :=
-  .seq (.block [.movw .r10 (BitVec.ofNat 16 n)]) (.call (sqrName umaal o) (sqrFn umaal o))
+  .seq (.block [.movw .r10 (BitVec.ofNat 16 n)])
+    (if umaal then .call (sqrName o) (sqrFn o) else sqLoop false o)
 
 /-- Slot `o` = slot `a` squared `n` times, `n ≥ 2`. -/
 def sqn (umaal : Bool) (o a : Slot) (n : Nat) : Prog isa :=

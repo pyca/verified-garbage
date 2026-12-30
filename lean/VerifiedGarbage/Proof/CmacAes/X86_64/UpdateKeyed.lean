@@ -258,7 +258,7 @@ theorem ctr1_ok (hp : LP b C X D n nr s₀) {k : Nat} (hk : k < n) {s : State} (
   refine WP.seq (WP.block_append (WP.of_runBlock ⟨s1, e1, WP.block_append (WP.of_runBlock ⟨s2, e2, ?_⟩)⟩))
   refine WP.block_append (WP.mono (setup_ok hb k2 h2) fun s3 h3 => ?_)
   refine WP.block_append (WP.mono (h3.ark regs_q rfl (Nat.zero_le _)) fun s4 h4 => ?_)
-  refine WP.mono h4.next fun s5 h5 => WP.seq (WP.mono (encLoop_ok h5) fun s6 h6 => ?_)
+  refine WP.mono h4.next fun s5 h5 => WP.seq (WP.mono (encRounds_ok h5) fun s6 h6 => ?_)
   refine WP.block_append (WP.mono (encFin_ok h6) fun s7 h7 => ?_)
   obtain ⟨s8, e8, k8, b8⟩ := fromBs1_bits h7.env h7.holds
   rw [hS] at b8

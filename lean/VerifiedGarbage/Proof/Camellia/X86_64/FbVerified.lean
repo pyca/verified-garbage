@@ -348,40 +348,43 @@ theorem cfbDecryptFrameSat_pre16 : ∃ s, (Proof.Camellia.cfbDecryptContractSk X
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.ofb)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 (Shared.ofb Shared.callAs))
       (Spec.Camellia.ofbContract X86_64.abi 3296) :=
   Proof.Camellia.ofb_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.ofbSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.ofbPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ofbPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := ofb) (d := 1)
-    (by lit_decide) (by lit_decide) Shared.ofb_inlineAll (by rw [← Proof.Camellia.ofbScratchContract_eq]; exact ofb_verified)
+    (bytes := 3280) (old := Shared.ofb Shared.inline) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.ofb_inlineAll
+    (by rw [← Proof.Camellia.ofbScratchContract_eq]; exact Verified.of_merge Shared.ofb_merge ofb_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.ofbPostOut_local _) ofbFrameSat_pre
 
 /-- CFB128 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.cfbEncrypt)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 (Shared.cfbEncrypt Shared.callAs))
       (Spec.Camellia.cfbEncryptContract X86_64.abi 3296) :=
   Proof.Camellia.cfbEncrypt_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.cfbSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.cfbPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cfbEncryptPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := cfbEncrypt) (d := 1)
-    (by lit_decide) (by lit_decide) Shared.cfbEncrypt_inlineAll (by rw [← Proof.Camellia.cfbEncScratchContract_eq]; exact cfbEncrypt_verified)
+    (bytes := 3280) (old := Shared.cfbEncrypt Shared.inline) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.cfbEncrypt_inlineAll
+    (by rw [← Proof.Camellia.cfbEncScratchContract_eq]; exact Verified.of_merge Shared.cfbEncrypt_merge cfbEncrypt_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.cfbEncryptPostOut_local _) cfbEncryptFrameSat_pre
 
 /-- CFB128 decryption with its working space on the stack. -/
 theorem cfbDecrypt_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.cfbDecrypt)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 (Shared.cfbDecrypt Shared.callAs))
       (Spec.Camellia.cfbDecryptContract X86_64.abi 3296) :=
   Proof.Camellia.cfbDecrypt_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.cfbSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.cfbPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cfbDecryptPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := cfbDecrypt) (d := 1)
-    (by lit_decide) (by lit_decide) Shared.cfbDecrypt_inlineAll (by rw [← Proof.Camellia.cfbDecScratchContract_eq]; exact cfbDecrypt_verified)
+    (bytes := 3280) (old := Shared.cfbDecrypt Shared.inline) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.cfbDecrypt_inlineAll
+    (by rw [← Proof.Camellia.cfbDecScratchContract_eq]; exact Verified.of_merge Shared.cfbDecrypt_merge cfbDecrypt_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.cfbDecryptPostOut_local _) cfbDecryptFrameSat_pre
 

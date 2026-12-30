@@ -28,7 +28,7 @@ namespace VG.Proof.Ed448.RISCV64
 open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.Ed448.RISCV64 VG.Proof.X448.RISCV64
 open VG.Proof.X25519.RISCV64 hiding V FS V_lt pass_ok limb_frame ACC_eq
 open VG.Proof.X25519
-open VG.Impl.X448.RISCV64 (ACC BITS X2 Z2 R)
+open VG.Impl.X448.RISCV64 (ACC BITS X2 Z2 R R64.SAVS1)
 open VG.Spec.X448 (Fe)
 open VG.Spec.Ed448 (Point pointAdd basePoint)
 
@@ -54,14 +54,14 @@ def addOps : List FOp :=
     .sub TF TY TZ, .add TG TY TZ, .add TH RX RY, .add TX PX PY, .mul TH TH TX, .mul TX TA TF,
     .sub TH TH TC, .sub TH TH TD, .mul TX TX TH, .mul TY TA TG, .sub TH TD TC, .mul TY TY TH]
 
-theorem addition_eq : addition = R64.opsCode addOps (R64.fcode (FOp.mul TZ TF TG)) := rfl
+theorem addition_eq : addition = pointFn (R64.opsCode addOps (R64.fcode (FOp.mul TZ TF TG))) := rfl
 
 theorem addOps_ok : R64.opsOk addOps SQ = true := by decide
 
 /-- The slots after the addition. -/
 def FQ : List Nat := TZ :: outsQ addOps SQ
 
-theorem last_ok : R64.Sep8 TZ (outsQ addOps SQ) = true ∧ TZ + 56 ≤ ACC ∧ TF ∈ outsQ addOps SQ ∧
+theorem last_ok : R64.Sep8 TZ (outsQ addOps SQ) = true ∧ TZ + 56 ≤ R64.SAVS1 ∧ TF ∈ outsQ addOps SQ ∧
     TG ∈ outsQ addOps SQ := by decide
 
 /-- The elements after the addition. -/

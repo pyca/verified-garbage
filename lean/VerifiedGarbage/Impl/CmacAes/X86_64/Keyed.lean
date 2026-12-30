@@ -72,8 +72,8 @@ def ctr1 : Prog isa :=
   .seq (.block (load1 ++ (toBs1 ++ (Sse.pairs ++
       ([.mov Sse.kp (.reg .r9), .alu .add Sse.kp (.imm (BitVec.ofNat 32 Sse.keysOff))] : List Instr) ++
       (Sse.addRoundKey Sse.q .xmm8 .xmm9 ++ [Sse.nextKey])))))
-    (.seq (.loop (.block (Sse.roundA ++ Sse.roundB ++ ([.alu .sub .r10 (.imm 1)] : List Instr))) .ne)
-      (.block (Sse.roundA ++ Sse.lastB ++ (fromBs1 ++ (xor1 ++ Sse.ctrNext)))))
+    (.seq Sse.encRounds
+      (.block (Sse.lastB ++ (fromBs1 ++ (xor1 ++ Sse.ctrNext)))))
 
 /-- `vg_aes_ctr32_keyed`: `vg_aes_ctr32` from round keys already in the
 scratch buffer, a block at a time. -/

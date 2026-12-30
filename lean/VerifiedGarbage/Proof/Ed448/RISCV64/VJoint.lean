@@ -125,10 +125,10 @@ theorem additionCall_ok {s0 : State} {a c : BitVec 64} {v : Nat → Fe} {s : Sta
     WP isa additionCall s (R64.Cur b s0 a c FQ (upd (runOps Proof.Ed448.RISCV64.addOps v) TZ
       (runOps Proof.Ed448.RISCV64.addOps v TF * runOps Proof.Ed448.RISCV64.addOps v TG))) := by
   obtain ⟨o1, o2, o3, o4⟩ := last_ok
-  refine Comb.viaCall_ok (fun sE hE => ?_) (by decide) (by decide) h
+  refine Comb.viaCall_ok (fun sE hc hS => ?_) (by decide) (by decide) h
   rw [addition_eq]
-  exact Comb.opsLowK_ok _ SQ v sE addOps_ok (by decide) hE fun _ h' =>
-    Comb.opLow (.mul TZ TF TG) o1 o2 (by decide) o3 o4 h'
+  exact Comb.pointFn_ok (fun s1 h1 => R64.ops_ok _ SQ v s1 addOps_ok h1 fun _ h' =>
+    R64.op_ok (.mul TZ TF TG) o1 o2 o3 o4 h') (by decide) (by decide) hc hS
 
 /-! ## The digit's entry -/
 
@@ -362,9 +362,9 @@ theorem addBase_ok {S K : Nat} {sL s : State} (hvL : VCtx b sL)
         rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;>
           simp (disch := decide) only [w, upd_self, upd_of_ne, ite_eq_right hneg]
     refine WP.seq (WP.mono neg fun s7 C7 => ?_)
-    rw [addAffCall, opsProg_eq]
+    rw [addAffCall]
     obtain hwd : w DK = Spec.Ed448.d := by simp (disch := decide) only [w, upd_of_ne]; exact hd
-    refine WP.mono (Comb.viaCallOps_ok add_ok (by decide) (by decide) (by decide) C7) fun s8 C8 =>
+    refine WP.mono (Comb.viaCallOps_ok add_ok (by decide) (by decide) C7) fun s8 C8 =>
       ⟨⟨_, cur_fs C8 add_sub⟩, ?_, ?_⟩
     · rw [C8.slots DK (add_sub DK (by decide)), (add_vals w hwd).2, hwd]
     · have p8 : ptOf (FS s8.mem b) = ptOf (runOps (Impl.Ed448.RISCV64.addOps.map toF) w) := by
@@ -553,8 +553,8 @@ theorem dblStep_ok {sL : State} {n : Nat} {s : State} {t2' : BitVec 64}
     {X : VG.Proof.EdwardsLaw.EPoint dZ → VG.Proof.EdwardsLaw.EPoint dZ}
     (hrep : ∀ a, KeyOk b a sL.mem → Rep (ptOf (FS s.mem b)) (X a)) :
     WP isa dblCall s (APost b sL n fun a => X a + X a) := by
-  rw [dblCall, opsProg_eq]
-  refine WP.mono (Comb.viaCallOps_ok dbl_ok (by decide) (by decide) (by decide) hc) fun s2 C2 =>
+  rw [dblCall]
+  refine WP.mono (Comb.viaCallOps_ok dbl_ok (by decide) (by decide) hc) fun s2 C2 =>
     ⟨⟨_, cur_fs C2 dbl_sub⟩, ?_, fun a hk => ?_⟩
   · rw [C2.slots DK (dbl_sub DK (by decide)), (dbl_vals _).2, hd]
   · have e : ptOf (FS s2.mem b) = Proof.Ed448.double (ptOf (FS s.mem b)) := by
@@ -915,8 +915,8 @@ theorem keyHead_ok {s : State} (hv : VCtx b s) {p : Point} (hp : Pt s.mem b NAX 
       u2.mem, fsD f1 (dj3 (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> omega_arith) (by omega_using [hDK]) (by omega_using [hRX]) (by omega_using [hRY]) (by omega_using [hRZ])), hd]
   obtain C3 : R64.Cur b s3 (s3.gpr .t2) (s3.gpr .t1) DQ (FS s3.mem b) s3 :=
     ⟨hv3.ctx, R64.Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
-  rw [dblCall, opsProg_eq]
-  refine WP.seq (WP.mono (Comb.viaCallOps_ok dbl_ok (by decide) (by decide) (by decide) C3) fun s4 C4 => ?_)
+  rw [dblCall]
+  refine WP.seq (WP.mono (Comb.viaCallOps_ok dbl_ok (by decide) (by decide) C3) fun s4 C4 => ?_)
   obtain hv4 : VCtx b s4 := vctx_cur hv3 C4
   obtain p4 : Pt s4.mem b RX RY RZ (Proof.Ed448.double p) := by
     obtain e := (dbl_vals (FS s3.mem b)).1
@@ -1105,8 +1105,8 @@ theorem addNegR_ok {sL s : State} (hvL : VCtx b sL) {t2v c : BitVec 64}
     simp only [AQ, List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> simp (disch := decide) only [w, upd_self, upd_of_ne, ky]
   obtain hwd : w DK = Spec.Ed448.d := by simp (disch := decide) only [w, upd_of_ne]; exact hd
-  simp only [addAffCall, dblCall, opsProg_eq]
-  refine WP.seq (WP.mono (Comb.viaCallOps_ok add_ok (by decide) (by decide) (by decide) C2w) fun s3 C3 => ?_)
+  simp only [addAffCall, dblCall]
+  refine WP.seq (WP.mono (Comb.viaCallOps_ok add_ok (by decide) (by decide) C2w) fun s3 C3 => ?_)
   obtain C3' := cur_fs C3 add_sub
   obtain d3 : FS s3.mem b DK = Spec.Ed448.d := by rw [C3.slots DK (add_sub DK (by decide)), (add_vals w hwd).2, hwd]
   obtain p3 : ptOf (FS s3.mem b) = Spec.Ed448.pointAdd (ptOf (FS s.mem b)) ⟨FS s.mem b NRX, FS s.mem b NRY, 1⟩ := by
@@ -1117,7 +1117,7 @@ theorem addNegR_ok {sL s : State} (hvL : VCtx b sL) {t2v c : BitVec 64}
     obtain pw : ptOf w = ptOf (FS s.mem b) := by simp (disch := decide) only [ptOf, w, upd_of_ne]
     rw [e, (add_vals w hwd).1, pw, addAffine_eq]
     simp (disch := decide) only [w, upd_self, upd_of_ne]
-  refine WP.seq (WP.mono (Comb.viaCallOps_ok dbl_ok (by decide) (by decide) (by decide) C3') fun s4 C4 => ?_)
+  refine WP.seq (WP.mono (Comb.viaCallOps_ok dbl_ok (by decide) (by decide) C3') fun s4 C4 => ?_)
   obtain C4' := cur_fs C4 dbl_sub
   obtain d4 : FS s4.mem b DK = Spec.Ed448.d := by rw [C4.slots DK (dbl_sub DK (by decide)), (dbl_vals _).2, d3]
   obtain p4 : ptOf (FS s4.mem b) = Proof.Ed448.double (ptOf (FS s3.mem b)) := by
@@ -1126,7 +1126,7 @@ theorem addNegR_ok {sL s : State} (hvL : VCtx b sL) {t2v c : BitVec 64}
       rw [C4.slots RX (dbl_sub RX (by decide)), C4.slots RY (dbl_sub RY (by decide)),
         C4.slots RZ (dbl_sub RZ (by decide))]
     rw [e, (dbl_vals _).1]
-  refine WP.mono (Comb.viaCallOps_ok dbl_ok (by decide) (by decide) (by decide) C4') fun s5 C5 =>
+  refine WP.mono (Comb.viaCallOps_ok dbl_ok (by decide) (by decide) C4') fun s5 C5 =>
     ⟨vctx_cur hvL C5, C5.stp, fun q hq => ?_⟩
   obtain p5 : ptOf (FS s5.mem b) = Proof.Ed448.double (ptOf (FS s4.mem b)) := by
     obtain e : ptOf (FS s5.mem b) = ptOf (runOps (dblOps.map toF) (FS s4.mem b)) := by

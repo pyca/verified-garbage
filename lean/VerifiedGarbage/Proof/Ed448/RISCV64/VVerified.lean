@@ -502,18 +502,18 @@ section
 variable {b : Addr} {s0 : State} {a : BitVec 64}
 
 theorem sqrAt_ok {o y : Nat} {qs : List Nat} {v : Nat → Fe}
-    (hq : R64.Sep8 o qs = true) (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
+    (hq : R64.Sep8 o qs = true) (ob : o + 56 ≤ ACC)
     (sep : o + 56 ≤ DSV ∨ DSV + 56 ≤ o) (hy : y ∈ qs) (hR : R64.Sep8 DSV qs = true) (noR : DSV ∉ qs)
     {s : State} (h : R64.CurE b s0 a qs v s) :
     WP isa (sqrAt o y) s (R64.CurE b s0 a (o :: qs) (upd v o (v y * v y))) :=
-  R64.sqrToAt_ok (by decide) (by decide) hq ob yb sep hy hR noR h
+  R64.mulAt_ok (by decide) (by decide) hq ob hy hy sep hR noR h
 
 theorem mulAt_ok {o y : Nat} {qs : List Nat} {v : Nat → Fe}
-    (hq : R64.Sep8 o qs = true) (ob : o + 56 ≤ ACC) (yb : y + 56 ≤ ACC)
-    (ne : o ≠ y) (hx : o ∈ qs) (hy : y ∈ qs) (hR : R64.Sep8 DSV qs = true) (noR : DSV ∉ qs)
+    (hq : R64.Sep8 o qs = true) (ob : o + 56 ≤ ACC)
+    (hx : o ∈ qs) (hy : y ∈ qs) (hR : R64.Sep8 DSV qs = true) (noR : DSV ∉ qs)
     {s : State} (h : R64.CurE b s0 a qs v s) :
     WP isa (mulAt o y) s (R64.CurE b s0 a (o :: qs) (upd v o (v o * v y))) :=
-  R64.mulLoopAt_ok (by decide) (by decide) hq ob yb ne hx hy hR noR h
+  R64.mulAt_ok (by decide) (by decide) hq ob hx hy (R64.sep_sv hR hx noR) hR noR h
 
 theorem subE_ok {o x y : Nat} {qs : List Nat} {v : Nat → Fe} (hq : R64.Sep8 o qs = true)
     (ho : o + 56 ≤ ACC) (hx : x ∈ qs) (hy : y ∈ qs) {s : State} (h : R64.CurE b s0 a qs v s) :
@@ -543,9 +543,9 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
   have hY : Y = 896 := rfl
   obtain h0 : R64.CurE b s (s.gpr .t2) CQ (FS s.mem b) s := ⟨_, hc.ctx, R64.Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
   unfold decodeCheck
-  refine WP.seq (WP.mono (sqrAt_ok (o := DTMP) (y := DXX) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (sqrAt_ok (o := DTMP) (y := DXX) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) h0) fun s0' h0' => ?_)
-  refine WP.seq (WP.mono (mulAt_ok (o := DTMP) (y := DV) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (mulAt_ok (o := DTMP) (y := DV) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) h0') fun s1 ⟨c1, h1⟩ => ?_)
   simp only [outZero, copy, List.append_assoc, List.cons_append, List.nil_append]
   obtain hc1 : VCtx b s1 := hc.of_rest h1.stp.rest (by decide) (by decide)
@@ -933,8 +933,8 @@ theorem rootQ_ok {qs : List Nat} (hq : R64.Sep8 R qs = true) (hZ : Z2 ∈ qs)
   obtain ⟨f6, _⟩ := R64.temps_get hfT (t := T6) (by decide)
   refine WP.seq (WP.mono (R64.squareLoopAtP (sv := DSV) (z := v Z2) (ea := 2 ^ 223 - 1) (by decide)
     (by decide) (by sep8) (by decide) (by simp) hsv nsv (by decide) (by decide) (by look) h1) fun s2 h2 => ?_)
-  refine WP.mono (R64.mulLoopAtP (sv := DSV) (z := v Z2) (ea := (2 ^ 223 - 1) * 2 ^ 223) (eb := 2 ^ 222 - 1)
-    (ee := RE) (by decide) (by decide) (by sep8) (by decide) (by decide) (by decide) (by simp) (by simp)
+  refine WP.mono (R64.mulAtP (sv := DSV) (z := v Z2) (ea := (2 ^ 223 - 1) * 2 ^ 223) (eb := 2 ^ 222 - 1)
+    (ee := RE) (by decide) (by decide) (by sep8) (by decide) (by simp) (by simp) (by decide)
     (R64.sep8_cons (by decide) hsv) (by simpa using nsv) (by look) (by look) root_exp h2) fun s3 ⟨c3, h3⟩ =>
     ⟨h3.stp, h3.ctx, fun q hq' => ?_⟩
   by_cases eR : q = R
@@ -1008,33 +1008,35 @@ theorem decodeX_ok {s : State} (hc : Ctx b s) {y : Fe} (hy : FS s.mem b DY = y) 
   obtain h0 : R64.CurE b s (s.gpr .t2) XQ (FS s.mem b) s :=
     ⟨_, hc, R64.Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
   unfold decodeX
-  refine WP.seq (WP.mono (sqrAt_ok (o := DYY) (y := DY) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (sqrAt_ok (o := DYY) (y := DY) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) h0) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (subE_ok (o := DU) (x := DYY) (y := DON) (by decide) (by decide) (by decide)
     (by decide) h1) fun s2 h2 => ?_)
-  refine WP.seq (WP.mono (mulAt_ok (o := DYY) (y := DK) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (mulAt_ok (o := DYY) (y := DK) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) h2) fun s3 h3 => ?_)
   refine WP.seq (WP.mono (subE_ok (o := DV) (x := DYY) (y := DON) (by decide) (by decide) (by decide)
     (by decide) h3) fun s4 h4 => ?_)
-  refine WP.seq (WP.mono (sqrAt_ok (o := DT) (y := DU) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (sqrAt_ok (o := DT) (y := DU) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) h4) fun s5 h5 => ?_)
-  refine WP.seq (WP.mono (mulAt_ok (o := DT) (y := DU) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (mulAt_ok (o := DT) (y := DU) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) h5) fun s6 h6 => ?_)
-  refine WP.seq (WP.mono (mulAt_ok (o := DT) (y := DV) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (mulAt_ok (o := DT) (y := DV) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) h6) fun s7 h7 => ?_)
-  refine WP.seq (WP.mono (sqrAt_ok (o := Z2) (y := DU) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (sqrAt_ok (o := Z2) (y := DU) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) h7) fun s8 h8 => ?_)
-  refine WP.seq (WP.mono (mulAt_ok (o := Z2) (y := DV) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (mulAt_ok (o := Z2) (y := DV) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) h8) fun s9 h9 => ?_)
-  refine WP.seq (WP.mono (mulAt_ok (o := Z2) (y := DV) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (mulAt_ok (o := Z2) (y := DV) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) h9) fun s10 h10 => ?_)
-  refine WP.seq (WP.mono (mulAt_ok (o := Z2) (y := DT) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (mulAt_ok (o := Z2) (y := DT) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) h10) fun s1 ⟨c1, h1⟩ => ?_)
   refine WP.seq (WP.mono (rootQ_ok (qs := RootQ) (by decide) (by decide) (by decide) (by decide) (by decide)
     h1.ctx (fun q hq _ => h1.slots q (RootQ_sub q hq)) h1.t2) fun s2 ⟨hst2, hc2, hS2⟩ => ?_)
-  refine WP.mono (R64.mulS (o := DXX) (x := DT) (y := R) (by decide) (by decide) (by decide) (by decide) hc2 hS2)
-    fun t ⟨hrt, hft, hSt⟩ => ?_
-  refine ⟨h1.stp.trans (hst2.trans ⟨hrt.mono (by decide), hft⟩), hc2.of_rest hrt (by decide), ?_, ?_, ?_, ?_, ?_⟩
+  refine WP.mono (R64.mulAt_ok (sv := DSV) (o := DXX) (x := DT) (y := R) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    ⟨_, hc2, R64.Stp.refl _ _, rfl, rfl, hS2⟩) fun t ⟨_, Ct⟩ => ?_
+  obtain hSt := Ct.slots
+  refine ⟨h1.stp.trans (hst2.trans Ct.stp), Ct.ctx, ?_, ?_, ?_, ?_, ?_⟩
   all_goals
     first
     | rw [hSt DXX (by decide)] | rw [hSt DV (by decide)] | rw [hSt DU (by decide)]

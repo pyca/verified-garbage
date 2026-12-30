@@ -69,7 +69,13 @@ movw r2, #1024
 movw r3, #1024
 bl {vg_gf25519_r16_mul}
 movw r10, #4
-bl {vg_gf25519_r16_sqr16}
+21:
+movw r1, #1088
+movw r2, #1088
+movw r3, #1088
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 21b
 movw r1, #1024
 movw r2, #1088
 movw r3, #1024
@@ -79,7 +85,13 @@ movw r2, #1024
 movw r3, #1024
 bl {vg_gf25519_r16_mul}
 movw r10, #9
-bl {vg_gf25519_r16_sqr16}
+22:
+movw r1, #1088
+movw r2, #1088
+movw r3, #1088
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 22b
 movw r1, #1088
 movw r2, #1088
 movw r3, #1024
@@ -89,7 +101,13 @@ movw r2, #1088
 movw r3, #1088
 bl {vg_gf25519_r16_mul}
 movw r10, #19
-bl {vg_gf25519_r16_sqr17}
+23:
+movw r1, #1152
+movw r2, #1152
+movw r3, #1152
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 23b
 movw r1, #1088
 movw r2, #1152
 movw r3, #1088
@@ -99,7 +117,13 @@ movw r2, #1088
 movw r3, #1088
 bl {vg_gf25519_r16_mul}
 movw r10, #9
-bl {vg_gf25519_r16_sqr16}
+24:
+movw r1, #1088
+movw r2, #1088
+movw r3, #1088
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 24b
 movw r1, #1024
 movw r2, #1088
 movw r3, #1024
@@ -109,7 +133,13 @@ movw r2, #1024
 movw r3, #1024
 bl {vg_gf25519_r16_mul}
 movw r10, #49
-bl {vg_gf25519_r16_sqr16}
+25:
+movw r1, #1088
+movw r2, #1088
+movw r3, #1088
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 25b
 movw r1, #1088
 movw r2, #1088
 movw r3, #1024
@@ -119,7 +149,13 @@ movw r2, #1088
 movw r3, #1088
 bl {vg_gf25519_r16_mul}
 movw r10, #99
-bl {vg_gf25519_r16_sqr17}
+26:
+movw r1, #1152
+movw r2, #1152
+movw r3, #1152
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 26b
 movw r1, #1088
 movw r2, #1152
 movw r3, #1088
@@ -129,13 +165,25 @@ movw r2, #1088
 movw r3, #1088
 bl {vg_gf25519_r16_mul}
 movw r10, #49
-bl {vg_gf25519_r16_sqr16}
+27:
+movw r1, #1088
+movw r2, #1088
+movw r3, #1088
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 27b
 movw r1, #1024
 movw r2, #1088
 movw r3, #1024
 bl {vg_gf25519_r16_mul}
 movw r10, #5
-bl {vg_gf25519_r16_sqr15}
+28:
+movw r1, #1024
+movw r2, #1024
+movw r3, #1024
+bl {vg_gf25519_r16_mul}
+subs r10, r10, #1
+bne 28b
 movw r1, #1024
 movw r2, #1024
 movw r3, #960
@@ -297,9 +345,6 @@ bx lr
 .p2align 6",
         vg_ed25519_comb_multiply = sym crate::ed25519::vg_ed25519_comb_multiply::vg_ed25519_comb_multiply,
         vg_gf25519_r16_mul = sym crate::ed25519::vg_gf25519_r16_mul::vg_gf25519_r16_mul,
-        vg_gf25519_r16_sqr16 = sym crate::ed25519::vg_gf25519_r16_sqr16::vg_gf25519_r16_sqr16,
-        vg_gf25519_r16_sqr17 = sym crate::ed25519::vg_gf25519_r16_sqr17::vg_gf25519_r16_sqr17,
-        vg_gf25519_r16_sqr15 = sym crate::ed25519::vg_gf25519_r16_sqr15::vg_gf25519_r16_sqr15,
         vg_gf25519_r16_freeze = sym crate::ed25519::vg_gf25519_r16_freeze::vg_gf25519_r16_freeze,
     )
 }

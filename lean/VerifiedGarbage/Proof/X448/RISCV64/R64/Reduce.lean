@@ -588,7 +588,7 @@ theorem reduce_ok {o : Nat} (ho : o + 56 ≤ ACC) (ho8 : o % 8 = 0) {sp : State}
       Frame [⟨b + BitVec.ofNat 64 o, 56⟩] sp.mem s'.mem ∧
       Proof.X448.RISCV64.V s'.mem b o % P = accW sp.mem b 14 % P := by
   have hA := ACC_eq
-  unfold reduce
+  unfold reduce reduceW
   simp only [List.append_assoc]
   obtain h0 : RedInv b sp 0 sp := ⟨hc, Rest.refl _ _, rfl, by simp [colsV, cv], by simp [cv]⟩
   refine WP.append (reds_ok 7 (Nat.le_refl _) sp h0) fun s1 h1 => ?_

@@ -531,11 +531,13 @@ end
 
 /-! ## The point operations as functions
 
-A call site (`viaCall`) keeps `t1`, `t2` and `ra` in the first three
-doublewords of X448's slot `Y` (`SAVT1`), calls the field program, and loads
-them back. The program's outputs are all below `Y` (`outsLow`), so it writes
-only below `Y` and the accumulator (`Low`), and the doublewords stay: around
-the call site, `Cur` holds as around the field program inlined (`viaCall_ok`). -/
+A point operation keeps its return address at `PRA`, in X448's slot `Y`,
+since its products are calls (`pointFn`). The outputs of its field operations
+are all below `Y`, so it writes only below `Y`, from `PRA` on in it, and the
+accumulator (`LowP`). A call site (`viaCall`) keeps `t1`, `t2` and `ra` in the
+first three doublewords of `Y` (`SAVT1`), calls the function, and loads them
+back: around the call site, `Cur` holds as around the field operations inlined
+(`viaCall_ok`). -/
 
 section Via
 
@@ -543,61 +545,76 @@ open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.Ed448.RISCV64 VG.Proof.X448.RISCV64
 open VG.Proof.X25519.RISCV64 hiding V FS V_lt pass_ok limb_frame
 open VG.Proof.X25519
 open VG.Impl.X448.RISCV64 (ACC)
-open VG.Proof.X448.RISCV64.R64 (Cur Stp opsCode opsOk fcode work mulSF addSF subSF al8 Sep8)
+open VG.Proof.X448.RISCV64.R64 (Cur CurC Stp opsCode opsOk ops_ok work al8 ld_ok sd_ok Low)
 open VG.Spec.X448 (Fe)
 
 variable {b : Addr}
 
-/-- What field operations with outputs below `Y` write: below `Y`, and the accumulator. -/
-abbrev Low (b : Addr) : List Region := [⟨b, SAVT1⟩, ⟨b + BitVec.ofNat 64 ACC, 112⟩]
+/-- What a point operation writes: below `Y`, from `PRA` on in it, and the accumulator. -/
+abbrev LowP (b : Addr) : List Region := [⟨b, SAVT1⟩, ⟨b + BitVec.ofNat 64 PRA, 128⟩]
 
-/-- Every operation's output is below `Y`. -/
-def outsLow : List FOp → Bool
-  | [] => true
-  | op :: ops => decide (op.out + 56 ≤ SAVT1) && outsLow ops
-
-theorem low_of {o : Nat} (ho : o + 56 ≤ SAVT1) {m m' : Mem}
-    (hf : Frame [⟨b + BitVec.ofNat 64 o, 56⟩, ⟨b + BitVec.ofNat 64 ACC, 112⟩] m m') : Frame (Low b) m m' :=
+theorem lowP_of {m m' : Mem} (hf : Frame (Low b) m m') : Frame (LowP b) m m' :=
   hf.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    · exact ⟨_, List.mem_cons_self .., Offset.sub_base _ ho⟩
-    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+    · refine ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), ?_⟩
+      rw [show ACC = PRA + 16 from rfl, ← Offset.add_add]
+      exact Offset.sub_base _ (by decide)
 
-/-- A field operation with its output below `Y`. -/
-theorem opLow {s0 : State} {a c : BitVec 64} {qs : List Nat} {v : Nat → Fe} (op : FOp)
-    (hq : Sep8 op.out qs = true) (ho : op.out + 56 ≤ ACC) (hlo : op.out + 56 ≤ SAVT1) (hx : op.x ∈ qs)
-    (hy : op.y ∈ qs) {s : State} (h : Cur b s0 a c qs v s) :
-    WP isa (fcode op) s fun t =>
-      Cur b s0 a c (op.out :: qs) (upd v op.out (op.val v)) t ∧ Frame (Low b) s.mem t.mem := by
-  cases op with
-  | mul o x y =>
-    exact WP.mono (mulSF hq ho hx hy h.ctx h.slots) fun _ ⟨hr, hf, hS⟩ => ⟨h.next hr (frame_FA ho hf) hS, low_of hlo hf⟩
-  | add o x y =>
-    exact WP.mono (addSF hq ho hx hy h.ctx h.slots) fun _ ⟨hr, hf, hS⟩ => ⟨h.next hr (frame_FA ho hf) hS, low_of hlo hf⟩
-  | sub o x y =>
-    exact WP.mono (subSF hq ho hx hy h.ctx h.slots) fun _ ⟨hr, hf, hS⟩ => ⟨h.next hr (frame_FA ho hf) hS, low_of hlo hf⟩
+/-- What a point operation writes is in the field area. -/
+theorem lowP_FA {m m' : Mem} (f : Frame (LowP b) m m') : Frame [FA b] m m' :=
+  f.sub fun r hr => by
+    simp only [LowP, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by decide)⟩
+    · exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by decide)⟩
 
-/-- Field operations with their outputs below `Y`, then `k`. -/
-theorem opsLowK_ok {s0 : State} {a c : BitVec 64} {k : Prog isa} {Q : State → Prop} :
-    ∀ (ops : List FOp) (qs : List Nat) (v : Nat → Fe) (s : State), opsOk ops qs = true → outsLow ops = true →
-      Cur b s0 a c qs v s →
-      (∀ s', Cur b s0 a c (outsQ ops qs) (runOps ops v) s' → WP isa k s' fun t => Q t ∧ Frame (Low b) s'.mem t.mem) →
-      WP isa (opsCode ops k) s fun t => Q t ∧ Frame (Low b) s.mem t.mem
-  | [], _, _, s, _, _, h, hk => hk s h
-  | op :: ops, qs, v, s, hok, hlo, h, hk => by
-    simp only [opsOk, Bool.and_eq_true, decide_eq_true_eq, List.contains_iff_mem] at hok
-    simp only [outsLow, Bool.and_eq_true, decide_eq_true_eq] at hlo
-    obtain ⟨⟨⟨⟨h1, h3⟩, h4⟩, h5⟩, h6⟩ := hok
-    exact WP.seq (WP.mono (opLow op h1 h3 hlo.1 h4 h5 h) fun s' ⟨h', f'⟩ =>
-      WP.mono (opsLowK_ok ops _ _ s' h6 hlo.2 h' hk) fun _ ⟨ht, ft⟩ => ⟨ht, f'.trans ft⟩)
+/-- After a point operation from `s`: the slots `qs` hold the elements `v`. -/
+structure PointPost (b : Addr) (s : State) (qs : List Nat) (v : Nat → Fe) (t : State) : Prop where
+  ctx : Ctx b t
+  rest : Rest work s t
+  frame : Frame (LowP b) s.mem t.mem
+  slots : SlotsOk t.mem b qs v
 
-/-- Field operations with their outputs below `Y`. -/
-theorem opsLow_ok {s0 : State} {a c : BitVec 64} (ops : List FOp) (qs : List Nat) (v : Nat → Fe) (s : State)
-    (hok : opsOk ops qs = true) (hlo : outsLow ops = true) (h : Cur b s0 a c qs v s) :
-    WP isa (opsCode ops (.block [])) s fun t =>
-      Cur b s0 a c (outsQ ops qs) (runOps ops v) t ∧ Frame (Low b) s.mem t.mem :=
-  opsLowK_ok ops qs v s hok hlo h fun _ h' => WP.block_nil ⟨h', Frame.refl _ _⟩
+/-- A point operation, from what its field operations do. -/
+theorem pointFn_ok {body : Prog isa} {qs qs' : List Nat} {v v' : Nat → Fe}
+    (hb : ∀ s1, CurC b s1 qs v s1 → WP isa body s1 (CurC b s1 qs' v'))
+    (hsep : Sep1 SAVT1 qs = true) (hne : SAVT1 ∉ qs) {s : State} (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) :
+    WP isa (pointFn body) s (PointPost b s qs' v') := by
+  unfold pointFn
+  refine WP.seq (sd_ok hc (by decide) (by decide) fun s1 u1 => WP.block_nil ?_)
+  have hY : Frame [⟨b + BitVec.ofNat 64 SAVT1, 56⟩, ⟨b + BitVec.ofNat 64 ACC, 112⟩] s.mem s1.mem := by
+    rw [u1.mem]
+    exact (Frame.refl _ _).writeW (List.mem_cons_self ..) _ (Offset.contains b (by decide) (by decide) (by decide))
+  have hP : Frame (LowP b) s.mem s1.mem := by
+    rw [u1.mem]
+    exact (Frame.refl _ _).writeW (List.mem_cons_of_mem _ (List.mem_singleton_self _)) _
+      (Offset.contains b (by decide) (by decide) (by decide))
+  refine WP.seq (WP.mono (hb s1 (CurC.refl (hc.of_rest (u1.rest []) (by decide)) fun q hq =>
+    slots_after hsep (by decide) hY hS hq fun e => hne (e ▸ hq))) fun u hu => ?_)
+  refine ld_ok hu.ctx (by decide) (by decide) fun t ut => WP.block_nil ?_
+  have ra : t.gpr .ra = s.gpr .ra := by
+    rw [ut.gpr, hu.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide), u1.mem,
+      Mem.readW_writeW_self64]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact Offset.disjoint_base b (by decide) (by decide)
+    · exact Offset.disjoint b (by decide) (by decide) (by decide)
+  have all : Rest (.ra :: work) s t := ((u1.rest []).mono (by simp)).trans (hu.rest.trans (ut.rest (by decide)))
+  refine ⟨hu.ctx.of_rest (ut.rest (ws := [.ra]) (by decide)) (by decide),
+    ⟨fun r hr => ?_, all.rd, all.wr, all.sp⟩, ?_, by rw [ut.mem]; exact hu.slots⟩
+  · by_cases e : r = .ra
+    · rw [e, ra]
+    · exact all.gpr r fun h => (List.mem_cons.mp h).elim e hr
+  · rw [ut.mem]; exact hP.trans (lowP_of hu.frame)
+
+/-- Field operations as a function. -/
+theorem pointProg_ok {ops : List COp} {qs : List Nat} {v : Nat → Fe} (hok : opsOk (ops.map toF) qs = true)
+    (hsep : Sep1 SAVT1 qs = true) (hne : SAVT1 ∉ qs) {s : State} (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) :
+    WP isa (pointProg ops) s (PointPost b s (outsQ (ops.map toF) qs) (runOps (ops.map toF) v)) := by
+  rw [pointProg, opsProg_eq]
+  exact pointFn_ok (fun s1 h1 => ops_ok _ qs v s1 hok h1 fun _ h => WP.block_nil h) hsep hne hc hS
 
 /-- A call's code run from the call's entry state, which leaves `ra` as it
 found it, returns. -/
@@ -609,13 +626,10 @@ theorem callBody_wp {name : String} {body : Prog isa} {s : State} {Q : State →
     simp only [isa, ret]; exact ite_eq_left_of_eq_true _ _ (eq_true hra)
   exact ⟨_, u, Exec.call (call_callEntry s) he hret, hq⟩
 
-/-- A call site of code that keeps `Cur` and writes only `Low` (field
-operations with their outputs below `Y`), for slots `qs` apart from `Y`: as
-the code inlined. -/
+/-- A call site of a point operation, for slots `qs` apart from `Y`. -/
 theorem viaCall_ok {name : String} {body : Prog isa} {s0 : State} {a c : BitVec 64} {qs qs' : List Nat}
     {v v' : Nat → Fe}
-    (hb : ∀ sE, Cur b sE (sE.gpr .t2) (sE.gpr .t1) qs v sE →
-      WP isa body sE fun u => Cur b sE (sE.gpr .t2) (sE.gpr .t1) qs' v' u ∧ Frame (Low b) sE.mem u.mem)
+    (hb : ∀ sE, Ctx b sE → SlotsOk sE.mem b qs v → WP isa body sE (PointPost b sE qs' v'))
     (hsep : Sep1 SAVT1 qs = true) (hne : SAVT1 ∉ qs) {s : State} (h : Cur b s0 a c qs v s) :
     WP isa (viaCall name body) s (Cur b s0 a c qs' v') := by
   have hc := h.ctx
@@ -639,11 +653,10 @@ theorem viaCall_ok {name : String} {body : Prog isa} {s0 : State} {a c : BitVec 
     slots_after hsep (by decide) hf1 h.slots hq fun e => hne (e ▸ hq)
   have wr1 : s₁.wr = s.wr := by rw [u3.wr, u2.wr, u1.wr]
   -- The call, from its entry state.
-  have hE : Cur b s₁.callEntry (s₁.callEntry.gpr .t2) (s₁.callEntry.gpr .t1) qs v s₁.callEntry :=
-    ⟨⟨by rw [State.callEntry_gpr _ (by decide), g1, hc.a3], hc.al, by rw [State.callEntry_wr, wr1]; exact hc.wr⟩,
-      Stp.refl _ _, rfl, rfl, by rw [State.callEntry_mem]; exact hS1⟩
-  refine WP.seq (callBody_wp (WP.mono (hb _ hE) fun u ⟨cu, fu⟩ =>
-    ⟨cu.stp.rest.gpr _ (by decide), ?_⟩))
+  refine WP.seq (callBody_wp (WP.mono (hb s₁.callEntry
+    ⟨by rw [State.callEntry_gpr _ (by decide), g1, hc.a3], hc.al, by rw [State.callEntry_wr, wr1]; exact hc.wr⟩
+    (by rw [State.callEntry_mem]; exact hS1)) fun u cu => ⟨cu.rest.gpr _ (by decide), ?_⟩))
+  have fu := cu.frame
   -- `t1`, `t2` and `ra` back.
   have hu3 := cu.ctx.a3
   have r1 := cu.ctx.inR (d := SAVT1) (n := 8) (by decide); have r2 := cu.ctx.inR (d := SAVT2) (n := 8) (by decide)
@@ -660,7 +673,7 @@ theorem viaCall_ok {name : String} {body : Prog isa} {s0 : State} {a c : BitVec 
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact Offset.disjoint_base _ (by simp only [SAVT1]; omega_using []) (by simp only [SAVT1]; omega_using [hd])
-    · exact Offset.disjoint _ (Or.inl (by simp only [SAVT1, ACC]; omega_using [hd])) (by simp only [SAVT1]; omega_using [hd])
+    · exact Offset.disjoint _ (Or.inl (by simp only [SAVT1, PRA]; omega_using [hd])) (by simp only [SAVT1]; omega_using [hd])
         (by decide)
   have rd1 : s₁.mem.readW (b + BitVec.ofNat 64 SAVRA) 64 = s.gpr .ra := by
     rw [u3.mem, Mem.readW_writeW_self64, u2.gpr, u1.gpr]
@@ -679,16 +692,16 @@ theorem viaCall_ok {name : String} {body : Prog isa} {s0 : State} {a c : BitVec 
     rw [y3.other _ (by decide), y2.gpr, y1.mem, ← rd2]; simpa using hlow 0 (by decide)
   have tt2 : t.gpr .t2 = s.gpr .t2 := by rw [y3.gpr, y2.mem, y1.mem, ← rd3]; exact hlow 8 (by decide)
   have rest : Rest work s0 t := by
-    refine ⟨fun r hr => ?_, by rw [rt.rd, cu.stp.rest.rd, State.callEntry_rd, u3.rd, u2.rd, u1.rd, h.stp.rest.rd],
-      by rw [rt.wr, cu.stp.rest.wr, State.callEntry_wr, wr1, h.stp.rest.wr],
-      by rw [rt.sp, cu.stp.rest.sp, State.callEntry_sp, u3.sp, u2.sp, u1.sp, h.stp.rest.sp]⟩
+    refine ⟨fun r hr => ?_, by rw [rt.rd, cu.rest.rd, State.callEntry_rd, u3.rd, u2.rd, u1.rd, h.stp.rest.rd],
+      by rw [rt.wr, cu.rest.wr, State.callEntry_wr, wr1, h.stp.rest.wr],
+      by rw [rt.sp, cu.rest.sp, State.callEntry_sp, u3.sp, u2.sp, u1.sp, h.stp.rest.sp]⟩
     by_cases e : r = .ra
     · subst e; rw [tra, h.stp.rest.gpr _ hr]
     · have hl : r ∉ linkRegs := fun hm => by
         simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hm
         rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact e rfl | exact hr (by decide)
       rw [rt.gpr _ (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨e, fun h' => hr (h' ▸ by decide),
-          fun h' => hr (h' ▸ by decide)⟩), cu.stp.rest.gpr _ hr, State.callEntry_gpr _ hl, g1, h.stp.rest.gpr _ hr]
+          fun h' => hr (h' ▸ by decide)⟩), cu.rest.gpr _ hr, State.callEntry_gpr _ hl, g1, h.stp.rest.gpr _ hr]
   have toFA : ∀ {m m' : Mem} {rs : List Region}, (∀ r ∈ rs, Region.Sub r (FA b)) → Frame rs m m' → Frame [FA b] m m' :=
     fun hs hf => hf.sub fun r hr => ⟨_, List.mem_singleton_self _, hs r hr⟩
   have frame : Frame [FA b] s0.mem t.mem := by
@@ -704,227 +717,50 @@ theorem viaCall_ok {name : String} {body : Prog isa} {s0 : State} {a c : BitVec 
       · exact Offset.sub_base _ (by decide)
   exact ⟨cu.ctx.of_rest rt (by decide), ⟨rest, frame⟩, by rw [tt2, h.t2], by rw [tt1, h.t1], by rw [mt]; exact cu.slots⟩
 
-/-- A call site of field operations with their outputs below `Y`. -/
-theorem viaCallOps_ok {name : String} {s0 : State} {a c : BitVec 64} {ops : List FOp} {qs : List Nat}
-    {v : Nat → Fe} (hok : opsOk ops qs = true) (hlo : outsLow ops = true) (hsep : Sep1 SAVT1 qs = true)
+/-- A call site of field operations. -/
+theorem viaCallOps_ok {name : String} {s0 : State} {a c : BitVec 64} {ops : List COp} {qs : List Nat}
+    {v : Nat → Fe} (hok : opsOk (ops.map toF) qs = true) (hsep : Sep1 SAVT1 qs = true)
     (hne : SAVT1 ∉ qs) {s : State} (h : Cur b s0 a c qs v s) :
-    WP isa (viaCall name (opsCode ops (.block []))) s (Cur b s0 a c (outsQ ops qs) (runOps ops v)) :=
-  viaCall_ok (fun _ hE => opsLow_ok ops qs v _ hok hlo hE) hsep hne h
+    WP isa (viaCall name (pointProg ops)) s (Cur b s0 a c (outsQ (ops.map toF) qs) (runOps (ops.map toF) v)) :=
+  viaCall_ok (fun _ hc hS => pointProg_ok hok hsep hne hc hS) hsep hne h
 
-/-- A call of field operations with their outputs below `Y`, with nothing
-saved around it: it writes `ra`, the field code's registers and `Low`. -/
-theorem callOps_ok {name : String} {ops : List FOp} {qs : List Nat} {v : Nat → Fe}
-    (hok : opsOk ops qs = true) (hlo : outsLow ops = true) {s : State} (hc : Ctx b s)
-    (hS : SlotsOk s.mem b qs v) :
-    WP isa (.call name (opsCode ops (.block []))) s fun t => Ctx b t ∧ Rest (.ra :: work) s t ∧
-      Frame (Low b) s.mem t.mem ∧ SlotsOk t.mem b (outsQ ops qs) (runOps ops v) := by
-  have hE : Cur b s.callEntry (s.callEntry.gpr .t2) (s.callEntry.gpr .t1) qs v s.callEntry :=
-    ⟨⟨by rw [State.callEntry_gpr _ (by decide)]; exact hc.a3, hc.al, by rw [State.callEntry_wr]; exact hc.wr⟩,
-      Stp.refl _ _, rfl, rfl, by rw [State.callEntry_mem]; exact hS⟩
+/-- A call of field operations, with nothing saved around it: it writes `ra`,
+the field code's registers and `LowP`. -/
+theorem callOps_ok {name : String} {ops : List COp} {qs : List Nat} {v : Nat → Fe}
+    (hok : opsOk (ops.map toF) qs = true) (hsep : Sep1 SAVT1 qs = true) (hne : SAVT1 ∉ qs) {s : State}
+    (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) :
+    WP isa (.call name (pointProg ops)) s fun t => Ctx b t ∧ Rest (.ra :: work) s t ∧
+      Frame (LowP b) s.mem t.mem ∧ SlotsOk t.mem b (outsQ (ops.map toF) qs) (runOps (ops.map toF) v) := by
   have hlink : ∀ r ∈ linkRegs, r ∈ (.ra :: work : List Reg) := by decide
   have rk : Rest (.ra :: work) s s.callEntry := ⟨fun r hr => State.callEntry_gpr s (fun hl => hr (hlink r hl)), rfl, rfl, rfl⟩
-  refine callBody_wp (WP.mono (opsLow_ok ops qs v _ hok hlo hE) fun u ⟨cu, fu⟩ =>
-    ⟨cu.stp.rest.gpr _ (by decide), cu.ctx, rk.trans (cu.stp.rest.mono (by decide)), ?_, cu.slots⟩)
-  rw [← State.callEntry_mem s]; exact fu
+  refine callBody_wp (WP.mono (pointProg_ok hok hsep hne (hc.of_rest rk (by decide))
+    (by rw [State.callEntry_mem]; exact hS)) fun u hu =>
+    ⟨hu.rest.gpr _ (by decide), hu.ctx, rk.trans (hu.rest.mono (by decide)), ?_, hu.slots⟩)
+  rw [← State.callEntry_mem s]; exact hu.frame
 
 end Via
 
-/-! ## The field product with explicit operand pointers -/
+/-! ## The loop -/
 
-section Product
+section Loop
 
 open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.Ed448.RISCV64
-open VG.Impl.X448.RISCV64.R64 (product reduce)
-
-/-- Read and write through the working-space pointer at the caller's offsets. -/
-private def rebase (o x y : Nat) : Instr → Instr
-  | .load .d r .s1 off => .load .d r .a3 (x + off)
-  | .load .d r .s2 off => .load .d r .a3 (y + off)
-  | .store .d r .a0 off => .store .d r .a3 (o + off)
-  | i => i
-
-private def inElement : Instr → Bool
-  | .load .d _ .s1 off | .load .d _ .s2 off | .store .d _ .a0 off => off < 56
-  | _ => true
-
-private def pointerRegs : List Reg := [.a0, .a3, .s1, .s2]
-
-private structure ProductPtrs (o x y : Nat) (s : State) : Prop where
-  o : s.gpr .a0 = s.gpr .a3 + BitVec.ofNat 64 o
-  x : s.gpr .s1 = s.gpr .a3 + BitVec.ofNat 64 x
-  y : s.gpr .s2 = s.gpr .a3 + BitVec.ofNat 64 y
-
-private theorem addr_rebase {s : State} {r : Reg} {base off : Nat}
-    (h : s.gpr r = s.gpr .a3 + BitVec.ofNat 64 base) (ho : off < 56) (hb : base + 56 ≤ 2048) :
-    addr s 8 .a3 (base + off) = addr s 8 r off := by
-  have h₁ : base + off < 2048 := by omega_using [hb, ho]
-  have h₂ : off < 2048 := by omega_using [ho]
-  simp only [addr, BitVec.ofNat_add, ← BitVec.add_assoc, h, h₁, h₂, true_and]
-
-private theorem rebase_exec {o x y : Nat} {s : State} (h : ProductPtrs o x y s)
-    (ho : o + 56 ≤ 2048) (hx : x + 56 ≤ 2048) (hy : y + 56 ≤ 2048) (i : Instr)
-    (hi : inElement i = true) : exec (rebase o x y i) s = exec i s := by
-  cases i <;> try rfl
-  case load z d r off =>
-    cases z <;> cases r <;> try rfl
-    · have hOff : off < 56 := of_decide_eq_true hi
-      simp only [rebase, exec, Width.bytes, addr_rebase h.x hOff hx]
-    · have hOff : off < 56 := of_decide_eq_true hi
-      simp only [rebase, exec, Width.bytes, addr_rebase h.y hOff hy]
-  case store z d r off =>
-    cases z <;> cases r <;> try rfl
-    have hOff : off < 56 := of_decide_eq_true hi
-    simp only [rebase, exec, Width.bytes, addr_rebase h.o hOff ho]
-
-private theorem productPtrs_step {o x y : Nat} {s t : State} (h : ProductPtrs o x y s)
-    {i : Instr} (hi : ∀ r ∈ pointerRegs, dstOf i ≠ some r) (he : exec i s = some t) : ProductPtrs o x y t := by
-  have a3 := exec_gpr (hi .a3 (by decide)) he
-  exact ⟨by rw [exec_gpr (hi .a0 (by decide)) he, a3, h.o],
-    by rw [exec_gpr (hi .s1 (by decide)) he, a3, h.x],
-    by rw [exec_gpr (hi .s2 (by decide)) he, a3, h.y]⟩
-
-private theorem rebase_wp {o x y : Nat} {Q : State → Prop}
-    (ho : o + 56 ≤ 2048) (hx : x + 56 ≤ 2048) (hy : y + 56 ≤ 2048) :
-    ∀ (is : List Instr) {s : State}, ProductPtrs o x y s →
-      (∀ i ∈ is, inElement i = true) → (∀ i ∈ is, ∀ r ∈ pointerRegs, dstOf i ≠ some r) →
-      WP isa (.block (is.map (rebase o x y))) s Q → WP isa (.block is) s Q
-  | [], _, _, _, _, wp => wp
-  | i :: is, _, h, hOff, hRegs, wp => by
-    obtain ⟨t, he, wt⟩ := WP.block_cons_iff.mp wp
-    change exec (rebase o x y i) _ = some t at he
-    rw [rebase_exec h ho hx hy i (hOff i List.mem_cons_self)] at he
-    exact WP.cons he (rebase_wp ho hx hy is (productPtrs_step h (hRegs i List.mem_cons_self) he)
-      (fun j hj => hOff j (List.mem_cons_of_mem _ hj)) (fun j hj => hRegs j (List.mem_cons_of_mem _ hj)) wt)
-
-private theorem product_offsets : ∀ i ∈ combProduct, inElement i = true :=
-  List.all_eq_true.mp (by lit_decide)
-
-private theorem product_preserves_ptrs : ∀ i ∈ combProduct, ∀ r ∈ pointerRegs, dstOf i ≠ some r := by
-  have h : combProduct.all (fun i => pointerRegs.all fun r => decide (dstOf i ≠ some r)) = true := by lit_decide
-  exact fun i hi r hr => of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp h i hi) r hr)
-
-/-- One evaluation for every product: the generated code only adds to the operands' offsets. -/
-private theorem productLayout (o x y : Nat) : combProduct.map (rebase o x y) = product x y ++ reduce o := by
-  kernel_rfl
-
-/-- The shared product reads and writes the caller's field slots. -/
-private theorem product_rebased {o x y : Nat} {Q : State → Prop} {s : State}
-    (ho : o + 56 ≤ 2048) (hx : x + 56 ≤ 2048) (hy : y + 56 ≤ 2048) (h : ProductPtrs o x y s)
-    (wp : WP isa (.block (product x y ++ reduce o)) s Q) : WP isa (.block combProduct) s Q :=
-  rebase_wp ho hx hy combProduct h product_offsets product_preserves_ptrs (productLayout o x y ▸ wp)
-
 open VG.Proof.X25519.RISCV64 hiding V FS V_lt pass_ok limb_frame
-open VG.Proof.X448.RISCV64.R64 (clob64 mulSF addSF subSF Sep8 opsOk work sep8_sep1)
+open VG.Proof.X448.RISCV64.R64 (work)
 open VG.Impl.X448.RISCV64 (ACC)
 
-/-- Registers the shared addition can change. `s5` holds the returned public
-key's output pointer and `s3` holds the row number. -/
-abbrev addWrites : List Reg := [.ra, .s1, .s2] ++ work
-
-private theorem productCall_slots_ok {b : Addr} {o x y : Nat} {qs : List Nat} {v : Nat → Fe} {s : State}
-    (hxy : x ≠ y)
-    (hq : Sep8 o qs = true) (ho : o + 56 ≤ ACC) (hx : x ∈ qs) (hy : y ∈ qs)
-    (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) (h0 : s.gpr .a0 = s.gpr .s5) :
-    WP isa (productCall o x y) s fun t => Rest addWrites s t ∧
-      Frame [⟨b + BitVec.ofNat 64 o, 56⟩, ⟨b + BitVec.ofNat 64 ACC, 112⟩] s.mem t.mem ∧
-      SlotsOk t.mem b (o :: qs) (upd v o (v x * v y)) := by
-  have hA : ACC = 952 := rfl
-  have hx' := (sep1_get (sep8_sep1 hq) hx).2.1
-  have hy' := (sep1_get (sep8_sep1 hq) hy).2.1
-  unfold productCall
-  refine WP.seq (wp_addi (by omega_using [hA, ho]) fun s₁ u₁ => wp_addi (by omega_using [hA, hx'])
-    fun s₂ u₂ => wp_addi (by omega_using [hA, hy']) fun s₃ u₃ => WP.block_nil ?_)
-  have g3 : s₃.gpr .a3 = s.gpr .a3 := by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
-  have g0 : s₃.gpr .a0 = s.gpr .a3 + BitVec.ofNat 64 o := by
-    rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
-  have g1 : s₃.gpr .s1 = s.gpr .a3 + BitVec.ofNat 64 x := by
-    rw [u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide)]
-  have g2 : s₃.gpr .s2 = s.gpr .a3 + BitVec.ofNat 64 y := by
-    rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide)]
-  have rp : ProductPtrs o x y s₃.callEntry := ⟨
-    by rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), g0, g3],
-    by rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), g1, g3],
-    by rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), g2, g3]⟩
-  have km : s₃.callEntry.mem = s.mem := by rw [State.callEntry_mem, u₃.mem, u₂.mem, u₁.mem]
-  have hlink : ∀ r ∈ linkRegs, r ∈ .a0 :: addWrites := by decide
-  have rk : Rest (.a0 :: addWrites) s s₃.callEntry :=
-    (u₁.rest (by decide)).trans ((u₂.rest (by decide)).trans ((u₃.rest (by decide)).trans
-      ⟨fun r hr => State.callEntry_gpr s₃ (fun hl => hr (hlink r hl)), rfl, rfl, rfl⟩))
-  have src := mulSF hq ho hx hy (hc.of_rest rk (by decide)) (by rw [km]; exact hS)
-  rw [show Impl.X448.RISCV64.R64.mul o x y = .block (product x y ++ reduce o) by
-    simp only [Impl.X448.RISCV64.R64.mul, ite_eq_right hxy]] at src
-  refine WP.seq (callBody_wp (WP.mono (product_rebased (by omega_using [hA, ho])
-    (by omega_using [hA, hx']) (by omega_using [hA, hy']) rp src) fun u ⟨ru, fu, su⟩ =>
-      ⟨ru.gpr .ra (by decide), ?_⟩))
-  refine wp_mv fun t ut => WP.block_nil ?_
-  have rku := rk.trans (ru.mono (by decide))
-  have r : Rest addWrites s t := by
-    refine ⟨fun r hr => ?_, ut.rd.trans rku.rd, ut.wr.trans rku.wr, ut.sp.trans rku.sp⟩
-    by_cases e : r = Reg.a0
-    · subst r
-      rw [ut.gpr, rku.gpr _ (by decide), h0]
-    · rw [ut.other _ e, rku.gpr _ (fun hm => (List.mem_cons.mp hm).elim e hr)]
-  exact ⟨r, by rw [ut.mem, ← km]; exact fu, by rw [ut.mem]; exact su⟩
-
-private theorem addOp_ok {b : Addr} {qs : List Nat} {v : Nat → Fe} {s : State} (op : COp)
-    (hq : Sep8 (toF op).out qs = true)
-    (ho : (toF op).out + 56 ≤ ACC) (hlo : (toF op).out + 56 ≤ SAVT1)
-    (hx : (toF op).x ∈ qs) (hy : (toF op).y ∈ qs)
-    (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) (h0 : s.gpr .a0 = s.gpr .s5) :
-    WP isa (addOp op) s fun t => Rest addWrites s t ∧ Frame (Low b) s.mem t.mem ∧
-      SlotsOk t.mem b ((toF op).out :: qs) (upd v (toF op).out ((toF op).val v)) := by
-  cases op with
-  | mul o x y =>
-    change WP isa (if x = y then Impl.X448.RISCV64.R64.mul o x y else productCall o x y) s _
-    by_cases hxy : x = y
-    · rw [ite_eq_left hxy]
-      exact WP.mono (mulSF hq ho hx hy hc hS) fun _ ⟨hr, hf, hslots⟩ =>
-        ⟨hr.mono (by decide), low_of hlo hf, hslots⟩
-    · rw [ite_eq_right hxy]
-      exact WP.mono (productCall_slots_ok hxy hq ho hx hy hc hS h0) fun _ ⟨hr, hf, hslots⟩ =>
-        ⟨hr, low_of hlo hf, hslots⟩
-  | add o x y => exact WP.mono (addSF hq ho hx hy hc hS) fun _ ⟨hr, hf, hslots⟩ =>
-      ⟨hr.mono (by decide), low_of hlo hf, hslots⟩
-  | sub o x y => exact WP.mono (subSF hq ho hx hy hc hS) fun _ ⟨hr, hf, hslots⟩ =>
-      ⟨hr.mono (by decide), low_of hlo hf, hslots⟩
-
-private theorem addProg_ok {b : Addr} : ∀ (ops : List COp) (qs : List Nat) (v : Nat → Fe) {s : State},
-    opsOk (ops.map toF) qs = true → outsLow (ops.map toF) = true →
-    Ctx b s → SlotsOk s.mem b qs v → s.gpr .a0 = s.gpr .s5 →
-    WP isa (addProg ops) s fun t => Rest addWrites s t ∧ Frame (Low b) s.mem t.mem ∧
-      SlotsOk t.mem b (outsQ (ops.map toF) qs) (runOps (ops.map toF) v)
-  | [], _, _, s, _, _, _, hS, _ => WP.block_nil ⟨Rest.refl _ _, Frame.refl _ _, hS⟩
-  | op :: ops, qs, v, _, hok, hlo, hc, hS, h0 => by
-    simp only [List.map_cons, opsOk, Bool.and_eq_true, decide_eq_true_eq, List.contains_iff_mem] at hok
-    simp only [List.map_cons, outsLow, Bool.and_eq_true, decide_eq_true_eq] at hlo
-    obtain ⟨⟨⟨⟨h1, h3⟩, h4⟩, h5⟩, h6⟩ := hok
-    refine WP.seq (WP.mono (addOp_ok op h1 h3 hlo.1 h4 h5 hc hS h0)
-      fun u ⟨r, f, hS'⟩ => ?_)
-    refine WP.mono (addProg_ok ops _ _ h6 hlo.2
-      (hc.of_rest r (by decide)) hS' (by rw [r.gpr .a0 (by decide), r.gpr .s5 (by decide), h0]))
-      (fun _ ⟨r', f', hS''⟩ => ⟨r.trans r', f.trans f', hS''⟩)
-
-open VG.Proof.X448.RISCV64.R64 (Cur Stp opsCode)
-
-abbrev combWrites : List Reg := .s3 :: addWrites
+/-- What a row can change: the row number's register, and what the point operations' calls write. -/
+abbrev combWrites : List Reg := .s3 :: .ra :: work
 
 /-- The state before the row that leaves `n` rows. The field operations
 preserve the slots where the comb saved its registers. -/
 structure LInv (b : Addr) (k : Nat) (s0 : State) (n : Nat) (s : State) : Prop where
   ctx : Ctx b s
   rest : Rest combWrites s0 s
-  frame : Frame (Low b) s0.mem s.mem
+  frame : Frame (LowP b) s0.mem s.mem
   count : s.gpr .s3 = BitVec.ofNat 64 n
-  output : s.gpr .a0 = s.gpr .s5
   d : FS s.mem b DK = Spec.Ed448.d
   rep : Rep (ptOf (FS s.mem b)) (accScalar k n • baseAff)
-
-private theorem field_frame {b : Addr} {m m' : Mem} (f : Frame (Low b) m m') : Frame [FA b] m m' :=
-  f.sub fun r hr => by
-    simp only [Low, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by decide)⟩
-    · exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (Nat.le_refl _)⟩
 
 section
 variable {b : Addr}
@@ -961,13 +797,12 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
   obtain e1 : s1.gpr .s3 = BitVec.ofNat 64 t := by
     rw [u1.gpr, h.count, ofNat_sub_one (by omega_using []) (by omega_using [ht]), Nat.add_sub_cancel]
   obtain hc1 : Ctx b s1 := h.ctx.of_rest (u1.rest (ws := [.s3]) (by decide)) (by decide)
-  rw [opsProg_eq]
-  refine WP.seq (WP.mono (callOps_ok dbl_ok (by decide) hc1 (v := FS s1.mem b) fun _ _ => rfl)
+  refine WP.seq (WP.mono (callOps_ok dbl_ok (by decide) (by decide) hc1 (v := FS s1.mem b) fun _ _ => rfl)
     fun s2 ⟨hc2, rc2, F2, sl2⟩ => ?_)
-  have f2 : Frame (Low b) s0.mem s2.mem := h.frame.trans (by rw [u1.mem] at F2; exact F2)
+  have f2 : Frame (LowP b) s0.mem s2.mem := h.frame.trans (by rw [u1.mem] at F2; exact F2)
   have e2 : s2.gpr .s3 = BitVec.ofNat 64 t := (rc2.gpr _ (by decide)).trans e1
   -- The row's index and its entry.
-  obtain bs2 := fixed_bits hfx (field_frame f2)
+  obtain bs2 := fixed_bits hfx (lowP_FA f2)
   refine WP.seq (WP.append (digit_ok hc2 bs2 ht e2) fun s3 ⟨a3, r3, m3⟩ => ?_)
   obtain hc3 : Ctx b s3 := hc2.of_rest r3 (by decide)
   obtain tw3 : TabW b s3 := fun d n hdn => by
@@ -976,11 +811,11 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
   have r34 : Rest combWrites s2 s4 := (r3.mono (by decide)).trans (r4.mono (by decide))
   have r14 : Rest combWrites s s4 :=
     (u1.rest (by decide)).trans ((rc2.mono (by decide)).trans r34)
-  have f4' : Frame (Low b) s0.mem s4.mem := f2.trans (by
+  have f4' : Frame (LowP b) s0.mem s4.mem := f2.trans (by
     rw [← m3]
     exact f4.sub fun r hr => ⟨_, List.mem_cons_self .., by
       rw [List.mem_singleton.mp hr]; exact Offset.sub_base _ (by decide)⟩)
-  obtain tab4 : TabOk b s4.mem := fixed_tab hfx (field_frame f4')
+  obtain tab4 : TabOk b s4.mem := fixed_tab hfx (lowP_FA f4')
   obtain sxy := sel_x (Proof.Ed448.Comb.digit_lt k t) tab4 (fun j hj => by
     rw [v4 j hj, tw_frame f4 (Proof.Ed448.Comb.digit_lt k t) hj])
   -- The slots of `R` and `d` stay through the selection.
@@ -1000,8 +835,8 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
   obtain d4 : FS s4.mem b DK = Spec.Ed448.d := by
     rw [keep DK (by decide), sl2 DK (dbl_sub DK (by decide)), (dbl_vals _).2, u1.mem]
     exact h.d
-  refine WP.mono (addProg_ok addOps AQ (FS s4.mem b) add_ok (by decide) hc4 (fun _ _ => rfl)
-    (by rw [r14.gpr .a0 (by decide), r14.gpr .s5 (by decide), h.output])) fun s5 ⟨r5, f5, slots5⟩ => ?_
+  refine WP.mono (callOps_ok add_ok (by decide) (by decide) hc4 (v := FS s4.mem b) fun _ _ => rfl)
+    fun s5 ⟨hc5, r5, f5, slots5⟩ => ?_
   obtain p5 : ptOf (FS s5.mem b) = ptOf (runOps (addOps.map toF) (FS s4.mem b)) := by
     simp only [ptOf]
     rw [slots5 RX (by decide), slots5 RY (by decide), slots5 RZ (by decide)]
@@ -1016,8 +851,7 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
     rw [r5.gpr .s3 (by decide), r4.gpr .s3 (by decide), r3.gpr .s3 (by decide)]
     exact e2
   have r15 : Rest combWrites s s5 := r14.trans (r5.mono (by decide))
-  refine ⟨⟨hc4.of_rest r5 (by decide), h.rest.trans r15, f4'.trans f5, e5,
-    by rw [r15.gpr .a0 (by decide), r15.gpr .s5 (by decide), h.output], ?_, ?_⟩,
+  refine ⟨⟨hc5, h.rest.trans r15, f4'.trans f5, e5, ?_, ?_⟩,
     by rw [e5, ofNat_ne_zero (by omega_using [ht])]⟩
   · rw [slots5 DK (add_sub DK (by decide)), (add_vals _ d4).2, d4]
   · rw [p5, (add_vals _ d4).1, p4, sxy.1, sxy.2, addAffine_eq]
@@ -1101,16 +935,14 @@ private theorem restore_words_ok : ∀ (rs : List (Reg × Nat)) {s : State},
     · rw [← w.mem]; exact su p hp
 
 private theorem comb_save_ok {s : State} (hc : Ctx b s) : WP isa (.block combSave) s fun u =>
-    Ctx b u ∧ Rest [.s5, .s3] s u ∧ u.gpr .s3 = 114#64 ∧ u.gpr .a0 = u.gpr .s5 ∧
+    Ctx b u ∧ Rest [.s3] s u ∧ u.gpr .s3 = 114#64 ∧
       Frame [spillRegion b] s.mem u.mem ∧ savedWords b combSpill s u := by
   unfold combSave
   refine WP.append (save_words_ok combSpill (by decide) (by decide) hc) fun v ⟨rv, fv, sv⟩ => ?_
-  refine wp_mv fun w uw => wp_li (by decide) fun u uu => WP.block_nil ?_
-  have r : Rest [.s5, .s3] s u := (rv.mono (by decide)).trans
-    ((uw.rest (by decide)).trans (uu.rest (by decide)))
-  have hm := uu.mem.trans uw.mem
-  refine ⟨hc.of_rest r (by decide), r, uu.gpr, ?_, ?_, ?_⟩
-  · rw [r.gpr .a0 (by decide), uu.other _ (by decide), uw.gpr, rv.gpr _ (by decide)]
+  refine wp_li (by decide) fun u uu => WP.block_nil ?_
+  have r : Rest [.s3] s u := (rv.mono (by decide)).trans (uu.rest (by decide))
+  have hm := uu.mem
+  refine ⟨hc.of_rest r (by decide), r, uu.gpr, ?_, ?_⟩
   · rw [hm]
     refine fv.sub fun p hp => ?_
     obtain ⟨⟨r,d⟩, hd, rfl⟩ := List.mem_map.mp hp
@@ -1123,18 +955,19 @@ private theorem comb_save_ok {s : State} (hc : Ctx b s) : WP isa (.block combSav
   · intro p hp
     rw [hm]; exact sv p hp
 
-private theorem saved_words_keep {s u v : State} (h : savedWords b combSpill s u) (f : Frame (Low b) u.mem v.mem) :
+private theorem saved_words_keep {s u v : State} (h : savedWords b combSpill s u) (f : Frame (LowP b) u.mem v.mem) :
     savedWords b combReload s v := by
   intro p hp
   have hp' := (show ∀ p ∈ combReload, p ∈ combSpill by decide) p hp
-  have fit : ∀ p ∈ combReload, SAVT1 ≤ p.2 ∧ p.2 + 8 ≤ ACC := by decide
+  have fit : ∀ p ∈ combReload, SAVT1 ≤ p.2 ∧ p.2 + 8 ≤ PRA := by decide
   obtain ⟨lo, hi⟩ := fit p hp
   rw [f.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)]
   · exact h p hp'
-  · simp only [Low, List.mem_cons, List.not_mem_nil, or_false] at hr
+  · have hP : PRA = 936 := rfl
+    simp only [LowP, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    · exact Offset.disjoint_base b lo (by omega_using [hi, VG.Proof.X448.RISCV64.ACC_eq])
-    · exact Offset.disjoint b (.inl hi) (by omega_using [hi, VG.Proof.X448.RISCV64.ACC_eq]) (by decide)
+    · exact Offset.disjoint_base b lo (by omega_using [hi, hP])
+    · exact Offset.disjoint b (.inl hi) (by omega_using [hi, hP]) (by decide)
 
 /-- The save and restore surround the loop. Between them only the field
 slots and accumulator may change. -/
@@ -1143,7 +976,7 @@ theorem combLoop_ok {k : Nat} {s : State} (fx : Fixed b k s) (hc : Ctx b s)
     WP isa combLoop s fun t => Ctx b t ∧ Rest work s t ∧
       FS t.mem b DK = Spec.Ed448.d ∧ Rep (ptOf (FS t.mem b)) (accScalar k 0 • baseAff) := by
   unfold combLoop
-  refine WP.seq (WP.mono (comb_save_ok hc) fun u ⟨hu, ru, n, out, f, saved⟩ => ?_)
+  refine WP.seq (WP.mono (comb_save_ok hc) fun u ⟨hu, ru, n, f, saved⟩ => ?_)
   have fa : Frame [FA b] s.mem u.mem := f.sub fun r hr => by
     obtain rfl := List.mem_singleton.mp hr
     exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by decide)⟩
@@ -1153,7 +986,7 @@ theorem combLoop_ok {k : Nat} {s : State} (fx : Fixed b k s) (hc : Ctx b s)
     rw [List.mem_singleton.mp hr]
     have hY : SAVT1 = 896 := rfl
     exact Offset.disjoint b (.inl (by omega_using [hq, hi])) (by omega_using [hq, hi, hY]) (by decide)
-  have initial : LInv b k u 114 u := ⟨hu, Rest.refl _ _, Frame.refl _ _, n, out,
+  have initial : LInv b k u 114 u := ⟨hu, Rest.refl _ _, Frame.refl _ _, n,
     by rw [keep (q := DK) (by decide), hd], by
       simpa only [ptOf, keep (q := RX) (by decide), keep (q := RY) (by decide), keep (q := RZ) (by decide)] using hrep⟩
   have fxu : Fixed b k u :=
@@ -1168,13 +1001,13 @@ theorem combLoop_ok {k : Nat} {s : State} (fx : Fixed b k s) (hc : Ctx b s)
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hreload
       exact (loads p hp).symm.trans (hsaved p hp)
     · have rf : ∀ r ∈ combWrites, r ∈ work ∨ r ∈ combReload.map Prod.fst := by decide
-      have rs : ∀ r ∈ [Reg.s5, .s3], r ∈ combReload.map Prod.fst := by decide
+      have rs : ∀ r ∈ [Reg.s3], r ∈ combReload.map Prod.fst := by decide
       rw [rt.gpr r hreload, hv.rest.gpr r (fun h => (rf r h).elim hr hreload), ru.gpr r (fun h => hreload (rs r h))]
   exact ⟨hctx, ⟨keepR, rt.rd.trans (hv.rest.rd.trans ru.rd), rt.wr.trans (hv.rest.wr.trans ru.wr),
     rt.sp.trans (hv.rest.sp.trans ru.sp)⟩, by rw [mt]; exact hv.d, by rw [mt]; exact hv.rep⟩
 
 end Spill
 
-end Product
+end Loop
 
 end VG.Proof.Ed448.RISCV64.Comb

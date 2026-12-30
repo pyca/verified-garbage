@@ -199,27 +199,29 @@ theorem cbcDecFrameSat_pre16 : ∃ s, (Proof.Camellia.cbcDecryptChainedContractS
 
 /-- CBC encryption with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.cbcEncryptChained)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 (Shared.cbcEncryptChained Shared.callAs))
       (Spec.Camellia.cbcEncryptChainedContract X86_64.abi 3296) :=
   Proof.Camellia.cbcEncryptChained_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Proof.Camellia.cbcChainedPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cbcEncChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := cbcEncryptChained) (d := 1)
-    (by lit_decide) (by lit_decide) Shared.cbcEncryptChained_inlineAll (by rw [← Proof.Camellia.cbcEncChainedScratchContract_eq]; exact cbcEncryptChained_verified)
+    (bytes := 3280) (old := Shared.cbcEncryptChained Shared.inline) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.cbcEncryptChained_inlineAll
+    (by rw [← Proof.Camellia.cbcEncChainedScratchContract_eq]; exact Verified.of_merge Shared.cbcEncryptChained_merge cbcEncryptChained_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.cbcEncChainedPostOut_local _) cbcEncFrameSat_pre
 
 /-- CBC decryption with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.cbcDecryptChained)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 (Shared.cbcDecryptChained Shared.callAs))
       (Spec.Camellia.cbcDecryptChainedContract X86_64.abi 3296) :=
   Proof.Camellia.cbcDecryptChained_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Proof.Camellia.cbcChainedPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := cbcDecryptChained) (d := 1)
-    (by lit_decide) (by lit_decide) Shared.cbcDecryptChained_inlineAll (by rw [← Proof.Camellia.cbcDecChainedScratchContract_eq]; exact cbcDecryptChained_verified)
+    (bytes := 3280) (old := Shared.cbcDecryptChained Shared.inline) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.cbcDecryptChained_inlineAll
+    (by rw [← Proof.Camellia.cbcDecChainedScratchContract_eq]; exact Verified.of_merge Shared.cbcDecryptChained_merge cbcDecryptChained_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.cbcDecChainedPostOut_local _) cbcDecFrameSat_pre
 

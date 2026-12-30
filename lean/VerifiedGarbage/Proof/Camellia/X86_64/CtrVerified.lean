@@ -223,14 +223,15 @@ theorem ctrFrameSat_pre16 : ∃ s, (Proof.Camellia.ctrContractSk X86_64.abi (329
 
 /-- CTR with its working space on the stack. -/
 theorem ctr_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.ctr)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 (Shared.ctr Shared.callAs))
       (Spec.Camellia.ctrContract X86_64.abi 3296) :=
   Proof.Camellia.ctr_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.ctrPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ctrPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := ctr) (d := 1)
-    (by lit_decide) (by lit_decide) Shared.ctr_inlineAll (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact ctr_verified)
+    (bytes := 3280) (old := Shared.ctr Shared.inline) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.ctr_inlineAll
+    (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact Verified.of_merge Shared.ctr_merge ctr_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.ctrPostOut_local _) ctrFrameSat_pre
 
