@@ -23,7 +23,7 @@ write and below `sp`, so where the slot holds `n`'s address and is none of
 them (`SlotAt`), it still does at each call, where `sp` is as many bytes below
 it more as the frames around the call take (`SlotAt.push`), and each run of
 `c` is one of `c` made so (`Exec.toSlot`), from the same state to the same
-state. What this needs of the stack is `Room`, which for code without frames
+state. What this needs of the stack is `SlotRoom`, which for code without frames
 is that the slot's offset can be encoded. There, the load writes only `r`, which the call changes anyway
 (`r ∈ linkRegs`: a call writes `lr` with its return address, and `r12`, after
 `blx r` has read the address in `r`).
@@ -85,7 +85,7 @@ theorem SlotAt.congr {n : String} {off : Nat} {s s' : State} (hr : s'.rd = s.rd)
 
 /-- What a slot at `sp + off` needs of the stack where `c` runs: `c`'s frames fit below `sp`, the slot above it does
 not wrap around, and its offset can be encoded in each frame. -/
-structure Room (c : Prog isa) (off : Nat) (s : State) : Prop where
+structure SlotRoom (c : Prog isa) (off : Nat) (s : State) : Prop where
   enc : off + armStack c < 4096
   fits : c.noFrames = true ∨ armStack c ≤ s.sp.toNat ∧ s.sp.toNat + off + 4 ≤ 2 ^ 32
 
@@ -99,42 +99,42 @@ theorem armStack_noFrames {c : Prog isa} (h : c.noFrames = true) : armStack c = 
   | loop _ _ ih | call _ _ ih => exact ih h
   | frame => simp only [Code.noFrames, Bool.false_eq_true] at h
 
-theorem Room.of_noFrames {c : Prog isa} {off : Nat} (ho : off < 4096) (h : c.noFrames = true) (s : State) :
-    Room c off s := ⟨by rw [armStack_noFrames h]; exact ho, .inl h⟩
+theorem SlotRoom.of_noFrames {c : Prog isa} {off : Nat} (ho : off < 4096) (h : c.noFrames = true) (s : State) :
+    SlotRoom c off s := ⟨by rw [armStack_noFrames h]; exact ho, .inl h⟩
 
-theorem Room.off {c : Prog isa} {off : Nat} {s : State} (h : Room c off s) : off < 4096 :=
+theorem SlotRoom.off {c : Prog isa} {off : Nat} {s : State} (h : SlotRoom c off s) : off < 4096 :=
   Nat.lt_of_le_of_lt (Nat.le_add_right _ _) h.enc
 
 /-- The room of part of the code, from a state with the same `sp`. -/
-theorem Room.part {a c : Prog isa} {off : Nat} {s s' : State} (h : Room c off s) (hsp : s'.sp = s.sp)
-    (hd : armStack a ≤ armStack c) (hn : c.noFrames = true → a.noFrames = true) : Room a off s' :=
+theorem SlotRoom.part {a c : Prog isa} {off : Nat} {s s' : State} (h : SlotRoom c off s) (hsp : s'.sp = s.sp)
+    (hd : armStack a ≤ armStack c) (hn : c.noFrames = true → a.noFrames = true) : SlotRoom a off s' :=
   ⟨by have := h.enc; omega, h.fits.imp hn fun ⟨h₁, h₂⟩ => by rw [hsp]; exact ⟨Nat.le_trans hd h₁, h₂⟩⟩
 
-theorem Room.seq₁ {a b : Prog isa} {off : Nat} {s : State} (h : Room (.seq a b) off s) : Room a off s :=
+theorem SlotRoom.seq₁ {a b : Prog isa} {off : Nat} {s : State} (h : SlotRoom (.seq a b) off s) : SlotRoom a off s :=
   h.part rfl (Nat.le_max_left _ _) fun h => (Bool.and_eq_true_iff.mp h).1
 
-theorem Room.seq₂ {a b : Prog isa} {off : Nat} {s s' : State} (h : Room (.seq a b) off s) (hsp : s'.sp = s.sp) :
-    Room b off s' :=
+theorem SlotRoom.seq₂ {a b : Prog isa} {off : Nat} {s s' : State} (h : SlotRoom (.seq a b) off s) (hsp : s'.sp = s.sp) :
+    SlotRoom b off s' :=
   h.part hsp (Nat.le_max_right _ _) fun h => (Bool.and_eq_true_iff.mp h).2
 
-theorem Room.ite₁ {cd : Cond} {a b : Prog isa} {off : Nat} {s : State} (h : Room (.ite cd a b) off s) : Room a off s :=
+theorem SlotRoom.ite₁ {cd : Cond} {a b : Prog isa} {off : Nat} {s : State} (h : SlotRoom (.ite cd a b) off s) : SlotRoom a off s :=
   h.part rfl (Nat.le_max_left _ _) fun h => (Bool.and_eq_true_iff.mp h).1
 
-theorem Room.ite₂ {cd : Cond} {a b : Prog isa} {off : Nat} {s : State} (h : Room (.ite cd a b) off s) : Room b off s :=
+theorem SlotRoom.ite₂ {cd : Cond} {a b : Prog isa} {off : Nat} {s : State} (h : SlotRoom (.ite cd a b) off s) : SlotRoom b off s :=
   h.part rfl (Nat.le_max_right _ _) fun h => (Bool.and_eq_true_iff.mp h).2
 
-theorem Room.body {cd : Cond} {b : Prog isa} {off : Nat} {s : State} (h : Room (.loop b cd) off s) : Room b off s :=
+theorem SlotRoom.body {cd : Cond} {b : Prog isa} {off : Nat} {s : State} (h : SlotRoom (.loop b cd) off s) : SlotRoom b off s :=
   h.part rfl (Nat.le_refl _) id
 
-theorem Room.next {c : Prog isa} {off : Nat} {s s' : State} (h : Room c off s) (hsp : s'.sp = s.sp) : Room c off s' :=
+theorem SlotRoom.next {c : Prog isa} {off : Nat} {s s' : State} (h : SlotRoom c off s) (hsp : s'.sp = s.sp) : SlotRoom c off s' :=
   h.part hsp (Nat.le_refl _) id
 
-theorem Room.call {m : String} {b : Prog isa} {off : Nat} {s s' : State} (h : Room (.call m b) off s)
-    (hc : isa.call s = some s') : Room b off s' :=
+theorem SlotRoom.call {m : String} {b : Prog isa} {off : Nat} {s s' : State} (h : SlotRoom (.call m b) off s)
+    (hc : isa.call s = some s') : SlotRoom b off s' :=
   h.part (call_eq hc).2.2.1 (Nat.le_refl _) id
 
 theorem SlotAt.exec {n : String} {off : Nat} {c : Prog isa} {s s' : State} {t : List Leak}
-    (e : Exec isa c s t s') (hr : Room c off s) (h : SlotAt n off s) : SlotAt n off s' := by
+    (e : Exec isa c s t s') (hr : SlotRoom c off s) (h : SlotAt n off s) : SlotAt n off s' := by
   rcases hr.fits with hn | ⟨hd, hf⟩
   · obtain ⟨hr, hw, hsp, hf⟩ := Exec.regions e hn
     exact h.congr hr hw hsp (Exec.syms e) hf
@@ -201,7 +201,7 @@ theorem armStack_push {i j : Instr} {b : Prog isa} {k : Nat} (hk : pushBytes i =
     armStack (.frame i b j) = armStack b + k := by
   cases i <;> simp only [pushBytes, reduceCtorEq, Option.some.injEq] at hk <;> subst hk <;> rfl
 
-theorem Room.frame {i j : Instr} {b : Prog isa} {off : Nat} {s : State} (h : Room (.frame i b j) off s) :
+theorem SlotRoom.frame {i j : Instr} {b : Prog isa} {off : Nat} {s : State} (h : SlotRoom (.frame i b j) off s) :
     s.sp.toNat + off + 4 ≤ 2 ^ 32 := by
   rcases h.fits with h | h
   · simp only [Code.noFrames, Bool.false_eq_true] at h
@@ -209,8 +209,8 @@ theorem Room.frame {i j : Instr} {b : Prog isa} {off : Nat} {s : State} (h : Roo
 
 /-- The slot, and the room of the body of a frame, in the frame. -/
 theorem SlotAt.enter {n : String} {off k : Nat} {i j : Instr} {b : Prog isa} {s s' : State}
-    (hp : isa.push i s = some s') (hk : pushBytes i = some k) (hr : Room (.frame i b j) off s) (h : SlotAt n off s) :
-    SlotAt n (off + k) s' ∧ Room b (off + k) s' := by
+    (hp : isa.push i s = some s') (hk : pushBytes i = some k) (hr : SlotRoom (.frame i b j) off s) (h : SlotAt n off s) :
+    SlotAt n (off + k) s' ∧ SlotRoom b (off + k) s' := by
   obtain ⟨h₁, h₂, h₃⟩ := h.push hp hk hr.frame
   refine ⟨h₁, ?_⟩
   have he := hr.enc
@@ -280,7 +280,7 @@ theorem Exec.callSlot_inv {n : String} {off : Nat} (ho : off < 4096) {r : Reg} (
 
 /-- **The run of `c` made to call `n` by the slot**, from a run of `c`. -/
 theorem Exec.toSlot {n : String} {off : Nat} {r : Reg} (hl : r ∈ linkRegs) {c : Prog isa}
-    {s s' : State} {t : List Leak} (e : Exec isa c s t s') (hr : Room c off s) (hd : SlotAt n off s) :
+    {s s' : State} {t : List Leak} (e : Exec isa c s t s') (hr : SlotRoom c off s) (hd : SlotAt n off s) :
     ∃ t', Exec isa (Code.viaSlotAt n off c r) s t' s' := by
   induction e generalizing off with
   | block h => exact ⟨_, Exec.block h⟩
@@ -432,7 +432,7 @@ theorem Exec.prefixSingle {c : Prog isa} (hc : Code.singleICalls c = true) {s₁
 to the same states. -/
 theorem Exec.ofSlot₁ {n : String} {r : Reg} (hl : r ∈ linkRegs) :
     ∀ (c : Prog isa) {off : Nat}, Code.singleICalls c = true → ∀ {s s' : State} {t' : List Leak},
-    Exec isa (Code.viaSlotAt n off c r) s t' s' → Room c off s → SlotAt n off s → ∃ t, Exec isa c s t s'
+    Exec isa (Code.viaSlotAt n off c r) s t' s' → SlotRoom c off s → SlotAt n off s → ∃ t, Exec isa c s t s'
   | .block is, _, _, _, _, _, e, _, _ => ⟨_, e⟩
   | .seq a b, _, hc, _, _, _, e, hr, hd => by
     simp only [Code.singleICalls, Bool.and_eq_true] at hc
@@ -454,7 +454,7 @@ theorem Exec.ofSlot₁ {n : String} {r : Reg} (hl : r ∈ linkRegs) :
     simp only [Code.singleICalls] at hc
     change Exec isa (.loop (Code.viaSlotAt n off b r) cd) s t' s' at e
     have ihb := fun {s s' : State} {t' : List Leak} (e : Exec isa (Code.viaSlotAt n off b r) s t' s')
-      (hr : Room b off s) (hd : SlotAt n off s) => Exec.ofSlot₁ hl b hc e hr hd
+      (hr : SlotRoom b off s) (hd : SlotAt n off s) => Exec.ofSlot₁ hl b hc e hr hd
     generalize hL : (Code.loop (Code.viaSlotAt n off b r) cd : Prog isa) = L at e
     induction e with
     | loopExit f h =>
@@ -502,7 +502,7 @@ theorem Exec.ofSlot₁ {n : String} {r : Reg} (hl : r ∈ linkRegs) :
 from the same state, to the same state. -/
 theorem Exec.ofSlot_det {n : String} {off : Nat} {r : Reg} (hl : r ∈ linkRegs)
     {c : Prog isa} (hc : Code.singleICalls c = true) {s s' s'' : State} {t' t : List Leak}
-    (e : Exec isa (Code.viaSlotAt n off c r) s t' s') (o : Exec isa c s t s'') (hr : Room c off s)
+    (e : Exec isa (Code.viaSlotAt n off c r) s t' s') (o : Exec isa c s t s'') (hr : SlotRoom c off s)
     (hd : SlotAt n off s) : s'' = s' := by
   obtain ⟨_, x⟩ := Exec.ofSlot₁ hl c hc e hr hd
   exact (Exec.det o x).2
@@ -514,17 +514,17 @@ structure SlotPair (n : String) (off : Nat) (c : Prog isa) (s₁ s₂ : State) :
   at₂ : SlotAt n off s₂
   sp : s₁.sp = s₂.sp
   syms : s₁.syms n = s₂.syms n
-  room₁ : Room c off s₁
+  room₁ : SlotRoom c off s₁
 
 theorem SlotPair.room₂ {n : String} {off : Nat} {c : Prog isa} {s₁ s₂ : State} (h : SlotPair n off c s₁ s₂) :
-    Room c off s₂ := h.room₁.next h.sp.symm
+    SlotRoom c off s₂ := h.room₁.next h.sp.symm
 
 theorem SlotPair.with {n : String} {off : Nat} {c a : Prog isa} {s₁ s₂ : State} (h : SlotPair n off c s₁ s₂)
-    (hr : Room a off s₁) : SlotPair n off a s₁ s₂ := ⟨h.at₁, h.at₂, h.sp, h.syms, hr⟩
+    (hr : SlotRoom a off s₁) : SlotPair n off a s₁ s₂ := ⟨h.at₁, h.at₂, h.sp, h.syms, hr⟩
 
 /-- The states two runs of `a` end in, for code `c` that then runs. -/
 theorem SlotPair.exec {n : String} {off : Nat} {a c : Prog isa} {s₁ s₂ s₁' s₂' : State} {t₁ t₂ : List Leak}
-    (h : SlotPair n off a s₁ s₂) (e₁ : Exec isa a s₁ t₁ s₁') (e₂ : Exec isa a s₂ t₂ s₂') (hc : Room c off s₁') :
+    (h : SlotPair n off a s₁ s₂) (e₁ : Exec isa a s₁ t₁ s₁') (e₂ : Exec isa a s₂ t₂ s₂') (hc : SlotRoom c off s₁') :
     SlotPair n off c s₁' s₂' :=
   ⟨SlotAt.exec e₁ h.room₁ h.at₁, SlotAt.exec e₂ h.room₂ h.at₂, by rw [Exec.sp e₁, Exec.sp e₂]; exact h.sp,
     by rw [Exec.syms e₁, Exec.syms e₂]; exact h.syms, hc⟩
@@ -795,7 +795,7 @@ theorem narrow_after {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa
 to call `n` by the slot reach, from states that may also read the slot, if
 these have room for it. -/
 theorem Exec.viaSlotAt_room {n : String} {off : Nat} {c : Prog isa} {k : Contract isa} {r : Reg}
-    (hr : ∀ s, k.pre s → Room c off s)
+    (hr : ∀ s, k.pre s → SlotRoom c off s)
     (h : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hl : r ∈ linkRegs := by decide) :
     ∀ s, (Contract.slot n off k).pre s →
@@ -821,13 +821,13 @@ from states that `k` relates, made to call `n` by the slot, leaks the same
 from states that `Contract.slot n off k` relates, if `k` relates only states
 with the same `sp`, which have room for the slot. -/
 theorem ConstantTime.viaSlotAt_room {n : String} {off : Nat} {c : Prog isa}
-    {k : Contract isa} {r : Reg} (hc : Code.singleICalls c = true) (hr : ∀ s, k.pre s → Room c off s)
+    {k : Contract isa} {r : Reg} (hc : Code.singleICalls c = true) (hr : ∀ s, k.pre s → SlotRoom c off s)
     (h : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hct : ConstantTime isa k.pre k.pub c) (hsp : ∀ s t, k.pub s t → s.sp = t.sp)
     (hl : r ∈ linkRegs := by decide) :
     ConstantTime isa (Contract.slot n off k).pre (Contract.slot n off k).pub (Code.viaSlotAt n off c r) :=
   fun s₁ s₂ _ _ _ _ ⟨hp₁, _, hd₁⟩ ⟨hp₂, _, hd₂⟩ ⟨hpub, hy⟩ e₁ e₂ => by
-    have hr₁ : Room c off s₁ := (hr _ hp₁).next rfl
+    have hr₁ : SlotRoom c off s₁ := (hr _ hp₁).next rfl
     obtain ⟨_, o₁⟩ := Exec.ofSlot₁ hl c hc e₁ hr₁ hd₁
     obtain ⟨_, o₂⟩ := Exec.ofSlot₁ hl c hc e₂ ((hr _ hp₂).next rfl) hd₂
     obtain ⟨_, _, f₁, -, -⟩ := h _ hp₁
@@ -912,8 +912,8 @@ theorem singleICalls_viaSlotsAt (ns : List (String × Nat)) (c : Prog isa) (r : 
   | cons p ns ih => exact (singleICalls_viaSlotAt p.1 p.2 _ r).trans ih
 
 /-- Code made to call functions by their slots has the room it had. -/
-theorem Room.viaSlotsAt {c : Prog isa} {off : Nat} {s : State} (h : Room c off s) (ns : List (String × Nat))
-    (r : Reg) : Room (Code.viaSlotsAt ns c r) off s :=
+theorem SlotRoom.viaSlotsAt {c : Prog isa} {off : Nat} {s : State} (h : SlotRoom c off s) (ns : List (String × Nat))
+    (r : Reg) : SlotRoom (Code.viaSlotsAt ns c r) off s :=
   h.part rfl (Nat.le_of_eq (VG.Arm.Scrub.armStack_viaSlotsAt ns c r)) ((noFrames_viaSlotsAt ns c r).trans ·)
 
 /-- The lifted public relation relates only states with the same `sp` if `k`'s does. -/
@@ -937,7 +937,7 @@ theorem Contract.slots_pre_sp {k : Contract isa} {P : State → Prop} (hP : ∀ 
 to call each function of `ns` by its slot reach**, from states that may also
 read the slots. -/
 theorem Exec.viaSlotsAt_ok {ns : List (String × Nat)} {c : Prog isa}
-    {k : Contract isa} {r : Reg} (hr : ∀ p ∈ ns, ∀ s, k.pre s → Room c p.2 s)
+    {k : Contract isa} {r : Reg} (hr : ∀ p ∈ ns, ∀ s, k.pre s → SlotRoom c p.2 s)
     (h : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hl : r ∈ linkRegs := by decide) :
     ∀ s, (Contract.slots ns k).pre s →
@@ -953,7 +953,7 @@ from states that `k` relates, made to call each function of `ns` by its
 slot, leaks the same from states that `Contract.slots ns k` relates**, if
 `k` relates only states with the same `sp`. -/
 theorem ConstantTime.viaSlotsAt {ns : List (String × Nat)} {c : Prog isa}
-    {k : Contract isa} {r : Reg} (hc : Code.singleICalls c = true) (hr : ∀ p ∈ ns, ∀ s, k.pre s → Room c p.2 s)
+    {k : Contract isa} {r : Reg} (hc : Code.singleICalls c = true) (hr : ∀ p ∈ ns, ∀ s, k.pre s → SlotRoom c p.2 s)
     (h : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (hct : ConstantTime isa k.pre k.pub c) (hsp : ∀ s t, k.pub s t → s.sp = t.sp)
     (hl : r ∈ linkRegs := by decide) :
@@ -961,7 +961,7 @@ theorem ConstantTime.viaSlotsAt {ns : List (String × Nat)} {c : Prog isa}
   induction ns with
   | nil => exact hct
   | cons p ns ih =>
-    have hr' : ∀ q ∈ ns, ∀ s, k.pre s → Room c q.2 s := fun q hq => hr q (List.mem_cons_of_mem _ hq)
+    have hr' : ∀ q ∈ ns, ∀ s, k.pre s → SlotRoom c q.2 s := fun q hq => hr q (List.mem_cons_of_mem _ hq)
     exact ConstantTime.viaSlotAt_room ((singleICalls_viaSlotsAt ns c r).trans hc)
       (fun s hs => (Contract.slots_pre_sp (fun _ _ e h => h.next e) (hr p (List.mem_cons_self ..)) ns s hs).viaSlotsAt
         ns r) (Exec.viaSlotsAt_ok hr' h hl) (ih hr') (Contract.slots_pub_sp hsp) hl

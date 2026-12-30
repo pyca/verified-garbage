@@ -54,6 +54,10 @@ theorem flat_eq (c : Prog isa) : flat c = (c.noFrames && calleeOk c) := by
   | icall => exact (Bool.and_false _).symm
   | _ => rfl
 
+/-- Flat code uses no stack, and makes no indirect call. -/
+theorem codeOk_of_flat {c : Prog isa} (h : flat c = true) : Scrub.CodeOk c 0 :=
+  ⟨Nat.le_of_eq (flat_facts h).2.1, by rw [flat_eq, Bool.and_eq_true] at h; exact h.2⟩
+
 /-- What the cleanup needs of flat code. -/
 theorem flat_scrubSide {c : Prog isa} (h : flat c = true) : Scrub.scrubSide c = true := by
   rw [flat_eq, Bool.and_eq_true] at h

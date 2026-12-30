@@ -8,6 +8,7 @@
 /// # Safety
 ///
 /// * Only the verified functions of this crate may call it, as their code does: it is not visible outside the crate.
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_cached() {
     core::arch::naked_asm!(
@@ -411,7 +412,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #244]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r1, [r0, #204]
@@ -428,7 +430,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #244]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r4, [r0, #128]
@@ -621,7 +624,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #244]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r1, [r0, #192]
@@ -639,7 +643,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #244]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 mov r2, #7
@@ -790,6 +795,5 @@ ldr r12, [sp], #56
 bx lr
 .p2align 6",
         vg_bignum_precompute_inverse = sym crate::dsa::vg_bignum_precompute_inverse::vg_bignum_precompute_inverse,
-        vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
     )
 }

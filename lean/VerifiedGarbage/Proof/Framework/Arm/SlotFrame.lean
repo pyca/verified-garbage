@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.ICall.ArmFrame
 public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubFns
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.Framework.Arm.ViaSlot
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -45,7 +46,7 @@ theorem _root_.VG.Proof.Arm.Exec.renameCalls (f : String → String) {c : Prog i
   | iteF h _ ih => exact .iteF h ih
   | loopExit _ h ih => exact .loopExit ih h
   | loopNext _ h _ ih₁ ih₂ => exact .loopNext ih₁ h ih₂
-  | call h₁ _ h₂ ih => exact .call h₁ ih h₂
+  | call h₁ e h₂ ih => exact .call h₁ (by split; exacts [e, ih]) h₂
   | frame h₁ _ h₂ ih => exact .frame h₁ ih h₂
   | icall h₁ h₂ e h₃ _ => exact .icall h₁ h₂ e h₃
   | icallNext h₁ h₂ e _ => exact .icallNext h₁ h₂ e
@@ -60,20 +61,15 @@ theorem _root_.VG.Verified.renameCalls (f : String → String) {c : Prog isa} {k
     rw [(Exec.det x₁ (Exec.renameCalls f e₁)).1, (Exec.det x₂ (Exec.renameCalls f e₂)).1]
     exact h.2.1 _ _ _ _ _ _ hs₁ hs₂ hp e₁ e₂
 
-theorem noFrames_renameCalls (f : String → String) (c : Prog isa) :
-    (Code.renameCalls f c).noFrames = c.noFrames := by
-  induction c <;> simp only [Code.renameCalls, Code.noFrames, *]
-
 theorem icallFree_renameCalls (f : String → String) (c : Prog isa) :
     VG.Proof.Arm.Code.icallFree (Code.renameCalls f c) = VG.Proof.Arm.Code.icallFree c := by
   induction c <;> simp only [Code.renameCalls, VG.Proof.Arm.Code.icallFree, *]
-
-theorem inames_renameCalls (f : String → String) (c : Prog isa) : inames (Code.renameCalls f c) = inames c := by
-  induction c <;> simp only [Code.renameCalls, inames, *]
+  split <;> simp only [*]
 
 theorem armStack_renameCalls (f : String → String) (c : Prog isa) : armStack (Code.renameCalls f c) = armStack c := by
   induction c with
   | frame i _ _ ih => cases i <;> simp only [Code.renameCalls, armStack, ih]
+  | call _ _ ih => simp only [Code.renameCalls, armStack]; split <;> simp only [ih]
   | _ => simp only [Code.renameCalls, armStack, *]
 
 /-! ## The contract lifted for slots -/
@@ -315,7 +311,7 @@ def slotSt (F m j off : Nat) (names : List String) (s w : State) : State :=
 
 /-- `k` from states that have room for each slot of `ns` where `c` runs. -/
 def roomy (c : Prog isa) (ns : List (String × Nat)) (k : Contract isa) : Contract isa :=
-  { k with pre := fun s => k.pre s ∧ ∀ p ∈ ns, Room c p.2 s }
+  { k with pre := fun s => k.pre s ∧ ∀ p ∈ ns, SlotRoom c p.2 s }
 
 theorem slotFrame_run (h : MoveAbi A sig j m) (hloc : EntryLocal A.ptrBits sig pre post leak) {c : Prog isa}
     {name : String} {n : Nat} (hv : Verified target c (K n)) (hc : armStack c ≤ n) (hnF : n + F ≤ 4096)
@@ -351,7 +347,7 @@ theorem slotFrame_run (h : MoveAbi A sig j m) (hloc : EntryLocal A.ptrBits sig p
   have hp0 := contract_pre_moved (n := n) h hloc hF0 (by omega_using [hm, hoff]) hs hM
   have hsl : ∀ p ∈ slotsFrom off names, p.2 + 4 ≤ F := fun p hp => by
     have := (mem_slotsFrom hp).2.1; omega_using [this, hoff]
-  have hroom : ∀ p ∈ slotsFrom off names, Room c p.2 (w.callEntry.withRegions (movedRd j m F s) s.wr) := fun p hp => by
+  have hroom : ∀ p ∈ slotsFrom off names, SlotRoom c p.2 (w.callEntry.withRegions (movedRd j m F s) s.wr) := fun p hp => by
     have hq := hsl p hp
     refine ⟨by omega_using [hq, hc, hnF], .inr ?_⟩
     show armStack c ≤ w.sp.toNat ∧ w.sp.toNat + p.2 + 4 ≤ 2 ^ 32
@@ -495,6 +491,16 @@ theorem _root_.VG.Verified.withFns {n : Nat} (f : String) (fs : List String) {c 
     | none => exact ⟨hp.1.1, hp.2⟩
     | some g => exact ⟨⟨hp.1.1.1, hp.1.2⟩, hp.2⟩
 
+/-- `Verified.slotFrame` of code without frames. -/
+theorem _root_.VG.Verified.slotFrameFlat {fns : List String} (hA : FrameAbi A sig j m fns)
+    (hloc : EntryLocal A.ptrBits sig pre post leak) {c : Prog isa} {name : String} (hv : Verified target c (K 0))
+    (hc : c.noFrames = true) (hi : VG.Proof.Arm.Code.icallFree c = true) (hF : slotFrameOk F m off names = true)
+    (hn : ∀ n ∈ names, n ∈ fns) (hsat : ∃ s, (K F).pre s) :
+    Verified target (slotFrame F m (slotsFrom off names) name c) (K F) := by
+  have h := hv.slotFrame (name := name) hA hloc (Nat.le_of_eq (armStack_noFrames hc))
+    (by have := (slotFrameOk_iff.mp hF).1; omega) hi hF hn (by rwa [Nat.zero_add])
+  rwa [Nat.zero_add] at h
+
 end
 
 /-! ## What the cleanup and the frame record need of the code -/
@@ -546,7 +552,11 @@ theorem fpOk_viaSlotsAt {c : Prog isa} (h : fpOk c = true) :
 theorem fpOk_renameCalls (f : String → String) {c : Prog isa} (h : fpOk c = true) :
     fpOk (Code.renameCalls f c) = true := by
   induction c with
-  | call _ _ ih | loop _ _ ih => exact ih h
+  | loop _ _ ih => exact ih h
+  | call _ _ ih =>
+    simp only [Code.renameCalls]; split
+    · exact h
+    · exact ih h
   | seq _ _ h₁ h₂ =>
     rw [fpOk_seq, Bool.and_eq_true] at h
     rw [Code.renameCalls, fpOk_seq, h₁ h.1, h₂ h.2]; rfl
@@ -584,7 +594,11 @@ theorem fpOk_slotFrame {F m : Nat} {ns : List (String × Nat)} {name : String} {
 theorem flat_renameCalls (f : String → String) {c : Prog isa} (h : flat c = true) :
     flat (Code.renameCalls f c) = true := by
   induction c with
-  | call _ _ ih | loop _ _ ih => exact ih h
+  | loop _ _ ih => exact ih h
+  | call _ _ ih =>
+    simp only [Code.renameCalls]; split
+    · exact h
+    · exact ih h
   | seq _ _ h₁ h₂ | ite _ _ _ h₁ h₂ =>
     simp only [Code.renameCalls, flat, Bool.and_eq_true] at h ⊢
     exact ⟨h₁ h.1, h₂ h.2⟩
@@ -605,6 +619,12 @@ theorem flat_fpOk {c : Prog isa} (h : flat c = true) : fpOk c = true := by
 
 /-! ## The theorem a registration binds -/
 
+/-- Making functions' addresses public does not change which stack a state has room for. -/
+theorem GrowAbi.fns {A : Abi isa} (h : GrowAbi A) (fns : List String) : GrowAbi (A.withFns fns) := by
+  cases fns with
+  | nil => exact h
+  | cons f fs => exact ⟨h.scr.withFns _, h.wf⟩
+
 theorem postOut_of_entryLocal {A : Abi isa} {sig : Sig} {j m n : Nat} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
     (h : MoveAbi A sig j m) (hloc : EntryLocal A.ptrBits sig pre post leak) :
@@ -620,38 +640,43 @@ theorem postOut_of_entryLocal {A : Abi isa} {sig : Sig} {j m n : Nat} {pre : Cur
       ⟨b, List.mem_filter.mpr ⟨hb', by rw [hw]; rfl⟩, rfl⟩))
   · exact List.mem_append_right _ (hwr ▸ List.mem_map.mpr ⟨b, List.mem_filter.mpr ⟨hb', hw⟩, rfl⟩)
 
-/-- Code `c`, whose frames use at most `n` bytes of stack and whose shared body `name` is `c` with the functions
-`names` called by their addresses and the others renamed by `ρ`: called from a frame of `F` bytes that holds the
-addresses and copies of its `m` stack argument slots (`slotFrame`), with its cleanup and in a frame with a frame record,
-it meets the contract `K` of `F + argDrop m` bytes of stack more, without secret residue. -/
-theorem framedSlotsStack {sig : Sig} {A : Abi isa} {j m F n off N rb : Nat} {names fns : List String} {c : Prog isa}
-    {name : String} {ρ : String → String} {K : Nat → Contract isa} (hl : LocalContract A sig K)
-    (hv : Verified target c (K n)) (hc : armStack c ≤ n) (hi : VG.Proof.Arm.Code.icallFree c = true) (hf : fpOk c = true)
-    (hsat : ∃ s, (K N).pre s) (hsat' : ∃ s, (K (n + F)).pre s)
-    (hA : FrameAbi A sig j m fns := by arm_frame_abi) (hns : ∀ n ∈ names, n ∈ fns := by exact fun _ h => h)
-    (hF : slotFrameOk F m off names = true := by decide)
+/-- `Impl.Arm.shared`: code `c`, whose frames use at most `n` bytes of stack, called as the one body of its variants
+from a frame of `F` bytes that holds the addresses of the functions `fns` and copies of its `m` stack argument slots,
+with its cleanup and in a frame with a frame record, meets the contract `K` of `F + argDrop m` bytes of stack more,
+without secret residue. -/
+theorem framedShared {sig : Sig} {A : Abi isa} {j m F n off N rb : Nat} {fns : List String} {c : Prog isa}
+    {name : String} {K : Nat → Contract isa} (hl : LocalContract A sig K) (hv : Verified target c (K n))
+    (hc : Scrub.CodeOk c n) (hsat : ∃ s, (K N).pre s)
+    (hA : FrameAbi A sig j m fns := by arm_frame_abi)
+    (hF : slotFrameOk F m off fns = true := by first | decide | rfl)
     (hnF : n + F ≤ 4096 := by decide) (hN : N = n + F + argDrop m := by decide) (hn : Scrub.FrameOk (n + F) := by decide)
     (hM : argFrame m < 256 := by decide)
     (hp : slotsPublic sig m = true := by decide) (hb : sig.retBits A.ptrBits = rb := by rfl) :
-    VerifiedScrubbed target
-      (framed m (scrubAll rb (n + F) (slotFrame F m (slotsFrom off names) name (Code.renameCalls ρ c)))) (K N) rb := by
+    VerifiedScrubbed target (framed m (scrubAll rb (n + F) (shared F m fns name c off))) (K N) rb := by
   subst hb
   obtain ⟨pre, post, wa, leak, hk, hloc⟩ := hl
-  have hc' : armStack (Code.renameCalls ρ c) ≤ n := by rw [armStack_renameCalls]; exact hc
-  have hi' : VG.Proof.Arm.Code.icallFree (Code.renameCalls ρ c) = true := by rw [icallFree_renameCalls]; exact hi
-  have hd : armStack (slotFrame F m (slotsFrom off names) name (Code.renameCalls ρ c)) ≤ n + F := by
-    rw [armStack_slotFrame]; exact Nat.add_le_add_right hc' F
-  have hin := inames_slotFrame (F := F) (m := m) (off := off) (names := names) (name := name)
+  have hc' : armStack (Code.renameCalls (sharedName fns) c) ≤ n := by rw [armStack_renameCalls]; exact hc.1
+  have hz := inames_of_calleeOk hc.2
+  have hi' : VG.Proof.Arm.Code.icallFree (Code.renameCalls (sharedName fns) c) = true := by
+    rw [icallFree_renameCalls]; exact Scrub.icallFree_of_inames hz
+  have hd : armStack (shared F m fns name c off) ≤ n + F := by
+    rw [shared, armStack_slotFrame]; exact Nat.add_le_add_right hc' F
+  have hin := inames_slotFrame (F := F) (m := m) (off := off) (names := fns) (name := name)
     (Scrub.inames_icallFree hi')
-  refine framedOf ⟨pre, post, wa, leak, hk, hloc⟩ hsat (W := n + F) ?_ hA
-    (Frameable.scrubAll ⟨hd, fun x hx => hns x (hin x hx)⟩ _) hN hM hp
-  rw [hk] at hv hsat' ⊢
-  have hv' := (hv.renameCalls ρ).slotFrame (name := name) hA hloc hc' hnF hi' hF hns hsat'
+  refine framedOf ⟨pre, post, wa, leak, hk, hloc⟩ hsat (W := n + F) ?_ hA (Frameable.scrubAll ⟨hd, hin⟩ _) hN hM hp
+  rw [hk] at hv hsat ⊢
+  have hsat' : ∃ s, (sig.contract A pre post wa (n + F) leak).pre s := by
+    obtain ⟨s, hs⟩ := hsat
+    rw [hN] at hs
+    obtain ⟨h1, -, -, h4⟩ := argFrame_ok m
+    exact ⟨_, contract_pre_moved hA.move hloc (by omega) (by omega) hs (movedTo_st hs hA.move)⟩
+  have hv' := (hv.renameCalls (sharedName fns)).slotFrame (name := name) hA hloc hc' hnF hi' hF (fun _ h => h) hsat'
   obtain ⟨r1, r2⟩ := Scrub.Verified.scrubAllS hA.move.scr hv' hd
-    (fun s₁ s₂ hp n hn => hA.fns _ _ (hA.move.pub_iff.mp hp).1.1 n (hns n (hin n hn))) hn rfl
+    (fun s₁ s₂ hp n hn => hA.fns _ _ (hA.move.pub_iff.mp hp).1.1 n (hin n hn)) hn rfl
     (postOut_of_entryLocal hA.move hloc)
   exact ⟨r1, r2, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_of_verified r1 (fpSafe_of_fpOk (Scrub.scrubAll_fpOk _ _ (fpOk_slotFrame (fpOk_renameCalls ρ hf))))⟩
+    fpSafe_of_verified r1 (fpSafe_of_fpOk (Scrub.scrubAll_fpOk _ _
+      (fpOk_slotFrame (fpOk_renameCalls _ (fpOk_of_calleeOk hc.2)))))⟩
 
 /-- Flat code `c`, whose shared body `name` is `c` with the functions `names` called by their addresses and the
 others renamed by `ρ`: called from a frame that holds the addresses (`slotFrame`), with its cleanup and in a frame with a frame
@@ -674,9 +699,7 @@ theorem framedSlots {sig : Sig} {A : Abi isa} {j F off N rb : Nat} {names : List
   have hi := inames_slotFrame (F := F) (m := 0) (off := off) (names := names) (name := name) h3
   refine framedOf ⟨pre, post, wa, leak, hk, hloc⟩ hsat (W := F) ?_ hA (Frameable.scrubAll ⟨hd, hi⟩ _) hN (by decide) hp
   rw [hk] at hv hsat' ⊢
-  have hv' := (hv.renameCalls ρ).slotFrame (name := name) hA hloc (Nat.le_of_eq h2)
-    (by have := (slotFrameOk_iff.mp hF).1; omega) (flat_icallFree hs') hF (fun _ h => h) (by rwa [Nat.zero_add])
-  rw [Nat.zero_add] at hv'
+  have hv' := (hv.renameCalls ρ).slotFrameFlat (name := name) hA hloc h1 (flat_icallFree hs') hF (fun _ h => h) hsat'
   obtain ⟨r1, r2⟩ := Scrub.Verified.scrubAllS hA.move.scr hv' hd
     (fun s₁ s₂ hp n hn => hA.fns _ _ (hA.move.pub_iff.mp hp).1.1 n (hi n hn)) hn rfl (postOut_of_entryLocal hA.move hloc)
   exact ⟨r1, r2, (fun ty _ h => by cases ty <;> cases h),

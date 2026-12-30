@@ -8,6 +8,7 @@
 /// # Safety
 ///
 /// * Only the verified functions of this crate may call it, as their code does: it is not visible outside the crate.
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_parameters_384_32() {
     core::arch::naked_asm!(

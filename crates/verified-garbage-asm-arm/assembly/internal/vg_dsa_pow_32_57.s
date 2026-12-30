@@ -17,15 +17,18 @@ vg_dsa_pow_32_57:
 	mov r4, r12
 	mov r0, r12
 	movw r1, #1022
-	bl {vg_dsa_context_32}
+	ldr r12, [sp, #156]
+	blx r12
 	mov r12, r4
 	mov r10, r12
 	mov r0, r12
-	bl {vg_dsa_pow_table_32}
+	ldr r12, [sp, #168]
+	blx r12
 	mov r12, r10
 	mov r0, r12
 	movw r1, #1824
-	bl {vg_dsa_windows_32}
+	ldr r12, [sp, #180]
+	blx r12
 	mov r12, r0
 	ldr r4, [r12, #8]
 	ldr r5, [r12, #12]

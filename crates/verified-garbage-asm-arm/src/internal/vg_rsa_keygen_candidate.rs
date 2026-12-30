@@ -8,6 +8,7 @@
 /// # Safety
 ///
 /// * Only the verified functions of this crate may call it, as their code does: it is not visible outside the crate.
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_keygen_candidate() {
     core::arch::naked_asm!(
@@ -600,7 +601,8 @@ add r0, r0, #4
 add r12, r12, #4
 subs lr, lr, #1
 bne 234b
-bl {vg_rsa_inverse}
+ldr r12, [sp, #224]
+blx r12
 add r0, r8, r7
 add r0, r0, #160
 mov r1, #56
@@ -1228,7 +1230,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_double}
+ldr r12, [sp, #228]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r1, [r0, #208]
@@ -1249,7 +1252,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #224]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r1, [r0, #208]
@@ -1305,7 +1309,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #224]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r8, [sp, #76]
@@ -1584,7 +1589,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #224]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r0, [sp, #0]
@@ -1595,7 +1601,8 @@ mov r3, #21
 mul r2, r2, r3
 add r2, r2, #30
 sub r1, r1, r2
-bl {vg_miller_rabin_round}
+ldr r12, [sp, #228]
+blx r12
 ldr r8, [sp, #76]
 ldr r9, [r8, #16]
 add r7, r9, #2
@@ -1766,11 +1773,7 @@ ldr lr, [sp, #52]
 ldr r12, [sp], #56
 bx lr
 .p2align 6",
-        vg_rsa_inverse = sym crate::rsa::vg_rsa_inverse::vg_rsa_inverse,
         vg_bignum_precompute_inverse = sym crate::dsa::vg_bignum_precompute_inverse::vg_bignum_precompute_inverse,
-        vg_rsa_mont_double = sym crate::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
-        vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_miller_rabin_round = sym crate::dsa::vg_miller_rabin_round::vg_miller_rabin_round,
         VG_RSA_KEYGEN_TRIAL_PRIMES = sym crate::consts::VG_RSA_KEYGEN_TRIAL_PRIMES,
     )
 }

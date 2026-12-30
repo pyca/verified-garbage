@@ -8,6 +8,7 @@
 /// # Safety
 ///
 /// * Only the verified functions of this crate may call it, as their code does: it is not visible outside the crate.
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_phase_run() {
     core::arch::naked_asm!(
@@ -289,7 +290,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
@@ -303,7 +305,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
@@ -317,7 +320,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
@@ -331,7 +335,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
@@ -345,7 +350,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
@@ -359,7 +365,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 b 21f
@@ -627,7 +634,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
@@ -641,7 +649,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
@@ -655,7 +664,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
@@ -669,7 +679,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
@@ -683,7 +694,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 sub sp, sp, #8
@@ -697,7 +709,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 21:
@@ -727,7 +740,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r0, [sp, #0]
@@ -1157,12 +1171,14 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #208]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r0, [sp, #0]
 ldr r1, [sp, #36]
-bl {vg_miller_rabin_round}
+ldr r12, [sp, #204]
+blx r12
 cmp r0, #0
 beq 252f
 ldr r1, [sp, #56]
@@ -1198,7 +1214,5 @@ ldr lr, [sp, #68]
 bx lr
 .p2align 6",
         vg_bignum_precompute_inverse = sym crate::dsa::vg_bignum_precompute_inverse::vg_bignum_precompute_inverse,
-        vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_miller_rabin_round = sym crate::dsa::vg_miller_rabin_round::vg_miller_rabin_round,
     )
 }

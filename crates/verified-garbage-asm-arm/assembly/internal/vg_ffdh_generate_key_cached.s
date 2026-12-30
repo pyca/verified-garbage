@@ -405,7 +405,8 @@ vg_ffdh_generate_key_cached:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #244]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	ldr r1, [r0, #204]
@@ -422,7 +423,8 @@ vg_ffdh_generate_key_cached:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #244]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	ldr r4, [r0, #128]
@@ -615,7 +617,8 @@ vg_ffdh_generate_key_cached:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #244]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	ldr r1, [r0, #192]
@@ -633,7 +636,8 @@ vg_ffdh_generate_key_cached:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #244]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	mov r2, #7

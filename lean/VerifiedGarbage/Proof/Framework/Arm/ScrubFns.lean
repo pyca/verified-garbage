@@ -125,6 +125,16 @@ theorem inames_icallFree {c : Prog isa} (hc : VG.Proof.Arm.Code.icallFree c = tr
   | loop _ _ ih | call _ _ ih | frame _ _ _ ih => exact ih hc
   | icall => simp only [VG.Proof.Arm.Code.icallFree, Bool.false_eq_true] at hc
 
+/-- Code that lists no indirect calls has none. -/
+theorem icallFree_of_inames {c : Prog isa} (h : inames c = []) : VG.Proof.Arm.Code.icallFree c = true := by
+  induction c with
+  | block is => rfl
+  | seq a b iha ihb | ite _ a b iha ihb =>
+    obtain ⟨h₁, h₂⟩ := List.append_eq_nil_iff.mp h
+    simp only [VG.Proof.Arm.Code.icallFree, iha h₁, ihb h₂, Bool.and_self]
+  | loop _ _ ih | call _ _ ih | frame _ _ _ ih => exact ih h
+  | icall => cases h
+
 /-- Code without indirect calls, made to call `n` by its address in a stack
 slot, calls indirectly only `n`. -/
 theorem inames_viaSlotAt {n : String} {off : Nat} {r : Reg} {c : Prog isa}

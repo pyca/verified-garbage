@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.RsaKeyGen.Arm.Fn
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
@@ -23,15 +24,14 @@ without secret residue (`VerifiedScrubbed`), which is what its registration
 binds.
 
 `vg_rsa_generate_init` has no frame (`Arm.Scrub.verifiedScrubbed`,
-`Code.noFrames` by `lit_decide`). `vg_rsa_generate` zeroes the 304 bytes of
-stack its contract reserves (`Arm.Scrub.verifiedScrubbedAll`), for any
+`Code.noFrames` by `lit_decide`). `vg_rsa_generate` calls its one body from a
+frame that holds the addresses of the arithmetic, and zeroes that and the 304
+bytes of stack the body uses (`Arm.Rec.framedShared`), for any
 implementation of the Miller–Rabin round: what the cleanup needs of its code
 (`CodeOk`) is proven once by `code_okT` (`Proof/Rsa/Arm/ScrubTab.lean`), for
 code whose round is a variable, from what each round states of its own code
 (`RoundImpl.stack`, `RoundImpl.icallFree`) and of the product it calls
-(`MontBackend.mulOk`). Its postcondition reads the
-memory on return only within `key`, `used` and `state`, as on PPC64LE
-(`Proof/RsaKeyGen/PPC64LE/Scrub.lean`).
+(`MontBackend.mulOk`).
 -/
 
 @[expose] public section
@@ -39,35 +39,6 @@ memory on return only within `key`, `used` and `state`, as on PPC64LE
 namespace VG.Proof.RsaKeyGen.Arm.Scrub
 
 open VG.Arm VG.Arm.Scrub VG.Proof.Rsa.Arm.Scrub
-
-/-! ## The postcondition -/
-
-/-- The 8 octets at `state + 48` lie in the 56 bytes of `state`. -/
-theorem bytesAt48_of {m₁ m₂ : Mem} {o : Addr}
-    (h : ∀ a, Region.Contains ⟨o, 7 * 8⟩ a 1 → m₁ a = m₂ a) :
-    Spec.Rsa.bytesAt m₂ (o + 48) 8 = Spec.Rsa.bytesAt m₁ (o + 48) 8 := by
-  simp only [Spec.Rsa.bytesAt]
-  refine List.map_congr_left fun i hi => ?_
-  have := List.mem_range.mp hi
-  have e : o + 48 + BitVec.ofNat 64 i = o + BitVec.ofNat 64 (48 + i) := Offset.add_add o 48 i
-  rw [e]
-  exact (h _ (contains_of (by omega))).symm
-
-theorem keySearchOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
-    PostOut (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts cs) stack) (Spec.RsaKeyGen.keySearchSig.retBits 32) :=
-  postOut_of_local_pre (leak := some _) (ScrubAbi.consts cs) fun
-    | [key, keyLen, used, _, _, _, _, state], m, m₁, m₂, r, _, hp, hb, h => by
-      simp only [Spec.RsaKeyGen.keySearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size] at hb
-      change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _] _ _ m at hp
-      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _] _ _ _ m₁ r at h
-      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _] _ _ _ m₂ r
-      dsimp only [Curry.apply, ArgWord.ofRaw] at hp h ⊢
-      have hk := toNat_sw_le _ (ScrubAbi.consts cs) keyLen
-      rw [hp.2.1] at hk
-      rw [bytesAt_of hb.1 hk, wordsAt_of hb.2.1,
-        wordsAt_of hb.2.2.2.2, bytesAt48_of hb.2.2.2.2]
-      exact h
 
 /-! ## What the cleanup needs of the code -/
 
@@ -82,8 +53,6 @@ theorem generate_okT {N₁ N₂ N₃ N₄ N₅ N₆ : String} {R Mm Md : Prog is
           (Impl.Bignum.Arm.MontCall.op N₅ Md 4 7 4) um))))
       (.call N₆ (Impl.RsaKeyGen.Arm.Key.code um))) 304 [] := by
   code_okT
-
-theorem frameOk_304 : FrameOk 304 := by decide
 
 end VG.Proof.RsaKeyGen.Arm.Scrub
 
@@ -111,31 +80,37 @@ theorem generateInit_public :
 
 open VG.Impl.RsaKeyGen.Arm.Candidate (trialConsts)
 
+/-- The functions that key generation calls by their addresses: those of the round `v`, and `inverse`. The round is
+last, since it calls the product. -/
+def generateFns (v : RoundImpl) (um : Bool) : List String :=
+  [v.mont.name, v.mont.dblName, Impl.Rsa.Arm.Keys.inverseName um, v.name]
+
+/-- The code of `vg_rsa_generate`, calling the prime search over the round `v`, and the key, both calling
+`inverse`'s `umaal` variant where `um`. -/
+abbrev generateCode [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) : Prog isa :=
+  Impl.RsaKeyGen.Arm.Fn.generate (generateFns v um)
+    (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v um))
+    (.call (Impl.RsaKeyGen.Arm.Key.name um) (Impl.RsaKeyGen.Arm.Key.code um))
+
 /-- `vg_rsa_generate`, calling the prime search over the round `v`, and the key, both calling
 `inverse`'s `umaal` variant where `um`. -/
 theorem generate_asked [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
-    VerifiedScrubbed target
-      (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v um))
-        (.call (Impl.RsaKeyGen.Arm.Key.name um) (Impl.RsaKeyGen.Arm.Key.code um)))
-      (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts trialConsts) (304 + 24)) 32 :=
-  framedAll (api := Proof.RsaKeyGen.keySearchAskedApi)
-    { code := Proof.RsaKeyGen.Arm.Generate.genCode v um, verified := Proof.RsaKeyGen.Arm.Generate.gen_verified v um }
-    (keySearchOut trialConsts _) (scrubSideF_of (generate_okT ⟨v.stack, v.icallFree⟩ v.mont.mulOk v.mont.dblOk).toOk frameOk_304 _)
-    (Proof.Rsa.keySearchAsked_local _)
-    (sat_grow (.consts _) Proof.RsaKeyGen.Arm.Generate.gen_sat)
+    VerifiedScrubbed target (generateCode v um)
+      (Proof.RsaKeyGen.keySearchAskedContract ((abi.withConsts trialConsts).withFns (generateFns v um)) (304 + 40 + 24))
+      32 :=
+  framedShared (Proof.Rsa.keySearchAsked_local _)
+    (Verified.withFns _ _ (Proof.RsaKeyGen.Arm.Generate.gen_verified v um))
+    (generate_okT ⟨v.stack, v.icallFree⟩ v.mont.mulOk v.mont.dblOk).toOk
+    (sat_grow (.fns (.consts _) _) Proof.RsaKeyGen.Arm.Generate.gen_sat) (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _)
 
 theorem generate [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
-    VerifiedScrubbed target
-      (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v um))
-        (.call (Impl.RsaKeyGen.Arm.Key.name um) (Impl.RsaKeyGen.Arm.Key.code um)))
-      (Spec.RsaKeyGen.keySearchContract (abi.withConsts trialConsts) (304 + 24)) 32 :=
+    VerifiedScrubbed target (generateCode v um)
+      (Spec.RsaKeyGen.keySearchContract ((abi.withConsts trialConsts).withFns (generateFns v um)) (304 + 40 + 24)) 32 :=
   keySearch_imp (generate_asked v um) id
 
 theorem generate_public [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
-    Spec.RsaKeyGen.keySearchOut.Of abi
-      (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v um))
-        (.call (Impl.RsaKeyGen.Arm.Key.name um) (Impl.RsaKeyGen.Arm.Key.code um)))
-      (Spec.RsaKeyGen.keySearchContract (abi.withConsts trialConsts) (304 + 24)) :=
+    Spec.RsaKeyGen.keySearchOut.Of abi (generateCode v um)
+      (Spec.RsaKeyGen.keySearchContract ((abi.withConsts trialConsts).withFns (generateFns v um)) (304 + 40 + 24)) :=
   keySearch_public (generate_asked v um)
 
 end VG.Proof.RsaKeyGen.Arm.Fn

@@ -43,11 +43,11 @@ open VG
 def artifactsFor (v : Proof.Bignum.Arm.MontBackend) : List (Artifact Arm.target) :=
   [Spec.Ffdh.generationPrecomputeApi.artifact VG.Arm.target {
     suffix := v.suffix
-    code := Impl.Ffdh.Arm.Fn.generationPrecompute (Proof.Ffdh.Arm.combPrecomputeCalledCode v)
+    code := Impl.Ffdh.Arm.Fn.generationPrecompute (Proof.Ffdh.Arm.Fn.precomputeFns v) (Proof.Ffdh.Arm.combPrecomputeCalledCode v)
     verified := Proof.Ffdh.Arm.Fn.generationPrecompute v },
   Spec.Ffdh.cachedKeySearchApi.artifact VG.Arm.target {
     suffix := v.suffix
-    code := Impl.Ffdh.Arm.Fn.cachedKeySearch
+    code := Impl.Ffdh.Arm.Fn.cachedKeySearch (Proof.Ffdh.Arm.Fn.mulFns v)
       (Proof.Ffdh.Arm.KeySearch.calledCode (Proof.Ffdh.Arm.CachedKeyGenerate.backend v))
     verified := Proof.Ffdh.Arm.Fn.cachedKeySearch v }]
 
@@ -63,7 +63,7 @@ open VG
 def artifactsFor (b : Proof.Bignum.Arm.MontBackend) : List (Artifact Arm.target) :=
   [Spec.Ffdh.derivePublicApi.artifact VG.Arm.target {
     suffix := b.suffix
-    code := Impl.Ffdh.Arm.Fn.derivePublic (Proof.Ffdh.Arm.SharedDerive.calledCode b)
+    code := Impl.Ffdh.Arm.Fn.derivePublic (Proof.Ffdh.Arm.Fn.powFns b) (Proof.Ffdh.Arm.SharedDerive.calledCode b)
     verified := Proof.Ffdh.Arm.Fn.derivePublic b }]
 
 def artifacts : List (Artifact Arm.target) :=
@@ -78,15 +78,15 @@ open VG
 def artifacts (b : Proof.Bignum.Arm.MontBackend) : List (Artifact Arm.target) :=
   [Spec.Ffdh.checkDomainApi.artifact VG.Arm.target {
     suffix := b.suffix
-    code := Impl.Ffdh.Arm.Fn.checkDomain (Proof.Ffdh.Arm.SharedCheckDomain.calledCode b)
+    code := Impl.Ffdh.Arm.Fn.checkDomain (Proof.Ffdh.Arm.Fn.powFns b) (Proof.Ffdh.Arm.SharedCheckDomain.calledCode b)
     verified := Proof.Ffdh.Arm.Fn.checkDomain b },
   Spec.Ffdh.checkPrivateApi.artifact VG.Arm.target {
     suffix := b.suffix
-    code := Impl.Ffdh.Arm.Fn.checkPrivate (Proof.Ffdh.Arm.SharedCheckPrivate.calledCode b)
+    code := Impl.Ffdh.Arm.Fn.checkPrivate (Proof.Ffdh.Arm.Fn.powFns b) (Proof.Ffdh.Arm.SharedCheckPrivate.calledCode b)
     verified := Proof.Ffdh.Arm.Fn.checkPrivate b },
   Spec.Ffdh.checkPublicApi.artifact VG.Arm.target {
     suffix := b.suffix
-    code := Impl.Ffdh.Arm.Fn.checkPublic (Proof.Ffdh.Arm.SharedCheckPublic.calledCode b)
+    code := Impl.Ffdh.Arm.Fn.checkPublic (Proof.Ffdh.Arm.Fn.powFns b) (Proof.Ffdh.Arm.SharedCheckPublic.calledCode b)
     verified := Proof.Ffdh.Arm.Fn.checkPublic b }]
 
 end VG.Artifacts.Ffdh.Arm.Domain.RsaMont
@@ -105,7 +105,7 @@ open VG
 def artifactsFor (b : Proof.Bignum.Arm.MontBackend) : List (Artifact Arm.target) :=
   [Spec.Ffdh.exchangeApi.artifact VG.Arm.target {
     suffix := b.suffix
-    code := Impl.Ffdh.Arm.Fn.exchange (Proof.Ffdh.Arm.SharedExchange.calledCode b)
+    code := Impl.Ffdh.Arm.Fn.exchange (Proof.Ffdh.Arm.Fn.powFns b) (Proof.Ffdh.Arm.SharedExchange.calledCode b)
     verified := Proof.Ffdh.Arm.Fn.exchange b }]
 
 def artifacts : List (Artifact Arm.target) :=
@@ -144,8 +144,8 @@ public def artifacts : List (Artifact Arm.target) :=
     let c := Proof.Ffdh.Arm.parameterBackend v b
     [Spec.Ffdh.sievedParameterSearchApi.artifact VG.Arm.target {
       suffix := c.suffix
-      code := Impl.Ffdh.Arm.Fn.sievedParameterSearch
-        (Impl.Ffdh.Arm.ParameterSearch.code (.call c.candidateName c.candidate))
+      code := Impl.Ffdh.Arm.Fn.sievedParameterSearch (Proof.Ffdh.Arm.Fn.parameterFns v b)
+        (Proof.Ffdh.Arm.Fn.parameterCode v b)
       verified := Proof.Ffdh.Arm.Fn.sievedParameterSearch v b
       publicOutOk := Proof.Ffdh.Arm.Fn.sievedParameterSearch_public v b }])
 
