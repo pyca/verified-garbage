@@ -31,6 +31,10 @@ structure RecordAt (ptr : Addr) (g : Group) (s : State) : Prop where
   len : 0 < g.len
   lenFit : g.len < 2 ^ 31
   bitsFit : g.bits < 2 ^ 32
+  readLen : InRegions (s.rd ++ s.wr) ptr 4
+  readBits : InRegions (s.rd ++ s.wr) (ptr + BitVec.ofNat 64 4) 4
+  lenWord : s.mem.readW ptr 32 = BitVec.ofNat 32 g.len
+  bitsWord : s.mem.readW (ptr + BitVec.ofNat 64 4) 32 = BitVec.ofNat 32 g.bits
   read : InRegions (s.rd ++ s.wr) (ptr + BitVec.ofNat 64 8) (3 * g.len)
   bytes : Spec.Rsa.bytesAt s.mem (ptr + BitVec.ofNat 64 8) (3 * g.len) = g.domain
 
@@ -53,7 +57,11 @@ theorem Context.after {base src : Addr} {k : Nat} {dom : List Byte} {s t : State
 theorem RecordAt.after {ptr : Addr} {g : Group} {s t : State}
     (h : RecordAt ptr g s) (mem : t.mem = s.mem) (rest : Keep clobbers s t) :
     RecordAt ptr g t := by
-  refine ⟨h.len, h.lenFit, h.bitsFit, ?_, ?_⟩
+  refine ⟨h.len, h.lenFit, h.bitsFit, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [rest.2.1, rest.2.2]; exact h.readLen
+  · rw [rest.2.1, rest.2.2]; exact h.readBits
+  · rw [mem]; exact h.lenWord
+  · rw [mem]; exact h.bitsWord
   · rw [rest.2.1, rest.2.2]; exact h.read
   · rw [mem]; exact h.bytes
 

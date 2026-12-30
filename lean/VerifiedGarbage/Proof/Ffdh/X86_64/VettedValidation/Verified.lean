@@ -649,7 +649,7 @@ open VG VG.X86_64 VG.Proof.MlKem.X86_64
 open VG.Impl.Ffdh.X86_64.VettedValidation
 open VG.Impl.Ffdh.VettedGroups
 
-def recognizeCode : Prog isa := .seq (.block entry) (scan groups 0)
+def recognizeCode : Prog isa := .seq (.block entry) scan
 def allClobbers : List Reg := .r9 :: clobbers
 
 structure Result (s t : State) : Prop where
@@ -673,11 +673,7 @@ theorem recognize_ok {s : State} (g : Geometry s) : WP isa recognizeCode s (Resu
       rw [memU]; exact entryMem_frame g
     have tableU := consts_table_after g.consts frame restU g.writable
     rw [← symU] at tableU
-    have ptr : u.syms tableSym + BitVec.ofNat 64 0 = u.syms tableSym := BitVec.add_zero _
-    rw [← ptr] at tableU
-    refine WP.mono (scan_ok groups 0 u contextU rfl tableU
-      (by simpa only [Nat.zero_add, tableBytes] using
-        (Nat.le_of_eq VG.Proof.Ffdh.VettedTableFacts.tableBytes_length))) ?_
+    refine WP.mono (scan_ok u contextU tableU) ?_
     rintro t ⟨value, memT, restT⟩
     refine ⟨value, contextU.after memT restT, memT.trans memU,
       (restU.trans restT).mono ?_⟩
@@ -1025,20 +1021,9 @@ theorem recognize_ct (a : State) :
     have table := consts_table_after g.consts frame rest g.writable
     rw [h.symbol] at table
     exact ⟨context, (congrFun sym tableSym).trans h.symbol, table⟩
-  have fit : 0 + (groups.flatMap Group.bytes).length ≤ 17744 := by
-    simpa only [Nat.zero_add, tableBytes] using
-      (Nat.le_of_eq VG.Proof.Ffdh.VettedTableFacts.tableBytes_length)
-  have valid : ∀ g ∈ groups, g.len < 2 ^ 31 := by
-    intro g hg
-    simp only [groups, List.mem_cons, List.not_mem_nil, or_false] at hg
-    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  have scanning := (scan_ct (base := a.gpr .rcx) (src := a.gpr .rdi) (table := a.syms tableSym)
-    (k := (a.gpr .rdx).toNat) (dom := CheckDomain.cdDom a) groups 0 fit valid).mono
-    (P' := fun s t => Q s ∧ Q t)
-    (fun _ _ h => by simpa only [BitVec.add_zero] using h) (fun _ _ h => h)
   unfold recognizeCode
   exact ((entryCT.wp (fun s t h => ⟨entryWP s h.1, entryWP t h.2⟩)).mono
-    (fun _ _ h => h) (fun _ _ h => ⟨h.2.1, h.2.2⟩)).seq scanning
+    (fun _ _ h => h) (fun _ _ h => ⟨h.2.1, h.2.2⟩)).seq scan_ct
 
 end VG.Proof.Ffdh.X86_64.VettedValidation
 
