@@ -344,14 +344,11 @@ def lastSwap : List Instr := mask ++ cswap X2 X3 ++ cswap Z2 Z3
 `[R] = [Z2]^(p-2)` by the addition chain of `Proof/X448/Invert.lean`, as
 RISC-V's `R64` implementation has it. -/
 
-/-- `[R] = 1` (Ed448's verification uses it). -/
-def one : List Instr :=
-  [.li .r4 1, .li .r5 0, .store .w .r4 .r6 R] ++ storeN .r5 (R + 4) 13
-
-/-- The inversion's temporaries: the ladder's `A`, `B`, `C`, `D`, `AA`, `BB`
-and `E`, free after it. -/
+/-- The inversion's temporaries: the ladder's `A`, `C`, `D`, `AA`, `BB` and
+`E`, free after it, and a slot the ladder does not use (Ed448's verification
+keeps an element at `B` while it runs the chain). -/
 def T0 : Nat := A
-def T1 : Nat := B
+def T1 : Nat := 784
 def T2 : Nat := C
 def T3 : Nat := D
 def T4 : Nat := AA

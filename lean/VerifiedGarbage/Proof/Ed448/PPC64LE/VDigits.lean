@@ -617,11 +617,9 @@ theorem cp7_ok {s : State} (hc : VCtx b s) {rs rd : Reg} {so d ps pd : Nat} (hrs
   exact WP.mono (cp7_core_ok hc.ws hrs hrd hrs0 hrd0 hso hso4 hd hd4 hs hdd hps' hpd' hsep)
     fun t ⟨ht, hf, hv⟩ => ⟨hc.of_rest ht (by decide) (by decide), ht, hf, hv⟩
 
-/-- The copy keeps the element. -/
-theorem cp7_V {m m' : Mem} {ps pd : Nat} (h : ∀ i < 7, dw m' b (pd + 8 * i) = dw m b (ps + 8 * i)) :
-    V m' b pd = V m b ps := by
-  unfold V
-  refine val32_congr fun k hk => ?_
+/-- The copy keeps the limbs. -/
+theorem cp7_limb {m m' : Mem} {ps pd : Nat} (h : ∀ i < 7, dw m' b (pd + 8 * i) = dw m b (ps + 8 * i))
+    {k : Nat} (hk : k < 14) : limb m' b pd k = limb m b ps k := by
   simp only [limb, wd]
   congr 1
   rcases Nat.even_or_odd' k with ⟨j, rfl | rfl⟩
@@ -630,6 +628,20 @@ theorem cp7_V {m m' : Mem} {ps pd : Nat} (h : ∀ i < 7, dw m' b (pd + 8 * i) = 
   · rw [show pd + 4 * (2 * j + 1) = pd + 8 * j + 4 by omega_using [], show ps + 4 * (2 * j + 1) = ps + 8 * j + 4 by omega_using [],
       ← Offset.add_add b (pd + 8 * j) 4, ← Offset.add_add b (ps + 8 * j) 4, Mem.readW_hi32 (h j (by omega_using [hk])),
       Mem.readW_hi32 rfl]
+
+/-- The copy keeps the element. -/
+theorem cp7_V {m m' : Mem} {ps pd : Nat} (h : ∀ i < 7, dw m' b (pd + 8 * i) = dw m b (ps + 8 * i)) :
+    V m' b pd = V m b ps := val32_congr fun _ hk => cp7_limb h hk
+
+/-- The element at `q` copied to `o`, as a selection between it and itself. -/
+theorem copyS_ok {o q : Nat} (sw : Nat) (ho : o + 56 ≤ 4096) (hq : q + 56 ≤ 4096) (ho4 : o % 4 = 0) (hq4 : q % 4 = 0)
+    (hoq : q + 56 ≤ o ∨ o + 56 ≤ q) {s0 : State} (hc : VCtx b s0) :
+    WP isa (.block (copySlot o q)) s0 (SelInv b o q q sw s0 14) :=
+  WP.mono (cp7_ok hc (rs := .r6) (rd := .r6) (so := q) (d := o) (ps := q) (pd := o) (by decide) (by decide)
+    (by decide) (by decide) (by omega_arith) hq4 (by omega_arith) ho4 (by rw [hc.ctx.r6]) (by rw [hc.ctx.r6])
+    (by omega_arith) (by omega_arith) hoq) fun t ⟨_, hr, hf, hv⟩ =>
+    ⟨hr.mono (by decide), hf, fun j hj => by
+      rw [cp7_limb hv hj]; unfold X25519.PPC64LE.sel; split <;> rfl⟩
 
 /-! ## Constants past 4 KiB -/
 
