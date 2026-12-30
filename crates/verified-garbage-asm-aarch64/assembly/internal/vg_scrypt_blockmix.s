@@ -88,101 +88,69 @@ vg_scrypt_blockmix:
 	movz x0, #4, lsl #0
 21:
 	add w1, w2, w14
-	ror w1, w1, #25
-	eor w6, w6, w1
+	eor w6, w6, w1, ror #25
 	add w1, w6, w2
-	ror w1, w1, #23
-	eor w10, w10, w1
+	eor w10, w10, w1, ror #23
 	add w1, w10, w6
-	ror w1, w1, #19
-	eor w14, w14, w1
+	eor w14, w14, w1, ror #19
 	add w1, w14, w10
-	ror w1, w1, #14
-	eor w2, w2, w1
+	eor w2, w2, w1, ror #14
 	add w1, w7, w3
-	ror w1, w1, #25
-	eor w11, w11, w1
+	eor w11, w11, w1, ror #25
 	add w1, w11, w7
-	ror w1, w1, #23
-	eor w15, w15, w1
+	eor w15, w15, w1, ror #23
 	add w1, w15, w11
-	ror w1, w1, #19
-	eor w3, w3, w1
+	eor w3, w3, w1, ror #19
 	add w1, w3, w15
-	ror w1, w1, #14
-	eor w7, w7, w1
+	eor w7, w7, w1, ror #14
 	add w1, w12, w8
-	ror w1, w1, #25
-	eor w16, w16, w1
+	eor w16, w16, w1, ror #25
 	add w1, w16, w12
-	ror w1, w1, #23
-	eor w4, w4, w1
+	eor w4, w4, w1, ror #23
 	add w1, w4, w16
-	ror w1, w1, #19
-	eor w8, w8, w1
+	eor w8, w8, w1, ror #19
 	add w1, w8, w4
-	ror w1, w1, #14
-	eor w12, w12, w1
+	eor w12, w12, w1, ror #14
 	add w1, w17, w13
-	ror w1, w1, #25
-	eor w5, w5, w1
+	eor w5, w5, w1, ror #25
 	add w1, w5, w17
-	ror w1, w1, #23
-	eor w9, w9, w1
+	eor w9, w9, w1, ror #23
 	add w1, w9, w5
-	ror w1, w1, #19
-	eor w13, w13, w1
+	eor w13, w13, w1, ror #19
 	add w1, w13, w9
-	ror w1, w1, #14
-	eor w17, w17, w1
+	eor w17, w17, w1, ror #14
 	add w1, w2, w5
-	ror w1, w1, #25
-	eor w3, w3, w1
+	eor w3, w3, w1, ror #25
 	add w1, w3, w2
-	ror w1, w1, #23
-	eor w4, w4, w1
+	eor w4, w4, w1, ror #23
 	add w1, w4, w3
-	ror w1, w1, #19
-	eor w5, w5, w1
+	eor w5, w5, w1, ror #19
 	add w1, w5, w4
-	ror w1, w1, #14
-	eor w2, w2, w1
+	eor w2, w2, w1, ror #14
 	add w1, w7, w6
-	ror w1, w1, #25
-	eor w8, w8, w1
+	eor w8, w8, w1, ror #25
 	add w1, w8, w7
-	ror w1, w1, #23
-	eor w9, w9, w1
+	eor w9, w9, w1, ror #23
 	add w1, w9, w8
-	ror w1, w1, #19
-	eor w6, w6, w1
+	eor w6, w6, w1, ror #19
 	add w1, w6, w9
-	ror w1, w1, #14
-	eor w7, w7, w1
+	eor w7, w7, w1, ror #14
 	add w1, w12, w11
-	ror w1, w1, #25
-	eor w13, w13, w1
+	eor w13, w13, w1, ror #25
 	add w1, w13, w12
-	ror w1, w1, #23
-	eor w10, w10, w1
+	eor w10, w10, w1, ror #23
 	add w1, w10, w13
-	ror w1, w1, #19
-	eor w11, w11, w1
+	eor w11, w11, w1, ror #19
 	add w1, w11, w10
-	ror w1, w1, #14
-	eor w12, w12, w1
+	eor w12, w12, w1, ror #14
 	add w1, w17, w16
-	ror w1, w1, #25
-	eor w14, w14, w1
+	eor w14, w14, w1, ror #25
 	add w1, w14, w17
-	ror w1, w1, #23
-	eor w15, w15, w1
+	eor w15, w15, w1, ror #23
 	add w1, w15, w14
-	ror w1, w1, #19
-	eor w16, w16, w1
+	eor w16, w16, w1, ror #19
 	add w1, w16, w15
-	ror w1, w1, #14
-	eor w17, w17, w1
+	eor w17, w17, w1, ror #14
 	sub x0, x0, #1
 	cbnz x0, 21b
 	ldr w1, [x20, #0]
@@ -285,101 +253,69 @@ vg_scrypt_blockmix:
 	movz x0, #4, lsl #0
 22:
 	add w1, w2, w14
-	ror w1, w1, #25
-	eor w6, w6, w1
+	eor w6, w6, w1, ror #25
 	add w1, w6, w2
-	ror w1, w1, #23
-	eor w10, w10, w1
+	eor w10, w10, w1, ror #23
 	add w1, w10, w6
-	ror w1, w1, #19
-	eor w14, w14, w1
+	eor w14, w14, w1, ror #19
 	add w1, w14, w10
-	ror w1, w1, #14
-	eor w2, w2, w1
+	eor w2, w2, w1, ror #14
 	add w1, w7, w3
-	ror w1, w1, #25
-	eor w11, w11, w1
+	eor w11, w11, w1, ror #25
 	add w1, w11, w7
-	ror w1, w1, #23
-	eor w15, w15, w1
+	eor w15, w15, w1, ror #23
 	add w1, w15, w11
-	ror w1, w1, #19
-	eor w3, w3, w1
+	eor w3, w3, w1, ror #19
 	add w1, w3, w15
-	ror w1, w1, #14
-	eor w7, w7, w1
+	eor w7, w7, w1, ror #14
 	add w1, w12, w8
-	ror w1, w1, #25
-	eor w16, w16, w1
+	eor w16, w16, w1, ror #25
 	add w1, w16, w12
-	ror w1, w1, #23
-	eor w4, w4, w1
+	eor w4, w4, w1, ror #23
 	add w1, w4, w16
-	ror w1, w1, #19
-	eor w8, w8, w1
+	eor w8, w8, w1, ror #19
 	add w1, w8, w4
-	ror w1, w1, #14
-	eor w12, w12, w1
+	eor w12, w12, w1, ror #14
 	add w1, w17, w13
-	ror w1, w1, #25
-	eor w5, w5, w1
+	eor w5, w5, w1, ror #25
 	add w1, w5, w17
-	ror w1, w1, #23
-	eor w9, w9, w1
+	eor w9, w9, w1, ror #23
 	add w1, w9, w5
-	ror w1, w1, #19
-	eor w13, w13, w1
+	eor w13, w13, w1, ror #19
 	add w1, w13, w9
-	ror w1, w1, #14
-	eor w17, w17, w1
+	eor w17, w17, w1, ror #14
 	add w1, w2, w5
-	ror w1, w1, #25
-	eor w3, w3, w1
+	eor w3, w3, w1, ror #25
 	add w1, w3, w2
-	ror w1, w1, #23
-	eor w4, w4, w1
+	eor w4, w4, w1, ror #23
 	add w1, w4, w3
-	ror w1, w1, #19
-	eor w5, w5, w1
+	eor w5, w5, w1, ror #19
 	add w1, w5, w4
-	ror w1, w1, #14
-	eor w2, w2, w1
+	eor w2, w2, w1, ror #14
 	add w1, w7, w6
-	ror w1, w1, #25
-	eor w8, w8, w1
+	eor w8, w8, w1, ror #25
 	add w1, w8, w7
-	ror w1, w1, #23
-	eor w9, w9, w1
+	eor w9, w9, w1, ror #23
 	add w1, w9, w8
-	ror w1, w1, #19
-	eor w6, w6, w1
+	eor w6, w6, w1, ror #19
 	add w1, w6, w9
-	ror w1, w1, #14
-	eor w7, w7, w1
+	eor w7, w7, w1, ror #14
 	add w1, w12, w11
-	ror w1, w1, #25
-	eor w13, w13, w1
+	eor w13, w13, w1, ror #25
 	add w1, w13, w12
-	ror w1, w1, #23
-	eor w10, w10, w1
+	eor w10, w10, w1, ror #23
 	add w1, w10, w13
-	ror w1, w1, #19
-	eor w11, w11, w1
+	eor w11, w11, w1, ror #19
 	add w1, w11, w10
-	ror w1, w1, #14
-	eor w12, w12, w1
+	eor w12, w12, w1, ror #14
 	add w1, w17, w16
-	ror w1, w1, #25
-	eor w14, w14, w1
+	eor w14, w14, w1, ror #25
 	add w1, w14, w17
-	ror w1, w1, #23
-	eor w15, w15, w1
+	eor w15, w15, w1, ror #23
 	add w1, w15, w14
-	ror w1, w1, #19
-	eor w16, w16, w1
+	eor w16, w16, w1, ror #19
 	add w1, w16, w15
-	ror w1, w1, #14
-	eor w17, w17, w1
+	eor w17, w17, w1, ror #14
 	sub x0, x0, #1
 	cbnz x0, 22b
 	ldr w1, [x21, #0]

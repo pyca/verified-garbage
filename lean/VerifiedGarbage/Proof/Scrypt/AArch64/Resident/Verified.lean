@@ -208,13 +208,13 @@ def Words (r : Reg) : Prop := r = .x0 ∨ WordReg r
 theorem line_regs {a b c : Reg} (ha : a ≠ .x1) {sh : Nat} (hsh : sh < 32) (s : State) (va vb vc : Word)
     (hva : s.gpr a = va.setWidth 64) (hvb : s.gpr b = vb.setWidth 64)
     (hvc : s.gpr c = vc.setWidth 64) :
-    WP isa (.block [.add .w .x1 b c, .ror .w .x1 .x1 sh, .logic .eor .w a a .x1]) s fun s' =>
+    WP isa (.block [.add .w .x1 b c, .logicRor .eor .w a a .x1 sh]) s fun s' =>
       s'.gpr a = (va ^^^ (vb + vc).rotateRight sh).setWidth 64 ∧
       (∀ r, r ≠ a → r ≠ .x1 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   apply WP.of_runBlock
   simp only [↓reduceIte, Nat.reduceLeDiff, and_self, runBlock_cons, runStep_some, runBlock_nil, exec_add,
-    exec_logic, exec_ror_w hsh, isa, State.read, State.write, Size.bits, hva, hvb, hvc, ha,
+    exec_logicRor (sz := .w) hsh, isa, State.read, State.write, Size.bits, hva, hvb, hvc, ha,
     BitVec.setWidth_setWidth_of_le, BitVec.setWidth_eq,
     Option.some.injEq, exists_eq_left']
   refine ⟨trivial, fun r h1 h2 => ?_, trivial⟩
