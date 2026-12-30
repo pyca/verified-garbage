@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Sha256.X86_64.Avx2.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.X86_64.Sse
+public import VerifiedGarbage.Proof.Framework.X86_64.Interleave
 public import VerifiedGarbage.Proof.Sha256.X86_64.ShaNi.Spec
 
 /-! ### `Sha256.X86_64.Avx2.Schedule`, which the modules that import this one used -/
@@ -332,8 +333,7 @@ end VG.Proof.Sha256.X86_64.Avx2
 /-!
 # SHA-256 with AVX2 on x86-64: running the message schedule
 
-`schedule i` computes, in each lane of `msg i`, what `xupd` says, and stores
-the register.
+`schedule i` computes, in each lane of `msg i`, what `xupd` says.
 -/
 
 namespace VG.Proof.Sha256.X86_64.Avx2
@@ -364,15 +364,11 @@ theorem schedule_ok (i : Nat) (s : State) (a b c d a' b' c' d' : BitVec 128)
     (hd : s.xmm (msg (i + 3)) = d) (ha' : s.ymmHi (msg i) = a') (hb' : s.ymmHi (msg (i + 1)) = b')
     (hc' : s.ymmHi (msg (i + 2)) = c') (hd' : s.ymmHi (msg (i + 3)) = d')
     (hBA : s.xmm mBA = maskBA) (hBA' : s.ymmHi mBA = maskBA)
-    (hDC : s.xmm mDC = maskDC) (hDC' : s.ymmHi mDC = maskDC)
-    (hout : InRegions s.wr (s.gpr .rcx + BitVec.ofInt 64 ((32 * i : Nat) : Int)) 32) :
+    (hDC : s.xmm mDC = maskDC) (hDC' : s.ymmHi mDC = maskDC) :
     WP isa (.block (schedule i)) s fun s' =>
       s'.xmm (msg i) = xupd a b c d ∧ s'.ymmHi (msg i) = xupd a' b' c' d' ∧
       (∀ r, r ≠ msg i → r ≠ t0 → r ≠ t1 → r ≠ t2 → r ≠ t3 → s'.xmm r = s.xmm r ∧ s'.ymmHi r = s.ymmHi r) ∧
-      s'.gpr = s.gpr ∧
-      s'.mem = s.mem.writeW (s.gpr .rcx + BitVec.ofInt 64 ((32 * i : Nat) : Int))
-        (xupd a' b' c' d' ++ xupd a b c d) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr := by
+      s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hn := msg_nodup i
   have hn' := VG.nodup_reverse hn
   apply WP.of_runBlock
@@ -384,11 +380,11 @@ theorem schedule_ok (i : Nat) (s : State) (a b c d a' b' c' d' : BitVec 128)
   simp only [t0, t1, t2, t3, mBA, mDC, mBswap, tmp, List.nodup_cons, List.mem_cons, List.not_mem_nil,
     or_false, not_or, List.nodup_nil, and_true, List.reverse_cons, List.reverse_nil, List.nil_append,
     List.cons_append] at hn hn' hBA hBA' hDC hDC' ⊢
-  simp only [reduceCtorEq, ↓reduceIte, Nat.reduceAdd, and_self, runBlock_cons, runStep_some, runBlock_nil, reduceExec, reduceVOpExec,
+  simp only [reduceCtorEq, ↓reduceIte, and_self, runBlock_cons, runStep_some, runBlock_nil, reduceExec, reduceVOpExec,
     isa, RegUpd.xmm_setV, RegUpd.ymmHi_setV_256, RegUpd.gpr_setV, RegUpd.mem_setV,
-    RegUpd.rd_setV, RegUpd.wr_setV, State.lane, State.ymm, State.store256, ea_at, hout, hn, hn',
+    RegUpd.rd_setV, RegUpd.wr_setV, State.lane, hn, hn',
     ha, hb, hc, hd, ha', hb', hc', hd', hBA, hBA', hDC, hDC', Option.some.injEq, exists_eq_left']
-  refine ⟨rfl, rfl, fun r h0 h1 h2 h3 h4 => by simp [h0, h1, h2, h3, h4], trivial, rfl, trivial⟩
+  refine ⟨rfl, rfl, fun r h0 h1 h2 h3 h4 => by simp [h0, h1, h2, h3, h4], trivial⟩
 
 end VG.Proof.Sha256.X86_64.Avx2
 
@@ -399,9 +395,10 @@ end
 /-!
 # SHA-256 with AVX2 on x86-64: one round
 
-`round j t` computes `roundKW`, with its additions reordered, `Σ₀` and `Σ₁` as
+`round w t` computes `roundKW`, with its additions reordered, `Σ₀` and `Σ₁` as
 three `rorx`, `Ch` as a sum of two disjoint masks and `Maj` from the previous
-round's `a ⊕ b`.
+round's `a ⊕ b`. Its registers are those of round `t` of an iteration, whose
+length is a multiple of eight; the constant and the word are in memory, added.
 -/
 
 @[expose] public section
@@ -459,21 +456,21 @@ theorem maj_carry (a b c : Word) : maj a b c = (b ^^^ c) &&& (a ^^^ b) ^^^ b := 
   cases a[i] <;> cases b[i] <;> cases c[i] <;> rfl
 
 /-- `T₁` in the order the round adds it. -/
-theorem sum_T₁ (h k w c₁ c₂ s : Word) : h + k + w + c₁ + c₂ + s = h + s + (c₁ + c₂) + k + w := by
+theorem sum_T₁ (h k w c₁ c₂ s : Word) : h + (k + w) + c₁ + c₂ + s = h + s + (c₁ + c₂) + k + w := by
   ac_rfl
 
 /-- `T₁ + T₂` in the order the round adds it. -/
 theorem sum_T₁T₂ (h k w c₁ c₂ s s₀ m : Word) :
-    h + k + w + c₁ + c₂ + s + s₀ + m = h + s + (c₁ + c₂) + k + w + (s₀ + m) := by
+    h + (k + w) + c₁ + c₂ + s + s₀ + m = h + s + (c₁ + c₂) + k + w + (s₀ + m) := by
   ac_rfl
 
 /-- The round is symbolically executed once, for any registers `a … h`
 (which `round_nodup` says are different from each other and the others). -/
-theorem round_ok (j t : Nat) (s : State) (v : HashValue) (w : Word)
-    (hv : Vars t s v) (hin : InRegions (s.rd ++ s.wr) (s.ea (wSlot j t)) 4)
-    (hw : s.mem.readW (s.ea (wSlot j t)) 32 = w) :
-    WP isa (.block (round j t)) s fun s' =>
-      Vars (t + 1) s' (roundKW v (K t) w) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+theorem round_ok (o : MemOp) (t : Nat) (s : State) (v : HashValue) (k w : Word)
+    (hv : Vars t s v) (hin : InRegions (s.rd ++ s.wr) (s.ea o) 4)
+    (hw : s.mem.readW (s.ea o) 32 = k + w) :
+    WP isa (.block (round o t)) s fun s' =>
+      Vars (t + 1) s' (roundKW v k w) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       (∀ r ∈ pubRegs, s'.gpr r = s.gpr r) ∧ s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi := by
   have hd := round_nodup t
   have hd' := VG.nodup_reverse hd
@@ -482,11 +479,8 @@ theorem round_ok (j t : Nat) (s : State) (v : HashValue) (w : Word)
     var_succ t _ (show 3 < 7 by omega_using []), var_succ t _ (show 4 < 7 by omega_using []),
     var_succ t _ (show 5 < 7 by omega_using []), var_succ t _ (show 6 < 7 by omega_using [])] at hv ⊢
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, hc⟩ := hv
-  have ea : s.ea (wSlot j t) = s.gpr .rcx + BitVec.ofInt 64 ((32 * (t / 4) + 16 * j + 4 * (t % 4) : Nat) : Int) :=
-    rfl
-  rw [ea] at hin hw
   apply WP.of_runBlock
-  simp only [Impl.Sha256.X86_64.Avx2.round, wSlot, at_]
+  simp only [Impl.Sha256.X86_64.Avx2.round]
   generalize var t 0 = a at *
   generalize var t 1 = b at *
   generalize var t 2 = c at *
@@ -501,7 +495,7 @@ theorem round_ok (j t : Nat) (s : State) (v : HashValue) (w : Word)
     List.reverse_nil, List.nil_append, List.cons_append, or_false, not_or,
     List.nodup_nil, and_true] at hd hd' ⊢
   simp only [↓reduceIte, Nat.reduceLeDiff, Nat.reducePow, runBlock_cons, runStep_some,
-    runBlock_nil, reduceExec, execAlu32, execRorx32, execAndn32, readSrc32, State.ea,
+    runBlock_nil, reduceExec, execAlu32, execRorx32, execAndn32, readSrc32,
     isa, State.load32, State.setReg32, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg,
     RegUpd.wr_setReg, RegUpd.xmm_setReg, RegUpd.ymmHi_setReg, arithFlags, RegUpd.gpr_setFlags,
     RegUpd.mem_setFlags, RegUpd.rd_setFlags, RegUpd.wr_setFlags, RegUpd.xmm_setFlags,
@@ -532,45 +526,92 @@ theorem Keeps.trans {s₁ s₂ s₃ : State} (h₁ : Keeps s₁ s₂) (h₂ : Ke
     fun r hr => (h₂.2.2.2.1 r hr).trans (h₁.2.2.2.1 r hr), h₂.2.2.2.2.1.trans h₁.2.2.2.2.1,
     h₂.2.2.2.2.2.trans h₁.2.2.2.2.2⟩
 
-/-- Round `t` of block `j` can read `Wₜ` of `M`. -/
-def WOk (j : Nat) (M : Block) (s : State) (t : Nat) : Prop :=
-  InRegions (s.rd ++ s.wr) (s.ea (wSlot j t)) 4 ∧ s.mem.readW (s.ea (wSlot j t)) 32 = W M t
+/-- `x` can be read at `o`. -/
+def WOk (o : MemOp) (x : Word) (s : State) : Prop :=
+  InRegions (s.rd ++ s.wr) (s.ea o) 4 ∧ s.mem.readW (s.ea o) 32 = x
 
-theorem WOk.keeps {j : Nat} {M : Block} {s s' : State} {t : Nat} (h : WOk j M s t) (hk : Keeps s s') :
-    WOk j M s' t := by
-  have e : s'.ea (wSlot j t) = s.ea (wSlot j t) := by
-    simp only [State.ea, wSlot, at_, hk.2.2.2.1 .rcx (by decide)]
-  rw [WOk, e, hk.1, hk.2.1, hk.2.2.1]; exact h
+/-- An operand whose address the rounds leave alone. -/
+def Fixed (o : MemOp) : Prop := ∀ s s' : State, Keeps s s' → s'.ea o = s.ea o
 
-theorem round_step (j t : Nat) (H : HashValue) (M : Block) (s : State)
-    (hv : Vars t s (Spec.Sha256.rounds H M t)) (hw : WOk j M s t) :
-    WP isa (.block (round j t)) s fun s' => Vars (t + 1) s' (Spec.Sha256.rounds H M (t + 1)) ∧ Keeps s s' := by
-  rw [rounds_succ, round_eq]
-  exact round_ok j t s _ _ hv hw.1 hw.2
+theorem fixed_idx (d : Nat) : Fixed (idx .rcx d) := fun s s' hk => by
+  simp only [State.ea, idx, hk.2.2.2.1 .rcx (by decide), hk.2.2.2.1 .rsi (by decide)]
 
-theorem rounds4_ok (j n : Nat) (H : HashValue) (M : Block) (s : State)
-    (hv : Vars (4 * n) s (Spec.Sha256.rounds H M (4 * n))) (hw : ∀ q < 4, WOk j M s (4 * n + q)) :
-    WP isa (.block (round j (4 * n) ++ round j (4 * n + 1) ++ round j (4 * n + 2) ++ round j (4 * n + 3))) s
-      fun s' => Vars (4 * n + 4) s' (Spec.Sha256.rounds H M (4 * n + 4)) ∧ Keeps s s' := by
-  rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (round_step j _ H M s hv (hw 0 (by omega_using []))) fun s₁ ⟨hv₁, hk₁⟩ => ?_
-  refine WP.mono (round_step j _ H M s₁ hv₁ ((hw 1 (by omega_using [])).keeps hk₁)) fun s₂ ⟨hv₂, hk₂⟩ => ?_
+theorem fixed_at (d : Nat) : Fixed (at_ .rcx d) := fun s s' hk => by
+  rw [ea_at, ea_at, hk.2.2.2.1 .rcx (by decide)]
+
+theorem WOk.keeps {o : MemOp} (ho : Fixed o) {x : Word} {s s' : State} (h : WOk o x s) (hk : Keeps s s') :
+    WOk o x s' := by
+  rw [WOk, ho s s' hk, hk.1, hk.2.1, hk.2.2.1]; exact h
+
+/-- Round `n + t`, the `t`th of an iteration. -/
+theorem round_step (o : MemOp) (n t : Nat) (H : HashValue) (M : Block) (s : State)
+    (hv : Vars t s (Spec.Sha256.rounds H M (n + t))) (hw : WOk o (K (n + t) + W M (n + t)) s) :
+    WP isa (.block (round o t)) s fun s' =>
+      Vars (t + 1) s' (Spec.Sha256.rounds H M (n + (t + 1))) ∧ Keeps s s' := by
+  rw [← Nat.add_assoc, rounds_succ, round_eq]
+  exact round_ok _ t s _ _ _ hv hw.1 hw.2
+
+theorem rounds4_ok (n i : Nat) (H : HashValue) (M : Block) (s : State)
+    (hv : Vars (4 * i) s (Spec.Sha256.rounds H M (n + 4 * i)))
+    (hw : ∀ q < 4, WOk (at_ .rcx (320 + 16 * i + 4 * q)) (K (n + 4 * i + q) + W M (n + 4 * i + q)) s) :
+    WP isa (.block (rounds4 i)) s fun s' =>
+      Vars (4 * i + 4) s' (Spec.Sha256.rounds H M (n + 4 * i + 4)) ∧ Keeps s s' := by
+  have e : ∀ q < 4, wSlot0 (4 * i + q) = at_ .rcx (320 + 16 * i + 4 * q) := fun q hq => by
+    rw [wSlot0, show (4 * i + q) / 4 = i by omega_using [hq], show (4 * i + q) % 4 = q by omega_using [hq]]
+  rw [rounds4, show wSlot0 (4 * i) = at_ .rcx (320 + 16 * i + 4 * 0) from e 0 (by decide), e 1 (by decide),
+    e 2 (by decide), e 3 (by decide), WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (round_step _ n _ H M s hv (hw 0 (by decide))) fun s₁ ⟨hv₁, hk₁⟩ => ?_
+  refine WP.mono (round_step _ n _ H M s₁ hv₁ ((hw 1 (by decide)).keeps (fixed_at _) hk₁)) fun s₂ ⟨hv₂, hk₂⟩ => ?_
   have hk₂' := hk₁.trans hk₂
-  refine WP.mono (round_step j _ H M s₂ hv₂ ((hw 2 (by omega_using [])).keeps hk₂')) fun s₃ ⟨hv₃, hk₃⟩ => ?_
+  refine WP.mono (round_step _ n _ H M s₂ hv₂ ((hw 2 (by decide)).keeps (fixed_at _) hk₂')) fun s₃ ⟨hv₃, hk₃⟩ => ?_
   have hk₃' := hk₂'.trans hk₃
-  refine WP.mono (round_step j _ H M s₃ hv₃ ((hw 3 (by omega_using [])).keeps hk₃')) fun s₄ ⟨hv₄, hk₄⟩ => ?_
+  refine WP.mono (round_step _ n _ H M s₃ hv₃ ((hw 3 (by decide)).keeps (fixed_at _) hk₃')) fun s₄ ⟨hv₄, hk₄⟩ => ?_
   exact ⟨hv₄, hk₃'.trans hk₄⟩
 
-/-- The rounds of the second block. -/
-theorem rounds2_ok (H : HashValue) (M : Block) (s : State) (hv : Vars 0 s H)
-    (hw : ∀ t < 64, WOk 1 M s t) :
-    ∀ n ≤ 64, WP isa (rounds2 n) s fun s' => Vars n s' (Spec.Sha256.rounds H M n) ∧ Keeps s s' := by
+/-- The rounds of an iteration of the second block. -/
+theorem rounds2_ok (N : Nat) (H : HashValue) (M : Block) (s : State) (hv : Vars 0 s (Spec.Sha256.rounds H M N))
+    (hw : ∀ t < 8, WOk (idx .rcx (4 * t)) (K (N + t) + W M (N + t)) s) :
+    ∀ n ≤ 8, WP isa (rounds2 n) s fun s' => Vars n s' (Spec.Sha256.rounds H M (N + n)) ∧ Keeps s s' := by
   intro n hn
   induction n with
   | zero => exact WP.block_nil ⟨hv, Keeps.refl s⟩
   | succ n ih =>
     refine WP.seq (WP.mono (ih (by omega_using [hn])) fun s₁ ⟨hv₁, hk₁⟩ => ?_)
-    exact WP.mono (round_step 1 n H M s₁ hv₁ ((hw n (by omega_using [hn])).keeps hk₁)) fun s₂ ⟨hv₂, hk₂⟩ =>
+    exact WP.mono (round_step _ N n H M s₁ hv₁ ((hw n (by omega_using [hn])).keeps (fixed_idx _) hk₁)) fun s₂ ⟨hv₂, hk₂⟩ =>
       ⟨hv₂, hk₁.trans hk₂⟩
+
+theorem vars16 {s : State} {v : HashValue} : Vars 16 s v ↔ Vars 0 s v := Iff.rfl
+theorem vars8_0 {s : State} {v : HashValue} : Vars 8 s v ↔ Vars 0 s v := Iff.rfl
+
+theorem var_ne (t k : Nat) : var t k ≠ .r15 ∧ var t k ≠ .rsi ∧ carry t ≠ .r15 ∧ carry t ≠ .rsi := by
+  have key : ∀ c < 8, work.getD c .rax ≠ .r15 ∧ work.getD c .rax ≠ .rsi := by decide
+  obtain ⟨h₁, h₂⟩ := key ((k + 8 - t % 8) % 8) (Nat.mod_lt _ (by decide))
+  refine ⟨h₁, h₂, ?_⟩
+  simp only [carry]; split <;> decide
+
+/-- The working variables are neither in `r15` nor in `rsi`. -/
+theorem Vars.of_gpr {t : Nat} {s s' : State} {v : HashValue} (h : Vars t s v)
+    (hg : ∀ r, r ≠ .r15 → r ≠ .rsi → s'.gpr r = s.gpr r) : Vars t s' v := by
+  have e := fun k => hg _ (var_ne t k).1 (var_ne t k).2.1
+  have ec := hg _ (var_ne t 0).2.2.1 (var_ne t 0).2.2.2
+  simp only [Vars, e, ec]; exact h
+
+/-! ## The schedule woven into the rounds
+
+A schedule step writes only vector registers; the four rounds it is woven into
+write only general-purpose registers and the flags, which it does not read. So
+the woven code runs as the one and then the other (`Interleave.WP.weave`). -/
+
+/-- The footprints of the first block's code, memory at `[rcx + disp]`. -/
+abbrev fps : VG.Interleave.Footprints isa := VG.X86_64.Interleave.footprints .rcx none 1
+
+theorem group_check : ∀ i < 4,
+    ((fps.blockFp (schedule (i + 4))).bind fun A =>
+      (fps.blockFp (rounds4 i)).map fun B => fps.indep A B) = some true := by
+  decide +kernel
+
+theorem group_indeps {i : Nat} (hi : i < 4) :
+    VG.Interleave.Indeps isa fps.Inv (schedule (i + 4)) (rounds4 i) :=
+  fps.indeps_of_check (group_check i hi)
 
 end VG.Proof.Sha256.X86_64.Avx2
