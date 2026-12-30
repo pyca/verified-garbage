@@ -21,7 +21,7 @@ the arrays := 0). The halving and the comparison run over words for an even
 namespace VG.Proof.Rsa.PPC64LE.Keys
 
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa.PPC64LE.Loops
-open VG.Impl.Rsa.PPC64LE.Keys (ptr half callK eqFn eqBit eqS zeroArrays halfBody eqBody halfWBody eqWBody countLoop)
+open VG.Impl.Rsa.PPC64LE.Keys (ptr ptrOf halfFn half callK eqFn eqBit eqS zeroArrays halfBody eqBody halfWBody eqWBody countLoop)
 open VG.Proof.Rsa.KeyWorkspace (arr S num slot)
 
 theorem shl2_ofNat (w : Nat) : BitVec.ofNat 64 w <<< 2 = BitVec.ofNat 64 (4 * w) := by
@@ -29,20 +29,20 @@ theorem shl2_ofNat (w : Nat) : BitVec.ofNat 64 w <<< 2 = BitVec.ofNat 64 (4 * w)
   rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
   omega_arith
 
-/-- `half j`: `[j] := ([j] + c 2^(32 w)) / 2`, for `c` 0 or 1 in `r9`. -/
-theorem half_ok {s : State} {B : Addr} {Z w N j : Nat} (h : Ws s B Z w N)
-    (hj : j < N) (hN : N ≤ 256) (bit : (s.gpr .r9).toNat ≤ 1) :
-    WP isa (half j) s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w [j] [] s.mem t.mem ∧
+/-- `vg_rsa_key_half`, the code `half` calls. -/
+theorem halfFn_ok {s : State} {B : Addr} {Z w N j : Nat} (h : Ws s B Z w N)
+    (hj : j < N) (h5 : s.gpr .r5 = BitVec.ofNat 64 j) (bit : (s.gpr .r9).toNat ≤ 1) :
+    WP isa halfFn s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w [j] [] s.mem t.mem ∧
       num t.mem B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r9).toNat) / 2 ∧
-      Keep opRegs s t := by
+      Keep subFnRegs s t := by
   have fit := h.arr_fit hj
   have nw := h.nowrap
   have hS : S w = 4 * (w + 2) := rfl
   have := h.wpos
   have := h.wle
-  rw [half, WP.seq_iff]
-  refine ptr_ok h (by decide) (by decide) (by decide) (show j < 2 ^ 15 by omega_arith) ?_
-  have k₀ : Keep opRegs s (s.write .r5 (off B (arr w j))) := (Keep.write _ _ _).mono
+  rw [halfFn, WP.seq_iff]
+  refine ptrOf_ok h (by decide) (by decide) h5 ?_
+  have k₀ : Keep subFnRegs s (s.write .r5 (off B (arr w j))) := (Keep.write _ _ _).mono
   have hb : WP isa (.block [.lsl .r6 .r29 2, .add .r6 .r5 .r6, .store .w .r9 .r6 0])
       (s.write .r5 (off B (arr w j))) fun u =>
         (u.gpr .r5 = off B (arr w j) ∧
@@ -52,7 +52,7 @@ theorem half_ok {s : State} {B : Addr} {Z w N j : Nat} (h : Ws s B Z w N)
     prun [h.r29, shl2_ofNat, BitVec.add_zero,
       h.scr.st (show arr w j + 4 * w + 4 ≤ Z by omega_arith)]
   refine WP.mono hb fun u ⟨⟨u5, mu⟩, ku⟩ => ?_
-  have k₁ : Keep opRegs s u := k₀.trans' ku.mono
+  have k₁ : Keep subFnRegs s u := k₀.trans' ku.mono
   have hu : Ws u B Z w N := h.of_keep k₁
   have o := writeW32_outside s.mem B (d := arr w j + 4 * w) ((s.gpr .r9).setWidth 32) (by omega_arith)
   have lo : val32 u.mem B (arr w j) w = num s.mem B w j := by
@@ -62,11 +62,11 @@ theorem half_ok {s : State} {B : Addr} {Z w N j : Nat} (h : Ws s B Z w N)
   have k1 : KeyWorkspace.Keep B w [j] [] s.mem u.mem := by
     rw [mu]; exact KeyWorkspace.Keep.of_arr (d := 4 * w) o (by omega_arith) (by simp)
   have b0 : w32 u.mem B (arr w j) % 2 < 2 := Nat.mod_lt _ (by decide)
-  have post : ∀ t : State, Outside B (arr w j) (4 * w) u.mem t.mem → Ws t B Z w N → Keep opRegs u t →
+  have post : ∀ t : State, Outside B (arr w j) (4 * w) u.mem t.mem → Ws t B Z w N → Keep subFnRegs u t →
       2 * num t.mem B w j + w32 u.mem B (arr w j) % 2 =
         num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r9).toNat →
       Ws t B Z w N ∧ KeyWorkspace.Keep B w [j] [] s.mem t.mem ∧
-        num t.mem B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r9).toNat) / 2 ∧ Keep opRegs s t :=
+        num t.mem B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r9).toNat) / 2 ∧ Keep subFnRegs s t :=
     fun t out ht kt v => by
       refine ⟨ht, k1.trans (KeyWorkspace.Keep.of_arr (d := 0) (by simpa using out) (by omega_arith) (by simp)), ?_,
         k₁.trans' kt⟩
@@ -86,7 +86,7 @@ theorem half_ok {s : State} {B : Addr} {Z w N j : Nat} (h : Ws s B Z w N)
     rw [e1, show 8 * (w / 2) = 4 * w by omega_arith, show 64 * (w / 2) = 32 * w by omega_arith, top,
       Nat.mod_eq_of_lt (show (s.gpr .r9).toNat < 2 by omega_arith)] at eq
     refine post t (by simpa only [show 8 * (w / 2) = 4 * w by omega_arith] using out) (hx.of_keep kt)
-      (Keep.mono (rs' := opRegs) ((kv.trans kx).trans kt) (by decide)) ?_
+      (Keep.mono (rs' := subFnRegs) ((kv.trans kx).trans kt) (by decide)) ?_
     rw [num_words _ _ hev]; exact eq
   · have hv := hu.of_keep kv
     rw [WP.seq_iff]
@@ -97,7 +97,26 @@ theorem half_ok {s : State} {B : Addr} {Z w N j : Nat} (h : Ws s B Z w N)
     refine WP.mono (halfLoop_ok hx.scr x5 x8 (by omega_arith) (by omega_arith) (by omega_arith)) fun t ⟨eq, out, kt⟩ => ?_
     rw [xm, mv] at eq out
     rw [lo, top, Nat.mod_eq_of_lt (show (s.gpr .r9).toNat < 2 by omega_arith)] at eq
-    exact post t out (hx.of_keep kt) (Keep.mono (rs' := opRegs) ((kv.trans kx).trans kt) (by decide)) eq
+    exact post t out (hx.of_keep kt) (Keep.mono (rs' := subFnRegs) ((kv.trans kx).trans kt) (by decide)) eq
+
+/-- `half j`: `[j] := ([j] + c 2^(32 w)) / 2`, for `c` 0 or 1 in `r9`. -/
+theorem half_ok {s : State} {B : Addr} {Z w N j : Nat} (h : Ws s B Z w N)
+    (hj : j < N) (hN : N ≤ 256) (bit : (s.gpr .r9).toNat ≤ 1) :
+    WP isa (half j) s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w [j] [] s.mem t.mem ∧
+      num t.mem B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r9).toNat) / 2 ∧
+      Keep subRegs s t := by
+  rw [half]
+  refine WP.mono (callR_ok h (P := fun u => u.gpr .r5 = BitVec.ofNat 64 j ∧ u.gpr .r9 = s.gpr .r9)
+    (R := fun m _ => KeyWorkspace.Keep B w [j] [] s.mem m ∧
+      num m B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r9).toNat) / 2) ?_ fun u hu ⟨u5, u9⟩ um => ?_)
+    fun t ⟨ht, ⟨k, v⟩, kt⟩ => ⟨ht, k, v, kt⟩
+  · refine WP.keep _ ?_ (by rfl)
+    prun [exec_mflr, exec_li (imm := j) (show j < 2 ^ 15 by omega_using [hj, hN]),
+      exec_addi (n := .r11) (imm := 0) (by decide) (by decide), BitVec.add_zero]
+  · refine WP.mono (halfFn_ok (hu.callEntry) hj ((State.callEntry_gpr _ (by decide)).trans u5)
+      (by rw [State.callEntry_gpr _ (by decide), u9]; exact bit)) fun t ⟨_, k, v, kt⟩ => ⟨⟨?_, ?_⟩, kt⟩
+    · rw [State.callEntry_mem, um] at k; exact k
+    · rw [State.callEntry_mem, um, State.callEntry_gpr _ (by decide), u9] at v; exact v
 
 /-- The normalization of the comparison's accumulator to a bit: `r | -r` has its
 sign bit set exactly when `r` is not zero. -/

@@ -22,9 +22,11 @@ mask) and `r0`, `r3` (temporaries), all volatile:
 
 * `sub3 o a b`: `[o] := [a] - [b]` modulo `2^(32 w)`, the borrow in `r9`,
   by a call of one function, `vg_rsa_key_sub`, which also changes `r10` and `r12`.
-* `sel o a b sl`: `[o] := [b]` if the slot `sl` holds 1, `[a]` if it holds 0.
+* `sel o a b sl`: `[o] := [b]` if the slot `sl` holds 1, `[a]` if it holds 0,
+  by a call of `vg_rsa_key_sel`, which changes the same registers.
 * `copy o a`: `[o] := [a]`, by a call of `vg_rsa_key_copy`.
-* `half j`: `[j] := ([j] + r9 · 2^(32 w)) / 2`, for `r9` 0 or 1.
+* `half j`: `[j] := ([j] + r9 · 2^(32 w)) / 2`, for `r9` 0 or 1, by a call
+  of `vg_rsa_key_half`, likewise.
 * `eqS d a b`: the slot `d` := 1 if `[a] = [b]`, 0 otherwise, by a call of
   `vg_rsa_key_eq`.
 -/
@@ -99,30 +101,37 @@ def subFn : Prog isa :=
         (.seq (countLoop .r8 subWBodyK) (.block [.li .r9 0, .adde .r9 .r9 .r9, .li .r0 1, .logic .xor .r9 .r9 .r0])))
       (.seq (.block [.addi .r8 .r29 0, .li .r9 0]) (countLoop .r8 subBodyK)))
 
-/-- `[o] := [a] - [b]`, the borrow out in `r9`, by a call of
-`vg_rsa_key_sub`: the link register kept in `r10` around it, and `r11`
-(which a call may change) in `r3`. -/
-def sub3 (o a b : Nat) : Prog isa :=
-  seqs [.block [.mflr .r10, .li .r5 o, .li .r6 a, .li .r7 b, .addi .r3 .r11 0],
-    .call "vg_rsa_key_sub" subFn, .block [.mtlr .r10, .addi .r11 .r3 0]]
+/-- A call of the function `fn` with its arguments set by `args`: the link
+register kept in `r10` around it, and `r11` (which a call may change) in `r3`. -/
+def callR (args : List Instr) (name : String) (fn : Prog isa) : Prog isa :=
+  seqs [.block ([.mflr .r10] ++ args ++ [.addi .r3 .r11 0]), .call name fn, .block [.mtlr .r10, .addi .r11 .r3 0]]
 
-/-- One digit of `mask ? [b] : [a]`, the mask in `r9`, to `[o]`. -/
-def selBody : List Instr :=
-  [.load .w .r0 .r6 0, .load .w .r3 .r7 0, .logic .xor .r3 .r3 .r0, .logic .and .r3 .r3 .r9,
-    .logic .xor .r3 .r3 .r0, .store .w .r3 .r5 0, .addi .r5 .r5 4, .addi .r6 .r6 4,
+/-- `[o] := [a] - [b]`, the borrow out in `r9`, by a call of `vg_rsa_key_sub`. -/
+def sub3 (o a b : Nat) : Prog isa := callR [.li .r5 o, .li .r6 a, .li .r7 b] "vg_rsa_key_sub" subFn
+
+/-- One digit of `mask ? [b] : [a]`, the mask in `r9`, to `[o]`, through `x`. -/
+def selBody (x : Reg := .r3) : List Instr :=
+  [.load .w .r0 .r6 0, .load .w x .r7 0, .logic .xor x x .r0, .logic .and x x .r9,
+    .logic .xor x x .r0, .store .w x .r5 0, .addi .r5 .r5 4, .addi .r6 .r6 4,
     .addi .r7 .r7 4]
 
-/-- One word of `mask ? [b] : [a]`, the mask in `r9`, to `[o]`. -/
-def selWBody : List Instr :=
-  [.load .d .r0 .r6 0, .load .d .r3 .r7 0, .logic .xor .r3 .r3 .r0, .logic .and .r3 .r3 .r9,
-    .logic .xor .r3 .r3 .r0, .store .d .r3 .r5 0, .addi .r5 .r5 8, .addi .r6 .r6 8,
+/-- One word of `mask ? [b] : [a]`, the mask in `r9`, to `[o]`, through `x`. -/
+def selWBody (x : Reg := .r3) : List Instr :=
+  [.load .d .r0 .r6 0, .load .d x .r7 0, .logic .xor x x .r0, .logic .and x x .r9,
+    .logic .xor x x .r0, .store .d x .r5 0, .addi .r5 .r5 8, .addi .r6 .r6 8,
     .addi .r7 .r7 8]
+
+/-- `vg_rsa_key_sel`: `[r5] := [r7]` if `r9` is 1, `[r6]` if it is 0, for the
+indices of three arrays in `r5`–`r7`. -/
+def selFn : Prog isa :=
+  .seq (.block (ptrOf .r5 ++ ptrOf .r6 ++ ptrOf .r7))
+    (.seq (.block [.li .r0 0, .sub .r9 .r0 .r9])
+      (evenW (.seq (.block [.lsr .d .r8 .r29 1]) (countLoop .r8 (selWBody .r12)))
+        (.seq (.block [.addi .r8 .r29 0]) (countLoop .r8 (selBody .r12)))))
 
 /-- `[o] := [b]` if the slot `sl` holds 1, else `[a]`. -/
 def sel (o a b sl : Nat) : Prog isa :=
-  .seq (.block (ptr .r5 o ++ ptr .r6 a ++ ptr .r7 b ++ [.load .w .r9 .r31 sl, .li .r0 0, .sub .r9 .r0 .r9]))
-    (evenW (.seq (.block [.lsr .d .r8 .r29 1]) (countLoop .r8 selWBody))
-      (.seq (.block [.addi .r8 .r29 0]) (countLoop .r8 selBody)))
+  callR [.li .r5 o, .li .r6 a, .li .r7 b, .load .w .r9 .r31 sl] "vg_rsa_key_sel" selFn
 
 /-- One digit of `[a]` to `[o]`. -/
 def copyBody : List Instr :=
@@ -152,20 +161,24 @@ def copy (o a : Nat) : Prog isa := callK .r7 .r5 .r6 o a "vg_rsa_key_copy" copyF
 /-- One digit of the halving: the digit at `r5` := its upper 31 bits and the
 low bit of the next digit. -/
 def halfBody : List Instr :=
-  [.load .w .r0 .r5 0, .load .w .r3 .r5 4, .lsl .r3 .r3 31, .lsr .d .r0 .r0 1,
-    .logic .or .r0 .r0 .r3, .store .w .r0 .r5 0, .addi .r5 .r5 4]
+  [.load .w .r0 .r5 0, .load .w .r12 .r5 4, .lsl .r12 .r12 31, .lsr .d .r0 .r0 1,
+    .logic .or .r0 .r0 .r12, .store .w .r0 .r5 0, .addi .r5 .r5 4]
 
 /-- One word of the halving: the word at `r5` := its upper 63 bits and the
 low bit of the next digit. -/
 def halfWBody : List Instr :=
-  [.load .d .r0 .r5 0, .load .w .r3 .r5 8, .lsl .r3 .r3 63, .lsr .d .r0 .r0 1,
-    .logic .or .r0 .r0 .r3, .store .d .r0 .r5 0, .addi .r5 .r5 8]
+  [.load .d .r0 .r5 0, .load .w .r12 .r5 8, .lsl .r12 .r12 63, .lsr .d .r0 .r0 1,
+    .logic .or .r0 .r0 .r12, .store .d .r0 .r5 0, .addi .r5 .r5 8]
 
-/-- `[j] := ([j] + r9 · 2^(32 w)) / 2`: `r9` stored as digit `w`, then the shift. -/
-def half (j : Nat) : Prog isa :=
-  .seq (.block (ptr .r5 j ++ [.lsl .r6 .r29 2, .add .r6 .r5 .r6, .store .w .r9 .r6 0]))
+/-- `vg_rsa_key_half`: `[r5] := ([r5] + r9 · 2^(32 w)) / 2` for the index of
+an array in `r5`: `r9` stored as digit `w`, then the shift. -/
+def halfFn : Prog isa :=
+  .seq (.block (ptrOf .r5 ++ [.lsl .r6 .r29 2, .add .r6 .r5 .r6, .store .w .r9 .r6 0]))
     (evenW (.seq (.block [.lsr .d .r8 .r29 1]) (countLoop .r8 halfWBody))
       (.seq (.block [.addi .r8 .r29 0]) (countLoop .r8 halfBody)))
+
+/-- `[j] := ([j] + r9 · 2^(32 w)) / 2`. -/
+def half (j : Nat) : Prog isa := callR [.li .r5 j] "vg_rsa_key_half" halfFn
 
 /-- The slot `sl` := the low bit of `[j]`. -/
 def bitOf (sl j : Nat) : List Instr :=

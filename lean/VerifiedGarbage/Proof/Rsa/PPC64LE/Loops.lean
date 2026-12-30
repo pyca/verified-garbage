@@ -41,8 +41,11 @@ abbrev copyRegs : List Reg := [.r0, .r5, .r6, .r8]
 /-- The registers the comparison changes. -/
 abbrev eqRegs : List Reg := [.r0, .r6, .r7, .r8, .r11, .r12]
 
+/-- The registers the halving changes. -/
+abbrev halfRegs : List Reg := [.r0, .r5, .r8, .r12]
+
 /-- The registers the selection changes: it keeps the mask. -/
-abbrev selRegs : List Reg := [.r0, .r3, .r5, .r6, .r7, .r8]
+abbrev selRegs (x : Reg := .r3) : List Reg := [.r0, x, .r5, .r6, .r7, .r8]
 
 /-- Array `a` (at `dA`) is read after `o` (at `dO`) is written up to the
 same digit: it is `o` or after it, or apart from it. -/
@@ -166,39 +169,40 @@ theorem subLoopK_ok {s : State} {B : Addr} {Z dO dA dB n : Nat} (hs : Scr s B Z)
     grind
 
 /-- `[o] := b ? [b] : [a]` over `n` digits (`countLoop .r8 selBody`), the
-mask of `b` in `r9`. -/
-theorem selLoop_ok {s : State} {B : Addr} {Z dO dA dB n : Nat} (hs : Scr s B Z) {b : Bool}
+mask of `b` in `r9`, through `x`. -/
+theorem selLoop_ok {s : State} {B : Addr} {Z dO dA dB n : Nat} (hs : Scr s B Z) {b : Bool} {x : Reg}
     (h5 : s.gpr .r5 = off B dO) (h6 : s.gpr .r6 = off B dA) (h7 : s.gpr .r7 = off B dB)
     (h8 : s.gpr .r8 = BitVec.ofNat 64 n)
     (h9 : s.gpr .r9 = BitVec.ofNat 64 0 - BitVec.ofNat 64 (if b then 1 else 0)) (hn : 1 ≤ n)
     (hn' : n < 2 ^ 32) (hO : dO + 4 * n ≤ Z) (hA : dA + 4 * n ≤ Z) (hB : dB + 4 * n ≤ Z)
-    (aA : Ahead dO dA n) (aB : Ahead dO dB n) :
-    WP isa (countLoop .r8 selBody) s fun t =>
+    (aA : Ahead dO dA n) (aB : Ahead dO dB n) (hx : x = .r3 ∨ x = .r12 := by decide) :
+    WP isa (countLoop .r8 (selBody x)) s fun t =>
       val32 t.mem B dO n = (if b then val32 s.mem B dB n else val32 s.mem B dA n) ∧
-      Outside B dO (4 * n) s.mem t.mem ∧ Keep selRegs s t := by
+      Outside B dO (4 * n) s.mem t.mem ∧ Keep selRegs x s t := by
   have hnw := hs.nowrap
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .r5 = off B (dO + 4 * i) ∧ t.gpr .r6 = off B (dA + 4 * i) ∧ t.gpr .r7 = off B (dB + 4 * i) ∧
       Outside B dO (4 * i) s.mem t.mem ∧
       val32 t.mem B dO i = (if b then val32 s.mem B dB i else val32 s.mem B dA i) ∧
-      Keep selRegs s t
-  refine WP.mono (wp_countdown (body := .block (selBody ++ ([.subi .r8 .r8 1] : List Instr)))
+      Keep selRegs x s t
+  refine WP.mono (wp_countdown (body := .block (selBody x ++ ([.subi .r8 .r8 1] : List Instr)))
     (cnt := .r8) (N := n) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j5, j6, j7, jout, jeq, jk⟩ hc => ?_)
     ⟨by rw [h5]; rfl, by rw [h6]; rfl, by rw [h7]; rfl, Outside.refl _ _ _ _,
       by simp only [val32]; split <;> rfl, Keep.refl _ _⟩ h8)
     fun t ⟨_, _, _, jout, jeq, jk⟩ => ⟨jeq, jout, jk⟩
-  have r9 : t.gpr .r9 = s.gpr .r9 := jk.gpr _ (by decide)
-  have hst : WP isa (.block (selBody ++ ([.subi .r8 .r8 1] : List Instr))) t fun t' =>
+  have r9 : t.gpr .r9 = s.gpr .r9 := jk.gpr _ (by rcases hx with rfl | rfl <;> decide)
+  have hst : WP isa (.block (selBody x ++ ([.subi .r8 .r8 1] : List Instr))) t fun t' =>
       (t'.gpr .r5 = off B (dO + 4 * i + 4) ∧ t'.gpr .r6 = off B (dA + 4 * i + 4) ∧
         t'.gpr .r7 = off B (dB + 4 * i + 4) ∧ t'.gpr .r8 = t.gpr .r8 - BitVec.ofNat 64 1 ∧
         t'.mem = t.mem.writeW (off B (dO + 4 * i))
           (if b then t.mem.readW (off B (dB + 4 * i)) 32 else t.mem.readW (off B (dA + 4 * i)) 32)) ∧
-      Keep selRegs t t' := by
-    refine WP.keep _ ?_ (by decide)
-    prun [selBody, j5, j6, j7, r9, h9, (hs.congr jk.wr).ld (show dA + 4 * i + 4 ≤ Z by omega_arith),
+      Keep selRegs x t t' := by
+    rcases hx with rfl | rfl <;>
+    (refine WP.keep _ ?_ (by decide)
+     prun [selBody, j5, j6, j7, r9, h9, (hs.congr jk.wr).ld (show dA + 4 * i + 4 ≤ Z by omega_arith),
       (hs.congr jk.wr).ld (show dB + 4 * i + 4 ≤ Z by omega_arith),
-      (hs.congr jk.wr).st (show dO + 4 * i + 4 ≤ Z by omega_arith), select_arith]
+      (hs.congr jk.wr).st (show dO + 4 * i + 4 ≤ Z by omega_arith), select_arith])
   refine WP.mono hst fun t' ⟨⟨l5, l6, l7, l8, lm⟩, lk⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, jk.trans' lk⟩, l8⟩
   · rw [l5, show dO + 4 * i + 4 = dO + 4 * (i + 1) by omega_arith]
   · rw [l6, show dA + 4 * i + 4 = dA + 4 * (i + 1) by omega_arith]

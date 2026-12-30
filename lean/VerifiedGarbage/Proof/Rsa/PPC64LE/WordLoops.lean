@@ -178,40 +178,41 @@ theorem selectW_arith (x y : BitVec 64) (b : Bool) :
       BitVec.and_allOnes, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
 
 /-- `[o] := b ? [b] : [a]` over `m` words (`countLoop .r8 selWBody`), the
-mask of `b` in `r9`. -/
-theorem selWLoop_ok {s : State} {B : Addr} {Z dO dA dB m : Nat} (hs : Scr s B Z) {b : Bool}
+mask of `b` in `r9`, through `x`. -/
+theorem selWLoop_ok {s : State} {B : Addr} {Z dO dA dB m : Nat} (hs : Scr s B Z) {b : Bool} {x : Reg}
     (h5 : s.gpr .r5 = off B dO) (h6 : s.gpr .r6 = off B dA) (h7 : s.gpr .r7 = off B dB)
     (h8 : s.gpr .r8 = BitVec.ofNat 64 m)
     (h9 : s.gpr .r9 = BitVec.ofNat 64 0 - BitVec.ofNat 64 (if b then 1 else 0)) (hm : 1 ≤ m)
     (hm' : m < 2 ^ 32) (hO : dO + 8 * m ≤ Z) (hA : dA + 8 * m ≤ Z) (hB : dB + 8 * m ≤ Z)
-    (aA : AheadW dO dA m) (aB : AheadW dO dB m) :
-    WP isa (countLoop .r8 selWBody) s fun t =>
+    (aA : AheadW dO dA m) (aB : AheadW dO dB m) (hx : x = .r3 ∨ x = .r12 := by decide) :
+    WP isa (countLoop .r8 (selWBody x)) s fun t =>
       wordsVal t.mem B dO m = (if b then wordsVal s.mem B dB m else wordsVal s.mem B dA m) ∧
-      Outside B dO (8 * m) s.mem t.mem ∧ Keep selRegs s t ∧
+      Outside B dO (8 * m) s.mem t.mem ∧ Keep selRegs x s t ∧
       t.gpr .r5 = off B (dO + 8 * m) ∧ t.gpr .r6 = off B (dA + 8 * m) ∧ t.gpr .r7 = off B (dB + 8 * m) := by
   have hnw := hs.nowrap
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .r5 = off B (dO + 8 * i) ∧ t.gpr .r6 = off B (dA + 8 * i) ∧ t.gpr .r7 = off B (dB + 8 * i) ∧
       Outside B dO (8 * i) s.mem t.mem ∧
       wordsVal t.mem B dO i = (if b then wordsVal s.mem B dB i else wordsVal s.mem B dA i) ∧
-      Keep selRegs s t
-  refine WP.mono (wp_countdown (body := .block (selWBody ++ ([.subi .r8 .r8 1] : List Instr)))
+      Keep selRegs x s t
+  refine WP.mono (wp_countdown (body := .block (selWBody x ++ ([.subi .r8 .r8 1] : List Instr)))
     (cnt := .r8) (N := m) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j5, j6, j7, jout, jeq, jk⟩ hc => ?_)
     ⟨by rw [h5]; rfl, by rw [h6]; rfl, by rw [h7]; rfl, Outside.refl _ _ _ _,
       by simp only [wordsVal]; split <;> rfl, Keep.refl _ _⟩ h8)
     fun t ⟨j5, j6, j7, jout, jeq, jk⟩ => ⟨jeq, jout, jk, j5, j6, j7⟩
-  have r9 : t.gpr .r9 = s.gpr .r9 := jk.gpr _ (by decide)
-  have hst : WP isa (.block (selWBody ++ ([.subi .r8 .r8 1] : List Instr))) t fun t' =>
+  have r9 : t.gpr .r9 = s.gpr .r9 := jk.gpr _ (by rcases hx with rfl | rfl <;> decide)
+  have hst : WP isa (.block (selWBody x ++ ([.subi .r8 .r8 1] : List Instr))) t fun t' =>
       (t'.gpr .r5 = off B (dO + 8 * i + 8) ∧ t'.gpr .r6 = off B (dA + 8 * i + 8) ∧
         t'.gpr .r7 = off B (dB + 8 * i + 8) ∧ t'.gpr .r8 = t.gpr .r8 - BitVec.ofNat 64 1 ∧
         t'.mem = t.mem.writeW (off B (dO + 8 * i))
           (if b then word t.mem B (dB + 8 * i) else word t.mem B (dA + 8 * i))) ∧
-      Keep selRegs t t' := by
-    refine WP.keep _ ?_ (by decide)
-    prun [selWBody, j5, j6, j7, r9, h9, (hs.congr jk.wr).ld (show dA + 8 * i + 8 ≤ Z by omega_arith),
+      Keep selRegs x t t' := by
+    rcases hx with rfl | rfl <;>
+    (refine WP.keep _ ?_ (by decide)
+     prun [selWBody, j5, j6, j7, r9, h9, (hs.congr jk.wr).ld (show dA + 8 * i + 8 ≤ Z by omega_arith),
       (hs.congr jk.wr).ld (show dB + 8 * i + 8 ≤ Z by omega_arith),
-      (hs.congr jk.wr).st (show dO + 8 * i + 8 ≤ Z by omega_arith), selectW_arith]
+      (hs.congr jk.wr).st (show dO + 8 * i + 8 ≤ Z by omega_arith), selectW_arith])
   refine WP.mono hst fun t' ⟨⟨l5, l6, l7, l8, lm⟩, lk⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, jk.trans' lk⟩, l8⟩
   · rw [l5, show dO + 8 * i + 8 = dO + 8 * (i + 1) by omega_arith]
   · rw [l6, show dA + 8 * i + 8 = dA + 8 * (i + 1) by omega_arith]
@@ -315,13 +316,13 @@ theorem halfWLoop_ok {s : State} {B : Addr} {Z dO m : Nat} (hs : Scr s B Z)
     WP isa (countLoop .r8 halfWBody) s fun t =>
       2 * wordsVal t.mem B dO m + w32 s.mem B dO % 2 =
         wordsVal s.mem B dO m + 2 ^ (64 * m) * (w32 s.mem B (dO + 8 * m) % 2) ∧
-      Outside B dO (8 * m) s.mem t.mem ∧ Keep loopRegs s t := by
+      Outside B dO (8 * m) s.mem t.mem ∧ Keep halfRegs s t := by
   have hnw := hs.nowrap
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .r5 = off B (dO + 8 * i) ∧ Outside B dO (8 * i) s.mem t.mem ∧
       2 * wordsVal t.mem B dO i + w32 s.mem B dO % 2 =
         wordsVal s.mem B dO i + 2 ^ (64 * i) * (w32 s.mem B (dO + 8 * i) % 2) ∧
-      Keep loopRegs s t
+      Keep halfRegs s t
   refine WP.mono (wp_countdown (body := .block (halfWBody ++ ([.subi .r8 .r8 1] : List Instr)))
     (cnt := .r8) (N := m) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j5, jout, jeq, jk⟩ hc => ?_)
@@ -331,7 +332,7 @@ theorem halfWLoop_ok {s : State} {B : Addr} {Z dO m : Nat} (hs : Scr s B Z)
       (t'.gpr .r5 = off B (dO + 8 * i + 8) ∧ t'.gpr .r8 = t.gpr .r8 - BitVec.ofNat 64 1 ∧
         t'.mem = t.mem.writeW (off B (dO + 8 * i))
           ((word t.mem B (dO + 8 * i) >>> 1) ||| ((t.mem.readW (off B (dO + 8 * i + 8)) 32).setWidth 64 <<< 63))) ∧
-      Keep loopRegs t t' := by
+      Keep halfRegs t t' := by
     refine WP.keep _ ?_ (by decide)
     prun [halfWBody, j5, (hs.congr jk.wr).ld (show dO + 8 * i + 8 ≤ Z by omega_arith),
       (hs.congr jk.wr).ld (show dO + 8 * i + 8 + 4 ≤ Z by omega_arith),
@@ -372,12 +373,12 @@ theorem shlWLoop_ok {s : State} {B : Addr} {Z dO m : Nat} (hs : Scr s B Z)
     WP isa (countLoop .r8 Div.shlWBody) s fun t =>
       (t.gpr .r9).toNat ≤ 1 ∧
       wordsVal t.mem B dO m + 2 ^ (64 * m) * (t.gpr .r9).toNat = 2 * wordsVal s.mem B dO m + (s.gpr .r9).toNat ∧
-      Outside B dO (8 * m) s.mem t.mem ∧ Keep loopRegs s t ∧ t.gpr .r5 = off B (dO + 8 * m) := by
+      Outside B dO (8 * m) s.mem t.mem ∧ Keep halfRegs s t ∧ t.gpr .r5 = off B (dO + 8 * m) := by
   have hnw := hs.nowrap
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .r5 = off B (dO + 8 * i) ∧ (t.gpr .r9).toNat ≤ 1 ∧ Outside B dO (8 * i) s.mem t.mem ∧
       wordsVal t.mem B dO i + 2 ^ (64 * i) * (t.gpr .r9).toNat = 2 * wordsVal s.mem B dO i + (s.gpr .r9).toNat ∧
-      Keep loopRegs s t
+      Keep halfRegs s t
   refine WP.mono (wp_countdown (body := .block (Div.shlWBody ++ ([.subi .r8 .r8 1] : List Instr)))
     (cnt := .r8) (N := m) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j5, j9, jout, jeq, jk⟩ hc => ?_)
@@ -387,7 +388,7 @@ theorem shlWLoop_ok {s : State} {B : Addr} {Z dO m : Nat} (hs : Scr s B Z)
       (t'.gpr .r5 = off B (dO + 8 * i + 8) ∧ t'.gpr .r8 = t.gpr .r8 - BitVec.ofNat 64 1 ∧
         t'.gpr .r9 = word t.mem B (dO + 8 * i) >>> 63 ∧
         t'.mem = t.mem.writeW (off B (dO + 8 * i)) ((word t.mem B (dO + 8 * i) <<< 1) ||| t.gpr .r9)) ∧
-      Keep loopRegs t t' := by
+      Keep halfRegs t t' := by
     refine WP.keep _ ?_ (by decide)
     prun [Div.shlWBody, j5, (hs.congr jk.wr).ld (show dO + 8 * i + 8 ≤ Z by omega_arith),
       (hs.congr jk.wr).st (show dO + 8 * i + 8 ≤ Z by omega_arith)]
