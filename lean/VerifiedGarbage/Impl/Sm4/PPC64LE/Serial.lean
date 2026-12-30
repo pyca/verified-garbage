@@ -29,7 +29,7 @@ buffer (`[u64; 54]`).
 
 namespace VG.Impl.Sm4.PPC64LE.Serial
 
-open VG.PPC64LE
+open VG.PPC64LE VG.Impl.VBlocks.PPC64LE
 open VG.Impl.Modes.PPC64LE (mov sb)
 
 /-- The block's words, and the rounds left, by fours. -/
@@ -45,7 +45,7 @@ def rounds : List Instr := (List.range 4).flatMap round ++ [.subi .r11 .r11 1]
 
 /-- `r3` back by the rounds' 32 strides, and the block. -/
 def tail : List Instr :=
-  [.lsl .r10 .r9 5, .sub .r3 .r3 .r10] ++ turnGroup 0 ++ storeBlock sb (8 * tailSlot) 0
+  [.lsl .r10 .r9 5, .sub .r3 .r3 .r10] ++ turnGroup (3 - ·) 0 ++ storeBlock sb (8 * tailSlot) 0
 
 /-- The code of the single-block core, the stride in `r9`, which keeps the
 link register. -/

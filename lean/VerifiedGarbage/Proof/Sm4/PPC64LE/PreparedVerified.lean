@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
 import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Sm4.PPC64LE.Lit
@@ -35,6 +36,8 @@ words.
 @[expose] public section
 
 namespace VG.Proof.Sm4.PPC64LE
+
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
 
 open VG VG.PPC64LE VG.PPC64LE.Bytes VG.PPC64LE.RegUpd VG.Impl.Sm4.PPC64LE
 open VG.Proof.Sm4 (specDirPPC64LE)
@@ -305,7 +308,7 @@ theorem loadGroups_run (s : State) (h : Ctls s.readX) (hl : Regs .enc s.readX) {
     have cb : ∀ x ∈ consts, b.readX x = a.readX x := fun x hx => sb.vec x fun hm =>
       (List.mem_append.mp hm).elim (fun h => (xs_ne (by decide) (gregs_mem n (by omega) x h)).2.1 hx)
         ((show ∀ x ∈ consts, x ∉ bch by decide) x hx)
-    refine ⟨b, ?_, sa.trans (sb.imp (fun _ h => h) fun x hx => ?_), mb.trans ma, ca.congr cb, ra.congr cb,
+    refine ⟨b, ?_, sa.trans (sb.imp (fun _ h => h) fun x hx => ?_), mb.trans ma, ca.congr fun x hx => cb x (ctlRegs_consts x hx), ra.congr cb,
       fun j hj e he w hw => ?_⟩
     · rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
       exact run_append ea eb
@@ -379,13 +382,13 @@ theorem rounds_wp {s : State} {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) 
     refine (lb j hj e he w hw).trans (quad_congr _ _ _ (fun w hw => ?_) w hw)
     rw [lane, readX_writeX_of_ne _ _ (xr_tmps _ (by omega)).2.2.1]
     exact lt j hj e he w hw
-  have cu : Ctls u.readX := ct.congr fun x hx => (xu x).trans (cb x hx)
+  have cu : Ctls u.readX := ct.congr fun x hx => (xu x).trans (cb x (ctlRegs_consts x hx))
   refine WP.of_runBlock ⟨u, ?_, ?_⟩
   · refine run_append (run_append (t := a) ?_ eb) ?_
     · rw [runBlock_cons, ea, runStep_some, runBlock_nil]
     · rw [runBlock_cons, exec_addi (by decide) (by decide), runStep_some, runBlock_cons, exec_subi (by decide) (by decide),
         runStep_some, runBlock_nil]
-  · have ev : isa.eval (.nonzero .d .r11) u = some !(BitVec.ofNat 64 (n - 1) == 0) := by rw [eval_nonzero, u11]
+  · have ev : isa.eval (.nonzero .d .r11) u = some !(BitVec.ofNat 64 (n - 1) == 0) := by rw [eval_nonzero_beq, u11]
     rcases (by omega : n = 1 ∨ 1 < n) with rfl | h1
     · exact .inl ⟨ev, su, mu, cu, lu⟩
     · refine .inr ⟨ev.trans ?_, n - 1, by omega, by omega, su, mu, cu, rt.congr fun x hx => (xu x).trans (cb x hx), u10, u11, lu⟩
@@ -398,7 +401,7 @@ theorem rounds_wp {s : State} {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) 
 /-! ### The blocks back -/
 
 theorem storeGroup_run {s : State} (h : Ctls s.readX) {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) ∈ s.wr)
-    (hlen : 8 * slots ≤ len) {j : Nat} (hj : j < 4) {z : Nat → Nat → BitVec 32} (hz : Turned s.readX z) : ∀ n ≤ 4,
+    (hlen : 8 * slots ≤ len) {j : Nat} (hj : j < 4) {z : Nat → Nat → BitVec 32} (hz : Turned s.readX fun e i => z e (3 - i)) : ∀ n ≤ 4,
     ∃ t, runBlock isa ((List.range n).flatMap fun k => storeBlock .r3 (blockOff j k) k) s = some t ∧
       Same [.r11] [.v .v16] s t ∧ Frame [⟨s.gpr .r3 + BitVec.ofNat 64 (0 + 64 * j), 16 * n⟩] s.mem t.mem ∧
       ∀ k < n, blk t.mem (s.gpr .r3) j k = Proof.Sm4.outBlock (z k) := by
@@ -409,7 +412,7 @@ theorem storeGroup_run {s : State} (h : Ctls s.readX) {len : Nat} (hw : (⟨s.gp
     intro hn
     obtain ⟨a, ea, sa, fa, va⟩ := ih (by omega)
     have r3 : a.gpr .r3 = s.gpr .r3 := sa.gpr _ (by decide)
-    have za : Turned a.readX z := fun e he i hi => by
+    have za : Turned a.readX fun e i => z e (3 - i) := fun e he i hi => by
       rw [sa.vec _ (by split <;> decide), sa.vec _ (by split <;> decide)]; exact hz e he i hi
     have hslots := slots_eq
     obtain ⟨b, eb, sb, fb, vb⟩ := storeBlock_run (base := .r3) (by decide) (off := blockOff j n) (k := n) (by omega)
@@ -431,7 +434,7 @@ theorem storeGroup_run {s : State} (h : Ctls s.readX) {len : Nat} (hw : (⟨s.gp
 
 theorem cryptTail_run {s : State} (h : Ctls s.readX) {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) ∈ s.wr)
     (hlen : 8 * slots ≤ len) : ∀ n ≤ 4,
-    ∃ t, runBlock isa ((List.range n).flatMap fun j => turnGroup j ++
+    ∃ t, runBlock isa ((List.range n).flatMap fun j => turnGroup (3 - ·) j ++
         (List.range 4).flatMap fun k => storeBlock .r3 (blockOff j k) k) s = some t ∧
       Same [.r11] bch s t ∧ Frame [⟨s.gpr .r3 + BitVec.ofNat 64 0, 64 * n⟩] s.mem t.mem ∧
       ∀ j < n, ∀ k < 4, blk t.mem (s.gpr .r3) j k = Proof.Sm4.outBlock (lane s.readX j k) := by
@@ -442,10 +445,10 @@ theorem cryptTail_run {s : State} (h : Ctls s.readX) {len : Nat} (hw : (⟨s.gpr
     intro hn
     obtain ⟨a, ea, sa, fa, va⟩ := ih (by omega)
     have cx : ∀ x ∈ consts, x ∉ bch := by decide
-    have ca := h.congr fun x hx => sa.vec x (cx x hx)
-    obtain ⟨b, eb, sb, mb, zb⟩ := (turnGroup_run ca (j := n) (by omega)).same
+    have ca := h.congr fun x hx => sa.vec x (cx x (ctlRegs_consts x hx))
+    obtain ⟨b, eb, sb, mb, zb⟩ := (turnGroup_run ca (j := n) (by omega) (w := (3 - ·)) (fun _ _ => by omega)).same
     have r3 : b.gpr .r3 = s.gpr .r3 := (sb.gpr _ (by decide)).trans (sa.gpr _ (by decide))
-    obtain ⟨c, ec, sc, fc, vc⟩ := storeGroup_run (ca.congr fun x hx => sb.vec x (cx x hx)) (len := len)
+    obtain ⟨c, ec, sc, fc, vc⟩ := storeGroup_run (ca.congr fun x hx => sb.vec x (cx x (ctlRegs_consts x hx))) (len := len)
       (by rw [r3, sb.wr, sa.wr]; exact hw) hlen (j := n) (by omega) zb 4 (by decide)
     rw [r3, mb] at fc
     rw [r3] at vc

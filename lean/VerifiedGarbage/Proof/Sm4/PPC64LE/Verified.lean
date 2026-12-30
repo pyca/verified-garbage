@@ -89,6 +89,8 @@ end VG.Proof.Sm4
 
 namespace VG.Proof.Sm4.PPC64LE
 
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
+
 open VG VG.PPC64LE VG.Impl.Sm4.PPC64LE
 open VG.Proof.Sm4 (specDirPPC64LE ecbPPC64LE DInv blocksAt_of_dinv ecb_eq blockFn not_contains_off)
 open VG.Proof.Sm4.Prepared (Holds)
@@ -488,8 +490,8 @@ theorem ecbLoop_wp {m₀ : Mem} {S : State} {b D : Addr} {n : Nat} {K : Spec.Sm4
   obtain ⟨k, rfl, hk⟩ := hs
   refine WP.mono (ecbGroup_wp hp hk) fun s' h => ?_
   rcases h with ⟨z, d⟩ | ⟨z, d⟩
-  · exact .inl ⟨(eval_nonzero s' .r5).trans (by rw [z]; rfl), d⟩
-  · exact .inr ⟨(eval_nonzero s' .r5).trans (by rw [beq_false_of_ne z]; rfl), n - 16 * (k + 1),
+  · exact .inl ⟨(eval_nonzero_beq s' .r5).trans (by rw [z]; rfl), d⟩
+  · exact .inr ⟨(eval_nonzero_beq s' .r5).trans (by rw [beq_false_of_ne z]; rfl), n - 16 * (k + 1),
       by have := d.lt; have := hk.lt; omega_arith, k + 1, rfl, d⟩
 
 /-! ## The whole function -/
