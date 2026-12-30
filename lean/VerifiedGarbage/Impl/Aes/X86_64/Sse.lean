@@ -17,8 +17,9 @@ where form 0 is the plain one), which the next layers allow for: MixColumns
 of form 1 takes the next row's byte one column further, and its round key is
 stored in form 1 (`toForm1`). The round after does ShiftRows twice (`sr2`:
 only the odd rows move, by two columns), which gives form 0 again. The
-numbers of rounds are even, so rounds go in pairs: `roundA` from form 0 to 1
-and `roundB` back. The inverse cipher's pair starts with `sr2`, which from
+numbers of rounds are even, so rounds go in pairs, from form 0 to 1 and
+back; the last pair, whose last round has no MixColumns, leaves the loop in
+the middle (`pairLoop`). The inverse cipher's pair starts with `sr2`, which from
 form 0 gives InvShiftRows in form 1, and ends with none.
 
 **The S-box's constant is in the round keys.** `{63}` in every byte goes
@@ -357,42 +358,46 @@ def prevKey : Instr := .alu .sub kp (.imm 64)
 def roundA : List Instr :=
   subBytes ++ mixColumns true ++ addRoundKey q .xmm8 .xmm9 ++ [nextKey]
 
-/-- The round from form 1 to form 0. -/
-def roundB : List Instr :=
-  subBytes ++ sr2 p .xmm0 .xmm1 ++ mixColumns false ++ addRoundKey q .xmm8 .xmm9 ++ [nextKey]
-
 /-- The state's registers, after the last SubBytes. -/
 def moveBack : List Instr := (List.range 8).map fun j => mv (q j) (p j)
 
-def lastB : List Instr :=
-  subBytes ++ sr2 p .xmm0 .xmm1 ++ addRoundKey p .xmm0 .xmm1 ++ moveBack
+/-- What ends the last round, after its ShiftRows. -/
+def lastB : List Instr := addRoundKey p .xmm0 .xmm1 ++ moveBack
 
-/-- The number of pairs of rounds before the last, to `r10`. -/
-def pairs : List Instr := [.mov .r10 (.reg .rsi), .shift .shr .r10 1, .alu .sub .r10 (.imm 1)]
+/-- The number of pairs of rounds, to `r10`. -/
+def pairs : List Instr := [.mov .r10 (.reg .rsi), .shift .shr .r10 1]
+
+/-- The loop of the pairs of rounds: `a` runs in every pair, and `b` ends
+every pair but the last, which leaves the loop before it. -/
+def pairLoop (a b : List Instr) : Prog isa :=
+  .loop (.seq (.block (a ++ ([.alu .sub .r10 (.imm 1)] : List Instr)))
+    (.ite .e (.block []) (.block (b ++ ([.alu .test .r10 (.reg .r10)] : List Instr))))) .ne
+
+/-- The rounds, but for the end of the last one (`lastB`): one copy of the
+S-box for the rounds from form 0 and one for those from form 1. -/
+def encRounds : Prog isa :=
+  pairLoop (roundA ++ (subBytes ++ sr2 p .xmm0 .xmm1)) (mixColumns false ++ addRoundKey q .xmm8 .xmm9 ++ [nextKey])
 
 /-- Encipher the buffer's eight blocks, in place. -/
 def encrypt8 : Prog isa :=
   .seq (.block (loadBuf ++ toBs ++ pairs ++ ([.mov kp (.reg .r9), .alu .add kp (.imm (BitVec.ofNat 32 keysOff))] : List Instr) ++
       addRoundKey q .xmm8 .xmm9 ++ [nextKey]))
-    (.seq (.loop (.block (roundA ++ roundB ++ ([.alu .sub .r10 (.imm 1)] : List Instr))) .ne)
-      (.block (roundA ++ lastB ++ fromBs ++ storeBuf)))
+    (.seq encRounds (.block (lastB ++ fromBs ++ storeBuf)))
 
-/-- The inverse cipher's round from form 0 to form 1, and from 1 to 0. -/
+/-- The inverse cipher's round from form 0 to form 1. -/
 def invRoundA : List Instr :=
   sr2 q .xmm8 .xmm9 ++ invSubBytes ++ addRoundKey p .xmm0 .xmm1 ++ invMixColumns true ++ [prevKey]
 
-def invRoundB : List Instr :=
-  invSubBytes ++ addRoundKey p .xmm0 .xmm1 ++ invMixColumns false ++ [prevKey]
-
-def invLastB : List Instr := invSubBytes ++ addRoundKey p .xmm0 .xmm1 ++ moveBack
+/-- The inverse cipher's rounds: the last one ends with its round key. -/
+def decRounds : Prog isa :=
+  pairLoop (invRoundA ++ (invSubBytes ++ addRoundKey p .xmm0 .xmm1)) (invMixColumns false ++ [prevKey])
 
 /-- Decipher the buffer's eight blocks, in place: the round keys from the last. -/
 def decrypt8 : Prog isa :=
   .seq (.block (loadBuf ++ toBs ++ pairs ++ ([.mov kp (.reg .rsi), .shift .shl kp 6, .alu .add kp (.reg .r9),
         .alu .add kp (.imm (BitVec.ofNat 32 keysOff))] : List Instr) ++
       addRoundKey q .xmm8 .xmm9 ++ [prevKey]))
-    (.seq (.loop (.block (invRoundA ++ invRoundB ++ ([.alu .sub .r10 (.imm 1)] : List Instr))) .ne)
-      (.block (invRoundA ++ invLastB ++ fromBs ++ storeBuf)))
+    (.seq decRounds (.block (moveBack ++ fromBs ++ storeBuf)))
 
 /-! ## Whole blocks
 
