@@ -287,51 +287,25 @@ vg_dsa_check_parameters:
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 227b
 	addi %r31, %r23, 0
-	li %r14, 7
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-231:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 231b
-	li %r14, 7
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r0, 1
-	stw %r0, 0(%r14)
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	li %r15, 7
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-232:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 232b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r3, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	bl {vg_bignum_one}
+	mtlr %r14
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 1
+	li %r4, 7
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r3, %r3, 0
 	li %r4, 1
 	and %r3, %r3, %r4
 	xor %r0, %r3, %r4
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 233f
+	beq %cr0, 231f
 	li %r3, 0
-	b 234f
-233:
+	b 232f
+231:
 	mflr %r25
 	bl {vg_dsa_setup_p}
 	mtlr %r25
@@ -346,13 +320,13 @@ vg_dsa_check_parameters:
 	bl {vg_dsa_check_elem}
 	mtlr %r25
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 235f
+	beq %cr0, 233f
 	li %r3, 0
-	b 236f
-235:
+	b 234f
+233:
 	li %r3, 1
-236:
 234:
+232:
 225:
 223:
 221:

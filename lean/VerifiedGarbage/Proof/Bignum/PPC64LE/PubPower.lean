@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Bignum.PPC64LE.PubMont
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFinish
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Bignum.Math
@@ -171,31 +172,66 @@ theorem mul_step {S P X c R N XM : Nat} (hR : Nat.Coprime R N) (hS : S % N = X ^
   congr 1
   grind
 
-/-- `one`: 1 in array 7. -/
-theorem oneP_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw1 : 1 ≤ w) (hw' : w < 2 ^ 31)
+/-- `oneFn`: 1 in array 7. -/
+theorem oneFn_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw1 : 1 ≤ w) (hw' : w < 2 ^ 31)
     (hZ : slot w 8 ≤ Z) (h10 : s.gpr .r10 = off B (slot w 0))
-    (h29 : s.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2))) (h11 : s.gpr .r11 = BitVec.ofNat 64 (2 * w)) :
-    WP isa PublicChecked.one s fun t =>
-      (val32 t.mem B (slot w 7) (2 * w) = 1 ∧ Outside B (slot w 7) (8 * w) s.mem t.mem) ∧
-        Keep [.r0, .r14, .r17] s t := by
+    (h29 : s.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2))) :
+    WP isa oneFn s fun t =>
+      (val32 t.mem B (slot w 7) (2 * w) = 1 ∧ Outside B (slot w 7) (8 * w) s.mem t.mem ∧
+        t.gpr .r11 = BitVec.ofNat 64 (2 * w) ∧ t.gpr .r12 = s.gpr .r17) ∧ Keep [.r0, .r11, .r12] s t := by
   have hnw := hs.nowrap
   obtain s7 := slot_le (w := w) (j := 7) (by decide)
-  unfold PublicChecked.one
-  refine WP.seq (WP.mono (base_ok (rd := .r14) (by decide) (by decide) h10 h29 7) fun s₁ ⟨⟨a14, m1⟩, k1⟩ => ?_)
-  refine WP.seq (WP.mono (zeroWords_ok (hs.congr k1.wr) a14 ((k1.gpr _ (by decide)).trans h11) hw1 hw'
-    (by omega_arith)) fun s₂ ⟨⟨_, hz, out₂⟩, k₂⟩ => ?_)
-  obtain k12 := k1.trans k₂
-  rw [WP.block_append_iff]
-  refine WP.mono (base_ok (rd := .r14) (by decide) (by decide) ((k12.gpr _ (by decide)).trans h10)
-    ((k12.gpr _ (by decide)).trans h29) 7) fun s₃ ⟨⟨b14, m3⟩, k3⟩ => ?_
-  obtain k13 := k12.trans k3
-  refine WP.mono (WP.keep [.r0] (Q := fun t =>
-    t.mem = s₃.mem.writeW (off B (slot w 7)) ((1 : BitVec 64).setWidth 32)) ?_ (by decide))
-    fun t ⟨tm, k4⟩ => ⟨⟨?_, ?_⟩, (k13.trans k4).mono⟩
-  · prun [b14, BitVec.add_zero, (hs.congr k13.wr).st (d := slot w 7) (n := 4) (by omega_arith)]
+  have sl : slot w 0 + 7 * (8 * (w + 2)) = slot w 7 := by
+    unfold slot; rw [Nat.zero_mul, Nat.add_zero]
+  have e3 : (BitVec.ofNat 64 (8 * (w + 2)) >>> 3) - BitVec.ofNat 64 2 = BitVec.ofNat 64 w := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_sub, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    omega_arith
+  have e2 : (BitVec.ofNat 64 (8 * (w + 2)) >>> 2) - BitVec.ofNat 64 4 = BitVec.ofNat 64 (2 * w) := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_sub, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+    omega_arith
+  unfold oneFn
+  have hpre : WP isa (.block [.li .r12 7, .mul .r12 .r12 .r29, .add .r12 .r10 .r12, .lsr .d .r11 .r29 3,
+      .subi .r11 .r11 2, .li .r0 0]) s fun t => (t.gpr .r12 = off B (slot w 7) ∧ t.gpr .r11 = BitVec.ofNat 64 w ∧
+        t.gpr .r0 = 0 ∧ t.mem = s.mem) ∧ Keep [.r0, .r11, .r12] s t := by
+    refine WP.keep _ ?_ (by decide)
+    prun [h10, h29, e3, ← BitVec.ofNat_mul, off_add, sl]
     rfl
-  · rw [m3] at tm
-    obtain hz32 : ∀ j < 2 * w, w32 s₂.mem B (slot w 7 + 4 * j) = 0 := fun j hj => by
+  refine WP.seq (WP.mono hpre fun s₁ ⟨⟨i12, i11, i0, im⟩, k₁⟩ => ?_)
+  let Inv : Nat → State → Prop := fun i t =>
+    t.gpr .r12 = off B (slot w 7 + 8 * i) ∧ t.gpr .r0 = 0 ∧ Outside B (slot w 7) (8 * i) s.mem t.mem ∧
+      (∀ k < i, Mont.word t.mem B (slot w 7 + 8 * k) = 0) ∧ Keep [.r0, .r11, .r12] s t
+  refine WP.seq (WP.mono (wp_countdown (body := .block ([.store .d .r0 .r12 0, .addi .r12 .r12 8] ++
+      ([.subi .r11 .r11 1] : List Instr))) (cnt := .r11) (N := w) (by omega_arith) (by omega_arith) Inv
+    (fun i hi t ⟨j14, j0, jout, jz, jk⟩ hc => ?_)
+    ⟨i12, i0, by rw [← im]; exact Outside.refl _ _ _ _, fun _ h => absurd h (by omega_arith), k₁⟩ i11)
+    fun s₂ ⟨_, _, out₂, hz, k₂⟩ => ?_)
+  · have hst : WP isa (.block [.store .d .r0 .r12 0, .addi .r12 .r12 8, .subi .r11 .r11 1]) t
+        fun t' => t' = ((({ t with mem := t.mem.writeW (off B (slot w 7 + 8 * i)) (0 : BitVec 64) } : State).write
+          .r12 (off B (slot w 7 + 8 * i + 8))).write .r11 (t.gpr .r11 - BitVec.ofNat 64 1)) := by
+      prun [j14, j0, (hs.congr jk.wr).st (show slot w 7 + 8 * i + 8 ≤ Z by omega_arith)]
+    refine WP.mono hst fun t' e => ?_
+    subst e
+    have hwo := writeW_outside t.mem B (d := slot w 7 + 8 * i) 0 (by omega_arith)
+    refine ⟨⟨by gsimp; rw [show slot w 7 + 8 * i + 8 = slot w 7 + 8 * (i + 1) by omega_arith], by gsimp; exact j0,
+      ?_, ?_, ?_⟩, by gsimp⟩
+    · gsimp; exact (jout.mono (Nat.le_refl _) (by omega_arith)).trans (hwo.mono (by omega_arith) (by omega_arith))
+    · intro k hk
+      gsimp
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | rfl
+      · rw [Mont.Outside.word hwo (by omega_arith) (by omega_arith)]; exact jz k hk
+      · exact Mont.word_writeW_self _ _ _ _
+    · exact jk.trans' ((((Keep.mem _ _).trans (Keep.write _ _ _)).trans (Keep.write _ _ _)).mono)
+  refine WP.mono (WP.keep [.r0, .r11, .r12] (Q := fun t =>
+    t.mem = s₂.mem.writeW (off B (slot w 7)) ((1 : BitVec 64).setWidth 32) ∧
+      t.gpr .r11 = BitVec.ofNat 64 (2 * w) ∧ t.gpr .r12 = s.gpr .r17) ?_ (by decide))
+    fun t ⟨⟨tm, t11, t12⟩, k4⟩ => ⟨⟨?_, ?_, t11, t12⟩, (k₂.trans k4).mono⟩
+  · prun [(k₂.gpr .r10 (by decide)).trans h10, (k₂.gpr .r29 (by decide)).trans h29, k₂.gpr .r17 (by decide),
+      BitVec.add_zero, e2, ← BitVec.ofNat_mul, off_add, sl,
+      (hs.congr k₂.wr).st (d := slot w 7) (n := 4) (by omega_arith)]
+    rfl
+  · obtain hz32 : ∀ j < 2 * w, w32 s₂.mem B (slot w 7 + 4 * j) = 0 := fun j hj => by
       obtain hword := word_eq_w32 s₂.mem B (slot w 7 + 8 * (j / 2))
       rw [hz (j / 2) (by omega_arith)] at hword
       have : w32 s₂.mem B (slot w 7 + 8 * (j / 2)) = 0 ∧ w32 s₂.mem B (slot w 7 + 8 * (j / 2) + 4) = 0 := by
@@ -216,10 +252,41 @@ theorem oneP_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw1 : 1 ≤
     rw [show slot w 7 + 4 * 0 = slot w 7 from rfl, w32_write_self] at h1
     rw [tm, e, hrest, Nat.mul_zero, Nat.add_zero, h1]
     rfl
-  · rw [m3] at tm
-    rw [m1] at out₂
-    rw [tm]
+  · rw [tm]
     exact out₂.trans ((writeW32_outside s₂.mem B (d := slot w 7) _ (by omega_arith)).mono (by omega_arith) (by omega_arith))
+
+/-- `one`: 1 in array 7. -/
+theorem oneP_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw1 : 1 ≤ w) (hw' : w < 2 ^ 31)
+    (hZ : slot w 8 ≤ Z) (h10 : s.gpr .r10 = off B (slot w 0))
+    (h29 : s.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2))) (h11 : s.gpr .r11 = BitVec.ofNat 64 (2 * w)) :
+    WP isa PublicChecked.one s fun t =>
+      (val32 t.mem B (slot w 7) (2 * w) = 1 ∧ Outside B (slot w 7) (8 * w) s.mem t.mem) ∧
+        Keep [.r0, .r14, .r17] s t := by
+  unfold PublicChecked.one
+  refine WP.seq (WP.mono (WP.keep [.r14, .r17] (Q := fun t => t.gpr .r14 = s.lr ∧
+      t.gpr .r17 = s.gpr .r12 ∧ t.mem = s.mem) (by prun [exec_mflr, BitVec.add_zero]) (by rfl))
+    fun t₁ ⟨⟨g14, g17, hm⟩, k₁⟩ => ?_)
+  have ce : ∀ r, r ∉ linkRegs → t₁.callEntry.gpr r = t₁.gpr r := fun r hr => State.callEntry_gpr t₁ hr
+  refine WP.seq (WP.callRaw (WP.keepLr (by rfl) (WP.mono (oneFn_ok (w := w)
+    (hs.congr ((State.callEntry_wr t₁).trans k₁.wr)) hw1 hw' hZ
+    (by rw [ce _ (by decide), k₁.gpr _ (by decide)]; exact h10)
+    (by rw [ce _ (by decide), k₁.gpr _ (by decide)]; exact h29))
+    fun t₃ ⟨⟨hv, hout, e11, e12⟩, k₃⟩ => ?_)))
+  rw [State.callEntry_mem, hm] at hout
+  apply WP.of_runBlock
+  simp only [runBlock_cons, exec_mtlr, runStep_some, runBlock_nil]
+  refine ⟨_, rfl, ⟨hv, hout⟩, ⟨fun r hr => ?_, k₃.rd.trans ((State.callEntry_rd t₁).trans k₁.rd),
+    k₃.wr.trans ((State.callEntry_wr t₁).trans k₁.wr), k₃.sp.trans ((State.callEntry_sp t₁).trans k₁.sp), ?_⟩⟩
+  · show t₃.gpr r = s.gpr r
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨r0, r14, r17⟩ := hr
+    by_cases e : r = .r11
+    · subst e; rw [e11, h11]
+    by_cases e : r = .r12
+    · subst e; rw [e12, ce _ (by decide), g17]
+    rw [k₃.gpr r (by simp [*]), ce r (by simp [linkRegs, *]), k₁.gpr r (by simp [*])]
+  · show t₃.gpr .r14 = s.lr
+    rw [k₃.gpr _ (by decide), ce _ (by decide), g14]
 
 /-! ## The power -/
 

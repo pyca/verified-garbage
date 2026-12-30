@@ -362,48 +362,22 @@ vg_dsa_derive_key_checked:
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 232b
 	addi %r31, %r23, 0
-	li %r14, 7
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-236:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 236b
-	li %r14, 7
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r0, 1
-	stw %r0, 0(%r14)
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	li %r15, 7
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-237:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 237b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r3, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	bl {vg_bignum_one}
+	mtlr %r14
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 1
+	li %r4, 7
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r3, %r3, 0
 	li %r4, 1
 	and %r3, %r3, %r4
 	xor %r0, %r3, %r4
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 238f
+	beq %cr0, 236f
 	addi %r16, %r26, 0
 	rldicr %r17, %r2, 48, 15
 	rldicl %r17, %r17, 16, 48
@@ -413,15 +387,15 @@ vg_dsa_derive_key_checked:
 	add %r17, %r17, %r0
 	add %r17, %r17, %r0
 	li %r0, 0
-240:
+238:
 	stb %r0, 0(%r16)
 	addi %r16, %r16, 1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 240b
+	bne %cr0, 238b
 	li %r3, 0
-	b 239f
-238:
+	b 237f
+236:
 	mflr %r25
 	bl {vg_dsa_setup_p}
 	mtlr %r25
@@ -446,34 +420,22 @@ vg_dsa_derive_key_checked:
 	li %r0, 0
 	std %r0, 0(%r14)
 	addi %r10, %r31, 256
-	li %r14, 7
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-241:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 241b
-	li %r14, 7
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r0, 1
-	stw %r0, 0(%r14)
+	mflr %r14
+	addi %r17, %r12, 0
+	bl {vg_bignum_one}
+	mtlr %r14
 	addi %r10, %r31, 256
 	li %r14, 5
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-242:
+239:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 242b
+	bne %cr0, 239b
 	li %r8, 4
 	mulld %r8, %r8, %r29
 	add %r8, %r10, %r8
@@ -485,52 +447,22 @@ vg_dsa_derive_key_checked:
 	addi %r16, %r12, 0
 	bl {vg_bignum_sub_mod}
 	mtlr %r14
-	li %r14, 4
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 5
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-243:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 243b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r19, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 4
+	li %r4, 5
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r19, %r3, 0
 	or %r20, %r20, %r19
 	xor %r20, %r20, %r19
-	li %r14, 4
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 7
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-244:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 244b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r19, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 4
+	li %r4, 7
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r19, %r3, 0
 	or %r20, %r20, %r19
 	xor %r20, %r20, %r19
 	addi %r3, %r20, 0
@@ -538,7 +470,7 @@ vg_dsa_derive_key_checked:
 	and %r3, %r3, %r4
 	xor %r0, %r3, %r4
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 245f
+	beq %cr0, 240f
 	addi %r16, %r26, 0
 	rldicr %r17, %r2, 48, 15
 	rldicl %r17, %r17, 16, 48
@@ -548,15 +480,15 @@ vg_dsa_derive_key_checked:
 	add %r17, %r17, %r0
 	add %r17, %r17, %r0
 	li %r0, 0
-247:
+242:
 	stb %r0, 0(%r16)
 	addi %r16, %r16, 1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 247b
+	bne %cr0, 242b
 	li %r3, 0
-	b 246f
-245:
+	b 241f
+240:
 	addi %r24, %r28, 0
 	rldicr %r6, %r2, 48, 15
 	rldicl %r6, %r6, 16, 48
@@ -595,7 +527,7 @@ vg_dsa_derive_key_checked:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-248:
+243:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -607,7 +539,7 @@ vg_dsa_derive_key_checked:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 248b
+	bne %cr0, 243b
 	addi %r30, %r24, 0
 	rldicr %r31, %r2, 32, 31
 	rldicl %r31, %r31, 16, 48
@@ -620,81 +552,39 @@ vg_dsa_derive_key_checked:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-249:
+244:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 249b
+	bne %cr0, 244b
 	li %r22, 0
 	addi %r22, %r22, -1
 	li %r20, 0
 	addi %r20, %r20, -1
-	li %r14, 4
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 7
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-250:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 250b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r19, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 4
+	li %r4, 7
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r19, %r3, 0
 	or %r20, %r20, %r19
 	xor %r20, %r20, %r19
 	and %r22, %r22, %r20
-	li %r14, 7
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-251:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 251b
-	li %r14, 7
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r0, 1
-	stw %r0, 0(%r14)
+	mflr %r14
+	addi %r17, %r12, 0
+	bl {vg_bignum_one}
+	mtlr %r14
 	li %r20, 0
 	addi %r20, %r20, -1
-	li %r14, 4
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 7
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-252:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 252b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r19, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 4
+	li %r4, 7
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r19, %r3, 0
 	or %r20, %r20, %r19
 	xor %r20, %r20, %r19
 	and %r22, %r22, %r20
@@ -714,14 +604,14 @@ vg_dsa_derive_key_checked:
 	addi %r15, %r15, -1
 	addi %r16, %r12, 0
 	addi %r17, %r6, 0
-253:
+245:
 	lbz %r0, 0(%r15)
 	stb %r0, 0(%r16)
 	addi %r16, %r16, 1
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 253b
+	bne %cr0, 245b
 	rldicr %r23, %r2, 48, 15
 	rldicl %r23, %r23, 16, 48
 	li %r11, 28
@@ -756,12 +646,12 @@ vg_dsa_derive_key_checked:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-254:
+246:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 254b
+	bne %cr0, 246b
 	li %r8, 5
 	mulld %r8, %r8, %r29
 	add %r8, %r10, %r8
@@ -773,28 +663,13 @@ vg_dsa_derive_key_checked:
 	addi %r16, %r12, 0
 	bl {vg_bignum_sub_mod}
 	mtlr %r14
-	li %r14, 5
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r15, 7
-	mulld %r15, %r15, %r29
-	add %r15, %r10, %r15
-	rldicl %r17, %r11, 63, 1
-	li %r3, 0
-255:
-	ld %r0, 0(%r14)
-	ld %r4, 0(%r15)
-	xor %r0, %r0, %r4
-	or %r3, %r3, %r0
-	addi %r14, %r14, 8
-	addi %r15, %r15, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 255b
-	li %r0, 0
-	subfc %r3, %r3, %r0
-	addze %r3, %r0
-	subf %r19, %r3, %r0
+	mflr %r14
+	addi %r17, %r12, 0
+	li %r3, 5
+	li %r4, 7
+	bl {vg_bignum_eq_mask}
+	mtlr %r14
+	addi %r19, %r3, 0
 	or %r20, %r20, %r19
 	xor %r20, %r20, %r19
 	and %r22, %r22, %r20
@@ -807,7 +682,7 @@ vg_dsa_derive_key_checked:
 	rldicl %r0, %r0, 16, 48
 	add %r17, %r17, %r17
 	add %r17, %r17, %r0
-256:
+247:
 	lbz %r0, 0(%r14)
 	and %r0, %r0, %r20
 	stb %r0, 0(%r16)
@@ -815,7 +690,7 @@ vg_dsa_derive_key_checked:
 	addi %r16, %r16, 1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 256b
+	bne %cr0, 247b
 	rldicr %r12, %r2, 48, 15
 	rldicl %r12, %r12, 16, 48
 	li %r0, 28
@@ -826,7 +701,7 @@ vg_dsa_derive_key_checked:
 	addi %r14, %r12, 0
 	rldicr %r17, %r2, 48, 15
 	rldicl %r17, %r17, 16, 48
-257:
+248:
 	lbz %r0, 0(%r14)
 	and %r0, %r0, %r20
 	stb %r0, 0(%r16)
@@ -834,11 +709,11 @@ vg_dsa_derive_key_checked:
 	addi %r16, %r16, 1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 257b
+	bne %cr0, 248b
 	addi %r14, %r28, 0
 	rldicr %r17, %r2, 32, 31
 	rldicl %r17, %r17, 16, 48
-258:
+249:
 	lbz %r0, 0(%r14)
 	and %r0, %r0, %r20
 	stb %r0, 0(%r16)
@@ -846,11 +721,11 @@ vg_dsa_derive_key_checked:
 	addi %r16, %r16, 1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 258b
+	bne %cr0, 249b
 	li %r0, 1
 	and %r3, %r20, %r0
-246:
-239:
+241:
+237:
 229:
 226:
 223:

@@ -29,22 +29,10 @@ vg_bignum_pow_win:
 	rldicl %r12, %r12, 32, 32
 	rldicl %r11, %r29, 62, 2
 	addi %r11, %r11, -4
-	li %r14, 7
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-20:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 20b
-	li %r14, 7
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	li %r0, 1
-	stw %r0, 0(%r14)
+	mflr %r14
+	addi %r17, %r12, 0
+	bl {vg_bignum_one}
+	mtlr %r14
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 8
@@ -76,7 +64,7 @@ vg_bignum_pow_win:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-21:
+20:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -88,9 +76,9 @@ vg_bignum_pow_win:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 21b
+	bne %cr0, 20b
 	li %r24, 2
-22:
+21:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 6
@@ -116,7 +104,7 @@ vg_bignum_pow_win:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-23:
+22:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -128,11 +116,11 @@ vg_bignum_pow_win:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 23b
+	bne %cr0, 22b
 	addi %r24, %r24, 1
 	addi %r4, %r24, -16
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	li %r20, 0
 	addi %r20, %r20, -1
 	li %r8, 8
@@ -148,7 +136,7 @@ vg_bignum_pow_win:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-24:
+23:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -160,19 +148,19 @@ vg_bignum_pow_win:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 24b
+	bne %cr0, 23b
 	add %r31, %r31, %r31
-25:
+24:
 	li %r3, 1
 	and %r3, %r31, %r3
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 26f
-	b 27f
-26:
+	beq %cr0, 25f
+	b 26f
+25:
 	lbz %r24, 0(%r30)
 	rldicr %r24, %r24, 56, 7
 	addi %r30, %r30, 1
-27:
+26:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 6
@@ -214,8 +202,8 @@ vg_bignum_pow_win:
 	mulld %r5, %r5, %r29
 	add %r5, %r10, %r5
 	cmpldi %cr0, %r4, 0
-	beq %cr0, 28f
-29:
+	beq %cr0, 27f
+28:
 	li %r14, 0
 	addi %r14, %r14, -1
 	li %r15, 0
@@ -523,11 +511,11 @@ vg_bignum_pow_win:
 	addi %r5, %r5, 32
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 29b
-28:
+	bne %cr0, 28b
+27:
 	cmpldi %cr0, %r9, 0
-	beq %cr0, 210f
-211:
+	beq %cr0, 29f
+210:
 	li %r14, 0
 	addi %r14, %r14, -1
 	li %r19, 0
@@ -682,8 +670,8 @@ vg_bignum_pow_win:
 	addi %r5, %r5, 8
 	addi %r9, %r9, -1
 	cmpldi %cr0, %r9, 0
-	bne %cr0, 211b
-210:
+	bne %cr0, 210b
+29:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 6
@@ -695,7 +683,7 @@ vg_bignum_pow_win:
 	rldicr %r24, %r24, 4, 59
 	addi %r31, %r31, -1
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 25b
+	bne %cr0, 24b
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 4

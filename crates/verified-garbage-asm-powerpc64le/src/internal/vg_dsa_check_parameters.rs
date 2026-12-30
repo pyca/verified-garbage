@@ -112,31 +112,27 @@ bne %cr0, 230b
 bne %cr0, 228b
 .base64 "////OwAAPyg="
 bne %cr0, 227b
-.base64 "AAD3OwcAwDnS6c59FHLKfUL4cXkAAAA4"
-231:
-.base64 "AAAO+AgAzjn//zE6AAAxKA=="
-bne %cr0, 231b
-.base64 "BwDAOdLpzn0Ucsp9AQAAOAAADpAAAMo5FOrOfQcA4DnS6e99FHrqfUL4cXkAAGA4"
-232:
-.base64 "AAAO6AAAj+h4IgB8eANjfAgAzjkIAO85//8xOgAAMSg="
-bne %cr0, 232b
-.base64 "AAAAOBAAY3yUAWB8UABjfAEAgDg4IGN8eCJgfAAAICg="
-beq %cr0, 233f
+.base64 "AAD3O6YCyH0AACw6"
+bl {vg_bignum_one}
+.base64 "pgPIfaYCyH0AACw6AQBgOAcAgDg="
+bl {vg_bignum_eq_mask}
+.base64 "pgPIfQAAYzgBAIA4OCBjfHgiYHwAACAo"
+beq %cr0, 231f
 .base64 "AABgOA=="
-b 234f
-233:
+b 232f
+231:
 .base64 "pgIofw=="
 bl {vg_dsa_setup_p}
 .base64 "pgMof8aDRngghMZ4xgdAeCCEAHgUMpt9FAKMfQAAbDimAih/"
 bl {vg_dsa_check_elem}
 .base64 "pgMofwAAICg="
-beq %cr0, 235f
+beq %cr0, 233f
 .base64 "AABgOA=="
-b 236f
-235:
+b 234f
+233:
 .base64 "AQBgOA=="
-236:
 234:
+232:
 225:
 223:
 221:
@@ -145,6 +141,8 @@ b 236f
 .base64 "aADV6XAA9el4ABXqgAA16ogAVeqQAHXqmACV6qAA1eqoAPXqsAAV67gANevAAFXryAB169AAlevYALXr4ADV6+gA9evwAFXo+AC16iAAgE4=""#,
         vg_bignum_load = sym crate::dsa::vg_bignum_load::vg_bignum_load,
         vg_bignum_sub_mod = sym crate::dsa::vg_bignum_sub_mod::vg_bignum_sub_mod,
+        vg_bignum_one = sym crate::dsa::vg_bignum_one::vg_bignum_one,
+        vg_bignum_eq_mask = sym crate::dsa::vg_bignum_eq_mask::vg_bignum_eq_mask,
         vg_dsa_setup_p = sym crate::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
         vg_dsa_check_elem = sym crate::dsa::vg_dsa_check_elem::vg_dsa_check_elem,
     )
