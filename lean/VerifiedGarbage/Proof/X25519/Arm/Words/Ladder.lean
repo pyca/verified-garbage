@@ -1084,7 +1084,7 @@ theorem low_FAW {b : BitVec 32} {m m' : Mem} (hf : Frame [⟨State.addr b + BitV
 /-- The bits of the scalar stay where the code below them writes. -/
 theorem Bits.frame' {b : BitVec 32} {k : Nat} {m m' : Mem} (h : Bits b k m) {e n : Nat}
     (hf : Frame [⟨State.addr b + BitVec.ofNat 64 e, n⟩] m m') (he : e + n ≤ BITS) : Bits b k m' := fun t ht => by
-  have hB : BITS = 1280 := rfl
+  have hB : BITS = 1664 := rfl
   rw [hf _ fun r hr => by
     rw [List.mem_singleton.mp hr]
     exact fun hc => Offset.disjoint (State.addr b) (d := BITS + t) (n := 1) (e := e) (k := n)
@@ -1477,7 +1477,7 @@ theorem head_ok {k : Nat} {x1 : Fe} {sL : State} (hbits : Bits b k sL.mem)
       (swapV Z2 Z3 ((ladderAfter k x1 n).swap ^^^ bit k (n - 1))
         (swapV X2 X3 ((ladderAfter k x1 n).swap ^^^ bit k (n - 1)) (ladV x1 (ladderAfter k x1 n))))) := by
   obtain ⟨hcur⟩ := h
-  have hB : BITS = 1280 := rfl
+  have hB : BITS = 1664 := rfl
   have hC : CNT = 44 := rfl
   have hS : SWAP = 48 := rfl
   have hsw := ladderAfter_swap_le k x1 hn'

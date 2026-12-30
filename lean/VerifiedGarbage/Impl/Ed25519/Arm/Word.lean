@@ -29,9 +29,6 @@ def ACC : Nat := 1472
 abbrev zeroAcc := Impl.X25519.Arm.zeroAcc ACC
 abbrev row := Impl.X25519.Arm.row ACC
 
-/-- `[o] = [a] · [b]` (`o` may be `a` or `b`), with the product in `ACC`. -/
-abbrev mul (o a b : Nat) : Prog isa := Impl.X25519.Arm.mulAt ACC o a b
-
 /-- Where the functions of point arithmetic save the registers they change:
 the 32 bytes after `ACC`'s 128. -/
 def SAVE : Nat := ACC + 128

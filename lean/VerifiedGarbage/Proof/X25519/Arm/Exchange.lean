@@ -603,7 +603,7 @@ end
 theorem x25519Umaal_correct {s : State} (hp : XPre s) :
     WP isa x25519Umaal s fun s' => abiPreserved s s' ∧ x25519Arm.post s s' := by
   refine WP.of_fp (show noFp x25519Umaal = true by lit_decide) ?_
-  have hB : BITS = 1280 := rfl
+  have hB : BITS = 1664 := rfl
   have hsc_in : (⟨State.addr (s.gpr .r1), 32⟩ : Region) ∈ s.rd ++ s.wr := by rw [hp.rd]; simp
   have hpt_in : (⟨State.addr (s.gpr .r2), 32⟩ : Region) ∈ s.rd ++ s.wr := by rw [hp.rd]; simp
   unfold x25519Umaal
