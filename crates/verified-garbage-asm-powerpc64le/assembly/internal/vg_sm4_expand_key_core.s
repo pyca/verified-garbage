@@ -42,1542 +42,332 @@ vg_sm4_expand_key_core:
 	oris %r22, %r22, 0
 	ori %r22, %r22, 65535
 	std %r22, 400(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1024(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1032(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1040(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1048(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1056(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1064(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1072(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1080(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1088(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1096(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1104(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1112(%r8)
+	lis %r14, 0
+	ori %r14, %r14, 0
+	rldicr %r14, %r14, 32, 31
+	oris %r14, %r14, 0
+	ori %r14, %r14, 0
+	lis %r15, 0
+	ori %r15, %r15, 0
+	rldicr %r15, %r15, 32, 31
+	oris %r15, %r15, 0
+	ori %r15, %r15, 65535
+	lis %r16, 0
+	ori %r16, %r16, 65535
+	rldicr %r16, %r16, 32, 31
+	oris %r16, %r16, 65535
+	ori %r16, %r16, 0
+	lis %r17, 0
+	ori %r17, %r17, 0
+	rldicr %r17, %r17, 32, 31
+	oris %r17, %r17, 65535
+	ori %r17, %r17, 65535
+	lis %r18, 0
+	ori %r18, %r18, 65535
+	rldicr %r18, %r18, 32, 31
+	oris %r18, %r18, 0
+	ori %r18, %r18, 0
+	lis %r19, 0
+	ori %r19, %r19, 65535
+	rldicr %r19, %r19, 32, 31
+	oris %r19, %r19, 0
+	ori %r19, %r19, 65535
+	lis %r20, 0
+	ori %r20, %r20, 65535
+	rldicr %r20, %r20, 32, 31
+	oris %r20, %r20, 65535
+	ori %r20, %r20, 65535
+	lis %r21, -1
+	ori %r21, %r21, 0
+	rldicr %r21, %r21, 32, 31
+	oris %r21, %r21, 0
+	ori %r21, %r21, 0
 	lis %r22, -1
 	ori %r22, %r22, 0
 	rldicr %r22, %r22, 32, 31
 	oris %r22, %r22, 0
 	ori %r22, %r22, 65535
+	lis %r23, -1
+	ori %r23, %r23, 0
+	rldicr %r23, %r23, 32, 31
+	oris %r23, %r23, 65535
+	ori %r23, %r23, 0
+	lis %r24, -1
+	ori %r24, %r24, 0
+	rldicr %r24, %r24, 32, 31
+	oris %r24, %r24, 65535
+	ori %r24, %r24, 65535
+	lis %r25, -1
+	ori %r25, %r25, 65535
+	rldicr %r25, %r25, 32, 31
+	oris %r25, %r25, 0
+	ori %r25, %r25, 0
+	lis %r26, -1
+	ori %r26, %r26, 65535
+	rldicr %r26, %r26, 32, 31
+	oris %r26, %r26, 65535
+	ori %r26, %r26, 0
+	lis %r27, -1
+	ori %r27, %r27, 65535
+	rldicr %r27, %r27, 32, 31
+	oris %r27, %r27, 65535
+	ori %r27, %r27, 65535
+	std %r23, 1024(%r8)
+	std %r16, 1032(%r8)
+	std %r26, 1040(%r8)
+	std %r18, 1048(%r8)
+	std %r21, 1056(%r8)
+	std %r14, 1064(%r8)
+	std %r14, 1072(%r8)
+	std %r14, 1080(%r8)
+	std %r23, 1088(%r8)
+	std %r16, 1096(%r8)
+	std %r15, 1104(%r8)
+	std %r19, 1112(%r8)
 	std %r22, 1120(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1128(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1136(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1144(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1152(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1160(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1168(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1176(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1184(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1192(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1200(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1208(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1216(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1224(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1232(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1240(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1248(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1256(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1264(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1272(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1280(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1288(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1296(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1304(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1312(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1320(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1328(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1336(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1344(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1352(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1360(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1368(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1376(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1384(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1392(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1400(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1408(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1416(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1424(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1432(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1440(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1448(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1456(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1464(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1472(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1480(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1488(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1496(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1504(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1512(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1520(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1528(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1536(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1544(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1552(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1560(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1568(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1576(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1584(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1592(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1600(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1608(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1616(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1624(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
+	std %r26, 1128(%r8)
+	std %r14, 1136(%r8)
+	std %r14, 1144(%r8)
+	std %r23, 1152(%r8)
+	std %r16, 1160(%r8)
+	std %r26, 1168(%r8)
+	std %r24, 1176(%r8)
+	std %r17, 1184(%r8)
+	std %r17, 1192(%r8)
+	std %r25, 1200(%r8)
+	std %r14, 1208(%r8)
+	std %r23, 1216(%r8)
+	std %r16, 1224(%r8)
+	std %r15, 1232(%r8)
+	std %r23, 1240(%r8)
+	std %r17, 1248(%r8)
+	std %r25, 1256(%r8)
+	std %r27, 1264(%r8)
+	std %r14, 1272(%r8)
+	std %r23, 1280(%r8)
+	std %r16, 1288(%r8)
+	std %r26, 1296(%r8)
+	std %r18, 1304(%r8)
+	std %r20, 1312(%r8)
+	std %r20, 1320(%r8)
+	std %r20, 1328(%r8)
+	std %r21, 1336(%r8)
+	std %r23, 1344(%r8)
+	std %r16, 1352(%r8)
+	std %r15, 1360(%r8)
+	std %r19, 1368(%r8)
+	std %r16, 1376(%r8)
+	std %r21, 1384(%r8)
+	std %r14, 1392(%r8)
+	std %r27, 1400(%r8)
+	std %r23, 1408(%r8)
+	std %r16, 1416(%r8)
+	std %r26, 1424(%r8)
+	std %r24, 1432(%r8)
+	std %r25, 1440(%r8)
+	std %r27, 1448(%r8)
+	std %r14, 1456(%r8)
+	std %r27, 1464(%r8)
+	std %r23, 1472(%r8)
+	std %r16, 1480(%r8)
+	std %r15, 1488(%r8)
+	std %r23, 1496(%r8)
+	std %r25, 1504(%r8)
+	std %r14, 1512(%r8)
+	std %r27, 1520(%r8)
+	std %r27, 1528(%r8)
+	std %r23, 1536(%r8)
+	std %r16, 1544(%r8)
+	std %r26, 1552(%r8)
+	std %r18, 1560(%r8)
+	std %r21, 1568(%r8)
+	std %r27, 1576(%r8)
+	std %r27, 1584(%r8)
+	std %r27, 1592(%r8)
+	std %r23, 1600(%r8)
+	std %r16, 1608(%r8)
+	std %r15, 1616(%r8)
+	std %r19, 1624(%r8)
 	std %r22, 1632(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1640(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1648(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1656(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1664(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1672(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1680(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1688(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1696(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1704(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1712(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1720(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1728(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1736(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1744(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1752(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1760(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1768(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1776(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1784(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1792(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1800(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1808(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1816(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1824(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1832(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1840(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1848(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1856(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1864(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1872(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 1880(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1888(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1896(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1904(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1912(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1920(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1928(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1936(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1944(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1952(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1960(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 1968(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 1976(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1984(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 1992(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2000(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2008(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2016(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2024(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2032(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2040(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2048(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2056(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2064(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2072(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2080(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2088(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2096(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2104(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2112(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2120(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2128(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2136(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
+	std %r15, 1640(%r8)
+	std %r15, 1648(%r8)
+	std %r15, 1656(%r8)
+	std %r23, 1664(%r8)
+	std %r16, 1672(%r8)
+	std %r26, 1680(%r8)
+	std %r24, 1688(%r8)
+	std %r17, 1696(%r8)
+	std %r25, 1704(%r8)
+	std %r14, 1712(%r8)
+	std %r14, 1720(%r8)
+	std %r23, 1728(%r8)
+	std %r16, 1736(%r8)
+	std %r15, 1744(%r8)
+	std %r23, 1752(%r8)
+	std %r17, 1760(%r8)
+	std %r17, 1768(%r8)
+	std %r25, 1776(%r8)
+	std %r14, 1784(%r8)
+	std %r23, 1792(%r8)
+	std %r16, 1800(%r8)
+	std %r26, 1808(%r8)
+	std %r18, 1816(%r8)
+	std %r20, 1824(%r8)
+	std %r21, 1832(%r8)
+	std %r27, 1840(%r8)
+	std %r14, 1848(%r8)
+	std %r23, 1856(%r8)
+	std %r16, 1864(%r8)
+	std %r15, 1872(%r8)
+	std %r19, 1880(%r8)
+	std %r16, 1888(%r8)
+	std %r20, 1896(%r8)
+	std %r20, 1904(%r8)
+	std %r21, 1912(%r8)
+	std %r23, 1920(%r8)
+	std %r16, 1928(%r8)
+	std %r26, 1936(%r8)
+	std %r24, 1944(%r8)
+	std %r25, 1952(%r8)
+	std %r14, 1960(%r8)
+	std %r14, 1968(%r8)
+	std %r27, 1976(%r8)
+	std %r23, 1984(%r8)
+	std %r16, 1992(%r8)
+	std %r15, 2000(%r8)
+	std %r23, 2008(%r8)
+	std %r25, 2016(%r8)
+	std %r27, 2024(%r8)
+	std %r14, 2032(%r8)
+	std %r27, 2040(%r8)
+	std %r23, 2048(%r8)
+	std %r16, 2056(%r8)
+	std %r26, 2064(%r8)
+	std %r18, 2072(%r8)
+	std %r21, 2080(%r8)
+	std %r14, 2088(%r8)
+	std %r27, 2096(%r8)
+	std %r27, 2104(%r8)
+	std %r23, 2112(%r8)
+	std %r16, 2120(%r8)
+	std %r15, 2128(%r8)
+	std %r19, 2136(%r8)
 	std %r22, 2144(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2152(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2160(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2168(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2176(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2184(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2192(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2200(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2208(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2216(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2224(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2232(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2240(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2248(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2256(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2264(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2272(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2280(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2288(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2296(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2304(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2312(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2320(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2328(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2336(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2344(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2352(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2360(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2368(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2376(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2384(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2392(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2400(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2408(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2416(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2424(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2432(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2440(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2448(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2456(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2464(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2472(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2480(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2488(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2496(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2504(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2512(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2520(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2528(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2536(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2544(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2552(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2560(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2568(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2576(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2584(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2592(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2600(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2608(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2616(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2624(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2632(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2640(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2648(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
+	std %r26, 2152(%r8)
+	std %r27, 2160(%r8)
+	std %r27, 2168(%r8)
+	std %r23, 2176(%r8)
+	std %r16, 2184(%r8)
+	std %r26, 2192(%r8)
+	std %r24, 2200(%r8)
+	std %r17, 2208(%r8)
+	std %r17, 2216(%r8)
+	std %r17, 2224(%r8)
+	std %r17, 2232(%r8)
+	std %r23, 2240(%r8)
+	std %r16, 2248(%r8)
+	std %r15, 2256(%r8)
+	std %r23, 2264(%r8)
+	std %r17, 2272(%r8)
+	std %r25, 2280(%r8)
+	std %r14, 2288(%r8)
+	std %r14, 2296(%r8)
+	std %r23, 2304(%r8)
+	std %r16, 2312(%r8)
+	std %r26, 2320(%r8)
+	std %r18, 2328(%r8)
+	std %r20, 2336(%r8)
+	std %r20, 2344(%r8)
+	std %r21, 2352(%r8)
+	std %r14, 2360(%r8)
+	std %r23, 2368(%r8)
+	std %r16, 2376(%r8)
+	std %r15, 2384(%r8)
+	std %r19, 2392(%r8)
+	std %r16, 2400(%r8)
+	std %r21, 2408(%r8)
+	std %r27, 2416(%r8)
+	std %r14, 2424(%r8)
+	std %r23, 2432(%r8)
+	std %r16, 2440(%r8)
+	std %r26, 2448(%r8)
+	std %r24, 2456(%r8)
+	std %r25, 2464(%r8)
+	std %r27, 2472(%r8)
+	std %r27, 2480(%r8)
+	std %r14, 2488(%r8)
+	std %r23, 2496(%r8)
+	std %r16, 2504(%r8)
+	std %r15, 2512(%r8)
+	std %r23, 2520(%r8)
+	std %r25, 2528(%r8)
+	std %r14, 2536(%r8)
+	std %r14, 2544(%r8)
+	std %r27, 2552(%r8)
+	std %r23, 2560(%r8)
+	std %r16, 2568(%r8)
+	std %r26, 2576(%r8)
+	std %r18, 2584(%r8)
+	std %r21, 2592(%r8)
+	std %r27, 2600(%r8)
+	std %r14, 2608(%r8)
+	std %r27, 2616(%r8)
+	std %r23, 2624(%r8)
+	std %r16, 2632(%r8)
+	std %r15, 2640(%r8)
+	std %r19, 2648(%r8)
 	std %r22, 2656(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2664(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2672(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2680(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2688(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2696(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2704(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2712(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2720(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2728(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2736(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2744(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2752(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2760(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2768(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2776(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2784(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2792(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2800(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2808(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2816(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2824(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2832(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2840(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2848(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2856(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2864(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2872(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2880(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2888(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2896(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 2904(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2912(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2920(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2928(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2936(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2944(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2952(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 2960(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2968(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2976(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 2984(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 2992(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 3000(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 3008(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 3016(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 65535
-	std %r22, 3024(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 0
-	std %r22, 3032(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 3040(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 3048(%r8)
-	lis %r22, -1
-	ori %r22, %r22, 65535
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 65535
-	ori %r22, %r22, 65535
-	std %r22, 3056(%r8)
-	lis %r22, 0
-	ori %r22, %r22, 0
-	rldicr %r22, %r22, 32, 31
-	oris %r22, %r22, 0
-	ori %r22, %r22, 0
-	std %r22, 3064(%r8)
+	std %r15, 2664(%r8)
+	std %r26, 2672(%r8)
+	std %r27, 2680(%r8)
+	std %r23, 2688(%r8)
+	std %r16, 2696(%r8)
+	std %r26, 2704(%r8)
+	std %r24, 2712(%r8)
+	std %r17, 2720(%r8)
+	std %r25, 2728(%r8)
+	std %r27, 2736(%r8)
+	std %r27, 2744(%r8)
+	std %r23, 2752(%r8)
+	std %r16, 2760(%r8)
+	std %r15, 2768(%r8)
+	std %r23, 2776(%r8)
+	std %r17, 2784(%r8)
+	std %r17, 2792(%r8)
+	std %r17, 2800(%r8)
+	std %r17, 2808(%r8)
+	std %r23, 2816(%r8)
+	std %r16, 2824(%r8)
+	std %r26, 2832(%r8)
+	std %r18, 2840(%r8)
+	std %r20, 2848(%r8)
+	std %r21, 2856(%r8)
+	std %r14, 2864(%r8)
+	std %r14, 2872(%r8)
+	std %r23, 2880(%r8)
+	std %r16, 2888(%r8)
+	std %r15, 2896(%r8)
+	std %r19, 2904(%r8)
+	std %r16, 2912(%r8)
+	std %r20, 2920(%r8)
+	std %r21, 2928(%r8)
+	std %r14, 2936(%r8)
+	std %r23, 2944(%r8)
+	std %r16, 2952(%r8)
+	std %r26, 2960(%r8)
+	std %r24, 2968(%r8)
+	std %r25, 2976(%r8)
+	std %r14, 2984(%r8)
+	std %r27, 2992(%r8)
+	std %r14, 3000(%r8)
+	std %r23, 3008(%r8)
+	std %r16, 3016(%r8)
+	std %r15, 3024(%r8)
+	std %r23, 3032(%r8)
+	std %r25, 3040(%r8)
+	std %r27, 3048(%r8)
+	std %r27, 3056(%r8)
+	std %r14, 3064(%r8)
 	ld %r22, 0(%r3)
 	lis %r23, 20531
 	ori %r23, %r23, 43606
