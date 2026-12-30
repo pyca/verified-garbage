@@ -75,7 +75,7 @@ def encryptS : Prog isa :=
 
 /-- `vg_blowfish_expand_key`. -/
 def expandKey : Prog isa :=
-  .seq (.block initSchedule)
+  .seq initSchedule
     (.seq keyP
       (.seq (.block (constants ++ [bin .pxor xL xL, bin .pxor xR xR])) (.seq encryptP encryptS)))
 
