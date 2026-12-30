@@ -128,40 +128,22 @@ vg_rsa_public_precomputed_checked:
 	li %r9, 3
 	mulld %r9, %r9, %r29
 	add %r9, %r10, %r9
-	addi %r14, %r8, 0
-	addi %r15, %r9, 0
-	addi %r16, %r10, 0
-	addi %r17, %r11, 0
-	li %r20, 0
-23:
-	lwz %r0, 0(%r14)
-	lwz %r3, 0(%r16)
-	subf %r0, %r3, %r0
-	subf %r0, %r20, %r0
-	stw %r0, 0(%r15)
-	rldicl %r20, %r0, 1, 63
-	addi %r14, %r14, 4
-	addi %r15, %r15, 4
-	addi %r16, %r16, 4
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 23b
-	lwz %r0, 0(%r14)
-	subf %r0, %r20, %r0
-	rldicl %r0, %r0, 1, 63
-	li %r3, 0
-	subf %r20, %r0, %r3
+	mflr %r14
+	addi %r15, %r11, 0
+	addi %r16, %r12, 0
+	bl {vg_bignum_sub_mod}
+	mtlr %r14
 	addi %r14, %r10, 0
 	add %r14, %r14, %r29
 	rldicl %r17, %r11, 63, 1
-24:
+23:
 	ld %r0, 0(%r14)
 	and %r0, %r0, %r20
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 24b
+	bne %cr0, 23b
 	ld %r0, 0(%r10)
 	ld %r12, 0(%r10)
 	mulld %r3, %r0, %r12
@@ -190,41 +172,23 @@ vg_rsa_public_precomputed_checked:
 	li %r9, 3
 	mulld %r9, %r9, %r29
 	add %r9, %r10, %r9
-	addi %r14, %r8, 0
-	addi %r15, %r9, 0
-	addi %r16, %r10, 0
-	addi %r17, %r11, 0
-	li %r20, 0
-25:
-	lwz %r0, 0(%r14)
-	lwz %r3, 0(%r16)
-	subf %r0, %r3, %r0
-	subf %r0, %r20, %r0
-	stw %r0, 0(%r15)
-	rldicl %r20, %r0, 1, 63
-	addi %r14, %r14, 4
-	addi %r15, %r15, 4
-	addi %r16, %r16, 4
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 25b
-	lwz %r0, 0(%r14)
-	subf %r0, %r20, %r0
-	rldicl %r0, %r0, 1, 63
-	li %r3, 0
-	subf %r20, %r0, %r3
+	mflr %r14
+	addi %r15, %r11, 0
+	addi %r16, %r12, 0
+	bl {vg_bignum_sub_mod}
+	mtlr %r14
 	and %r26, %r26, %r20
 	li %r14, 7
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-26:
+24:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 26b
+	bne %cr0, 24b
 	li %r14, 7
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -239,14 +203,14 @@ vg_rsa_public_precomputed_checked:
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
 	li %r25, 33
-27:
+25:
 	rldicl %r3, %r24, 1, 63
 	rldicr %r24, %r24, 1, 62
 	addi %r25, %r25, -1
 	addi %r3, %r3, -1
 	and %r3, %r3, %r25
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 27b
+	bne %cr0, 25b
 	li %r0, 1
 	li %r3, 0
 	subf %r20, %r0, %r3
@@ -263,7 +227,7 @@ vg_rsa_public_precomputed_checked:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	addi %r17, %r11, 0
-28:
+26:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -275,9 +239,9 @@ vg_rsa_public_precomputed_checked:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 28b
+	bne %cr0, 26b
 	cmpldi %cr0, %r25, 0
-	bne %cr0, 29f
+	bne %cr0, 27f
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 4
@@ -286,14 +250,14 @@ vg_rsa_public_precomputed_checked:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-	b 210f
-29:
+	b 28f
+27:
 	addi %r25, %r25, -1
 	cmpldi %cr0, %r25, 0
-	bne %cr0, 211f
-	b 212f
+	bne %cr0, 29f
+	b 210f
+29:
 211:
-213:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 5
@@ -305,9 +269,9 @@ vg_rsa_public_precomputed_checked:
 	rldicl %r3, %r24, 1, 63
 	rldicr %r24, %r24, 1, 62
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 214f
-	b 215f
-214:
+	bne %cr0, 212f
+	b 213f
+212:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 5
@@ -316,11 +280,11 @@ vg_rsa_public_precomputed_checked:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-215:
+213:
 	addi %r25, %r25, -1
 	cmpldi %cr0, %r25, 0
-	bne %cr0, 213b
-212:
+	bne %cr0, 211b
+210:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 5
@@ -331,7 +295,7 @@ vg_rsa_public_precomputed_checked:
 	mtlr %r14
 	rldicl %r3, %r24, 1, 63
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 216f
+	bne %cr0, 214f
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 4
@@ -340,8 +304,8 @@ vg_rsa_public_precomputed_checked:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-	b 217f
-216:
+	b 215f
+214:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 4
@@ -350,8 +314,8 @@ vg_rsa_public_precomputed_checked:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-217:
-210:
+215:
+28:
 	li %r15, 4
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
@@ -359,7 +323,7 @@ vg_rsa_public_precomputed_checked:
 	addi %r15, %r15, -1
 	addi %r16, %r27, 0
 	addi %r17, %r28, 0
-218:
+216:
 	lbz %r0, 0(%r15)
 	and %r0, %r0, %r26
 	stb %r0, 0(%r16)
@@ -367,7 +331,7 @@ vg_rsa_public_precomputed_checked:
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 218b
+	bne %cr0, 216b
 	li %r3, 1
 	and %r3, %r3, %r26
 	ld %r14, 128(%r23)
