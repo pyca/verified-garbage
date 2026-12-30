@@ -263,6 +263,13 @@ def CryptOk (crypt4 : Prog isa) (f : Nat → List Byte → Spec.Aes.State → Sp
   ∀ {s₀ : State} {X : Addr} {R : Nat} {w : List Byte} {S : Nat → Spec.Aes.State}, EncPre s₀ X R w →
     InRel (Q s₀) S → WP isa crypt4 s₀ fun s => CallCtx s₀ s ∧ InRel (Q s) (fun b => f R w (S b))
 
+/-- The code of such a transformation inline, when it keeps `ra`. -/
+theorem CryptOk.of_inline {c : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
+    (h : ∀ {s₀ : State} {X : Addr} {R : Nat} {w : List Byte} {S : Nat → Spec.Aes.State}, EncPre s₀ X R w →
+      InRel (Q s₀) S → WP isa c s₀ fun s => Ctx s₀ s ∧ InRel (Q s) (fun b => f R w (S b))) :
+    CryptOk c f := fun hp hin => WP.mono (h hp hin) fun _ ⟨ctx, out⟩ =>
+  ⟨⟨ctx.rd, ctx.wr, ctx.sp, fun r hs hk => ctx.keep r (fun h => hs (List.mem_cons_of_mem _ h)) hk, ctx.frame⟩, out⟩
+
 /-- A call of such a transformation, when its code keeps `ra`. -/
 theorem CryptOk.of_call {name : String} {c : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
     (h : ∀ {s₀ : State} {X : Addr} {R : Nat} {w : List Byte} {S : Nat → Spec.Aes.State}, EncPre s₀ X R w →

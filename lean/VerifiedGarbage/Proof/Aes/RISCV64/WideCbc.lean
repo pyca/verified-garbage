@@ -353,7 +353,7 @@ theorem cbcDecWide_correct {s₀ : State} (hp : (blockKRISCV64 (AesCbc.cbcMode f
       (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 (AesCbc.cbcMode false)).post s₀ s' := by
   unfold cbcDecWide
-  exact wideA_correct _ decrypt4Call_cryptOk hp (cbc_ok s₀)
+  exact wideA_correct _ (CryptOk.of_inline decrypt4_ok) hp (cbc_ok s₀)
     (by rw [AesCbc.bytesAt_toList]; exact cbc_out _ _ _ _ _ _)
     (by rw [AesCbc.bytesAt_toList]; exact cbc_chain _ _ _ _ _ _)
 

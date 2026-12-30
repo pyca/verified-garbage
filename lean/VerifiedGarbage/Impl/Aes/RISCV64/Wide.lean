@@ -92,7 +92,9 @@ def cbcStore (w : Bool) (k : Nat) : List Instr :=
     [ldS .t2 (cbcPrev k + 1), xorR .t2 .t2 (q (k + 4))] ++ storeLE64W w .t2 t0 t1 .a3 (16 * k + 8) ++
     [ldS .t2 (blkLo k), stS stLo .t2, ldS .t2 (blkLo k + 1), stS (stLo + 1) .t2]
 
-def cbcDecWide : Prog isa := wideA cbcLoad cbcStore decrypt4Call
+/-- With a copy of `decrypt4` of its own: calling the shared one makes long
+messages an eighth slower on T-Head's C910. -/
+def cbcDecWide : Prog isa := wideA cbcLoad cbcStore decrypt4
 def cbcDecWideCall : Prog isa := .call "vg_aes_cbc_dec_wide" cbcDecWide
 
 /-! ## CFB128 decryption -/
