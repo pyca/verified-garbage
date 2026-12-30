@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.X25519.Contract
-public import VerifiedGarbage.Proof.X25519.Arm.Invert
+public import VerifiedGarbage.Proof.X25519.Arm.Ladder
+import VerifiedGarbage.Proof.X25519.Arm.Invert
 public import VerifiedGarbage.Spec.X25519.Contract
 public import VerifiedGarbage.Proof.X25519.Arm.Setup
 import VerifiedGarbage.Proof.Framework.Range
@@ -19,13 +20,15 @@ import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.X25519.Arm.Lit
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
 import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
-public import VerifiedGarbage.Impl.X25519.Arm
+public import VerifiedGarbage.Impl.X25519.Arm.Ladder
+public import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTSupport
 public import VerifiedGarbage.Impl.X25519.Arm.Words
 import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
 meta import VerifiedGarbage.Proof.X25519.Arm.Lit
-meta import VerifiedGarbage.Impl.X25519.Arm
+meta import VerifiedGarbage.Impl.X25519.Arm.Ladder
+meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTSupport
 meta import VerifiedGarbage.Impl.X25519.Arm.Words
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -37,9 +40,8 @@ section
 /-!
 # X25519 on 32-bit ARM: constant time
 
-Only the pointers in `r0`–`r3` are public; the taint analysis (`taint_decide`)
-finds that every branch and address depends on them and on the loop counters
-alone. `vg_x25519_umaal` keeps its counter and `out` in the working space, the
+Only the pointers in `r0`–`r3` are public; `vg_x25519`'s proof is below its
+correctness, on which it depends. `vg_x25519_umaal` keeps its counter and `out` in the working space, the
 second writable region, whose base the analysis knows in `r3` (`umaalTaint`),
 so that what it stores of them there is public when it loads it again; its
 `umaal`s make the registers they write secret (`taintU`).
@@ -50,12 +52,6 @@ so that what it stores of them there is public when it loads it again; its
 namespace VG.Proof.X25519.Arm
 
 open VG VG.Arm
-
-theorem x25519_ct {Pre : State → Prop} {Pub : State → State → Prop}
-    (hpub : ∀ s₁ s₂, Pre s₁ → Pre s₂ → Pub s₁ s₂ → ∀ r ∈ [Reg.r0, .r1, .r2, .r3], s₁.gpr r = s₂.gpr r) :
-    ConstantTime isa Pre Pub Impl.X25519.Arm.x25519 :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.r0, .r1, .r2, .r3])
-    (fun s₁ s₂ h₁ h₂ hp => Taint.agree_ofRegs (hpub s₁ s₂ h₁ h₂ hp)) (by taint_decide)
 
 /-- `vg_x25519_umaal`'s: the arguments are public; `out` is 32 bytes and the
 working space 4096, at `r3`. -/
@@ -93,6 +89,7 @@ the working space, for `t < 255` (`bits_ok`).
 namespace VG.Proof.X25519.Arm
 
 open VG VG.Arm VG.Impl.X25519.Arm
+open VG.Impl.Ed25519.Arm (ACC)
 open VG.Spec.X25519 (P Fe bytesAt)
 open VG.Proof.X25519 (bit)
 
@@ -125,7 +122,7 @@ theorem bitStep_ok {i j : Nat} (hi : i < 32) (hj : j < 8) {x : Nat} {s1 s : Stat
       else ([.mov .r5 (.shifted .r4 .lsr j), .dp .and .r5 .r5 (.imm 1)] : List Instr)) ++
       ([.strb .r5 .r6 (BITS + j)] : List Instr))) s
       (JInv b i x s1 (j + 1)) := by
-  have hB : BITS = 1280 := rfl
+  have hB : BITS = 1664 := rfl
   have hfit := hc.fit
   obtain e4 : (s.gpr .r4).toNat = x := by rw [h.rest.gpr _ (by decide), h4]
   -- The bit, into `r5`.
@@ -175,7 +172,7 @@ theorem bitsBody_ok {sc : BitVec 32} {s0 : State} (hsc : sc.toNat + 32 ≤ 2 ^ 3
     (hd : Region.Disjoint ⟨State.addr sc, 32⟩ ⟨State.addr b, 4096⟩) {i : Nat} (hi : i < 32) {s : State}
     (h : BInv b sc s0 i s) :
     WP isa (.block bitsBody) s fun s' => BInv b sc s0 (i + 1) s' ∧ s'.z = decide (32 - (i + 1) = 0) := by
-  have hB : BITS = 1280 := rfl
+  have hB : BITS = 1664 := rfl
   have hfit := h.ctx.fit
   unfold bitsBody
   simp only [List.cons_append, List.nil_append]
@@ -240,7 +237,7 @@ theorem bits_ok {sc : BitVec 32} {s : State} (hc : Ctx b s) (h1 : s.gpr .r1 = sc
     WP isa bits s fun s' => Ctx b s' ∧ Rest [.r1, .r4, .r5, .r6, .r7] s s' ∧
       Frame [⟨State.addr b + BitVec.ofNat 64 BITS, 256⟩] s.mem s'.mem ∧
       Bits b (VG.Spec.X25519.decodeScalar25519 (bytesAt s.mem (State.addr sc) 32)) s'.mem := by
-  have hB : BITS = 1280 := rfl
+  have hB : BITS = 1664 := rfl
   have hfit := hc.fit
   unfold bits
   refine WP.seq (wp_mov (op2_reg _ _) fun s1 u1 => wp_mov (op2_imm (by decide)) fun s2 u2 => WP.block_nil ?_)
@@ -341,6 +338,7 @@ at `out` (`freeze_ok`).
 namespace VG.Proof.X25519.Arm
 
 open VG VG.Arm VG.Impl.X25519.Arm
+open VG.Impl.Ed25519.Arm (ACC)
 open VG.Spec.X25519 (P Fe bytesAt)
 open VG.Proof.X25519 (leBytes)
 
@@ -662,6 +660,7 @@ callee-saved registers.
 namespace VG.Proof.X25519.Arm
 
 open VG VG.Arm VG.Impl.X25519.Arm
+open VG.Impl.Ed25519.Arm (ACC)
 open VG.Spec.X25519 (P Fe bytesAt)
 open VG.Proof.X25519 (leBytes toFe ladderAfter ladderAfter_swap_le)
 
@@ -687,28 +686,6 @@ theorem XPre.of {s : State} (h : x25519Arm.pre s) : XPre s := by
 
 section
 variable {b : BitVec 32}
-
-theorem lastSwap_ok {s : State} (hc : Ctx b s) {sw : Nat} (hsw : sw ≤ 1)
-    (h10 : s.gpr .r10 = BitVec.ofNat 32 sw) {v : Nat → Fe} (hS : SlotsOk s.mem (State.addr b) LQ v) :
-    WP isa (.block lastSwap) s fun s' => Stp b s s' ∧ Ctx b s' ∧
-      SlotsOk s'.mem (State.addr b) LQ (swapV Z2 Z3 sw (swapV X2 X3 sw v)) := by
-  simp only [lastSwap, mask, List.cons_append, List.nil_append]
-  refine wp_mov (op2_imm (by decide)) fun s1 u1 => wp_dp (op2_reg _ _) fun s2 u2 => ?_
-  obtain hr2 : Rest [.r9] s s2 := (u1.rest (by decide)).trans (u2.rest (by decide))
-  obtain hc2 : Ctx b s2 := hc.of_rest hr2 (by decide)
-  obtain e9 : s2.gpr .r9 = 0 - BitVec.ofNat 32 sw := by
-    rw [u2.gpr]; show s1.gpr .r9 - s1.gpr .r10 = _
-    rw [u1.gpr, u1.other _ (by decide), h10]
-  obtain hm2 : s2.mem = s.mem := by rw [u2.mem, u1.mem]
-  refine WP.append (cswapS (acc := ACC) (qs := LQ) (v := v) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) hc2
-    hsw e9 (by rw [hm2]; exact hS)) fun s3 ⟨hr3, hf3, hS3⟩ => ?_
-  obtain hc3 : Ctx b s3 := hc2.of_rest hr3 (by decide)
-  refine WP.mono (cswapS (acc := ACC) (qs := LQ) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) hc3 hsw
-    (by rw [hr3.gpr _ (by decide), e9]) hS3) fun s4 ⟨hr4, hf4, hS4⟩ =>
-    ⟨⟨(hr2.mono (by decide)).trans ((hr3.mono (by decide)).trans (hr4.mono (by decide))),
-      by rw [← hm2]; exact hf3.trans hf4⟩, hc3.of_rest hr4 (by decide), hS4⟩
 
 theorem restore_ok {s : State} (hc : Ctx b s) {g : Reg → BitVec 32} (hs : Saved (State.addr b) g s.mem) :
     WP isa (.block restore) s fun s' => (∀ i < 8, s'.gpr (savedReg i) = g (savedReg i)) ∧
@@ -737,6 +714,10 @@ theorem FA_saved (i : Nat) (hi : i < 8) :
     Region.Disjoint ⟨State.addr b + BitVec.ofNat 64 (4 * i), 4⟩ (FA ACC b) :=
   Offset.disjoint _ (.inl (by omega_using [hi])) (by omega_using [hi]) (by rw [ACC_eq]; omega_using [])
 
+theorem FL_saved (i : Nat) (hi : i < 8) :
+    Region.Disjoint ⟨State.addr b + BitVec.ofNat 64 (4 * i), 4⟩ (FL b) :=
+  Offset.disjoint _ (.inl (by omega_using [hi])) (by omega_using [hi]) (by decide)
+
 /-- The slots stay through a write of `BITS`. -/
 theorem SlotsOk.bits {m m' : Mem} {qs : List Nat} {v : Nat → Fe} (hS : SlotsOk m (State.addr b) qs v)
     (hq : (qs.all fun q => q + 64 ≤ BITS) = true)
@@ -744,7 +725,7 @@ theorem SlotsOk.bits {m m' : Mem} {qs : List Nat} {v : Nat → Fe} (hS : SlotsOk
   intro q hq'
   obtain h := List.all_eq_true.mp hq q hq'
   simp only [decide_eq_true_eq] at h
-  have hB : BITS = 1280 := rfl
+  have hB : BITS = 1664 := rfl
   obtain e := limb_frame (o := q) hf fun r hr k hk => by
     rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inl (by omega_using [h, hk])) (by omega_using [h, hB, hk]) (by omega_using [hB])
   exact ⟨fun k hk => by rw [e k hk]; exact (hS q hq').1 k hk, by rw [FS, V, val16_congr e]; exact (hS q hq').2⟩
@@ -758,38 +739,95 @@ theorem bytesAt_frame {m m' : Mem} {rs : List Region} (hf : Frame rs m m') {p : 
   obtain hi := List.mem_range.mp hi
   exact hf _ fun r hr hc => hd r hr _ (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])) hc
 
-/-- `x25519With M`, for a multiplication `M`, writes `X25519(k, u)` to `out`. -/
-theorem x25519_correct {M : Nat → Nat → Nat → Prog isa} (hM : MulOk ACC M) {s : State} (hp : XPre s) :
-    WP isa (x25519With M) s fun s' => abiPreserved s s' ∧ x25519Arm.post s s' := by
+/-- A write apart from the elements leaves them. -/
+theorem SlotsOk.apart {b : BitVec 32} {m m' : Mem} {qs : List Nat} {v : Nat → Fe}
+    (hS : SlotsOk m (State.addr b) qs v) {r : Region} (hf : Frame [r] m m')
+    (hd : ∀ q ∈ qs, ∀ k < 16, Region.Disjoint ⟨State.addr b + BitVec.ofNat 64 (q + 4 * k), 4⟩ r) :
+    SlotsOk m' (State.addr b) qs v := fun q hq => by
+  have e := limb_frame (o := q) hf fun r' hr k hk => by rw [List.mem_singleton.mp hr]; exact hd q hq k hk
+  exact ⟨fun k hk => by rw [e k hk]; exact (hS q hq).1 k hk, by rw [FS, V, val16_congr e]; exact (hS q hq).2⟩
+
+/-- After `x25519Main`, from `s`. -/
+structure MainPost (s t : State) : Prop where
+  ctx : Ctx (s.gpr .r3) t
+  rest : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .lr] s t
+  saved : Saved (State.addr (s.gpr .r3)) s.gpr t.mem
+  out : t.mem.readW (State.addr (s.gpr .r3) + BitVec.ofNat 64 OUT) 32 = s.gpr .r0
+  lim : Lim t.mem (State.addr (s.gpr .r3)) X2
+  val : VG.Spec.X25519.encodeUCoordinate (FS t.mem (State.addr (s.gpr .r3)) X2) =
+    VG.Spec.X25519.x25519 (bytesAt s.mem (State.addr (s.gpr .r1)) 32) (bytesAt s.mem (State.addr (s.gpr .r2)) 32)
+
+theorem main_ok {s : State} (hp : XPre s) : WP isa x25519Main s (MainPost s) := by
   have hfit := hp.f3
-  have hB : BITS = 1280 := rfl
+  have hB : BITS = 1664 := rfl
   obtain hsc_in : (⟨State.addr (s.gpr .r1), 32⟩ : Region) ∈ s.rd ++ s.wr := by rw [hp.rd]; simp
-  unfold x25519With
+  unfold x25519Main
   refine WP.seq (WP.mono (setup_ok hp) fun s1 ⟨hc1, h12, h1, hsv1, hf1, hS1, hr1⟩ => ?_)
-  refine WP.seq (WP.mono (bits_ok hc1 h1 hp.f1 (by rw [hr1.rd, hr1.wr]; exact hsc_in) hp.sc_ws)
+  refine WP.seq (str0_ok hc1 (d := OUT) (by decide) fun s1' u1 => WP.block_nil ?_)
+  obtain hc1' : Ctx (s.gpr .r3) s1' := hc1.of_rest (u1.rest []) (by decide)
+  obtain hfo : Frame [⟨State.addr (s.gpr .r3) + BitVec.ofNat 64 OUT, 4⟩] s1.mem s1'.mem := by
+    rw [u1.mem]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  obtain hout1 : s1'.mem.readW (State.addr (s.gpr .r3) + BitVec.ofNat 64 OUT) 32 = s.gpr .r0 := by
+    rw [u1.mem, Mem.readW_writeW_self32, h12]
+  obtain hr1' : Rest _ s s1' := hr1.trans ((u1.rest []).mono (by simp))
+  obtain hS1' := hS1.apart hfo fun q hq k hk => by
+    have hq' : 64 ≤ q ∧ q + 64 ≤ 4096 := by revert q; decide
+    exact Offset.disjoint _ (.inr (Nat.le_trans (by decide) (Nat.le_add_right_of_le hq'.1)))
+      (by omega_using [hq', hk]) (by decide)
+  refine WP.seq (WP.mono (bits_ok hc1' (by rw [u1.gpr, h1]) hp.f1 (by rw [hr1'.rd, hr1'.wr]; exact hsc_in) hp.sc_ws)
     fun s2 ⟨hc2, hr2, hf2, hb2⟩ => ?_)
-  obtain hS2 := hS1.bits (by decide) hf2
-  refine WP.seq (WP.mono (ladder_ok hM hc2 hb2 hS2) fun s3 ⟨hst3, hc3, h10, hS3⟩ => ?_)
-  refine WP.seq (WP.mono (lastSwap_ok hc3 (ladderAfter_swap_le _ _ (by decide)) h10 hS3)
-    fun s4 ⟨hst4, hc4, hS4⟩ => ?_)
-  refine WP.seq (WP.mono (invert_ok hM hc4 (hS4.mono (by decide)) rfl) fun s5 ⟨hst5, hc5, hS5⟩ => ?_)
-  refine WP.seq (WP.mono (mulS (acc := ACC) (o := X2) (x := X2) (y := R) (by decide) hM (by decide) (by decide)
-    (by decide) (by decide) hc5 hS5)
-    fun s6 ⟨hr6, hf6, hS6⟩ => ?_)
+  obtain hS2 := hS1'.bits (by decide) hf2
+  refine WP.seq (WP.mono (ladder_ok hc2 hb2 hS2) fun s3 ⟨hst3, hc3, hS3⟩ => ?_)
+  refine WP.seq (WP.mono (invert_ok hc3 (hS3.mono (by decide))) fun s5 ⟨hst5, hc5, hS5⟩ => ?_)
+  refine WP.mono (opMul (o := X2) (x := X2) (y := R) (by decide) (by decide) (by decide) (by decide)
+    ⟨hc5, Stp.refl _ s5, rfl, rfl, hS5⟩) fun s6 h6 => ?_
   -- The registers and regions along the way.
-  obtain hst6 : Stp (s.gpr .r3) s2 s6 := hst3.trans (hst4.trans (hst5.trans ⟨hr6.mono (by decide), hf6⟩))
-  obtain h12' : s6.gpr .r12 = s.gpr .r0 := by
-    rw [hst6.rest.gpr _ (by decide), hr2.gpr _ (by decide), h12]
-  obtain hwr6 : s6.wr = s.wr := by rw [hst6.rest.wr, hr2.wr, hr1.wr]
-  obtain hc6 : Ctx (s.gpr .r3) s6 := hc5.of_rest hr6 (by decide)
-  refine WP.append (freeze_ok hc6 (hS6 X2 (by decide)).1 h12' (by rw [hwr6, hp.wr]; simp) hp.f0
+  obtain hst6 : Stp (s.gpr .r3) s2 s6 := hst3.trans (hst5.trans h6.stp)
+  refine ⟨h6.ctx, (hr1'.mono (by decide)).trans ((hr2.mono (by decide)).trans (hst6.rest.mono (by decide))),
+    ?_, ?_, (h6.slots X2 (by decide)).1, ?_⟩
+  · refine ((hsv1.frame hfo fun r hr i hi => by
+      rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inl (by show 4 * i + 4 ≤ 36; omega_using [hi])) (by omega_using [hi]) (by decide)).frame
+      hf2 fun r hr i hi => by
+      rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inl (by omega_using [hB, hi])) (by omega_using [hi]) (by decide)).frame
+      hst6.frame fun r hr i hi => by rw [List.mem_singleton.mp hr]; exact FL_saved i hi
+  · rw [hst6.frame.readW (Region.contains_self _ _) (fun r hr => by
+        rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inl (by decide)) (by decide) (by decide)) (by decide),
+      hf2.readW (Region.contains_self _ _) (fun r hr => by
+        rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inl (by decide)) (by decide) (by decide)) (by decide),
+      hout1]
+  · -- The scalar and the u-coordinate, as read by `bits` and `setup`.
+    obtain hk : bytesAt s1'.mem (State.addr (s.gpr .r1)) 32 = bytesAt s.mem (State.addr (s.gpr .r1)) 32 :=
+      (bytesAt_frame hfo fun r hr => by
+        rw [List.mem_singleton.mp hr]; exact hp.sc_ws.sub_right (Offset.sub_base _ (by decide))).trans
+      (bytesAt_frame hf1 fun r hr => by rw [List.mem_singleton.mp hr]; exact hp.sc_ws)
+    have hS6 := h6.slots
+    rw [hk] at hS3 hS5 hS6
+    obtain e6 : FS s6.mem (State.addr (s.gpr .r3)) X2 = _ := (hS6 X2 (by decide)).2
+    -- The swap that is left out.
+    have h0 : ∀ x : Fe, (ladderAfter (VG.Spec.X25519.decodeScalar25519
+        (bytesAt s.mem (State.addr (s.gpr .r1)) 32)) x 0).swap = 0 := fun x => by
+      rw [ladderAfter_step _ x (show 0 < 255 by decide), ladderStep_eq]
+      exact (VG.Proof.X25519.scalar_bit (length_bytesAt s.mem (State.addr (s.gpr .r1)) 32) (by decide)).trans
+        (iteT (by decide))
+    rw [VG.Proof.X25519.x25519_eq, e6]
+    simp only [upd, ladV, sel, iteT, VG.Proof.X25519.invert_eq, VG.Proof.X25519.pow_pw, cswap_fst, h0,
+      uOf, X1, X2, Z2, X3, Z3, R, Nat.reduceEqDiff, ite_false]
+
+/-- `x25519` writes `X25519(k, u)` to `out`. -/
+theorem x25519_correct {s : State} (hp : XPre s) :
+    WP isa x25519 s fun s' => abiPreserved s s' ∧ x25519Arm.post s s' := by
+  unfold x25519
+  refine WP.seq (WP.mono (main_ok hp) fun s6 h6 => ?_)
+  refine WP.seq (ldr0_ok h6.ctx (d := OUT) (by decide) fun s6' u6 => WP.block_nil ?_)
+  obtain hc6 : Ctx (s.gpr .r3) s6' := h6.ctx.of_rest (u6.rest (ws := [.r12]) (by decide)) (by decide)
+  obtain h12 : s6'.gpr .r12 = s.gpr .r0 := by rw [u6.gpr, h6.out]
+  obtain hr6 := h6.rest.trans (u6.rest (by decide))
+  unfold output
+  refine WP.append (freeze_ok hc6 (by rw [u6.mem]; exact h6.lim) h12 (by rw [hr6.wr, hp.wr]; simp) hp.f0
     hp.out_ws.symm) fun s7 ⟨hbytes, hr7, hf7⟩ => ?_
   obtain hc7 : Ctx (s.gpr .r3) s7 := hc6.of_rest hr7 (by decide)
-  -- The saved registers.
   obtain hsv7 : Saved (State.addr (s.gpr .r3)) s.gpr s7.mem := by
-    refine ((hsv1.frame hf2 fun r hr i hi => by
-      rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inl (by omega_using [hB, hi])) (by omega_using [hi]) (by decide)).frame
-      hst6.frame fun r hr i hi => by rw [List.mem_singleton.mp hr]; exact FA_saved i hi).frame hf7 fun r hr i hi => ?_
+    refine Saved.frame (by rw [u6.mem]; exact h6.saved) hf7 fun r hr i hi => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact FA_saved i hi
@@ -804,23 +842,12 @@ theorem x25519_correct {M : Nat → Nat → Nat → Prog isa} (hM : MulOk ACC M)
     · exact hg8 4 (by decide)
     · exact hg8 5 (by decide)
     · exact hg8 6 (by decide)
-    · rw [hr8.gpr _ (by decide), hr7.gpr _ (by decide), hst6.rest.gpr _ (by decide), hr2.gpr _ (by decide),
-        hr1.gpr _ (by decide)]
+    · rw [hr8.gpr _ (by decide), hr7.gpr _ (by decide), hr6.gpr _ (by decide)]
     · exact hg8 7 (by decide)
-  · rw [hr8.sp, hr7.sp, hst6.rest.sp, hr2.sp, hr1.sp]
-  · -- The result.
-    show bytesAt s8.mem _ 32 = _
-    rw [hm8, hbytes, VG.Proof.X25519.x25519_eq]
-    -- The scalar and the u-coordinate, as read by `bits` and `setup`.
-    obtain hk : bytesAt s1.mem (State.addr (s.gpr .r1)) 32 = bytesAt s.mem (State.addr (s.gpr .r1)) 32 :=
-      bytesAt_frame hf1 fun r hr => by rw [List.mem_singleton.mp hr]; exact hp.sc_ws
-    rw [hk] at hS3 h10 hS4 hS5 hS6
-    obtain e6 : FS s6.mem (State.addr (s.gpr .r3)) X2 = _ := (hS6 X2 (by decide)).2
-    rw [← VG.Proof.X25519.toFe_val, ← VG.Proof.X25519.encodeUCoordinate_eq]
-    change VG.Spec.X25519.encodeUCoordinate (FS s6.mem (State.addr (s.gpr .r3)) X2) = _
-    rw [e6]
-    simp only [upd, swapV, ladV, sel, iteT, VG.Proof.X25519.invert_eq, VG.Proof.X25519.pow_pw, cswap_fst,
-      uOf, X1, X2, Z2, X3, Z3, R, Nat.reduceEqDiff, ite_false]
+  · rw [hr8.sp, hr7.sp, hr6.sp]
+  · show bytesAt s8.mem _ 32 = _
+    rw [hm8, hbytes, ← VG.Proof.X25519.toFe_val, ← VG.Proof.X25519.encodeUCoordinate_eq, ← h6.val, ← u6.mem]
+    rfl
 
 end VG.Proof.X25519.Arm
 
@@ -840,16 +867,68 @@ proof against `x25519Arm`, which it implies, and a state satisfying it.
 
 namespace VG.Proof.X25519.Arm
 
-open VG VG.Arm
+open VG VG.Arm VG.Impl.X25519.Arm
 
 theorem x25519_ok (s : State) (hs : x25519Arm.pre s) :
     ∃ t s', Exec isa Impl.X25519.Arm.x25519 s t s' ∧ abiPreserved s s' ∧ x25519Arm.post s s' :=
-  x25519_correct (mulAt_mulOk (by decide)) (XPre.of hs)
+  x25519_correct (XPre.of hs)
 
-theorem x25519_ct' : ConstantTime isa x25519Arm.pre x25519Arm.pub Impl.X25519.Arm.x25519 :=
-  x25519_ct fun _ _ _ _ ⟨_, h0, h1, h2, h3⟩ r hr => by
+/-! ## Constant time
+
+The taint analysis checks each part from the pointers alone, but for `out`,
+which comes back from memory: that it is the caller's, in both runs, is
+`main_ok`. -/
+
+/-- The start of the function in each run, with the arguments. -/
+def CTPre (o k u b : BitVec 32) (s : State) : Prop :=
+  x25519Arm.pre s ∧ s.gpr .r0 = o ∧ s.gpr .r1 = k ∧ s.gpr .r2 = u ∧ s.gpr .r3 = b
+
+/-- Before the output. -/
+def CTMid (o b : BitVec 32) (s : State) : Prop :=
+  Ctx b s ∧ s.mem.readW (State.addr b + BitVec.ofNat 64 OUT) 32 = o
+
+open VG.Proof.Ed25519.Arm (CT ctRegs ctBoth)
+
+theorem main_ct (o k u b : BitVec 32) :
+    CT (fun x y => CTPre o k u b x ∧ CTPre o k u b y) x25519Main (fun x y => CTMid o b x ∧ CTMid o b y) := by
+  apply ctBoth
+  · apply ctRegs [.r0, .r1, .r2, .r3] _ (by taint_decide)
+    intro x y ⟨⟨_, h0, h1, h2, h3⟩, _, g0, g1, g2, g3⟩ r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> with_reducible assumption
+    rcases hr with rfl | rfl | rfl | rfl
+    · exact h0.trans g0.symm
+    · exact h1.trans g1.symm
+    · exact h2.trans g2.symm
+    · exact h3.trans g3.symm
+  · intro s ⟨hs, h0, _, _, h3⟩
+    subst h0 h3
+    exact WP.mono (main_ok (XPre.of hs)) fun t h => ⟨h.ctx, h.out⟩
+
+theorem reload_ct (o b : BitVec 32) :
+    CT (fun x y => CTMid o b x ∧ CTMid o b y) (.block [.ldr .r12 .r0 OUT])
+      (fun x y => (x.gpr .r0 = b ∧ x.gpr .r12 = o) ∧ y.gpr .r0 = b ∧ y.gpr .r12 = o) := by
+  apply ctBoth (F := fun x => x.gpr .r0 = b ∧ x.gpr .r12 = o)
+  · apply ctRegs [.r0] _ (by taint_decide)
+    intro x y h r hr
+    rw [List.mem_singleton.mp hr]; exact h.1.1.r0.trans h.2.1.r0.symm
+  · intro s ⟨hc, ho⟩
+    exact ldr0_ok hc (d := OUT) (by decide) fun t u => WP.block_nil
+      ⟨by rw [u.other _ (by decide), hc.r0], by rw [u.gpr, ho]⟩
+
+theorem output_ct (o b : BitVec 32) :
+    CT (fun x y => (x.gpr .r0 = b ∧ x.gpr .r12 = o) ∧ y.gpr .r0 = b ∧ y.gpr .r12 = o) output (fun _ _ => True) := by
+  apply ctRegs [.r0, .r12] _ (by taint_decide)
+  intro x y ⟨⟨h0, h12⟩, g0, g12⟩ r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact h0.trans g0.symm
+  · exact h12.trans g12.symm
+
+theorem x25519_ct : ConstantTime isa x25519Arm.pre x25519Arm.pub Impl.X25519.Arm.x25519 := by
+  intro s t tx ty a v hs ht ⟨_, h0, h1, h2, h3⟩ ex ey
+  exact (RelCT.seq (main_ct (s.gpr .r0) (s.gpr .r1) (s.gpr .r2) (s.gpr .r3))
+    (RelCT.seq (reload_ct _ _) (output_ct _ _)) _ _ _ _ _ _
+    ⟨⟨hs, rfl, rfl, rfl, rfl⟩, ⟨ht, h0.symm, h1.symm, h2.symm, h3.symm⟩⟩ ex ey).1
 
 /-- A state satisfying the precondition. -/
 def x25519Sat : State where
@@ -866,7 +945,7 @@ def x25519Sat : State where
 
 theorem x25519_verified :
     Verified Arm.target Impl.X25519.Arm.x25519 (Proof.X25519.x25519Contract Arm.abi) :=
-  Verified.of_correct x25519_ok x25519_ct' (by
+  Verified.of_correct x25519_ok x25519_ct (by
     sig_implies [Proof.X25519.x25519Contract, Proof.X25519.x25519Sig, Proof.X25519.Arm.x25519Arm, Arm.abi,
       Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr] [Proof.X25519.Arm.x25519Sat,
       Arm.stackArg, Arm.stackArgAddr, Mem.readW, Mem.read] using Proof.X25519.Arm.x25519Sat)

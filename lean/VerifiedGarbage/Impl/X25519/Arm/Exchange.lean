@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.X25519.Arm.Ladder
 public import VerifiedGarbage.Impl.X25519.Arm.Words
 public import VerifiedGarbage.Impl.Xdh.Arm
 

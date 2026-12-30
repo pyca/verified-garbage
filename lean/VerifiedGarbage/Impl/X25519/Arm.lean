@@ -3,24 +3,26 @@ module
 public import VerifiedGarbage.TCB.Arm.Isa
 
 /-!
-# X25519: 32-bit ARM implementation
+# X25519: 32-bit ARM implementation, the elements
 
-`vg_x25519(out = r0, scalar = r1, point = r2, scratch = r3)`.
+The layout of `vg_x25519`'s working space, its field elements and their
+encoding; the function itself is in `Impl/X25519/Arm/Ladder.lean`.
 
-The only multiplication is `mul` (the low 32 bits of a 32 × 32-bit product),
-so a field element is sixteen 16-bit limbs `x0 + 2¹⁶ x1 + … + 2²⁴⁰ x15`, each
-in a word of its own: a product of two limbs fits in 32 bits. Every element
-is any number below `2²⁵⁶` with limbs below `2¹⁶`, standing for its residue
-modulo `p = 2²⁵⁵ - 19`; only the result is reduced fully. Every element lives
-in the working space, at a constant offset from its base, which is in `r0`
-once the arguments are read (`out` then in `r12`):
+A field element is sixteen 16-bit limbs `x0 + 2¹⁶ x1 + … + 2²⁴⁰ x15`, each
+in a word of its own: a product of two limbs fits in 32 bits, all that the
+baseline's `mul` and `mla` give. Every element is any number below `2²⁵⁶`
+with limbs below `2¹⁶`, standing for its residue modulo `p = 2²⁵⁵ - 19`; only
+the result is reduced fully. Every element lives in the working space, at a
+constant offset from its base, which is in `r0` once the arguments are read
+(`out` then in `r12`):
 
 * `[0, 32)`: the saved `r4`–`r10` and `lr`;
 * `x1, x2, z2, x3, z3`, the ladder's temporaries, the constant `a24`, the
   inversion's result and the final reduction's temporary, 64 bytes each
-  (`X1`, …);
-* the 32 limbs of a product (`ACC`, 128 bytes) and the bits of the scalar
-  (`BITS`, byte `t` is bit `t` of the clamped scalar).
+  (`X1`, …), at multiples of 64, as Ed25519's elements are;
+* the 32 limbs of a product and the registers its function saves, where
+  Ed25519 has them (`Impl/Ed25519/Arm/Word.lean`), and then the bits of the
+  scalar (`BITS`, byte `t` is bit `t` of the clamped scalar).
 
 The arithmetic (registers `r1`–`r9`; `r6` = `0xffff`, `r8` = 38):
 
@@ -31,9 +33,8 @@ The arithmetic (registers `r1`–`r9`; `r6` = `0xffff`, `r8` = 38):
   and carried again (`pass` of the limbs themselves); what that carries out is
   0 or 1, and if it is 1 the limbs are small, so `38` more in limb 0 stays
   below `2¹⁶`;
-* `mul`: the 32 limbs of the product row by row (Knuth's algorithm M: each
-  step `a_i b_j + acc + carry` fits in 32 bits), then the limbs of
-  `lo + 38 hi` (`pass`), then `tail`;
+* `row`: a row of a product (Knuth's algorithm M: each step
+  `a_i b_j + acc + carry` fits in 32 bits);
 * `add`, `sub`: the limbs of `a + b` and of `a + 4p - b` (every limb of `4p`
   is at least `2¹⁶ - 1`, so no limb is negative), then `tail`;
 * `cswap`: with the mask `-swap`, as RFC 7748 §5 describes;
@@ -43,16 +44,6 @@ The arithmetic (registers `r1`–`r9`; `r6` = `0xffff`, `r8` = 38):
 
 `vg_x25519_umaal`, for CPUs with `umaal`, is other code (`Arm/Words.lean`),
 which shares with this one only `bits`, `cswapStep` and `storeN`.
-
-The ladder follows RFC 7748 §5 operation by operation (with `a24 · E` a
-multiplication by the constant element `A24`), over the bits of the scalar
-from 254 down to 0 (the counter `lr`, which indexes `BITS`; `swap` in
-`r10`). The inversion `z2^(p-2)` is square-and-multiply over the bits of
-`p - 2 = 2²⁵⁵ - 21` from 254 down to 0 (the counter `r10`): every bit but 4
-and 2 is 1.
-
-The only branches are on the loop counters, and every address is a pointer
-plus a constant or a counter, so only the pointers can affect timing.
 -/
 
 @[expose] public section
@@ -80,8 +71,7 @@ def CB : Nat := 896
 def A24 : Nat := 960
 def R : Nat := 1024
 def Y : Nat := 1088
-def ACC : Nat := 1152
-def BITS : Nat := 1280
+def BITS : Nat := 1664
 
 /-! ## Carrying -/
 
@@ -129,8 +119,8 @@ def sub (o a b : Nat) : List Instr := prologue ++ pass .r0 o (subSrc a b) ++ tai
 /-- Register `r` stored into the `n` words from `o` of the working space. -/
 def storeN (r : Reg) (o n : Nat) : List Instr := (List.range n).flatMap fun k => [.str r .r0 (o + 4 * k)]
 
-/-! The product's 32 limbs are at an offset `acc` of the working space
-(X25519's `ACC`; Ed25519 on ARMv7 uses the same code with its own). -/
+/-! The rows of a product, whose 32 limbs are at an offset `acc` of the
+working space, for Ed25519's scalars. -/
 
 /-- The words `acc[0, 16)` zeroed. -/
 def zeroAcc (acc : Nat) : List Instr := .mov .r3 (.imm 0) :: storeN .r3 acc 16
@@ -145,20 +135,6 @@ def row (acc a b : Nat) : List Instr :=
   [.ldr .r1 .r7 a, .mov .r5 (.imm 0)] ++ pass .r7 acc (rowSrc acc b) ++
     [.str .r5 .r7 (acc + 64), .dp .add .r7 .r7 (.imm 4), .subs .r9 .r9 (.imm 1)]
 
-/-- Limb `k` of `lo + 38 hi` for the product in `acc`, into `r3`. -/
-def mulSrc (acc k : Nat) : List Instr :=
-  [.ldr .r3 .r0 (acc + 4 * k), .ldr .r2 .r0 (acc + 64 + 4 * k), .mul .r2 .r2 .r8,
-    .dp .add .r3 .r3 (.reg .r2)]
-
-/-- `[o] = [a] · [b]` (`o` may be `a` or `b`), with the product in `acc`. -/
-def mulAt (acc o a b : Nat) : Prog isa :=
-  .seq (.block (prologue ++ zeroAcc acc ++ [.mov .r7 (.reg .r0), .mov .r9 (.imm 16)]))
-    (.seq (.loop (.block (row acc a b)) .ne)
-      (.block (.mov .r5 (.imm 0) :: pass .r0 o (mulSrc acc) ++ tail o)))
-
-/-- `[o] = [a] · [b]`, with the product in `ACC`. -/
-abbrev mul (o a b : Nat) : Prog isa := mulAt ACC o a b
-
 /-- Swaps limb `k` of `[x]` and `[y]` if the mask `r9` is all ones (and not
 if it is zero): `d = r9 ∧ (x ⊕ y)`, `x ⊕= d`, `y ⊕= d`. -/
 def cswapStep (x y k : Nat) : List Instr :=
@@ -167,53 +143,6 @@ def cswapStep (x y k : Nat) : List Instr :=
     .str .r2 .r0 (x + 4 * k), .str .r3 .r0 (y + 4 * k)]
 
 def cswap (x y : Nat) : List Instr := (List.range 16).flatMap (cswapStep x y)
-
-/-! ## The ladder -/
-
-/-- The mask `-swap` into `r9`. -/
-def mask : List Instr := [.mov .r9 (.imm 0), .dp .sub .r9 .r9 (.reg .r10)]
-
-/-- The start of an iteration of the ladder, for the bit `t = lr - 1`: `k_t`
-from `BITS`, `swap ^= k_t`, the swaps by the mask `-swap`, and `swap = k_t`. -/
-def stepHead : List Instr :=
-  [.dp .sub .lr .lr (.imm 1), .dp .add .r1 .r0 (.reg .lr), .ldrb .r1 .r1 BITS,
-    .dp .eor .r10 .r10 (.reg .r1)] ++ mask ++ cswap X2 X3 ++ cswap Z2 Z3 ++ [.mov .r10 (.reg .r1)]
-
-/-- One iteration of the ladder, with the multiplication `mul`: `stepHead`,
-then the formulas of RFC 7748 §5 in order. -/
-def stepWith (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  .seq (.block stepHead) <|
-  .seq (.block (add A X2 Z2)) <| .seq (mul AA A A) <| .seq (.block (sub B X2 Z2)) <|
-  .seq (mul BB B B) <| .seq (.block (sub E AA BB)) <| .seq (.block (add C X3 Z3)) <|
-  .seq (.block (sub D X3 Z3)) <| .seq (mul DA D A) <| .seq (mul CB C B) <|
-  .seq (.block (add X3 DA CB)) <| .seq (mul X3 X3 X3) <| .seq (.block (sub Z3 DA CB)) <|
-  .seq (mul Z3 Z3 Z3) <| .seq (mul Z3 X1 Z3) <| .seq (mul X2 AA BB) <| .seq (mul Z2 A24 E) <|
-  .seq (.block (add Z2 AA Z2)) <| .seq (mul Z2 E Z2) (.block [.cmp .lr (.imm 0)])
-
-/-- The 255 iterations, for `t` from 254 down to 0, with `swap = 0`. -/
-def ladderWith (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  .seq (.block [.mov .lr (.imm 255), .mov .r10 (.imm 0)]) (.loop (stepWith mul) .ne)
-
-/-- The swap after the loop. -/
-def lastSwap : List Instr := mask ++ cswap X2 X3 ++ cswap Z2 Z3
-
-/-! ## Inversion
-
-`[R] = [Z2]^(p-2)`, square-and-multiply over the bits of `p - 2` from 254
-down to 0 (`t = r10 - 1`): `R = R²`, then `R = R · Z2` unless `t` is 4 or 2. -/
-
-/-- `[R] = 1`. -/
-def one : List Instr :=
-  [.mov .r1 (.imm 1), .mov .r2 (.imm 0), .str .r1 .r0 R] ++ storeN .r2 (R + 4) 15
-
-def invStepWith (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  .seq (.block [.dp .sub .r10 .r10 (.imm 1)]) <| .seq (mul R R R) <|
-  .seq (.block [.cmp .r10 (.imm 4)]) <|
-  .seq (.ite .eq (.block []) (.seq (.block [.cmp .r10 (.imm 2)]) (.ite .eq (.block []) (mul R R Z2))))
-    (.block [.cmp .r10 (.imm 0)])
-
-def invertWith (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  .seq (.block (one ++ [.mov .r10 (.imm 255)])) (.loop (invStepWith mul) .ne)
 
 /-! ## Encoding and decoding -/
 
@@ -287,13 +216,5 @@ def bits : Prog isa :=
         .strb .r5 .r0 (BITS + 2), .mov .r5 (.imm 1), .strb .r5 .r0 (BITS + 254)]))
 
 def restore : List Instr := (List.range 8).flatMap fun i => [.ldr (savedReg i) .r0 (4 * i)]
-
-/-- The function, with the multiplication `mul`. -/
-def x25519With (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  .seq (.block setup) <| .seq bits <| .seq (ladderWith mul) <| .seq (.block lastSwap) <|
-    .seq (invertWith mul) <| .seq (mul X2 X2 R) (.block (freeze ++ restore))
-
-/-- `vg_x25519`. -/
-def x25519 : Prog isa := x25519With mul
 
 end VG.Impl.X25519.Arm

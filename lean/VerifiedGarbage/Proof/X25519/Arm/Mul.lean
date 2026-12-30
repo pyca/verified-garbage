@@ -172,13 +172,11 @@ end
 end
 
 /-!
-# X25519 on 32-bit ARM: multiplication
+# X25519 on 32-bit ARM: the rows of a product
 
-`mulAt acc o x y` computes the 32 limbs of `[x] · [y]` at `acc`, row by row
-(`row_ok`, the loop invariant `RowInv`: after `i` rows, `acc[0, i + 16)` holds
-the limbs of `x_{<i} · y`), then stores at `o` a number congruent to it, with
-limbs below `2¹⁶` (`mul_ok`), for any `acc` an offset reaches: X25519's
-`ACC` and Ed25519's.
+`row acc x y`, 16 times, computes the 32 limbs of `[x] · [y]` at `acc`
+(`row_ok`, the loop invariant `RowInv`: after `i` rows, `acc[0, i + 16)`
+holds the limbs of `x_{<i} · y`), for any `acc` an offset reaches.
 -/
 
 @[expose] public section
@@ -193,8 +191,6 @@ def accw (acc : Nat) (m : Mem) (B : Addr) (k : Nat) : Nat := wd m B (acc + 4 * k
 
 theorem wd_shift (m : Mem) (B : Addr) (a d : Nat) : wd m (B + BitVec.ofNat 64 a) d = wd m B (a + d) := by
   unfold wd; rw [Offset.add_add]
-
-theorem ACC_eq : ACC = 1152 := rfl
 
 section
 variable {e acc : Nat} {b : BitVec 32}
@@ -390,75 +386,6 @@ theorem row_ok (hA : acc + 128 ≤ 4096) {x y : Nat} (hx : x + 64 ≤ acc) (hy :
       exact rowAcc_lt (fun k hk => h.lt k (by omega_arith)) hlt k hk
     · rw [val16_congr hacc]; exact row_val h.val
     · rw [hz, ← u6.gpr, hr9, ofNat_beq_zero (by omega_arith)]
-
-theorem mul_ok (hA : acc + 128 ≤ 4096) {o x y : Nat} (ho : o + 64 ≤ acc) (hx : x + 64 ≤ acc)
-    (hy : y + 64 ≤ acc) {s : State} (hc : CtxN e b s) (hlx : Lim s.mem (State.addr b) x)
-    (hly : Lim s.mem (State.addr b) y) :
-    WP isa (mulAt acc o x y) s fun s' =>
-      Rest clob s s' ∧
-      Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 acc, 128⟩] s.mem s'.mem ∧
-      Lim s'.mem (State.addr b) o ∧
-      V s'.mem (State.addr b) o % P = (V s.mem (State.addr b) x * V s.mem (State.addr b) y) % P := by
-  unfold mulAt
-  refine WP.seq (WP.mono (mulPre_ok hA (x := x) (y := y) hc) fun s1 h1 => ?_)
-  refine WP.seq (WP.mono (Q := RowInv e acc b x y s 16) (WP.loop (M := isa)
-    (fun n s' => ∃ i, n = 16 - i ∧ i < 16 ∧ RowInv e acc b x y s i s') ?_ 16 s1 ⟨0, rfl, by decide, h1⟩)
-    fun s2 h2 => ?_)
-  · rintro n s' ⟨i, rfl, hi, hr⟩
-    refine WP.mono (row_ok hA hx hy hlx hly hi hr) fun s'' ⟨hr', hz⟩ => ?_
-    by_cases h16 : i + 1 = 16
-    · refine .inl ⟨by rw [eval_ne, hz]; simp [h16], ?_⟩
-      rw [h16] at hr'; exact hr'
-    · exact .inr ⟨by rw [eval_ne, hz]; simp; omega_arith, 16 - (i + 1), by omega_arith, i + 1, rfl, by omega_arith, hr'⟩
-  · refine wp_mov (op2_imm (by decide)) fun s3 u3 => ?_
-    obtain hc3 : CtxN e b s3 := h2.ctx.of_rest (u3.rest (ws := [.r5]) (by decide)) (by decide)
-    have hl32 : ∀ k < 32, accw acc s2.mem (State.addr b) k < 65536 := h2.lt
-    have hv : val16 (accw acc s2.mem (State.addr b)) 32 = V s.mem (State.addr b) x * V s.mem (State.addr b) y :=
-      h2.val
-    obtain hlo := val16_lt (f := accw acc s2.mem (State.addr b)) (n := 16) fun k hk => hl32 k (by omega_arith)
-    obtain hhi := val16_lt (f := fun k => accw acc s2.mem (State.addr b) (16 + k)) (n := 16) fun k hk =>
-      hl32 (16 + k) (by omega_arith)
-    obtain hlox : ∀ z : Nat, z + 64 ≤ acc → ∀ k < 16,
-        limb s2.mem (State.addr b) z k = limb s.mem (State.addr b) z k := fun z hz k hk =>
-      wd_frame h2.frame fun r hr => by
-        rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by omega_arith)
-    refine WP.mono (passTail'_ok (c := foldC (accw acc s2.mem (State.addr b))) (by omega_arith)
-      (foldC_le hl32) (by rw [val16_foldC]; rw [show 16 * 16 = 256 from rfl] at hlo hhi; omega_arith) hc3
-      (by rw [u3.other _ (by decide), h2.r6]) (by rw [u3.other _ (by decide), h2.r8]) u3.gpr ?_)
-      fun s4 ⟨hr4, hf4, hl4, hv4⟩ => ⟨h2.rest.trans ((u3.rest (by decide)).trans (hr4.mono (by decide))),
-        ?_, hl4, ?_⟩
-    · intro k hk s' hp
-      obtain hc' : CtxN e b s' := hc3.of_rest hp.rest (by decide)
-      refine ldr0_ok hc' (d := acc + 4 * k) (by omega_arith) fun t1 v1 => ?_
-      refine ldr0_ok (hc'.of_rest (v1.rest (ws := [.r3]) (by decide)) (by decide)) (d := acc + 64 + 4 * k)
-        (by omega_arith) fun t2 v2 => ?_
-      refine wp_mul fun t3 v3 => wp_dp (op2_reg _ _) fun t4 v4 => WP.block_nil ⟨?_, ?_, by
-        rw [v4.mem, v3.mem, v2.mem, v1.mem]⟩
-      · have el : (t1.gpr .r3).toNat = accw acc s2.mem (State.addr b) k := by
-          rw [v1.gpr]; show wd s'.mem _ _ = _
-          rw [wd_pass hc3 hp.frame (by omega_arith) (by omega_arith) (by omega_arith), u3.mem]; rfl
-        obtain eh : (t2.gpr .r2).toNat = accw acc s2.mem (State.addr b) (16 + k) := by
-          rw [v2.gpr, v1.mem]; show wd s'.mem _ _ = _
-          rw [wd_pass hc3 hp.frame (by omega_arith) (by omega_arith) (by omega_arith), u3.mem, accw]
-          congr 1; omega_arith
-        obtain h8 : t2.gpr .r8 = 38 := by
-          rw [v2.other _ (by decide), v1.other _ (by decide), hp.rest.gpr _ (by decide),
-            u3.other _ (by decide), h2.r8]
-        obtain hh := hl32 (16 + k) (by omega_arith)
-        obtain hl := hl32 k (by omega_arith)
-        obtain e3 : (t3.gpr .r2).toNat = accw acc s2.mem (State.addr b) (16 + k) * 38 := by
-          rw [v3.gpr, h8, toNat_mul_lt (by rw [eh]; show _ * 38 < _; omega_arith), eh]; rfl
-        rw [v4.gpr]
-        show (t3.gpr .r3 + t3.gpr .r2).toNat = _
-        rw [v3.other .r3 (by decide), v2.other .r3 (by decide), toNat_add_lt (by rw [el, e3]; omega_arith), el,
-          e3, foldC, Nat.mul_comm]
-      · exact (v1.rest (by decide)).trans ((v2.rest (by decide)).trans ((v3.rest (by decide)).trans
-          (v4.rest (by decide))))
-    · have hf2 : Frame [⟨State.addr b + BitVec.ofNat 64 o, 64⟩, ⟨State.addr b + BitVec.ofNat 64 acc, 128⟩]
-          s.mem s2.mem := h2.frame.mono fun r hr => by simp [List.mem_singleton.mp hr]
-      rw [u3.mem] at hf4
-      exact hf2.trans (hf4.mono fun r hr => by simp [List.mem_singleton.mp hr])
-    · rw [hv4, val16_foldC, ← hv, show (32 : Nat) = 16 + 16 from rfl, val16_append, fold256]
 
 end
 
