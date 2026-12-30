@@ -13,10 +13,9 @@ public import VerifiedGarbage.Impl.TripleDes.PPC64LE.Modes
 
 Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAllShared`, or
 `scrubAll` where a call would save little): the result's bits, and the bytes
-of stack its frames use or a few more, which the cleanup zeroes (none for a
-function that wipes its own frame before it releases it). The cleanup also
-clears the volatile registers, so that the function returns without secret
-residue (`Proof/TripleDes/PPC64LE/Scrub.lean`).
+of stack its frames use or a few more, which the cleanup zeroes. The cleanup
+also clears the volatile registers, so that the function returns without
+secret residue (`Proof/TripleDes/PPC64LE/Scrub.lean`).
 -/
 
 @[expose] public section
@@ -35,62 +34,62 @@ def expandKey : Prog isa :=
 
 /-- `vg_triple_des_ecb_encrypt`, as emitted. -/
 def ecbEncrypt : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.encrypt))
+  framed (scrubAllShared 0 1632
+    (Impl.StackScratch.PPC64LE.withStackScratch 1056 .r6 Impl.TripleDes.PPC64LE.Bitslice.encrypt))
 
 /-- `vg_triple_des_ecb_decrypt`, as emitted. -/
 def ecbDecrypt : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.decrypt))
+  framed (scrubAllShared 0 1632
+    (Impl.StackScratch.PPC64LE.withStackScratch 1056 .r6 Impl.TripleDes.PPC64LE.Bitslice.decrypt))
 
 /-- `vg_triple_des_cbc_encrypt_chained`, as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cbcEncryptChained))
+  framed (scrubAllShared 0 672
+    (Impl.StackScratch.PPC64LE.withStackScratch 608 .r7 Impl.TripleDes.PPC64LE.cbcEncryptChained))
 
 /-- `vg_triple_des_cbc_decrypt_chained`, as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 1632 .r7 200 Impl.TripleDes.PPC64LE.cbcDecryptChained))
+  framed (scrubAllShared 0 1632
+    (Impl.StackScratch.PPC64LE.withStackScratch 1632 .r7 Impl.TripleDes.PPC64LE.cbcDecryptChained))
 
 /-- `vg_triple_des_cfb64_encrypt`, as emitted. -/
 def cfbEncrypt : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncrypt))
+  framed (scrubAllShared 0 672
+    (Impl.StackScratch.PPC64LE.withStackScratch 608 .r7 Impl.TripleDes.PPC64LE.cfbEncrypt))
 
 /-- `vg_triple_des_cfb64_decrypt`, as emitted. -/
 def cfbDecrypt : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 1632 .r7 200 Impl.TripleDes.PPC64LE.cfbDecrypt))
+  framed (scrubAllShared 0 1632
+    (Impl.StackScratch.PPC64LE.withStackScratch 1632 .r7 Impl.TripleDes.PPC64LE.cfbDecrypt))
 
 /-- `vg_triple_des_cfb64_encrypt_final`, as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncryptFinal))
+  framed (scrubAllShared 0 672
+    (Impl.StackScratch.PPC64LE.withStackScratch 608 .r7 Impl.TripleDes.PPC64LE.cfbEncryptFinal))
 
 /-- `vg_triple_des_cfb64_decrypt_final`, as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbDecryptFinal))
+  framed (scrubAllShared 0 672
+    (Impl.StackScratch.PPC64LE.withStackScratch 608 .r7 Impl.TripleDes.PPC64LE.cfbDecryptFinal))
 
 /-- `vg_triple_des_cfb8_encrypt`, as emitted. -/
 def cfb8Encrypt : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Encrypt))
+  framed (scrubAllShared 0 672
+    (Impl.StackScratch.PPC64LE.withStackScratch 608 .r7 Impl.TripleDes.PPC64LE.cfb8Encrypt))
 
 /-- `vg_triple_des_cfb8_decrypt`, as emitted. -/
 def cfb8Decrypt : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Decrypt))
+  framed (scrubAllShared 0 672
+    (Impl.StackScratch.PPC64LE.withStackScratch 608 .r7 Impl.TripleDes.PPC64LE.cfb8Decrypt))
 
 /-- `vg_triple_des_ofb`, as emitted. -/
 def ofb : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.ofb))
+  framed (scrubAllShared 0 672
+    (Impl.StackScratch.PPC64LE.withStackScratch 608 .r7 Impl.TripleDes.PPC64LE.ofb))
 
 /-- `vg_triple_des_ofb_final`, as emitted. -/
 def ofbFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.ofbFinal))
+  framed (scrubAllShared 0 672
+    (Impl.StackScratch.PPC64LE.withStackScratch 608 .r7 Impl.TripleDes.PPC64LE.ofbFinal))
 
 end VG.Impl.TripleDes.PPC64LE.Fn

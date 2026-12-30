@@ -62,19 +62,9 @@ vg_idea_cfb64_encrypt:
 	ld %r31, 24(%r5)
 	ld %r0, 32(%r5)
 	mtlr %r0
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
 	addi %r1, %r1, 96
 	mflr %r4
-	bl {vg_clear_all_0}
+	bl {vg_clear_all_112}
 	mtlr %r4
 	li %r4, 0
 	li %r3, 0
@@ -139,19 +129,9 @@ vg_idea_cfb64_decrypt:
 	ld %r31, 24(%r5)
 	ld %r0, 32(%r5)
 	mtlr %r0
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
 	addi %r1, %r1, 96
 	mflr %r4
-	bl {vg_clear_all_0}
+	bl {vg_clear_all_112}
 	mtlr %r4
 	li %r4, 0
 	li %r3, 0
@@ -237,19 +217,9 @@ vg_idea_cfb64_encrypt_final:
 	ld %r31, 24(%r5)
 	ld %r0, 32(%r5)
 	mtlr %r0
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
 	addi %r1, %r1, 96
 	mflr %r4
-	bl {vg_clear_all_0}
+	bl {vg_clear_all_112}
 	mtlr %r4
 	li %r4, 0
 	li %r3, 0
@@ -335,19 +305,9 @@ vg_idea_cfb64_decrypt_final:
 	ld %r31, 24(%r5)
 	ld %r0, 32(%r5)
 	mtlr %r0
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
 	addi %r1, %r1, 96
 	mflr %r4
-	bl {vg_clear_all_0}
+	bl {vg_clear_all_112}
 	mtlr %r4
 	li %r4, 0
 	li %r3, 0

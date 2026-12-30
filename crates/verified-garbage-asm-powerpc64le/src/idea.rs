@@ -106,7 +106,7 @@ bne %cr0, 21b
 bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_idea_crypt_block = sym super::idea::vg_idea_crypt_block::vg_idea_crypt_block,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 

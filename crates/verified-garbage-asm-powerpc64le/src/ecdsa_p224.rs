@@ -180,7 +180,7 @@ bl {vg_clear_all_112}
         vg_p224_sub_mod_p = sym super::ec_p224::vg_p224_sub_mod_p::vg_p224_sub_mod_p,
         vg_p224_inv_mod_p = sym super::ec_p224::vg_p224_inv_mod_p::vg_p224_inv_mod_p,
         vg_p224_sub_mod_n = sym super::ecdsa_p224::vg_p224_sub_mod_n::vg_p224_sub_mod_n,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
         VG_P224_FRAME_CONSTS = sym super::consts::VG_P224_FRAME_CONSTS,
     )
 }

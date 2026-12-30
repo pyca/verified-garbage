@@ -180,7 +180,7 @@ bl {vg_clear_all_112}
         vg_brainpoolp256r1_sub_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_sub_mod_p::vg_brainpoolp256r1_sub_mod_p,
         vg_brainpoolp256r1_inv_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
         vg_brainpoolp256r1_sub_mod_n = sym super::ecdsa_brainpoolp256r1::vg_brainpoolp256r1_sub_mod_n::vg_brainpoolp256r1_sub_mod_n,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
         VG_BRAINPOOLP256R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP256R1_FRAME_CONSTS,
     )
 }

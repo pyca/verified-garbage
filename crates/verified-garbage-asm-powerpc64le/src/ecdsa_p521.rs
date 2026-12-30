@@ -181,7 +181,7 @@ bl {vg_clear_all_112}
         vg_p521_sub_mod_p = sym super::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
         vg_p521_inv_mod_p = sym super::ec_p521::vg_p521_inv_mod_p::vg_p521_inv_mod_p,
         vg_p521_sub_mod_n = sym super::ecdsa_p521::vg_p521_sub_mod_n::vg_p521_sub_mod_n,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
         VG_P521_FRAME_CONSTS = sym super::consts::VG_P521_FRAME_CONSTS,
     )
 }

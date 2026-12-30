@@ -19,10 +19,9 @@ public import VerifiedGarbage.Impl.StackScratch.PPC64LE
 
 Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAllShared`, or
 `scrubAll` where a call would save little): the result's bits, and the bytes
-of stack its frames use or a few more, which the cleanup zeroes (none for a
-function that wipes its own frame before it releases it). The cleanup also
-clears the volatile registers, so that the function returns without secret
-residue (`Proof/Aes/PPC64LE/Scrub.lean`).
+of stack its frames use or a few more, which the cleanup zeroes. The cleanup
+also clears the volatile registers, so that the function returns without
+secret residue (`Proof/Aes/PPC64LE/Scrub.lean`).
 -/
 
 @[expose] public section
@@ -67,7 +66,7 @@ def ctr : Prog isa :=
 /-- `vg_aes_ctr_final`, as emitted. -/
 def ctrFinal : Prog isa :=
   framed (scrubAllShared 0 112
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 112 PPC64LE.Reg.r9 10 Impl.AesCtr.PPC64LE.cryptFinal))
+    (Impl.StackScratch.PPC64LE.withStackScratch 112 PPC64LE.Reg.r9 Impl.AesCtr.PPC64LE.cryptFinal))
 
 /-- `vg_aes_cfb128_encrypt`, as emitted. -/
 def cfbEncrypt : Prog isa :=
@@ -81,13 +80,13 @@ def cfbDecrypt : Prog isa :=
 
 /-- `vg_aes_cfb128_encrypt_final`, as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 PPC64LE.Reg.r9 8 Impl.AesCfb.PPC64LE.encryptFinal))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 96 PPC64LE.Reg.r9 Impl.AesCfb.PPC64LE.encryptFinal))
 
 /-- `vg_aes_cfb128_decrypt_final`, as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 PPC64LE.Reg.r9 8 Impl.AesCfb.PPC64LE.decryptFinal))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 96 PPC64LE.Reg.r9 Impl.AesCfb.PPC64LE.decryptFinal))
 
 /-- `vg_aes_cfb8_encrypt`, as emitted. -/
 def cfb8Encrypt : Prog isa :=
@@ -106,7 +105,7 @@ def ofb : Prog isa :=
 
 /-- `vg_aes_ofb_final`, as emitted. -/
 def ofbFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 PPC64LE.Reg.r9 8 Impl.AesOfb.PPC64LE.cryptFinal))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 96 PPC64LE.Reg.r9 Impl.AesOfb.PPC64LE.cryptFinal))
 
 end VG.Impl.Aes.PPC64LE.Fn

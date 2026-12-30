@@ -79,7 +79,7 @@ bl {vg_sha512_finalize_scratch}
 bl {vg_ed25519_scalar_reduce}
 .base64 "IAB0OEAAmThgALk4AADZOAAA+Dg="
 bl {vg_ed25519_scalar_mul_add}
-.base64 "EAEZ6OAAmeroALnq8ADZ6vgA+eoAARnrCAE566YDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPhAASE4pgKIfA=="
+.base64 "EAEZ6OAAmeroALnq8ADZ6vgA+eoAARnrCAE566YDCHxAASE4pgKIfA=="
 bl {vg_clear_all_384}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_sha512_init = sym super::sha512::vg_sha512_init,

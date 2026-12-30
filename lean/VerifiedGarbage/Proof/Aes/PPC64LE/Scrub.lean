@@ -30,14 +30,16 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 `vg_aes_cbc_encrypt`, `vg_aes_cbc_decrypt`, `vg_aes_ctr`,
 `vg_aes_cfb128_encrypt`, `vg_aes_cfb128_decrypt`, `vg_aes_cfb8_encrypt`,
 `vg_aes_cfb8_decrypt` and `vg_aes_ofb`, and the final partial-block functions
-of CTR, CFB128 and OFB. Each is followed by `Impl.Scrub.PPC64LE.clearTail` or `scrubTail`
-(`PPC64LE.Scrub.sharedScrubbedAll`, `verifiedScrubbedAll`), which clears the volatile registers and the
-stack its frames used, but the final functions of CFB128 and OFB, which zero
-their whole frame themselves and have no frames of their own inside it, and
-need only the clearing of the registers (`PPC64LE.Scrub.verifiedScrubbedWiped`).
+of CTR, CFB128 and OFB. Each is followed by `Impl.Scrub.PPC64LE.clearTail` or
+`scrubTail` (`PPC64LE.Scrub.sharedScrubbedAll`, `verifiedScrubbedAll`), which
+clears the volatile registers and the stack its frames used. The final
+functions are proved with a wipe of their own frame (`withStackScratchWiped`)
+and emitted without it, since the shared cleanup after them
+(`Impl.Scrub.PPC64LE.clearTail`) zeroes at least the stack their frames use
+and clears the volatile registers (`PPC64LE.Scrub.sharedScrubbedUnwiped`).
 `vg_aes_ctr_final` calls the code of `vg_aes_ctr` as the internal
-`vg_aes_ctr_core`. Their postconditions read the memory on return only
-within their buffers, by RISC-V's proofs (`Proof/Aes/RISCV64/Scrub.lean`).
+`vg_aes_ctr_core`. Their postconditions read the memory on return only within
+their buffers, by RISC-V's proofs (`Proof/Aes/RISCV64/Scrub.lean`).
 -/
 
 @[expose] public section
@@ -320,10 +322,10 @@ contract in constant time and returns without secret residue. -/
 theorem ctrFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.ctrFinal
       (Spec.Ctr.aesFinalContract PPC64LE.abi (112 + 56)) 0 :=
-  sharedScrubbedAll (api := Spec.Ctr.aesFinalApi) {
+  sharedScrubbedUnwiped (api := Spec.Ctr.aesFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 112 .r9 10 Impl.AesCtr.PPC64LE.cryptFinal
       verified := Proof.AesCtr.final_keyed Proof.AesCtr.PPC64LE.Final.cryptFinal_framed }
-    112
+    112 112 .r9 10 Impl.AesCtr.PPC64LE.cryptFinal rfl
     (ctrFinalOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -359,11 +361,11 @@ theorem cfbDecrypt_scrubbed :
 and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cfbEncryptFinal
-      (Spec.Cfb.aesEncryptFinalContract PPC64LE.abi (96 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Cfb.aesEncryptFinalApi) {
+      (Spec.Cfb.aesEncryptFinalContract PPC64LE.abi (112 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Cfb.aesEncryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r9 8 Impl.AesCfb.PPC64LE.encryptFinal
       verified := Proof.AesCfb.encryptFinal_keyed Proof.AesCfb.PPC64LE.Final.encryptFinal_framed }
-    96 .r9 8 Impl.AesCfb.PPC64LE.encryptFinal rfl (cfbEncryptFinalOut _) (by lit_decide)
+    112 96 .r9 8 Impl.AesCfb.PPC64LE.encryptFinal rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_cfb128_decrypt_final` as emitted
@@ -371,11 +373,11 @@ theorem cfbEncryptFinal_scrubbed :
 and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.cfbDecryptFinal
-      (Spec.Cfb.aesDecryptFinalContract PPC64LE.abi (96 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Cfb.aesDecryptFinalApi) {
+      (Spec.Cfb.aesDecryptFinalContract PPC64LE.abi (112 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Cfb.aesDecryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r9 8 Impl.AesCfb.PPC64LE.decryptFinal
       verified := Proof.AesCfb.decryptFinal_keyed Proof.AesCfb.PPC64LE.Final.decryptFinal_framed }
-    96 .r9 8 Impl.AesCfb.PPC64LE.decryptFinal rfl (cfbDecryptFinalOut _) (by lit_decide)
+    112 96 .r9 8 Impl.AesCfb.PPC64LE.decryptFinal rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
 
 /-- `vg_aes_cfb8_encrypt` as emitted (`Impl.Aes.PPC64LE.Fn.cfb8Encrypt`) meets its
@@ -421,11 +423,11 @@ theorem ofb_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Aes.PPC64LE.Fn.ofbFinal
-      (Spec.Ofb.aesFinalContract PPC64LE.abi (96 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Ofb.aesFinalApi) {
+      (Spec.Ofb.aesFinalContract PPC64LE.abi (112 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Ofb.aesFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r9 8 Impl.AesOfb.PPC64LE.cryptFinal
       verified := Proof.AesOfb.final_keyed Proof.AesOfb.PPC64LE.cryptFinal_framed }
-    96 .r9 8 Impl.AesOfb.PPC64LE.cryptFinal rfl (ofbFinalOut _) (by lit_decide)
+    112 96 .r9 8 Impl.AesOfb.PPC64LE.cryptFinal rfl (ofbFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
 
 end VG.Proof.Aes.PPC64LE.Scrub

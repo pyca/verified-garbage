@@ -141,17 +141,9 @@ vg_blowfish_expand_key:
 	ld %r15, 8(%r6)
 	ld %r16, 16(%r6)
 	ld %r17, 24(%r6)
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
 	addi %r1, %r1, 80
 	mflr %r4
-	bl {vg_clear_all_0}
+	bl {vg_clear_all_112}
 	mtlr %r4
 	li %r4, 0
 	li %r3, 0
@@ -194,12 +186,6 @@ vg_blowfish_ecb_encrypt:
 	ld %r15, 8(%r6)
 	ld %r16, 16(%r6)
 	ld %r17, 24(%r6)
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
 	addi %r1, %r1, 288
 	mflr %r4
 	bl {vg_clear_all_384}
@@ -245,12 +231,6 @@ vg_blowfish_ecb_decrypt:
 	ld %r15, 8(%r6)
 	ld %r16, 16(%r6)
 	ld %r17, 24(%r6)
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
 	addi %r1, %r1, 288
 	mflr %r4
 	bl {vg_clear_all_384}

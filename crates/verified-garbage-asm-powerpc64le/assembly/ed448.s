@@ -85,23 +85,6 @@ vg_ed448_public_key:
 	ld %r23, 136(%r24)
 	ld %r24, 144(%r24)
 	mtlr %r0
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
 	addi %r1, %r1, 192
 	mflr %r4
 	bl {vg_clear_all_240}

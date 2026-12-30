@@ -44,7 +44,7 @@ bne %cr0, 26f
 bl {vg_rc2_expand_key}
 .base64 "AABgOAACGeimAwh8CAI56w=="
 26:
-.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4YAIhOKYCiHw="
+.base64 "YAIhOKYCiHw="
 bl {vg_clear_all_672}
 .base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_rc2_expand_key = sym super::rc2::vg_rc2_expand_key::vg_rc2_expand_key,

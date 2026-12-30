@@ -67,7 +67,7 @@ b 29f
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 1112 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 1688 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
@@ -109,12 +109,12 @@ bne %cr0, 27b
 bne %cr0, 21b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
 20:
-.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4IAQhOKYCiHw="
-bl {vg_clear_all_0}
+.base64 "IAQhOKYCiHw="
+bl {vg_clear_all_1632}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_pass = sym super::triple_des::vg_triple_des_pass::vg_triple_des_pass,
-        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
+        vg_clear_all_1632 = sym super::aes_gcm_siv::vg_clear_all_1632::vg_clear_all_1632,
     )
 }
 
@@ -129,7 +129,7 @@ bl {vg_clear_all_0}
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 1112 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 1688 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
@@ -171,12 +171,12 @@ bne %cr0, 27b
 bne %cr0, 21b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
 20:
-.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4IAQhOKYCiHw="
-bl {vg_clear_all_0}
+.base64 "IAQhOKYCiHw="
+bl {vg_clear_all_1632}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_pass = sym super::triple_des::vg_triple_des_pass::vg_triple_des_pass,
-        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
+        vg_clear_all_1632 = sym super::aes_gcm_siv::vg_clear_all_1632::vg_clear_all_1632,
     )
 }
 

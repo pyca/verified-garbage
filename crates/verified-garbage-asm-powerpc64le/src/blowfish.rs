@@ -15,7 +15,7 @@
 /// * `schedule` must be valid for reads and writes of 4168 bytes.
 /// * `key_len` must be in 4..=56.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the 136 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the 168 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 4168]) {
     core::arch::naked_asm!(
@@ -73,11 +73,11 @@ b 213f
 213:
 .base64 "//8xOgAAMSg="
 bne %cr0, 211b
-.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPhQACE4pgKIfA=="
-bl {vg_clear_all_0}
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqUAAhOKYCiHw="
+bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
-        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
         VG_BLOWFISH_INIT = sym super::consts::VG_BLOWFISH_INIT,
     )
 }
@@ -105,7 +105,7 @@ bl {vg_blowfish_encrypt_block}
 .base64 "LAWQfAQAkDksBax8CAAQOv//MToAADEo"
 bne %cr0, 21b
 20:
-.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAEhOKYCiHw="
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIAEhOKYCiHw="
 bl {vg_clear_all_384}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
@@ -136,7 +136,7 @@ bl {vg_blowfish_decrypt_block}
 .base64 "LAWQfAQAkDksBax8CAAQOv//MToAADEo"
 bne %cr0, 21b
 20:
-.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAEhOKYCiHw="
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIAEhOKYCiHw="
 bl {vg_clear_all_384}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_blowfish_decrypt_block = sym super::blowfish::vg_blowfish_decrypt_block::vg_blowfish_decrypt_block,

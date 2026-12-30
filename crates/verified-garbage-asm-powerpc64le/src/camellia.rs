@@ -71,7 +71,7 @@ b 27f
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 120 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 168 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ecb_encrypt(schedule: *const [u8; 272], rounds: usize, data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
@@ -91,12 +91,12 @@ bl {vg_camellia_crypt1}
 .base64 "EAClOP//3jsAAD4o"
 bne %cr0, 23b
 22:
-.base64 "CACf6xAA3+sAAB/oGAD/66YDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPhAACE4pgKIfA=="
-bl {vg_clear_all_0}
+.base64 "CACf6xAA3+sAAB/oGAD/66YDCHxAACE4pgKIfA=="
+bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
         vg_camellia_crypt1 = sym super::camellia::vg_camellia_crypt1::vg_camellia_crypt1,
-        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 
@@ -112,7 +112,7 @@ bl {vg_clear_all_0}
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 120 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 168 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ecb_decrypt(schedule: *const [u8; 272], rounds: usize, data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
@@ -132,12 +132,12 @@ bl {vg_camellia_crypt1}
 .base64 "EAClOP//3jsAAD4o"
 bne %cr0, 23b
 22:
-.base64 "CACf6xAA3+sAAB/oGAD/66YDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPhAACE4pgKIfA=="
-bl {vg_clear_all_0}
+.base64 "CACf6xAA3+sAAB/oGAD/66YDCHxAACE4pgKIfA=="
+bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
         vg_camellia_crypt1 = sym super::camellia::vg_camellia_crypt1::vg_camellia_crypt1,
-        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 

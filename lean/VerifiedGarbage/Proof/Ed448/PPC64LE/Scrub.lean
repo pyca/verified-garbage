@@ -77,7 +77,8 @@ theorem verifyOut :
 /-- What the cleanups need of the code, in one declaration, so that the kernel walks what the functions
 share once. -/
 theorem sides :
-    sharedSide Impl.Ed448.PPC64LE.Whole.publicKeyCode 240 0 = true ∧
+    (decide (32 < 192) && decide (192 < 4096) && decide (8 * 15 ≤ 192 - 32) &&
+      sharedSide (Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 Impl.Ed448.PPC64LE.Whole.publicKey) 240 0) = true ∧
     sharedSide Impl.Ed448.PPC64LE.Whole.signCachedCode 672 0 = true ∧
     sharedSide Impl.Ed448.PPC64LE.Whole.verifyCode 384 32 = true := by
   lit_decide
@@ -87,10 +88,10 @@ contract in constant time and returns without secret residue. -/
 theorem publicKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ed448.PPC64LE.Fn.publicKey
       (Spec.Ed448.publicKeyContract PPC64LE.abi (48 + 192 + 56)) 0 :=
-  sharedScrubbedAll (api := Spec.Ed448.publicKeyApi) {
+  sharedScrubbedUnwiped (api := Spec.Ed448.publicKeyApi) {
       code := Impl.Ed448.PPC64LE.Whole.publicKeyCode
       verified := Proof.Ed448.PPC64LE.Whole.publicKey_framed Proof.Ed448.baseLadder2_ok }
-    240
+    240 192 .r6 15 Impl.Ed448.PPC64LE.Whole.publicKey rfl
     (publicKeyOut [] _)
     (by exact sides.1)
     (hsat := by ppc_frame_sat)

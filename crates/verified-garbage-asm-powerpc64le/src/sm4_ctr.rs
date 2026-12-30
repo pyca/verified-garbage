@@ -56,7 +56,7 @@ bl {vg_sm4_ctr_entry}
 .base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4cAAhOKYCiHw="
+.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8cAAhOKYCiHw="
 bl {vg_clear_all_672}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_sm4_ctr_entry = sym super::sm4_ctr::vg_sm4_ctr_entry::vg_sm4_ctr_entry,

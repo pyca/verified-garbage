@@ -60,7 +60,7 @@ bl {vg_slhdsa_shake_128f_sign_body}
 bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_slhdsa_shake_128f_sign_body = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_sign_body::vg_slhdsa_shake_128f_sign_body,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 
@@ -90,7 +90,7 @@ bl {vg_slhdsa_shake_128f_sign_body}
 bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_slhdsa_shake_128f_sign_body = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_sign_body::vg_slhdsa_shake_128f_sign_body,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 
@@ -152,7 +152,7 @@ bl {vg_clear_all_112}
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_slhdsa_shake_forspk_128f = sym super::slhdsa_shake_128f::vg_slhdsa_shake_forspk_128f::vg_slhdsa_shake_forspk_128f,
         vg_slhdsa_shake_xmsspk_n16 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_xmsspk_n16::vg_slhdsa_shake_xmsspk_n16,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 

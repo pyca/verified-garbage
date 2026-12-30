@@ -12,12 +12,10 @@ public import VerifiedGarbage.Impl.StackScratch.PPC64LE
 
 Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAllShared`, or
 `scrubAll` where a call would save little): the result's bits, and the bytes
-of stack its frames use or a few more, which the cleanup zeroes (none for a
-function that wipes its own frame before it releases it). The cleanup also
-clears the volatile registers, so that the function returns without secret
-residue (`Proof/Idea/PPC64LE/Scrub.lean`). All but key
-expansion call internal functions, and are in a frame with a frame record
-(`framed`).
+of stack its frames use or a few more, which the cleanup zeroes. The cleanup
+also clears the volatile registers, so that the function returns without
+secret residue (`Proof/Idea/PPC64LE/Scrub.lean`). All but key expansion call
+internal functions, and are in a frame with a frame record (`framed`).
 -/
 
 @[expose] public section
@@ -46,42 +44,42 @@ def ecb : Prog isa :=
 
 /-- `vg_idea_cbc_encrypt_chained`, as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cbcEncryptChained))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 96 .r7 Impl.Idea.PPC64LE.cbcEncryptChained))
 
 /-- `vg_idea_cbc_decrypt_chained`, as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cbcDecryptChained))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 96 .r7 Impl.Idea.PPC64LE.cbcDecryptChained))
 
 /-- `vg_idea_cfb64_encrypt`, as emitted. -/
 def cfbEncrypt : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbEncrypt))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 96 .r7 Impl.Idea.PPC64LE.cfbEncrypt))
 
 /-- `vg_idea_cfb64_decrypt`, as emitted. -/
 def cfbDecrypt : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbDecrypt))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 96 .r7 Impl.Idea.PPC64LE.cfbDecrypt))
 
 /-- `vg_idea_cfb64_encrypt_final`, as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbEncryptFinal))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 96 .r7 Impl.Idea.PPC64LE.cfbEncryptFinal))
 
 /-- `vg_idea_cfb64_decrypt_final`, as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbDecryptFinal))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 96 .r7 Impl.Idea.PPC64LE.cfbDecryptFinal))
 
 /-- `vg_idea_ofb`, as emitted. -/
 def ofb : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.ofb))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 96 .r7 Impl.Idea.PPC64LE.ofb))
 
 /-- `vg_idea_ofb_final`, as emitted. -/
 def ofbFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.ofbFinal))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 96 .r7 Impl.Idea.PPC64LE.ofbFinal))
 
 end VG.Impl.Idea.PPC64LE.Fn

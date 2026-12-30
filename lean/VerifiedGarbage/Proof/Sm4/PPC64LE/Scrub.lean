@@ -34,19 +34,16 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 /-!
 # SM4 on PPC64LE, without secret residue
 
-Key expansion and the ECB, CBC, CFB128, OFB and CTR functions zero their
-whole frame themselves before they release it (`withStackScratchWiped`), and
-have no frames of their own inside it, so they need only the clearing of the
-volatile registers after them (`PPC64LE.Scrub.verifiedScrubbedWiped`), with no stack
-wiped. Their postconditions read the memory on return only within their
-buffers, by the target-independent lemmas RISC-V's and x86-64's proofs use
-(`Proof/Sm4/RISCV64/Scrub.lean`).
+Key expansion and the ECB, CBC, CFB128 and OFB functions are proved with a
+wipe of their own frame (`withStackScratchWiped`) and emitted without it,
+since the shared cleanup after them (`Impl.Scrub.PPC64LE.clearTail`) zeroes at
+least the stack their frames use and clears the volatile registers
+(`PPC64LE.Scrub.sharedScrubbedUnwiped`). Their postconditions read the memory
+on return only within their buffers, by the target-independent lemmas RISC-V's
+and x86-64's proofs use (`Proof/Sm4/RISCV64/Scrub.lean`).
 
-`vg_sm4_ctr_final` calls `vg_sm4_ctr`
-(`Impl.Sm4.PPC64LE.ctrCall`), inside its own frame, so its body has a frame
-inside the one it wipes: the tail after it wipes the whole stack both frames
-use, the 576 bytes of its contract's `stack`, and clears the volatile
-registers (`PPC64LE.Scrub.sharedScrubbedAll`).
+`vg_sm4_ctr_final` calls `vg_sm4_ctr` (`Impl.Sm4.PPC64LE.ctrCall`), inside its
+own frame, and is cleaned up in the same way, with the stack of both frames.
 -/
 
 @[expose] public section
@@ -102,77 +99,77 @@ theorem ctrFinalOut (stack : Nat) : PostOut (Spec.Sm4.ctrFinalContract PPC64LE.a
 contract in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.expandKey
-      (Spec.Sm4.expandKeyContract PPC64LE.abi (432 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Sm4.expandKeyApi) {
+      (Spec.Sm4.expandKeyContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Sm4.expandKeyApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 432 .r5 50 Impl.Sm4.PPC64LE.expandKeyCall
       verified := Proof.Sm4.PPC64LE.expandKey_framed }
-    432 .r5 50 Impl.Sm4.PPC64LE.expandKeyCall rfl (expandKeyOut _) (by lit_decide)
+    672 432 .r5 50 Impl.Sm4.PPC64LE.expandKeyCall rfl (expandKeyOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_sm4_ecb_encrypt` as emitted (`Impl.Sm4.PPC64LE.Fn.ecbEncrypt`) meets its
 contract in constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.ecbEncrypt
-      (Spec.Sm4.ecbContract PPC64LE.abi (Proof.Sm4.specDirPPC64LE Impl.Sm4.PPC64LE.Dir.encrypt) (448 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Sm4.ecbEncryptApi) {
+      (Spec.Sm4.ecbContract PPC64LE.abi (Proof.Sm4.specDirPPC64LE Impl.Sm4.PPC64LE.Dir.encrypt) (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Sm4.ecbEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 448 .r6 52 (Impl.Sm4.PPC64LE.ecb .encrypt)
       verified := Proof.Sm4.PPC64LE.ecb_framed .encrypt }
-    448 .r6 52 (Impl.Sm4.PPC64LE.ecb .encrypt) rfl (ecbEncryptOut _) (by lit_decide)
+    672 448 .r6 52 (Impl.Sm4.PPC64LE.ecb .encrypt) rfl (ecbEncryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_sm4_ecb_decrypt` as emitted (`Impl.Sm4.PPC64LE.Fn.ecbDecrypt`) meets its
 contract in constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.ecbDecrypt
-      (Spec.Sm4.ecbContract PPC64LE.abi (Proof.Sm4.specDirPPC64LE Impl.Sm4.PPC64LE.Dir.decrypt) (448 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Sm4.ecbDecryptApi) {
+      (Spec.Sm4.ecbContract PPC64LE.abi (Proof.Sm4.specDirPPC64LE Impl.Sm4.PPC64LE.Dir.decrypt) (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Sm4.ecbDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 448 .r6 52 (Impl.Sm4.PPC64LE.ecb .decrypt)
       verified := Proof.Sm4.PPC64LE.ecb_framed .decrypt }
-    448 .r6 52 (Impl.Sm4.PPC64LE.ecb .decrypt) rfl (ecbDecryptOut _) (by lit_decide)
+    672 448 .r6 52 (Impl.Sm4.PPC64LE.ecb .decrypt) rfl (ecbDecryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_sm4_cbc_encrypt_chained` as emitted (`Impl.Sm4.PPC64LE.Fn.cbcEncrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem cbcEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.cbcEncrypt
-      (Spec.Sm4.cbcEncryptChainedContract PPC64LE.abi (464 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Sm4.cbcEncryptChainedApi) {
+      (Spec.Sm4.cbcEncryptChainedContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Sm4.cbcEncryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cbcEncryptChained
       verified := Proof.Sm4.PPC64LE.cbcEnc_framed Proof.Sm4.PPC64LE.Modes.cbcEncryptChained_verified }
-    464 .r7 54 Impl.Sm4.PPC64LE.cbcEncryptChained rfl (cbcEncryptOut _) (by lit_decide)
+    672 464 .r7 54 Impl.Sm4.PPC64LE.cbcEncryptChained rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_sm4_cbc_decrypt_chained` as emitted (`Impl.Sm4.PPC64LE.Fn.cbcDecrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem cbcDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.cbcDecrypt
-      (Spec.Sm4.cbcDecryptChainedContract PPC64LE.abi (464 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Sm4.cbcDecryptChainedApi) {
+      (Spec.Sm4.cbcDecryptChainedContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Sm4.cbcDecryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cbcDecryptChained
       verified := Proof.Sm4.PPC64LE.cbcDec_framed Proof.Sm4.PPC64LE.Modes.cbcDecryptChained_verified }
-    464 .r7 54 Impl.Sm4.PPC64LE.cbcDecryptChained rfl (cbcDecryptOut _) (by lit_decide)
+    672 464 .r7 54 Impl.Sm4.PPC64LE.cbcDecryptChained rfl (cbcDecryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_sm4_cfb128_encrypt` as emitted (`Impl.Sm4.PPC64LE.Fn.cfbEncrypt`) meets
 its contract in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.cfbEncrypt
-      (Spec.Sm4.cfbEncryptContract PPC64LE.abi (464 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Sm4.cfbEncryptApi) {
+      (Spec.Sm4.cfbEncryptContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Sm4.cfbEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cfbEncrypt
       verified := Proof.Sm4.PPC64LE.cfbEnc_framed Proof.Sm4.PPC64LE.Modes.cfbEncrypt_verified }
-    464 .r7 54 Impl.Sm4.PPC64LE.cfbEncrypt rfl (cfbEncryptOut _) (by lit_decide)
+    672 464 .r7 54 Impl.Sm4.PPC64LE.cfbEncrypt rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_sm4_cfb128_decrypt` as emitted (`Impl.Sm4.PPC64LE.Fn.cfbDecrypt`) meets
 its contract in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.cfbDecrypt
-      (Spec.Sm4.cfbDecryptContract PPC64LE.abi (464 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Sm4.cfbDecryptApi) {
+      (Spec.Sm4.cfbDecryptContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Sm4.cfbDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cfbDecrypt
       verified := Proof.Sm4.PPC64LE.cfbDec_framed Proof.Sm4.PPC64LE.Modes.cfbDecrypt_verified }
-    464 .r7 54 Impl.Sm4.PPC64LE.cfbDecrypt rfl (cfbDecryptOut _) (by lit_decide)
+    672 464 .r7 54 Impl.Sm4.PPC64LE.cfbDecrypt rfl (cfbDecryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_sm4_cfb128_encrypt_final` as emitted
@@ -180,11 +177,11 @@ theorem cfbDecrypt_scrubbed :
 and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.cfbEncryptFinal
-      (Spec.Sm4.cfbEncryptFinalContract PPC64LE.abi (464 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Sm4.cfbEncryptFinalApi) {
+      (Spec.Sm4.cfbEncryptFinalContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Sm4.cfbEncryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cfbEncryptFinal
       verified := Proof.Sm4.PPC64LE.FbFinal.cfbEncryptFinal_framed }
-    464 .r7 54 Impl.Sm4.PPC64LE.cfbEncryptFinal rfl (cfbEncryptFinalOut _) (by lit_decide)
+    672 464 .r7 54 Impl.Sm4.PPC64LE.cfbEncryptFinal rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_sm4_cfb128_decrypt_final` as emitted
@@ -192,33 +189,33 @@ theorem cfbEncryptFinal_scrubbed :
 and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.cfbDecryptFinal
-      (Spec.Sm4.cfbDecryptFinalContract PPC64LE.abi (464 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Sm4.cfbDecryptFinalApi) {
+      (Spec.Sm4.cfbDecryptFinalContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Sm4.cfbDecryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cfbDecryptFinal
       verified := Proof.Sm4.PPC64LE.FbFinal.cfbDecryptFinal_framed }
-    464 .r7 54 Impl.Sm4.PPC64LE.cfbDecryptFinal rfl (cfbDecryptFinalOut _) (by lit_decide)
+    672 464 .r7 54 Impl.Sm4.PPC64LE.cfbDecryptFinal rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_sm4_ofb` as emitted (`Impl.Sm4.PPC64LE.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.ofb
-      (Spec.Sm4.ofbContract PPC64LE.abi (464 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Sm4.ofbApi) {
+      (Spec.Sm4.ofbContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Sm4.ofbApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.ofb
       verified := Proof.Sm4.PPC64LE.ofb_framed Proof.Sm4.PPC64LE.Modes.ofb_verified }
-    464 .r7 54 Impl.Sm4.PPC64LE.ofb rfl (ofbOut _) (by lit_decide)
+    672 464 .r7 54 Impl.Sm4.PPC64LE.ofb rfl (ofbOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_sm4_ofb_final` as emitted (`Impl.Sm4.PPC64LE.Fn.ofbFinal`) meets its
 contract in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.ofbFinal
-      (Spec.Sm4.ofbFinalContract PPC64LE.abi (464 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.Sm4.ofbFinalApi) {
+      (Spec.Sm4.ofbFinalContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.Sm4.ofbFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.ofbFinal
       verified := Proof.Sm4.PPC64LE.FbFinal.ofbFinal_framed }
-    464 .r7 54 Impl.Sm4.PPC64LE.ofbFinal rfl (ofbFinalOut _) (by lit_decide)
+    672 464 .r7 54 Impl.Sm4.PPC64LE.ofbFinal rfl (ofbFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_sm4_ctr_entry` (`Impl.Sm4.PPC64LE.ctrFn`), which `vg_sm4_ctr` and
@@ -262,10 +259,10 @@ contract in constant time and returns without secret residue. -/
 theorem ctrFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4.PPC64LE.Fn.ctrFinal
       (Spec.Sm4.ctrFinalContract PPC64LE.abi (672 + 56)) 0 :=
-  sharedScrubbedAll (api := Spec.Sm4.ctrFinalApi) {
+  sharedScrubbedUnwiped (api := Spec.Sm4.ctrFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 112 .r7 10 Impl.Sm4.PPC64LE.ctrFinal
       verified := Proof.Sm4.PPC64LE.CtrFinal.ctrFinal_framed }
-    672
+    672 112 .r7 10 Impl.Sm4.PPC64LE.ctrFinal rfl
     (ctrFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 

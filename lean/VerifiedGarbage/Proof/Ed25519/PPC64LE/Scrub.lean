@@ -93,10 +93,10 @@ meets its contract in constant time and returns without secret residue. -/
 theorem signExpanded_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ed25519.PPC64LE.Fn.signExpanded
       (Spec.Ed25519.signExpandedContract (PPC64LE.abi.withConsts Impl.Ed25519.PPC64LE.combConsts) (384 + 56)) 0 :=
-  sharedScrubbedAll (api := Spec.Ed25519.signExpandedApi) {
+  sharedScrubbedUnwiped (api := Spec.Ed25519.signExpandedApi) {
       code := Impl.Ed25519.PPC64LE.Whole.signExpandedCode
       verified := Proof.Ed25519.PPC64LE.Whole.signExpanded_framed }
-    384
+    384 320 .r9 28 Impl.Ed25519.PPC64LE.Whole.signExpanded rfl
     (signExpandedOut Impl.Ed25519.PPC64LE.combConsts _)
     (by dsimp only; lit_decide)
     (hsat := Proof.Ed25519.PPC64LE.Whole.signFrameSatE_pre56)

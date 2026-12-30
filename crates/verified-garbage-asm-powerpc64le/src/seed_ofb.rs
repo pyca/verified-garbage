@@ -15,7 +15,7 @@
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 408 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 440 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ofb(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
@@ -27,11 +27,11 @@ bl {vg_seed_serial}
 .base64 "AAEFgTABBZEEAQWBNAEFkQgBBYE4AQWRDAEFgTwBBZEAAB+BAAElgXhKCH0AAB+RBAAfgQQBJYF4Sgh9BAAfkQgAH4EIASWBeEoIfQgAH5EMAB+BDAElgXhKCH0MAB+READ/O///3jsAAD4o"
 bne %cr0, 21b
 20:
-.base64 "eOu/fzABBYEAAB+RNAEFgQQAH5E4AQWBCAAfkTwBBYEMAB+REAGl6xgBxesgAeXrKAEF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4AAEM+AgBDPgQAQz4GAEM+CABDPgoAQz4MAEM+DgBDPhgASE4pgKIfA=="
-bl {vg_clear_all_0}
+.base64 "eOu/fzABBYEAAB+RNAEFgQQAH5E4AQWBCAAfkTwBBYEMAB+REAGl6xgBxesgAeXrKAEF6KYDCHxgASE4pgKIfA=="
+bl {vg_clear_all_384}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_seed_serial = sym super::seed::vg_seed_serial::vg_seed_serial,
-        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
+        vg_clear_all_384 = sym super::aes_ocb::vg_clear_all_384::vg_clear_all_384,
     )
 }
 
@@ -47,7 +47,7 @@ bl {vg_clear_all_0}
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 408 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 440 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ofb_final(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
@@ -69,10 +69,10 @@ bne %cr0, 24b
 .base64 "AAA+KA=="
 bne %cr0, 21b
 20:
-.base64 "eOu/fzABBYEAAB+RNAEFgQQAH5E4AQWBCAAfkTwBBYEMAB+REAGl6xgBxesgAeXrKAEF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4AAEM+AgBDPgQAQz4GAEM+CABDPgoAQz4MAEM+DgBDPhgASE4pgKIfA=="
-bl {vg_clear_all_0}
+.base64 "eOu/fzABBYEAAB+RNAEFgQQAH5E4AQWBCAAfkTwBBYEMAB+REAGl6xgBxesgAeXrKAEF6KYDCHxgASE4pgKIfA=="
+bl {vg_clear_all_384}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_seed_serial = sym super::seed::vg_seed_serial::vg_seed_serial,
-        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
+        vg_clear_all_384 = sym super::aes_ocb::vg_clear_all_384::vg_clear_all_384,
     )
 }

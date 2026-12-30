@@ -74,18 +74,14 @@ bl {vg_aes_ctr_core}
 .base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4cAAhOKYCiHw="
+.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8cAAhOKYCiHw="
 bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_aes_ctr_core = sym super::aes_ctr::vg_aes_ctr_core::vg_aes_ctr_core,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 
 #[rustfmt::skip]
 #[path = "internal/vg_aes_ctr_core.rs"]
 pub(crate) mod vg_aes_ctr_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_clear_all_112.rs"]
-pub(crate) mod vg_clear_all_112;

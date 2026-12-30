@@ -63,7 +63,7 @@ bl {vg_slhdsa_sha2_128s_sign_body}
 bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_slhdsa_sha2_128s_sign_body = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body::vg_slhdsa_sha2_128s_sign_body,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 
@@ -93,7 +93,7 @@ bl {vg_slhdsa_sha2_128s_sign_body}
 bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_slhdsa_sha2_128s_sign_body = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body::vg_slhdsa_sha2_128s_sign_body,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 
@@ -164,7 +164,7 @@ bl {vg_clear_all_112}
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_forspk_128s = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forspk_128s::vg_slhdsa_sha2_forspk_128s,
         vg_slhdsa_sha2_xmsspk_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_xmsspk_n16::vg_slhdsa_sha2_xmsspk_n16,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 

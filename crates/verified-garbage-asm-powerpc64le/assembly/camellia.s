@@ -514,15 +514,9 @@ vg_camellia_ecb_encrypt:
 	ld %r0, 0(%r31)
 	ld %r31, 24(%r31)
 	mtlr %r0
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
 	addi %r1, %r1, 64
 	mflr %r4
-	bl {vg_clear_all_0}
+	bl {vg_clear_all_112}
 	mtlr %r4
 	li %r4, 0
 	li %r3, 0
@@ -570,15 +564,9 @@ vg_camellia_ecb_decrypt:
 	ld %r0, 0(%r31)
 	ld %r31, 24(%r31)
 	mtlr %r0
-	addi %r12, %r1, 32
-	li %r0, 0
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
 	addi %r1, %r1, 64
 	mflr %r4
-	bl {vg_clear_all_0}
+	bl {vg_clear_all_112}
 	mtlr %r4
 	li %r4, 0
 	li %r3, 0

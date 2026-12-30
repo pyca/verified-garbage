@@ -27,7 +27,7 @@ bl {vg_x25519}
 bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_x25519 = sym super::x25519::vg_x25519::vg_x25519,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 

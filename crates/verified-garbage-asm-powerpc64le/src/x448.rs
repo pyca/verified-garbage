@@ -27,7 +27,7 @@ bl {vg_x448}
 bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_x448 = sym super::x448::vg_x448::vg_x448,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 
@@ -54,7 +54,7 @@ bl {vg_x448}
 bl {vg_clear_all_112}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_x448 = sym super::x448::vg_x448::vg_x448,
-        vg_clear_all_112 = sym super::aes_ctr::vg_clear_all_112::vg_clear_all_112,
+        vg_clear_all_112 = sym super::aes_cfb::vg_clear_all_112::vg_clear_all_112,
     )
 }
 

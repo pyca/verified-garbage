@@ -78,10 +78,11 @@ contract in constant time and returns without secret residue. -/
 theorem digest256_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sha256.PPC64LE.Fn.digest256
       (Spec.Sha256.digestContract PPC64LE.abi 32 Spec.Sha256.hash (672 + 56)) 0 :=
-  sharedScrubbedAll (api := Spec.Sha256.digest256Api) {
+  sharedScrubbedUnwiped (api := Spec.Sha256.digest256Api) {
       code := Impl.MdStream.PPC64LE.Digest.code Impl.Hmac.Stream.PPC64LE.sha256Hash
       verified := Proof.Hmac.Stream.PPC64LE.Sha256.digest }
-    672
+    672 (Impl.MdStream.PPC64LE.Digest.frameBytes Impl.Hmac.Stream.PPC64LE.sha256Hash) .r6 (Impl.Hmac.Stream.PPC64LE.sha256Hash.lbytes / 8)
+    (Impl.MdStream.PPC64LE.Digest.digest Impl.Hmac.Stream.PPC64LE.sha256Hash) rfl
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha256.digestPost_out 32 Spec.Sha256.hash 64 (by decide)))
     (by dsimp only; lit_decide)
@@ -92,10 +93,11 @@ contract in constant time and returns without secret residue. -/
 theorem digest224_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sha256.PPC64LE.Fn.digest224
       (Spec.Sha256.digestContract PPC64LE.abi 28 Spec.Sha256.sha224 (672 + 56)) 0 :=
-  sharedScrubbedAll (api := Spec.Sha256.digest224Api) {
+  sharedScrubbedUnwiped (api := Spec.Sha256.digest224Api) {
       code := Impl.MdStream.PPC64LE.Digest.code Impl.Hmac.Stream.PPC64LE.sha224Hash
       verified := Proof.Hmac.Stream.PPC64LE.Sha224.digest }
-    672
+    672 (Impl.MdStream.PPC64LE.Digest.frameBytes Impl.Hmac.Stream.PPC64LE.sha224Hash) .r6 (Impl.Hmac.Stream.PPC64LE.sha224Hash.lbytes / 8)
+    (Impl.MdStream.PPC64LE.Digest.digest Impl.Hmac.Stream.PPC64LE.sha224Hash) rfl
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha256.digestPost_out 28 Spec.Sha256.sha224 64 (by decide)))
     (by dsimp only; lit_decide)

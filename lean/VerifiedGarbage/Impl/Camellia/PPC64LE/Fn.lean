@@ -15,10 +15,9 @@ public import VerifiedGarbage.Impl.StackScratch.PPC64LE
 
 Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAllShared`, or
 `scrubAll` where a call would save little): the result's bits, and the bytes
-of stack its frames use or a few more, which the cleanup zeroes (none for a
-function that wipes its own frame before it releases it). The cleanup also
-clears the volatile registers, so that the function returns without secret
-residue (`Proof/Camellia/PPC64LE/Scrub.lean`).
+of stack its frames use or a few more, which the cleanup zeroes. The cleanup
+also clears the volatile registers, so that the function returns without
+secret residue (`Proof/Camellia/PPC64LE/Scrub.lean`).
 -/
 
 @[expose] public section
@@ -39,13 +38,13 @@ def keyClear : Clear :=
 
 /-- `vg_camellia_cbc_encrypt_chained`, as emitted. -/
 def cbcEnc : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cbcEncryptChained))
+  framed (scrubAllShared 0 240
+    (Impl.StackScratch.PPC64LE.withStackScratch 224 .r8 Impl.Camellia.PPC64LE.cbcEncryptChained))
 
 /-- `vg_camellia_cbc_decrypt_chained`, as emitted. -/
 def cbcDec : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cbcDecryptChained))
+  framed (scrubAllShared 0 240
+    (Impl.StackScratch.PPC64LE.withStackScratch 224 .r8 Impl.Camellia.PPC64LE.cbcDecryptChained))
 
 /-- `vg_camellia_expand_key`, as emitted. -/
 def expandKey : Prog isa :=
@@ -54,43 +53,43 @@ def expandKey : Prog isa :=
 
 /-- `vg_camellia_ecb_encrypt`, as emitted. -/
 def ecbEnc : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 64 .r7 4 (Impl.Camellia.PPC64LE.ecb .encrypt)))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 64 .r7 (Impl.Camellia.PPC64LE.ecb .encrypt)))
 
 /-- `vg_camellia_ecb_decrypt`, as emitted. -/
 def ecbDec : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 64 .r7 4 (Impl.Camellia.PPC64LE.ecb .decrypt)))
+  framed (scrubAllShared 0 112
+    (Impl.StackScratch.PPC64LE.withStackScratch 64 .r7 (Impl.Camellia.PPC64LE.ecb .decrypt)))
 
 /-- `vg_camellia_cfb128_encrypt`, as emitted. -/
 def cfbEnc : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbEncrypt))
+  framed (scrubAllShared 0 240
+    (Impl.StackScratch.PPC64LE.withStackScratch 224 .r8 Impl.Camellia.PPC64LE.cfbEncrypt))
 
 /-- `vg_camellia_cfb128_decrypt`, as emitted. -/
 def cfbDec : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbDecrypt))
+  framed (scrubAllShared 0 240
+    (Impl.StackScratch.PPC64LE.withStackScratch 224 .r8 Impl.Camellia.PPC64LE.cfbDecrypt))
 
 /-- `vg_camellia_cfb128_encrypt_final`, as emitted. -/
 def cfbEncFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbEncryptFinal))
+  framed (scrubAllShared 0 240
+    (Impl.StackScratch.PPC64LE.withStackScratch 224 .r8 Impl.Camellia.PPC64LE.cfbEncryptFinal))
 
 /-- `vg_camellia_cfb128_decrypt_final`, as emitted. -/
 def cfbDecFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbDecryptFinal))
+  framed (scrubAllShared 0 240
+    (Impl.StackScratch.PPC64LE.withStackScratch 224 .r8 Impl.Camellia.PPC64LE.cfbDecryptFinal))
 
 /-- `vg_camellia_ofb`, as emitted. -/
 def ofb : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.ofb))
+  framed (scrubAllShared 0 240
+    (Impl.StackScratch.PPC64LE.withStackScratch 224 .r8 Impl.Camellia.PPC64LE.ofb))
 
 /-- `vg_camellia_ofb_final`, as emitted. -/
 def ofbFinal : Prog isa :=
-  framed (scrubAllShared 0 0
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.ofbFinal))
+  framed (scrubAllShared 0 240
+    (Impl.StackScratch.PPC64LE.withStackScratch 224 .r8 Impl.Camellia.PPC64LE.ofbFinal))
 
 /-- `vg_camellia_ctr`, as emitted: a call of its code, the internal function
 `vg_camellia_ctr_entry` that `vg_camellia_ctr_final` also calls, in a frame
@@ -102,6 +101,6 @@ def ctr : Prog isa :=
 /-- `vg_camellia_ctr_final`, as emitted. -/
 def ctrFinal : Prog isa :=
   framed (scrubAllShared 0 384
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 112 .r8 10 Impl.Camellia.PPC64LE.ctrFinal))
+    (Impl.StackScratch.PPC64LE.withStackScratch 112 .r8 Impl.Camellia.PPC64LE.ctrFinal))
 
 end VG.Impl.Camellia.PPC64LE.Fn

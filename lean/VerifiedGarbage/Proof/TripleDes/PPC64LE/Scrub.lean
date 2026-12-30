@@ -29,14 +29,14 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 # Triple DES on PPC64LE, without secret residue
 
 Key expansion, which has no frames, is followed by
-`Impl.Scrub.PPC64LE.clearTail` or `scrubTail` (`PPC64LE.Scrub.sharedScrubbedWiped`, `verifiedScrubbedAll`), which wipes no
-stack for it. The ECB, CBC, CFB64, CFB8 and OFB functions zero their whole
-frame themselves before they release it (`withStackScratchWiped`), and have
-no frames of their own inside it, so they need only the clearing of the
-volatile registers they write after them (`PPC64LE.Scrub.verifiedScrubbedWiped`).
-Their postconditions read the memory on return only within their buffers, by
-the target-independent lemmas RISC-V's and x86-64's proofs use
-(`Proof/TripleDes/RISCV64/Scrub.lean`).
+`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which
+wipes no stack for it. The ECB, CBC, CFB64, CFB8 and OFB functions are proved
+with a wipe of their own frame (`withStackScratchWiped`) and emitted without
+it, since the shared cleanup after them (`Impl.Scrub.PPC64LE.clearTail`)
+zeroes at least the stack their frames use and clears the volatile registers
+(`PPC64LE.Scrub.sharedScrubbedUnwiped`). Their postconditions read the memory
+on return only within their buffers, by the target-independent lemmas RISC-V's
+and x86-64's proofs use (`Proof/TripleDes/RISCV64/Scrub.lean`).
 -/
 
 @[expose] public section
@@ -99,11 +99,11 @@ theorem expandKey_scrubbed :
 and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.ecbEncrypt
-      (Spec.TripleDes.ecbContract PPC64LE.abi Spec.TripleDes.Direction.encrypt (1056 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.ecbEncryptApi) {
+      (Spec.TripleDes.ecbContract PPC64LE.abi Spec.TripleDes.Direction.encrypt (1632 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.TripleDes.ecbEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.encrypt
       verified := Proof.TripleDes.PPC64LE.ecb_framed Proof.TripleDes.PPC64LE.Bitsliced.encrypt_verified }
-    1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.encrypt rfl (ecbOut .encrypt _) (by lit_decide)
+    1632 1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.encrypt rfl (ecbOut .encrypt _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_triple_des_ecb_decrypt` as emitted
@@ -111,11 +111,11 @@ theorem ecbEncrypt_scrubbed :
 and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.ecbDecrypt
-      (Spec.TripleDes.ecbContract PPC64LE.abi Spec.TripleDes.Direction.decrypt (1056 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.ecbDecryptApi) {
+      (Spec.TripleDes.ecbContract PPC64LE.abi Spec.TripleDes.Direction.decrypt (1632 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.TripleDes.ecbDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.decrypt
       verified := Proof.TripleDes.PPC64LE.ecb_framed Proof.TripleDes.PPC64LE.Bitsliced.decrypt_verified }
-    1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.decrypt rfl (ecbOut .decrypt _) (by lit_decide)
+    1632 1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.decrypt rfl (ecbOut .decrypt _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_triple_des_cbc_encrypt_chained` as emitted
@@ -123,11 +123,11 @@ theorem ecbDecrypt_scrubbed :
 time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.cbcEncryptChained
-      (Spec.TripleDes.cbcEncryptChainedContract PPC64LE.abi (608 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.cbcEncryptChainedApi) {
+      (Spec.TripleDes.cbcEncryptChainedContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.TripleDes.cbcEncryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cbcEncryptChained
       verified := Proof.TripleDes.PPC64LE.cbcEnc_framed Proof.TripleDes.PPC64LE.Modes.cbcEncryptChained_verified }
-    608 .r7 72 Impl.TripleDes.PPC64LE.cbcEncryptChained rfl (cbcEncryptOut _) (by lit_decide)
+    672 608 .r7 72 Impl.TripleDes.PPC64LE.cbcEncryptChained rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_triple_des_cbc_decrypt_chained` as emitted
@@ -136,10 +136,10 @@ time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.cbcDecryptChained
       (Spec.TripleDes.cbcDecryptChainedContract PPC64LE.abi (1632 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.cbcDecryptChainedApi) {
+  sharedScrubbedUnwiped (api := Spec.TripleDes.cbcDecryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1632 .r7 200 Impl.TripleDes.PPC64LE.cbcDecryptChained
       verified := Proof.TripleDes.PPC64LE.cbcDec_framed Proof.TripleDes.PPC64LE.Modes.cbcDecryptChained_verified }
-    1632 .r7 200 Impl.TripleDes.PPC64LE.cbcDecryptChained rfl (cbcDecryptOut _) (by lit_decide)
+    1632 1632 .r7 200 Impl.TripleDes.PPC64LE.cbcDecryptChained rfl (cbcDecryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_triple_des_cfb64_encrypt` as emitted
@@ -147,11 +147,11 @@ theorem cbcDecryptChained_scrubbed :
 and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.cfbEncrypt
-      (Spec.TripleDes.cfbEncryptContract PPC64LE.abi (608 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.cfbEncryptApi) {
+      (Spec.TripleDes.cfbEncryptContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.TripleDes.cfbEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncrypt
       verified := Proof.TripleDes.PPC64LE.cfbEnc_framed Proof.TripleDes.PPC64LE.Modes.cfbEncrypt_verified }
-    608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncrypt rfl (cfbEncryptOut _) (by lit_decide)
+    672 608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncrypt rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_triple_des_cfb64_decrypt` as emitted
@@ -160,10 +160,10 @@ and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.cfbDecrypt
       (Spec.TripleDes.cfbDecryptContract PPC64LE.abi (1632 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.cfbDecryptApi) {
+  sharedScrubbedUnwiped (api := Spec.TripleDes.cfbDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1632 .r7 200 Impl.TripleDes.PPC64LE.cfbDecrypt
       verified := Proof.TripleDes.PPC64LE.cfbDec_framed Proof.TripleDes.PPC64LE.Modes.cfbDecrypt_verified }
-    1632 .r7 200 Impl.TripleDes.PPC64LE.cfbDecrypt rfl (cfbDecryptOut _) (by lit_decide)
+    1632 1632 .r7 200 Impl.TripleDes.PPC64LE.cfbDecrypt rfl (cfbDecryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_triple_des_cfb64_encrypt_final` as emitted
@@ -171,11 +171,11 @@ theorem cfbDecrypt_scrubbed :
 time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.cfbEncryptFinal
-      (Spec.TripleDes.cfbEncryptFinalContract PPC64LE.abi (608 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.cfbEncryptFinalApi) {
+      (Spec.TripleDes.cfbEncryptFinalContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.TripleDes.cfbEncryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncryptFinal
       verified := Proof.TripleDes.PPC64LE.FbFinal.cfbEncryptFinal_framed }
-    608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncryptFinal rfl (cfbEncryptFinalOut _) (by lit_decide)
+    672 608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncryptFinal rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_triple_des_cfb64_decrypt_final` as emitted
@@ -183,11 +183,11 @@ theorem cfbEncryptFinal_scrubbed :
 time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.cfbDecryptFinal
-      (Spec.TripleDes.cfbDecryptFinalContract PPC64LE.abi (608 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.cfbDecryptFinalApi) {
+      (Spec.TripleDes.cfbDecryptFinalContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.TripleDes.cfbDecryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbDecryptFinal
       verified := Proof.TripleDes.PPC64LE.FbFinal.cfbDecryptFinal_framed }
-    608 .r7 72 Impl.TripleDes.PPC64LE.cfbDecryptFinal rfl (cfbDecryptFinalOut _) (by lit_decide)
+    672 608 .r7 72 Impl.TripleDes.PPC64LE.cfbDecryptFinal rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_triple_des_cfb8_encrypt` as emitted
@@ -195,11 +195,11 @@ theorem cfbDecryptFinal_scrubbed :
 and returns without secret residue. -/
 theorem cfb8Encrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.cfb8Encrypt
-      (Spec.TripleDes.cfb8EncryptContract PPC64LE.abi (608 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.cfb8EncryptApi) {
+      (Spec.TripleDes.cfb8EncryptContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.TripleDes.cfb8EncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Encrypt
       verified := Proof.TripleDes.PPC64LE.cfb8Enc_framed Proof.TripleDes.PPC64LE.Modes.cfb8Encrypt_verified }
-    608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Encrypt rfl (cfb8EncryptOut _) (by lit_decide)
+    672 608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Encrypt rfl (cfb8EncryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_triple_des_cfb8_decrypt` as emitted
@@ -207,33 +207,33 @@ theorem cfb8Encrypt_scrubbed :
 and returns without secret residue. -/
 theorem cfb8Decrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.cfb8Decrypt
-      (Spec.TripleDes.cfb8DecryptContract PPC64LE.abi (608 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.cfb8DecryptApi) {
+      (Spec.TripleDes.cfb8DecryptContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.TripleDes.cfb8DecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Decrypt
       verified := Proof.TripleDes.PPC64LE.cfb8Dec_framed Proof.TripleDes.PPC64LE.Modes.cfb8Decrypt_verified }
-    608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Decrypt rfl (cfb8DecryptOut _) (by lit_decide)
+    672 608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Decrypt rfl (cfb8DecryptOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_triple_des_ofb` as emitted (`Impl.TripleDes.PPC64LE.Fn.ofb`) meets its
 contract in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.ofb
-      (Spec.TripleDes.ofbContract PPC64LE.abi (608 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.ofbApi) {
+      (Spec.TripleDes.ofbContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.TripleDes.ofbApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.ofb
       verified := Proof.TripleDes.PPC64LE.ofb_framed Proof.TripleDes.PPC64LE.Modes.ofb_verified }
-    608 .r7 72 Impl.TripleDes.PPC64LE.ofb rfl (ofbOut _) (by lit_decide)
+    672 608 .r7 72 Impl.TripleDes.PPC64LE.ofb rfl (ofbOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_triple_des_ofb_final` as emitted (`Impl.TripleDes.PPC64LE.Fn.ofbFinal`)
 meets its contract in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.TripleDes.PPC64LE.Fn.ofbFinal
-      (Spec.TripleDes.ofbFinalContract PPC64LE.abi (608 + 56)) 0 :=
-  sharedScrubbedWiped (api := Spec.TripleDes.ofbFinalApi) {
+      (Spec.TripleDes.ofbFinalContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedUnwiped (api := Spec.TripleDes.ofbFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.ofbFinal
       verified := Proof.TripleDes.PPC64LE.FbFinal.ofbFinal_framed }
-    608 .r7 72 Impl.TripleDes.PPC64LE.ofbFinal rfl (ofbFinalOut _) (by lit_decide)
+    672 608 .r7 72 Impl.TripleDes.PPC64LE.ofbFinal rfl (ofbFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 
 end VG.Proof.TripleDes.PPC64LE.Scrub

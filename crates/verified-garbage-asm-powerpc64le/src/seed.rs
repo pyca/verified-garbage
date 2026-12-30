@@ -50,7 +50,7 @@ pub(crate) unsafe extern "C" fn vg_seed_ecb_encrypt(schedule: *const [u8; 128], 
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH44f4h+CAAwTimAgh80f8h+CAAAfgAAOA4"
 bl {vg_seed_blocks}
-.base64 "IAAB6DAAITimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+NAADPjYAAz44AAM+OgADPjwAAz4+AAM+CABITimAoh8"
+.base64 "IAAB6DAAITimAwh8IAEhOKYCiHw="
 bl {vg_clear_all_384}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_seed_blocks = sym super::seed::vg_seed_blocks::vg_seed_blocks,
@@ -75,7 +75,7 @@ pub(crate) unsafe extern "C" fn vg_seed_ecb_decrypt(schedule: *const [u8; 128], 
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH44f4h+CAAwTimAgh80f8h+CAAAfh4AOA4"
 bl {vg_seed_blocks}
-.base64 "IAAB6DAAITimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+NAADPjYAAz44AAM+OgADPjwAAz4+AAM+CABITimAoh8"
+.base64 "IAAB6DAAITimAwh8IAEhOKYCiHw="
 bl {vg_clear_all_384}
 .base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_seed_blocks = sym super::seed::vg_seed_blocks::vg_seed_blocks,

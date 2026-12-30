@@ -56,4 +56,7 @@ def frameBytes : Nat := (H.lbytes + 32 + 15) / 16 * 16
 which it zeroes before returning. -/
 def code : Prog isa := Impl.StackScratch.PPC64LE.withStackScratchWiped (frameBytes H) .r6 (H.lbytes / 8) (digest H)
 
+/-- `code` without the zeroing, for a function whose cleanup zeroes the frame. -/
+def unwiped : Prog isa := Impl.StackScratch.PPC64LE.withStackScratch (frameBytes H) .r6 (digest H)
+
 end VG.Impl.MdStream.PPC64LE.Digest
