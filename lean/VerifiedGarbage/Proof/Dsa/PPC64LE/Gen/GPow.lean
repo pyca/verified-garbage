@@ -244,7 +244,8 @@ theorem powC_ok {s : State} {S H : Addr} {pLen qLen p : Nat} (hl : pLen = 128 �
   refine WP.mono (VG.Proof.Bignum.PPC64LE.WP.keep [.r31, .r10, .r14, .r0] (Q := fun t =>
       t.gpr .r31 = off S pB ∧ t.gpr .r10 = off (off S pB) (slot (pw pLen) 0) ∧
       t.mem = s₅.mem.writeW (off (off S pB) (slot (pw pLen) 4 + 8 * pw pLen)) (0 : BitVec 64)) (by
-      simp only [zeroTop4, PublicChecked.base, List.replicate, List.cons_append, List.nil_append]
+      simp only [zeroTop4, show PublicChecked.base .r10 4 = PublicChecked.baseAdd .r10 4 from rfl, PublicChecked.baseAdd,
+        List.replicate, List.cons_append, List.nil_append]
       prun [b23, b10, b29, BitVec.add_zero, off_add, a14, hh, st, VG.Proof.Bignum.off_off]
       exact ⟨by rw [e0, hh, Nat.zero_mul, Nat.add_zero], rfl⟩
 ) (by decide)) fun s₆ ⟨⟨a31', a10', m6⟩, k6⟩ => ?_

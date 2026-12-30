@@ -77,40 +77,25 @@ vg_rsa_keygen_candidate:
 	add %r3, %r3, %r29
 	add %r3, %r3, %r29
 	std %r3, 80(%r31)
-	addi %r3, %r10, 0
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
+	li %r3, 3
+	mulld %r3, %r3, %r29
+	add %r3, %r10, %r3
 	std %r3, 88(%r31)
-	addi %r3, %r10, 0
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
+	li %r3, 4
+	mulld %r3, %r3, %r29
+	add %r3, %r10, %r3
 	std %r3, 96(%r31)
-	addi %r3, %r10, 0
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
+	li %r3, 5
+	mulld %r3, %r3, %r29
+	add %r3, %r10, %r3
 	std %r3, 104(%r31)
-	addi %r3, %r10, 0
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
+	li %r3, 6
+	mulld %r3, %r3, %r29
+	add %r3, %r10, %r3
 	std %r3, 112(%r31)
-	addi %r3, %r10, 0
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
-	add %r3, %r3, %r29
+	li %r3, 7
+	mulld %r3, %r3, %r29
+	add %r3, %r10, %r3
 	std %r3, 120(%r31)
 	addi %r14, %r10, 0
 	li %r17, 35
@@ -215,36 +200,9 @@ vg_rsa_keygen_candidate:
 	bne %cr0, 29b
 	addi %r10, %r31, 256
 	addi %r8, %r10, 0
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 29
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -299,66 +257,12 @@ vg_rsa_keygen_candidate:
 	subf %r20, %r0, %r3
 	addi %r10, %r31, 256
 	addi %r22, %r20, 0
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r8, 28
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 30
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
@@ -384,99 +288,15 @@ vg_rsa_keygen_candidate:
 	li %r3, 0
 	subf %r20, %r0, %r3
 	addi %r10, %r31, 256
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r8, 30
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 29
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
+	li %r5, 31
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	addi %r20, %r22, 0
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
@@ -495,111 +315,20 @@ vg_rsa_keygen_candidate:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 212b
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 32
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	rldicr %r6, %r11, 2, 61
 	add %r5, %r5, %r6
 	addi %r5, %r5, -16
 	lis %r0, 4096
 	std %r0, 0(%r5)
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r8, 32
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 33
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -684,41 +413,9 @@ vg_rsa_keygen_candidate:
 	addi %r5, %r21, -1
 	cmpldi %cr0, %r5, 0
 	beq %cr0, 219f
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 34
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	addi %r15, %r10, 0
 	rldicl %r17, %r11, 63, 1
 221:
@@ -729,41 +426,9 @@ vg_rsa_keygen_candidate:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 221b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
+	li %r14, 34
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
 	ld %r3, 0(%r14)
 	addi %r3, %r3, -1
 	std %r3, 0(%r14)
@@ -994,10 +659,9 @@ vg_rsa_keygen_candidate:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r14, %r5, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
@@ -1078,19 +742,9 @@ vg_rsa_keygen_candidate:
 236:
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r5, 1
+	li %r6, 1
+	li %r7, 1
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -1151,11 +805,9 @@ vg_rsa_keygen_candidate:
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 241b
 	addi %r10, %r31, 256
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 4
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	ld %r21, 0(%r5)
 	rldicl %r21, %r21, 63, 1
 	addi %r5, %r5, 8
@@ -1175,15 +827,12 @@ vg_rsa_keygen_candidate:
 	addi %r21, %r21, -1
 	rldicl %r21, %r21, 1, 63
 	xor %r21, %r21, %r0
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 3
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 4
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 243:
 	ld %r0, 0(%r15)
@@ -1193,33 +842,26 @@ vg_rsa_keygen_candidate:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 243b
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 3
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	rldicr %r6, %r11, 2, 61
 	add %r5, %r5, %r6
 	li %r0, 0
 	std %r0, 0(%r5)
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 3
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	ld %r3, 0(%r5)
 	li %r4, 1
 	or %r3, %r3, %r4
 	std %r3, 0(%r5)
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r8, 3
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
@@ -1246,15 +888,12 @@ vg_rsa_keygen_candidate:
 	li %r0, 1
 	and %r3, %r20, %r0
 	and %r21, %r21, %r3
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 3
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 4
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 245:
 	ld %r0, 0(%r15)
@@ -1264,18 +903,16 @@ vg_rsa_keygen_candidate:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 245b
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 3
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	rldicr %r6, %r11, 2, 61
 	add %r5, %r5, %r6
 	li %r0, 0
 	std %r0, 0(%r5)
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 3
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	ld %r3, 0(%r5)
 	li %r4, 2
 	or %r3, %r3, %r4
@@ -1291,22 +928,15 @@ vg_rsa_keygen_candidate:
 	std %r3, 0(%r5)
 	li %r0, 0
 	subf %r20, %r21, %r0
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r8, 4
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
+	li %r5, 6
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
@@ -1326,25 +956,15 @@ vg_rsa_keygen_candidate:
 	bne %cr0, 246b
 	li %r20, 0
 	addi %r20, %r20, -1
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r8, 6
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
+	li %r5, 4
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
@@ -1370,26 +990,9 @@ vg_rsa_keygen_candidate:
 	rldicl %r12, %r12, 32, 32
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r5, 5
+	li %r6, 4
+	li %r7, 1
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14

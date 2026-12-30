@@ -176,10 +176,9 @@ vg_dsa_probable_prime:
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r14, %r5, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
@@ -304,22 +303,18 @@ vg_dsa_probable_prime:
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 215b
 	addi %r10, %r31, 256
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 4
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	ld %r6, 128(%r31)
 	add %r5, %r5, %r6
 	ld %r4, 192(%r31)
 	ld %r6, 0(%r5)
 	and %r6, %r6, %r4
 	std %r6, 0(%r5)
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 4
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	ld %r24, 0(%r5)
 	rldicl %r24, %r24, 63, 1
 	addi %r5, %r5, 8
@@ -332,15 +327,12 @@ vg_dsa_probable_prime:
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
 	bne %cr0, 216b
-	addi %r14, %r10, 0
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	add %r14, %r14, %r29
-	addi %r15, %r10, 0
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
-	add %r15, %r15, %r29
+	li %r14, 3
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	li %r15, 4
+	mulld %r15, %r15, %r29
+	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 217:
 	ld %r0, 0(%r15)
@@ -350,10 +342,9 @@ vg_dsa_probable_prime:
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 217b
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 3
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	ld %r3, 0(%r5)
 	li %r4, 1
 	or %r3, %r3, %r4
@@ -362,17 +353,12 @@ vg_dsa_probable_prime:
 	add %r5, %r5, %r6
 	li %r0, 0
 	std %r0, 0(%r5)
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r8, 3
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 6
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
@@ -405,11 +391,9 @@ vg_dsa_probable_prime:
 	std %r3, 32(%r31)
 	b 222f
 221:
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 4
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	ld %r3, 0(%r5)
 	li %r4, 2
 	or %r3, %r3, %r4
@@ -424,11 +408,9 @@ vg_dsa_probable_prime:
 222:
 	b 220f
 219:
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
+	li %r5, 4
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
 	ld %r3, 0(%r5)
 	li %r4, 2
 	or %r3, %r3, %r4
@@ -446,26 +428,9 @@ vg_dsa_probable_prime:
 	rldicl %r12, %r12, 32, 32
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	add %r5, %r5, %r29
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	add %r6, %r6, %r29
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	addi %r9, %r10, 0
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
-	add %r9, %r9, %r29
+	li %r5, 5
+	li %r6, 4
+	li %r7, 1
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14

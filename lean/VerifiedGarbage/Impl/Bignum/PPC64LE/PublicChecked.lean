@@ -84,9 +84,14 @@ def checkE : List Instr :=
     .logic .and .r0 .r0 .r3, .lsl .r3 .r4 33, .sub .r3 .r24 .r3, .lsr .d .r3 .r3 63,
     .logic .and .r0 .r0 .r3, .li .r3 0, .sub .r26 .r3 .r0, .lsl .r24 .r24 31]
 
-/-- `rd :=` the base of array `j`: array 0's plus `j` arrays. -/
-def base (rd : Reg) (j : Nat) : List Instr :=
+/-- `rd := r10 + j r29`, by additions. -/
+def baseAdd (rd : Reg) (j : Nat) : List Instr :=
   .addi rd .r10 0 :: List.replicate j (.add rd rd .r29)
+
+/-- `rd :=` the base of array `j`: array 0's plus `j` arrays, by a
+multiplication where that is shorter (it needs `rd ≠ r10`). -/
+def base (rd : Reg) (j : Nat) : List Instr :=
+  if rd ≠ .r10 ∧ 3 ≤ j ∧ j < 2 ^ 15 then [.li rd j, .mul rd rd .r29, .add rd .r10 rd] else baseAdd rd j
 
 /-- `n` (`w` words at `pre`, `r5`) into array 0 and `R² mod n` (the next `w`)
 into array 1. -/
@@ -133,11 +138,10 @@ def minv : List Instr :=
 def checkX : Prog isa :=
   .seq (.block (base .r8 4 ++ base .r9 3)) (.seq subMod (.block [.logic .and .r26 .r26 .r20]))
 
-/-- `[o] := [a] [b] R⁻¹ mod n`: a call of `MontMul.kernel`, with the bases,
-the return address kept in `r14` and `-n⁻¹ mod 2³²` passed in `r3`. -/
+/-- `[o] := [a] [b] R⁻¹ mod n`: a call of `MontMul.kernel`, which finds the
+arrays from their numbers, `r10` and `r29`, the return address kept in `r14` and `-n⁻¹ mod 2³²` passed in `r3`. -/
 def montOp (o a b : Nat) : Prog isa :=
-  .seq (.block ([.mflr .r14, .addi .r3 .r12 0] ++ base .r5 o ++ base .r6 a ++ base .r7 b ++ base .r8 2 ++
-      base .r9 3 ++ [.addi .r4 .r11 0]))
+  .seq (.block [.mflr .r14, .addi .r3 .r12 0, .li .r5 o, .li .r6 a, .li .r7 b, .addi .r4 .r11 0])
     (.seq (.call kernelName kernel) (.block [.mtlr .r14]))
 
 /-- Six Montgomery squares of `x` in array 1, each a call of the kernel
