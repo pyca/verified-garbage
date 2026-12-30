@@ -88,54 +88,6 @@ theorem shlC_ok {s : State} {B : Addr} {Z w N j : Nat} (h : Ws s B Z w N) (hj : 
         Keep.mono (rs' := opRegs) (((k₀.trans kx).trans ky).trans kt) (by decide)⟩
     rw [ym, y9] at vq; exact vq
 
-/-- `copy o a`, with exactly the digits it writes. -/
-theorem copyOut_ok {s : State} {B : Addr} {Z w N o a : Nat} (h : Ws s B Z w N)
-    (ho : o < N) (ha : a < N) (hN : N ≤ 256) (hoa : o ≠ a) :
-    WP isa (copy o a) s fun t => Ws t B Z w N ∧ Outside B (arr w o) (4 * w) s.mem t.mem ∧
-      num t.mem B w o = num s.mem B w a ∧ Keep opRegs s t := by
-  have fo := h.arr_fit ho
-  have fa := h.arr_fit ha
-  have hS : S w = 4 * (w + 2) := rfl
-  have := h.wle
-  have := h.wpos
-  have nw := h.nowrap
-  rw [copy, WP.seq_iff, ← List.append_nil (ptr .r5 o ++ ptr .r6 a), List.append_assoc]
-  refine ptr_ok h (by decide) (by decide) (by decide) (show o < 2 ^ 15 by omega_arith) ?_
-  refine ptr_ok (h.of_keep (Keep.write _ _ _)) (by decide) (by decide) (by decide)
-    (show a < 2 ^ 15 by omega_arith) (WP.block_nil ?_)
-  let t : State := (s.write .r5 (off B (arr w o))).write .r6 (off B (arr w a))
-  have kt : Keep [.r5, .r6] s t := (Keep.write _ _ _).trans (Keep.write _ _ _)
-  have ht : Ws t B Z w N := h.of_keep kt
-  have t5 : t.gpr .r5 = off B (arr w o) := rfl
-  have t6 : t.gpr .r6 = off B (arr w a) := rfl
-  refine evenW_ok ht (fun hev u mu ku => ?_) (fun hodd u mu ku => ?_)
-  · have hu := ht.of_keep ku
-    rw [WP.seq_iff]
-    refine WP.mono (WP.keep [.r8] (Q := fun x => x.gpr .r5 = off B (arr w o) ∧ x.gpr .r6 = off B (arr w a) ∧
-      x.gpr .r8 = BitVec.ofNat 64 (w / 2) ∧ x.mem = u.mem)
-      (by prun [ku.gpr (r := .r5) (by decide), ku.gpr (r := .r6) (by decide), t5, t6, hu.r29,
-        lsr1_ofNat (show w < 2 ^ 64 by omega_arith)]) (by decide)) fun x ⟨⟨x5, x6, x8, xm⟩, kx⟩ => ?_
-    have hx := hu.of_keep kx
-    refine WP.mono (copyWLoop_ok hx.scr x5 x6 x8 (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
-      (aheadW hev (ahead_of_ne hoa))) fun t' ⟨v, out, kt', _⟩ => ?_
-    have mt : t.mem = s.mem := rfl
-    rw [xm, mu, mt] at v out
-    exact ⟨hx.of_keep kt', by simpa only [show 8 * (w / 2) = 4 * w by omega_arith] using out,
-      by rw [num_words _ _ hev, num_words _ _ hev, v],
-      Keep.mono (rs' := opRegs) (((kt.trans ku).trans kx).trans kt') (by decide)⟩
-  · have hu := ht.of_keep ku
-    rw [WP.seq_iff]
-    refine WP.mono (WP.keep [.r8] (Q := fun x => x.gpr .r5 = off B (arr w o) ∧ x.gpr .r6 = off B (arr w a) ∧
-      x.gpr .r8 = BitVec.ofNat 64 w ∧ x.mem = u.mem)
-      (by prun [ku.gpr (r := .r5) (by decide), ku.gpr (r := .r6) (by decide), t5, t6, hu.r29, BitVec.add_zero])
-      (by decide)) fun x ⟨⟨x5, x6, x8, xm⟩, kx⟩ => ?_
-    have hx := hu.of_keep kx
-    refine WP.mono (copyLoop_ok hx.scr x5 x6 x8 h.wpos (by omega_arith) (by omega_arith) (by omega_arith)
-      (ahead_of_ne hoa)) fun t' ⟨v, out, kt'⟩ => ?_
-    have mt : t.mem = s.mem := rfl
-    rw [xm, mu, mt] at v out
-    exact ⟨hx.of_keep kt', out, v, Keep.mono (rs' := opRegs) (((kt.trans ku).trans kx).trans kt') (by decide)⟩
-
 /-! ## The two views -/
 
 theorem arr_wide (w k : Nat) : arr (2 * w + 2) k = arr w (2 * k) := by

@@ -27,7 +27,7 @@ for an odd one over digits (`Loops.lean`).
 namespace VG.Proof.Rsa.PPC64LE.Keys
 
 open VG VG.PPC64LE VG.PPC64LE.RegUpd VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa.PPC64LE.Loops
-open VG.Impl.Rsa.PPC64LE.Keys (ptr ptrOf sub3 subFn seqs sel copy subBody selBody copyBody subWBody selWBody copyWBody countLoop)
+open VG.Impl.Rsa.PPC64LE.Keys (ptr ptrOf sub3 subFn seqs sel callK copyFn copy subBody selBody copyBody subWBody selWBody copyWBody countLoop)
 open VG.Proof.Rsa.KeyWorkspace (arr S num slot arr_disj)
 
 /-- The registers the operations may change. -/
@@ -323,34 +323,84 @@ theorem sel_ok {s : State} {B : Addr} {Z w N o a b sl : Nat} (h : Ws s B Z w N)
       Keep opRegs s t :=
   sel_gen_ok h ho ha hb hN (ahead_of_ne hoa) (ahead_of_ne hob) hsl bit
 
-/-- `copy o a`: `[o] = [a]`. -/
-theorem copy_ok {s : State} {B : Addr} {Z w N o a : Nat} (h : Ws s B Z w N)
-    (ho : o < N) (ha : a < N) (hN : N ≤ 256) (hoa : o ≠ a) :
-    WP isa (copy o a) s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w [o] [] s.mem t.mem ∧
-      num t.mem B w o = num s.mem B w a ∧ Keep opRegs s t ∧
-      w32 t.mem B (arr w o + 4 * w) = w32 s.mem B (arr w o + 4 * w) := by
+/-- A call of `callK` does what the function does, for one that changes no
+register but the word loops' and those that a call may change, and keeps the
+space's registers and what the call keeps in `l`, `r3` and `r9`. -/
+theorem callK_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ws s B Z w N) {l i j : Reg} {a b : Nat}
+    {name : String} {fn : Prog isa} {rs : List Reg} {R : Mem → BitVec 64 → Prop}
+    (hr : l = .r7 ∧ i = .r5 ∧ j = .r6 ∨ l = .r5 ∧ i = .r6 ∧ j = .r7)
+    (ha : a < 2 ^ 15) (hb : b < 2 ^ 15) (hl : l ∉ rs) (h3 : Reg.r3 ∉ rs) (h9 : Reg.r9 ∉ rs)
+    (hs : ∀ x ∈ rs, x ∈ opRegs ∨ x = .r11 ∨ x = .r12)
+    (hf : ∀ u : State, Ws u B Z w N → u.gpr i = BitVec.ofNat 64 a → u.gpr j = BitVec.ofNat 64 b →
+      u.mem = s.mem → WP isa fn u fun t => R t.mem (t.gpr .r6) ∧ Keep rs u t) :
+    WP isa (callK l i j a b name fn) s fun v => Ws v B Z w N ∧ R v.mem (v.gpr .r6) ∧ Keep opRegs s v := by
+  simp only [callK, seqs]
+  refine WP.seq (WP.mono (WP.keep [.r3, .r5, .r6, .r7, .r9] (Q := fun u => u.gpr l = s.lr ∧
+      u.gpr .r3 = s.gpr .r11 ∧ u.gpr .r9 = s.gpr .r12 ∧ u.gpr i = BitVec.ofNat 64 a ∧
+      u.gpr j = BitVec.ofNat 64 b ∧ u.mem = s.mem) ?_ ?_) fun u ⟨⟨ul, u3, u9, ui, uj, um⟩, ku⟩ => ?_)
+  · rcases hr with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+      prun [exec_mflr, exec_li (imm := a) ha, exec_li (imm := b) hb,
+        exec_addi (n := .r11) (imm := 0) (by decide) (by decide),
+        exec_addi (n := .r12) (imm := 0) (by decide) (by decide), BitVec.add_zero]
+  · rcases hr with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> rfl
+  obtain hu : Ws u B Z w N := h.of_keep ku
+  have li : i ∉ linkRegs := by rcases hr with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> decide
+  have lj : j ∉ linkRegs := by rcases hr with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> decide
+  have ll : l ∉ linkRegs := by rcases hr with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> decide
+  have l11 : l ≠ .r11 := fun e => ll (e ▸ by decide)
+  have l12 : l ≠ .r12 := fun e => ll (e ▸ by decide)
+  refine WP.seq (WP.mono (WP.callOf (s := u) (WP.mono (hf _ hu.callEntry
+      ((State.callEntry_gpr _ li).trans ui) ((State.callEntry_gpr _ lj).trans uj)
+      ((State.callEntry_mem _).trans um)) fun _ hq => And.intro hq.2.lr hq)) fun t ⟨tR, kt⟩ => ?_)
+  obtain hv : WP isa (.block [.mtlr l, .addi .r11 .r3 0, .addi .r12 .r9 0]) t fun v =>
+      v.mem = t.mem ∧ v.lr = t.gpr l ∧ v.gpr .r11 = t.gpr .r3 ∧ v.gpr .r12 = t.gpr .r9 ∧
+        (∀ r, r ≠ .r11 → r ≠ .r12 → v.gpr r = t.gpr r) ∧ v.rd = t.rd ∧ v.wr = t.wr ∧ v.sp = t.sp := by
+    refine WP.of_runBlock ?_
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec_mtlr,
+      exec_addi (n := .r3) (imm := 0) (by decide) (by decide),
+      exec_addi (n := .r9) (imm := 0) (by decide) (by decide), Option.some.injEq, exists_eq_left']
+    refine ⟨rfl, rfl, ?_, ?_, fun r h1 h2 => ?_, rfl, rfl, rfl⟩
+    · simp [Bignum.PPC64LE.gpr_write]
+    · simp [Bignum.PPC64LE.gpr_write]
+    · simp [Bignum.PPC64LE.gpr_write, h1, h2]
+  refine WP.mono hv fun v ⟨vm, vl, v11, v12, vg, vrd, vwr, vsp⟩ => ?_
+  obtain kg : ∀ r, r ∉ opRegs → v.gpr r = s.gpr r := fun r hr' => by
+    by_cases e : r = .r11
+    · subst e; rw [v11, kt.gpr _ h3, State.callEntry_gpr _ (by decide), u3]
+    by_cases e' : r = .r12
+    · subst e'; rw [v12, kt.gpr _ h9, State.callEntry_gpr _ (by decide), u9]
+    have lk : ∀ x ∈ linkRegs, x ∈ opRegs ∨ x = .r11 ∨ x = .r12 := by decide
+    have pre : ∀ x ∈ [Reg.r3, .r5, .r6, .r7, .r9], x ∈ opRegs := by decide
+    have no : r ∈ opRegs ∨ r = .r11 ∨ r = .r12 → False := fun m => m.elim hr' fun m => m.elim e e'
+    rw [vg _ e e', kt.gpr _ fun m => no (hs _ m), State.callEntry_gpr _ fun m => no (lk _ m),
+      ku.gpr _ fun m => hr' (pre _ m)]
+  obtain kv : Keep opRegs s v := ⟨kg, by rw [vrd, kt.rd, State.callEntry_rd, ku.rd],
+    by rw [vwr, kt.wr, State.callEntry_wr, ku.wr], by rw [vsp, kt.sp, State.callEntry_sp, ku.sp],
+    by rw [vl, kt.gpr _ hl, State.callEntry_gpr _ ll, ul]⟩
+  exact ⟨h.of_keep kv, by rw [vm, vg _ (by decide) (by decide)]; exact tR, kv⟩
+
+/-- `vg_rsa_key_copy`, the code `copy` calls. -/
+theorem copyFn_ok {s : State} {B : Addr} {Z w N o a : Nat} (h : Ws s B Z w N)
+    (h5 : s.gpr .r5 = BitVec.ofNat 64 o) (h6 : s.gpr .r6 = BitVec.ofNat 64 a)
+    (ho : o < N) (ha : a < N) (hoa : o ≠ a) :
+    WP isa copyFn s fun t => (Outside B (arr w o) (4 * w) s.mem t.mem ∧
+      num t.mem B w o = num s.mem B w a) ∧ Keep copyRegs s t := by
   obtain fo := h.arr_fit ho
   obtain fa := h.arr_fit ha
   have hS : S w = 4 * (w + 2) := rfl
   have := h.wle
   have := h.wpos
   have nw := h.nowrap
-  rw [copy, WP.seq_iff, ← List.append_nil (ptr .r5 o ++ ptr .r6 a), List.append_assoc]
-  refine ptr_ok h (by decide) (by decide) (by decide) (show o < 2 ^ 15 by omega_arith) ?_
-  refine ptr_ok (h.of_keep (Keep.write _ _ _)) (by decide) (by decide) (by decide)
-    (show a < 2 ^ 15 by omega_arith) (WP.block_nil ?_)
+  rw [copyFn, WP.seq_iff, ← List.append_nil (ptrOf .r5 ++ ptrOf .r6), List.append_assoc]
+  refine ptrOf_ok h (by decide) (by decide) h5 ?_
+  refine ptrOf_ok (h.of_keep (Keep.write _ _ _)) (by decide) (by decide)
+    (by rw [Bignum.PPC64LE.gpr_write]; exact h6) (WP.block_nil ?_)
   let t : State := (s.write .r5 (off B (arr w o))).write .r6 (off B (arr w a))
   obtain kt : Keep [.r5, .r6] s t := (Keep.write _ _ _).trans (Keep.write _ _ _)
   obtain ht : Ws t B Z w N := h.of_keep kt
   have t5 : t.gpr .r5 = off B (arr w o) := rfl
   have t6 : t.gpr .r6 = off B (arr w a) := rfl
-  obtain post : ∀ t' : State, Outside B (arr w o) (4 * w) s.mem t'.mem → Ws t' B Z w N →
-      num t'.mem B w o = num s.mem B w a → Keep opRegs s t' →
-      Ws t' B Z w N ∧ KeyWorkspace.Keep B w [o] [] s.mem t'.mem ∧
-        num t'.mem B w o = num s.mem B w a ∧ Keep opRegs s t' ∧
-        w32 t'.mem B (arr w o + 4 * w) = w32 s.mem B (arr w o + 4 * w) := fun t' out hw v k =>
-    ⟨hw, KeyWorkspace.Keep.of_arr (d := 0) (by simpa only [Nat.add_zero] using out) (by omega_arith) (by simp), v, k,
-      out.w32 (by omega_arith) (by omega_arith)⟩
+  have mt : t.mem = s.mem := rfl
   refine evenW_ok ht (fun hev u mu ku => ?_) (fun hodd u mu ku => ?_)
   · have hu := ht.of_keep ku
     rw [WP.seq_iff]
@@ -361,11 +411,10 @@ theorem copy_ok {s : State} {B : Addr} {Z w N o a : Nat} (h : Ws s B Z w N)
     obtain hx := hu.of_keep kx
     refine WP.mono (copyWLoop_ok hx.scr x5 x6 x8 (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
       (aheadW hev (ahead_of_ne hoa))) fun t' ⟨v, out, kt', _⟩ => ?_
-    have mt : t.mem = s.mem := rfl
     rw [xm, mu, mt] at v out
-    exact post t' (by simpa only [show 8 * (w / 2) = 4 * w by omega_arith] using out) (hx.of_keep kt')
-      (by rw [num_words _ _ hev, num_words _ _ hev, v])
-      (Keep.mono (rs' := opRegs) (((kt.trans ku).trans kx).trans kt') (by decide))
+    exact ⟨⟨by simpa only [show 8 * (w / 2) = 4 * w by omega_arith] using out,
+      by rw [num_words _ _ hev, num_words _ _ hev, v]⟩,
+      Keep.mono (rs' := copyRegs) (((kt.trans ku).trans kx).trans kt') (by decide)⟩
   · have hu := ht.of_keep ku
     rw [WP.seq_iff]
     refine WP.mono (WP.keep [.r8] (Q := fun x => x.gpr .r5 = off B (arr w o) ∧ x.gpr .r6 = off B (arr w a) ∧
@@ -375,8 +424,34 @@ theorem copy_ok {s : State} {B : Addr} {Z w N o a : Nat} (h : Ws s B Z w N)
     obtain hx := hu.of_keep kx
     refine WP.mono (copyLoop_ok hx.scr x5 x6 x8 h.wpos (by omega_arith) (by omega_arith) (by omega_arith)
       (ahead_of_ne hoa)) fun t' ⟨v, out, kt'⟩ => ?_
-    have mt : t.mem = s.mem := rfl
     rw [xm, mu, mt] at v out
-    exact post t' out (hx.of_keep kt') v (Keep.mono (rs' := opRegs) (((kt.trans ku).trans kx).trans kt') (by decide))
+    exact ⟨⟨out, v⟩, Keep.mono (rs' := copyRegs) (((kt.trans ku).trans kx).trans kt') (by decide)⟩
+
+/-- `copy o a`, with exactly the digits it writes. -/
+theorem copyOut_ok {s : State} {B : Addr} {Z w N o a : Nat} (h : Ws s B Z w N)
+    (ho : o < N) (ha : a < N) (hN : N ≤ 256) (hoa : o ≠ a) :
+    WP isa (copy o a) s fun t => Ws t B Z w N ∧ Outside B (arr w o) (4 * w) s.mem t.mem ∧
+      num t.mem B w o = num s.mem B w a ∧ Keep opRegs s t := by
+  rw [copy]
+  refine WP.mono (callK_ok h (rs := copyRegs) (R := fun m _ => Outside B (arr w o) (4 * w) s.mem m ∧
+      num m B w o = num s.mem B w a) (.inl ⟨rfl, rfl, rfl⟩) (by omega_using [ho, hN]) (by omega_using [ha, hN])
+    (by decide) (by decide) (by decide) (by decide) fun u hu u5 u6 um => ?_)
+    fun t ⟨ht, ⟨out, v⟩, kt⟩ => ⟨ht, out, v, kt⟩
+  rw [← um]
+  exact copyFn_ok hu u5 u6 ho ha hoa
+
+/-- `copy o a`: `[o] = [a]`. -/
+theorem copy_ok {s : State} {B : Addr} {Z w N o a : Nat} (h : Ws s B Z w N)
+    (ho : o < N) (ha : a < N) (hN : N ≤ 256) (hoa : o ≠ a) :
+    WP isa (copy o a) s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w [o] [] s.mem t.mem ∧
+      num t.mem B w o = num s.mem B w a ∧ Keep opRegs s t ∧
+      w32 t.mem B (arr w o + 4 * w) = w32 s.mem B (arr w o + 4 * w) := by
+  obtain fo := h.arr_fit ho
+  have hS : S w = 4 * (w + 2) := rfl
+  have := h.wle
+  have nw := h.nowrap
+  exact WP.mono (copyOut_ok h ho ha hN hoa) fun t ⟨hw, out, v, k⟩ =>
+    ⟨hw, KeyWorkspace.Keep.of_arr (d := 0) (by simpa only [Nat.add_zero] using out) (by omega_arith) (by simp), v, k,
+      out.w32 (by omega_arith) (by omega_arith)⟩
 
 end VG.Proof.Rsa.PPC64LE.Keys

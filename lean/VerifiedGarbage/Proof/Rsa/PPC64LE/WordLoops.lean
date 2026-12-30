@@ -18,7 +18,7 @@ the arrays of an even number of digits:
   (set for no borrow);
 * `selWLoop_ok`: `[o] := mask ? [b] : [a]`;
 * `copyWLoop_ok`: `[o] := [a]`;
-* `eqWLoop_ok`: `r9 |= [a] ^ [b]`;
+* `eqWLoop_ok`: `r11 |= [a] ^ [b]`;
 * `halfWLoop_ok`: `[o] := ([o] + bit · 2^(64 m)) / 2`, the bit the low bit of
   the digit after the words;
 * `shlWLoop_ok`: `[o] := 2 [o] + r9`, the carry out in `r9`.
@@ -235,11 +235,11 @@ theorem copyWLoop_ok {s : State} {B : Addr} {Z dO dA m : Nat} (hs : Scr s B Z)
     (hm : 1 ≤ m) (hm' : m < 2 ^ 32) (hO : dO + 8 * m ≤ Z) (hA : dA + 8 * m ≤ Z) (aA : AheadW dO dA m) :
     WP isa (countLoop .r8 copyWBody) s fun t =>
       wordsVal t.mem B dO m = wordsVal s.mem B dA m ∧ Outside B dO (8 * m) s.mem t.mem ∧
-      Keep loopRegs s t ∧ t.gpr .r5 = off B (dO + 8 * m) := by
+      Keep copyRegs s t ∧ t.gpr .r5 = off B (dO + 8 * m) := by
   have hnw := hs.nowrap
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .r5 = off B (dO + 8 * i) ∧ t.gpr .r6 = off B (dA + 8 * i) ∧
-      Outside B dO (8 * i) s.mem t.mem ∧ wordsVal t.mem B dO i = wordsVal s.mem B dA i ∧ Keep loopRegs s t
+      Outside B dO (8 * i) s.mem t.mem ∧ wordsVal t.mem B dO i = wordsVal s.mem B dA i ∧ Keep copyRegs s t
   refine WP.mono (wp_countdown (body := .block (copyWBody ++ ([.subi .r8 .r8 1] : List Instr)))
     (cnt := .r8) (N := m) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j5, j6, jout, jeq, jk⟩ hc => ?_)
@@ -249,7 +249,7 @@ theorem copyWLoop_ok {s : State} {B : Addr} {Z dO dA m : Nat} (hs : Scr s B Z)
       (t'.gpr .r5 = off B (dO + 8 * i + 8) ∧ t'.gpr .r6 = off B (dA + 8 * i + 8) ∧
         t'.gpr .r8 = t.gpr .r8 - BitVec.ofNat 64 1 ∧
         t'.mem = t.mem.writeW (off B (dO + 8 * i)) (word t.mem B (dA + 8 * i))) ∧
-      Keep loopRegs t t' := by
+      Keep copyRegs t t' := by
     refine WP.keep _ ?_ (by decide)
     prun [copyWBody, j5, j6, (hs.congr jk.wr).ld (show dA + 8 * i + 8 ≤ Z by omega_arith),
       (hs.congr jk.wr).st (show dO + 8 * i + 8 ≤ Z by omega_arith)]
@@ -263,35 +263,35 @@ theorem copyWLoop_ok {s : State} {B : Addr} {Z dO dA m : Nat} (hs : Scr s B Z)
       jout.word (by have := aA.outside hi; omega_arith) (by omega_arith)
     rw [lm, wordsVal_write_top _ _ _ _ _ (by omega_arith), jeq, wordsVal_succ_top s.mem B dA i, ← wa]
 
-/-- Whether `[a] = [b]` over `m` words (`countLoop .r8 eqWBody`), from `r9 = 0`:
-`r9` is zero exactly when they are equal. -/
+/-- Whether `[a] = [b]` over `m` words (`countLoop .r8 eqWBody`), from `r11 = 0`:
+`r11` is zero exactly when they are equal. -/
 theorem eqWLoop_ok {s : State} {B : Addr} {Z dA dB m : Nat} (hs : Scr s B Z)
     (h6 : s.gpr .r6 = off B dA) (h7 : s.gpr .r7 = off B dB) (h8 : s.gpr .r8 = BitVec.ofNat 64 m)
-    (h9 : s.gpr .r9 = 0) (hm : 1 ≤ m) (hm' : m < 2 ^ 32) (hA : dA + 8 * m ≤ Z) (hB : dB + 8 * m ≤ Z) :
+    (h11 : s.gpr .r11 = 0) (hm : 1 ≤ m) (hm' : m < 2 ^ 32) (hA : dA + 8 * m ≤ Z) (hB : dB + 8 * m ≤ Z) :
     WP isa (countLoop .r8 eqWBody) s fun t =>
-      (t.gpr .r9 = 0 ↔ wordsVal s.mem B dA m = wordsVal s.mem B dB m) ∧ t.mem = s.mem ∧
-      Keep loopRegs s t := by
+      (t.gpr .r11 = 0 ↔ wordsVal s.mem B dA m = wordsVal s.mem B dB m) ∧ t.mem = s.mem ∧
+      Keep eqRegs s t := by
   have hnw := hs.nowrap
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .r6 = off B (dA + 8 * i) ∧ t.gpr .r7 = off B (dB + 8 * i) ∧ t.mem = s.mem ∧
-      (t.gpr .r9 = 0 ↔ wordsVal s.mem B dA i = wordsVal s.mem B dB i) ∧ Keep loopRegs s t
+      (t.gpr .r11 = 0 ↔ wordsVal s.mem B dA i = wordsVal s.mem B dB i) ∧ Keep eqRegs s t
   refine WP.mono (wp_countdown (body := .block (eqWBody ++ ([.subi .r8 .r8 1] : List Instr)))
     (cnt := .r8) (N := m) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j6, j7, jm, jeq, jk⟩ hc => ?_)
-    ⟨by rw [h6]; rfl, by rw [h7]; rfl, rfl, by simp [wordsVal, h9], Keep.refl _ _⟩ h8)
+    ⟨by rw [h6]; rfl, by rw [h7]; rfl, rfl, by simp [wordsVal, h11], Keep.refl _ _⟩ h8)
     fun t ⟨_, _, jm, jeq, jk⟩ => ⟨jeq, jm, jk⟩
   have hst : WP isa (.block (eqWBody ++ ([.subi .r8 .r8 1] : List Instr))) t fun t' =>
       (t'.gpr .r6 = off B (dA + 8 * i + 8) ∧ t'.gpr .r7 = off B (dB + 8 * i + 8) ∧
         t'.gpr .r8 = t.gpr .r8 - BitVec.ofNat 64 1 ∧
-        t'.gpr .r9 = t.gpr .r9 ||| (word t.mem B (dA + 8 * i) ^^^ word t.mem B (dB + 8 * i)) ∧
-        t'.mem = t.mem) ∧ Keep loopRegs t t' := by
+        t'.gpr .r11 = t.gpr .r11 ||| (word t.mem B (dA + 8 * i) ^^^ word t.mem B (dB + 8 * i)) ∧
+        t'.mem = t.mem) ∧ Keep eqRegs t t' := by
     refine WP.keep _ ?_ (by decide)
     prun [eqWBody, j6, j7, (hs.congr jk.wr).ld (show dA + 8 * i + 8 ≤ Z by omega_arith),
       (hs.congr jk.wr).ld (show dB + 8 * i + 8 ≤ Z by omega_arith)]
-  refine WP.mono hst fun t' ⟨⟨l6, l7, l8, l9, lm⟩, lk⟩ => ⟨⟨?_, ?_, lm.trans jm, ?_, jk.trans' lk⟩, l8⟩
+  refine WP.mono hst fun t' ⟨⟨l6, l7, l8, l11, lm⟩, lk⟩ => ⟨⟨?_, ?_, lm.trans jm, ?_, jk.trans' lk⟩, l8⟩
   · rw [l6, show dA + 8 * i + 8 = dA + 8 * (i + 1) by omega_arith]
   · rw [l7, show dB + 8 * i + 8 = dB + 8 * (i + 1) by omega_arith]
-  · rw [l9, jm, wordsVal_succ_top s.mem B dA i, wordsVal_succ_top s.mem B dB i,
+  · rw [l11, jm, wordsVal_succ_top s.mem B dA i, wordsVal_succ_top s.mem B dB i,
       split_eq_iff (Nat.two_pow_pos _) (wordsVal_lt _ _ _ _) (wordsVal_lt _ _ _ _)]
     change (_ ||| _) = 0#64 ↔ _
     rw [BitVec.or_eq_zero_iff, BitVec.xor_eq_zero_iff, ← jeq]

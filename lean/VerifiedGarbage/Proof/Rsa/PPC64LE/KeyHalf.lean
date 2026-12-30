@@ -21,7 +21,7 @@ the arrays := 0). The halving and the comparison run over words for an even
 namespace VG.Proof.Rsa.PPC64LE.Keys
 
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa.PPC64LE.Loops
-open VG.Impl.Rsa.PPC64LE.Keys (ptr half eqS zeroArrays halfBody eqBody halfWBody eqWBody countLoop)
+open VG.Impl.Rsa.PPC64LE.Keys (ptr half callK eqFn eqBit eqS zeroArrays halfBody eqBody halfWBody eqWBody countLoop)
 open VG.Proof.Rsa.KeyWorkspace (arr S num slot)
 
 theorem shl2_ofNat (w : Nat) : BitVec.ofNat 64 w <<< 2 = BitVec.ofNat 64 (4 * w) := by
@@ -99,26 +99,7 @@ theorem half_ok {s : State} {B : Addr} {Z w N j : Nat} (h : Ws s B Z w N)
     rw [lo, top, Nat.mod_eq_of_lt (show (s.gpr .r9).toNat < 2 by omega_arith)] at eq
     exact post t out (hx.of_keep kt) (Keep.mono (rs' := opRegs) ((kv.trans kx).trans kt) (by decide)) eq
 
-/-- The normalization of the comparison's accumulator to a bit. -/
-theorem eq_norm (r : BitVec 64) (hr : r.toNat < 2 ^ 32) :
-    ((((BitVec.ofNat 64 0 - r) >>> 63) ^^^ BitVec.ofNat 64 1).setWidth 32).toNat =
-      if r = 0 then 1 else 0 := by
-  by_cases e : r = 0
-  · subst e; rfl
-  · have hp : 0 < r.toNat := by
-      rcases Nat.eq_zero_or_pos r.toNat with z | z
-      · exact absurd (BitVec.eq_of_toNat_eq (by simpa using z)) e
-      · exact z
-    have hs : ((BitVec.ofNat 64 0 - r) >>> 63) = BitVec.ofNat 64 1 := by
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_ushiftRight, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
-        Nat.shiftRight_eq_div_pow]
-      omega_arith
-    rw [hs]
-    simp only [e, ↓reduceIte]
-    rfl
-
-/-- The normalization of the words' accumulator to a bit: `r | -r` has its
+/-- The normalization of the comparison's accumulator to a bit: `r | -r` has its
 sign bit set exactly when `r` is not zero. -/
 theorem eq_normW (r : BitVec 64) :
     (((((BitVec.ofNat 64 0 - r) ||| r) >>> 63) ^^^ BitVec.ofNat 64 1).setWidth 32).toNat =
@@ -147,94 +128,88 @@ theorem eq_normW (r : BitVec 64) :
     simp only [e, ↓reduceIte]
     rfl
 
+/-- `vg_rsa_key_eq`, the code `eqS` calls: `r6` := 1 if `[a] = [b]`, else 0. -/
+theorem eqFn_ok {s : State} {B : Addr} {Z w N a b : Nat} (h : Ws s B Z w N)
+    (h6 : s.gpr .r6 = BitVec.ofNat 64 a) (h7 : s.gpr .r7 = BitVec.ofNat 64 b) (ha : a < N) (hb : b < N) :
+    WP isa eqFn s fun t => (t.mem = s.mem ∧ ((t.gpr .r6).setWidth 32).toNat =
+      if num s.mem B w a = num s.mem B w b then 1 else 0) ∧ Keep eqRegs s t := by
+  have fa := h.arr_fit ha
+  have fb := h.arr_fit hb
+  have nw := h.nowrap
+  have hS : S w = 4 * (w + 2) := rfl
+  have := h.wpos
+  have := h.wle
+  rw [eqFn, WP.seq_iff, List.append_assoc]
+  refine ptrOf_ok h (by decide) (by decide) h6 ?_
+  refine ptrOf_ok (h.of_keep (Keep.write _ _ _)) (by decide) (by decide)
+    (by rw [Bignum.PPC64LE.gpr_write]; exact h7) ?_
+  let t := (s.write .r6 (off B (arr w a))).write .r7 (off B (arr w b))
+  have kt : Keep eqRegs s t := ((Keep.write _ _ _).trans (Keep.write _ _ _)).mono
+  have hz : WP isa (.block [.li .r11 0]) t fun u =>
+      (u.gpr .r6 = off B (arr w a) ∧ u.gpr .r7 = off B (arr w b) ∧ u.gpr .r11 = 0 ∧ u.mem = s.mem) ∧
+        Keep [.r11] t u := by
+    refine WP.keep _ ?_ (by decide)
+    prun [t]
+    rfl
+  refine WP.mono hz fun u ⟨⟨u6, u7, u11, mu⟩, ku⟩ => ?_
+  have k₁ : Keep eqRegs s u := kt.trans' ku.mono
+  have hu : Ws u B Z w N := h.of_keep k₁
+  rw [WP.seq_iff]
+  refine WP.mono (Q := fun y : State => (y.gpr .r11 = 0 ↔ num s.mem B w a = num s.mem B w b) ∧ y.mem = s.mem ∧
+    Keep eqRegs s y) ?_ fun y ⟨yeq, ym, ky⟩ => ?_
+  · refine evenW_ok hu (fun hev v mv kv => ?_) (fun hodd v mv kv => ?_)
+    · have hv := hu.of_keep kv
+      rw [WP.seq_iff]
+      refine WP.mono (WP.keep [.r8] (Q := fun x => x.gpr .r6 = off B (arr w a) ∧ x.gpr .r7 = off B (arr w b) ∧
+        x.gpr .r8 = BitVec.ofNat 64 (w / 2) ∧ x.gpr .r11 = 0 ∧ x.mem = v.mem)
+        (by prun [kv.gpr (r := .r6) (by decide), kv.gpr (r := .r7) (by decide), kv.gpr (r := .r11) (by decide),
+          u6, u7, u11, hv.r29, lsr1_ofNat (show w < 2 ^ 64 by omega_arith)]) (by decide))
+        fun x ⟨⟨x6, x7, x8, x11, xm⟩, kx⟩ => ?_
+      have hx := hv.of_keep kx
+      refine WP.mono (eqWLoop_ok hx.scr x6 x7 x8 x11 (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith))
+        fun y ⟨yeq, ym, ky⟩ => ?_
+      rw [xm, mv, mu, ← num_words _ _ hev, ← num_words _ _ hev] at yeq
+      exact ⟨yeq, by rw [ym, xm, mv, mu],
+        Keep.mono (rs' := eqRegs) (((k₁.trans kv).trans kx).trans ky) (by decide)⟩
+    · have hv := hu.of_keep kv
+      rw [WP.seq_iff]
+      refine WP.mono (WP.keep [.r8] (Q := fun x => x.gpr .r6 = off B (arr w a) ∧ x.gpr .r7 = off B (arr w b) ∧
+        x.gpr .r8 = BitVec.ofNat 64 w ∧ x.gpr .r11 = 0 ∧ x.mem = v.mem)
+        (by prun [kv.gpr (r := .r6) (by decide), kv.gpr (r := .r7) (by decide), kv.gpr (r := .r11) (by decide),
+          u6, u7, u11, hv.r29, BitVec.add_zero]) (by decide))
+        fun x ⟨⟨x6, x7, x8, x11, xm⟩, kx⟩ => ?_
+      have hx := hv.of_keep kx
+      refine WP.mono (eqLoop_ok hx.scr x6 x7 x8 x11 (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith))
+        fun y ⟨yeq, _, ym, ky⟩ => ?_
+      rw [xm, mv, mu] at yeq
+      exact ⟨yeq, by rw [ym, xm, mv, mu],
+        Keep.mono (rs' := eqRegs) (((k₁.trans kv).trans kx).trans ky) (by decide)⟩
+  · refine WP.mono (WP.keep [.r0, .r6, .r12] (Q := fun z => z.mem = y.mem ∧ z.gpr .r6 =
+      (((BitVec.ofNat 64 0 - y.gpr .r11) ||| y.gpr .r11) >>> 63) ^^^ BitVec.ofNat 64 1) ?_ (by rfl))
+      fun z ⟨⟨zm, z6⟩, kz⟩ => ⟨⟨zm.trans ym, ?_⟩, ky.trans' kz.mono⟩
+    · prun [eqBit]
+    · rw [z6, eq_normW]
+      simp only [yeq]
+
 /-- `eqS d a b`: the slot `d` := 1 if `[a] = [b]`, else 0. -/
 theorem eqS_ok {s : State} {B : Addr} {Z w N d a b : Nat} (h : Ws s B Z w N)
     (ha : a < N) (hb : b < N) (hN : N ≤ 256) (hd : d + 4 ≤ 160) :
     WP isa (eqS d a b) s fun u => Ws u B Z w N ∧ KeyWorkspace.Keep B w [] [d] s.mem u.mem ∧
       slot u.mem B d = (if num s.mem B w a = num s.mem B w b then 1 else 0) ∧ Keep opRegs s u := by
-  have fa := h.arr_fit ha
-  have fb := h.arr_fit hb
-  have nw := h.nowrap
-  have hS : S w = 4 * (w + 2) := rfl
   have hz : 160 ≤ Z := h.hdr_le
-  have := h.wpos
-  have := h.wle
-  rw [eqS, WP.seq_iff, List.append_assoc]
-  refine ptr_ok h (by decide) (by decide) (by decide) (show a < 2 ^ 15 by omega_arith) ?_
-  refine ptr_ok (h.of_keep (Keep.write _ _ _)) (by decide) (by decide) (by decide)
-    (show b < 2 ^ 15 by omega_arith) ?_
-  let t := (s.write .r6 (off B (arr w a))).write .r7 (off B (arr w b))
-  have kt : Keep opRegs s t := ((Keep.write _ _ _).trans (Keep.write _ _ _)).mono
-  have hb : WP isa (.block [.li .r9 0]) t fun u =>
-      (u.gpr .r6 = off B (arr w a) ∧ u.gpr .r7 = off B (arr w b) ∧ u.gpr .r9 = 0 ∧ u.mem = s.mem) ∧
-        Keep [.r9] t u := by
-    refine WP.keep _ ?_ (by decide)
-    prun [t]
-    rfl
-  refine WP.mono hb fun u ⟨⟨u6, u7, u9, mu⟩, ku⟩ => ?_
-  have k₁ : Keep opRegs s u := kt.trans' ku.mono
-  have hu : Ws u B Z w N := h.of_keep k₁
-  -- The slot from the accumulator, whatever the loop.
-  have fin : ∀ (v : State) (nz : BitVec 64), Ws v B Z w N → Keep opRegs s v → v.mem = s.mem →
-      (nz = 0 ↔ num s.mem B w a = num s.mem B w b) →
-      ∀ ops : List Instr, WP isa (.block ops) v (fun x => x.mem = v.mem.writeW (off B d)
-          (if nz = 0 then BitVec.ofNat 32 1 else BitVec.ofNat 32 0) ∧
-          Keep opRegs v x) →
-      WP isa (.block ops) v fun x => Ws x B Z w N ∧ KeyWorkspace.Keep B w [] [d] s.mem x.mem ∧
-        slot x.mem B d = (if num s.mem B w a = num s.mem B w b then 1 else 0) ∧ Keep opRegs s x :=
-    fun v nz hv kv vm hnz ops hw => WP.mono hw fun x ⟨xm, kx⟩ => by
-      refine ⟨hv.of_keep kx, by rw [xm, vm]; exact keep_slot _ _ (by simp) (by omega_arith), ?_, kv.trans' kx⟩
-      rw [xm, slot_write_self]
-      by_cases e : num s.mem B w a = num s.mem B w b
-      · simp only [hnz.mpr e, e, ↓reduceIte]; rfl
-      · simp only [show ¬ nz = 0 from fun h => e (hnz.mp h), e, ↓reduceIte]; rfl
-  refine evenW_ok hu (fun hev v mv kv => ?_) (fun hodd v mv kv => ?_)
-  · have hv := hu.of_keep kv
-    rw [WP.seq_iff]
-    refine WP.mono (WP.keep [.r8] (Q := fun x => x.gpr .r6 = off B (arr w a) ∧ x.gpr .r7 = off B (arr w b) ∧
-      x.gpr .r8 = BitVec.ofNat 64 (w / 2) ∧ x.gpr .r9 = 0 ∧ x.mem = v.mem)
-      (by prun [kv.gpr (r := .r6) (by decide), kv.gpr (r := .r7) (by decide), kv.gpr (r := .r9) (by decide),
-        u6, u7, u9, hv.r29, lsr1_ofNat (show w < 2 ^ 64 by omega_arith)]) (by decide))
-      fun x ⟨⟨x6, x7, x8, x9, xm⟩, kx⟩ => ?_
-    have hx := hv.of_keep kx
-    rw [WP.seq_iff]
-    refine WP.mono (eqWLoop_ok hx.scr x6 x7 x8 x9 (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith))
-      fun y ⟨yeq, ym, ky⟩ => ?_
-    have hy := hx.of_keep ky
-    rw [xm, mv, mu, ← num_words _ _ hev, ← num_words _ _ hev] at yeq
-    refine fin y (y.gpr .r9) hy (Keep.mono (rs' := opRegs) (((k₁.trans kv).trans kx).trans ky) (by decide))
-      (by rw [ym, xm, mv, mu]) yeq _ ?_
-    refine WP.mono (WP.keep [.r0, .r3] (Q := fun z => z.mem = y.mem.writeW (off B d)
-      ((((((BitVec.ofNat 64 0 - y.gpr .r9) ||| y.gpr .r9) >>> 63) ^^^ BitVec.ofNat 64 1)).setWidth 32)) ?_ (by rfl))
-      fun z ⟨m, k⟩ => ⟨?_, k.mono (by decide)⟩
-    · prun [hy.r31, hy.scr.st (show d + 4 ≤ Z by omega_arith),
+  rw [eqS, WP.seq_iff]
+  refine WP.mono (callK_ok h (rs := eqRegs) (R := fun m r => m = s.mem ∧ (r.setWidth 32).toNat =
+      if num s.mem B w a = num s.mem B w b then 1 else 0) (.inr ⟨rfl, rfl, rfl⟩)
+    (by omega_using [ha, hN]) (by omega_using [hb, hN]) (by decide) (by decide) (by decide) (by decide)
+    fun u hu u6 u7 um => ?_) fun t ⟨ht, ⟨tm, t6⟩, kt⟩ => ?_
+  · rw [← um]
+    exact eqFn_ok hu u6 u7 ha hb
+  · refine WP.mono (WP.keep [] (Q := fun z => z.mem = t.mem.writeW (off B d) ((t.gpr .r6).setWidth 32)) ?_ (by rfl))
+      fun z ⟨m, k⟩ => ?_
+    · prun [ht.r31, ht.scr.st (show d + 4 ≤ Z by omega_arith),
         exec_store_w (show Reg.r31 ≠ .r0 by decide) (show d < 2 ^ 15 by omega_arith)]
-    · rw [m]; congr 1
-      apply BitVec.eq_of_toNat_eq
-      rw [eq_normW]; split <;> rfl
-  · have hv := hu.of_keep kv
-    rw [WP.seq_iff]
-    refine WP.mono (WP.keep [.r8] (Q := fun x => x.gpr .r6 = off B (arr w a) ∧ x.gpr .r7 = off B (arr w b) ∧
-      x.gpr .r8 = BitVec.ofNat 64 w ∧ x.gpr .r9 = 0 ∧ x.mem = v.mem)
-      (by prun [kv.gpr (r := .r6) (by decide), kv.gpr (r := .r7) (by decide), kv.gpr (r := .r9) (by decide),
-        u6, u7, u9, hv.r29, BitVec.add_zero]) (by decide))
-      fun x ⟨⟨x6, x7, x8, x9, xm⟩, kx⟩ => ?_
-    have hx := hv.of_keep kx
-    rw [WP.seq_iff]
-    refine WP.mono (eqLoop_ok hx.scr x6 x7 x8 x9 (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith))
-      fun y ⟨yeq, y9, ym, ky⟩ => ?_
-    have hy := hx.of_keep ky
-    rw [xm, mv, mu] at yeq
-    refine fin y (y.gpr .r9) hy (Keep.mono (rs' := opRegs) (((k₁.trans kv).trans kx).trans ky) (by decide))
-      (by rw [ym, xm, mv, mu]) yeq _ ?_
-    refine WP.mono (WP.keep [.r0, .r3] (Q := fun z => z.mem = y.mem.writeW (off B d)
-      (((((BitVec.ofNat 64 0 - y.gpr .r9) >>> 63) ^^^ BitVec.ofNat 64 1)).setWidth 32)) ?_ (by rfl))
-      fun z ⟨m, k⟩ => ⟨?_, k.mono (by decide)⟩
-    · prun [hy.r31, hy.scr.st (show d + 4 ≤ Z by omega_arith),
-        exec_store_w (show Reg.r31 ≠ .r0 by decide) (show d < 2 ^ 15 by omega_arith)]
-    · rw [m]; congr 1
-      apply BitVec.eq_of_toNat_eq
-      rw [eq_norm _ y9]; split <;> rfl
+    · refine ⟨ht.of_keep k, by rw [m, tm]; exact keep_slot _ _ (by simp) (by omega_arith), ?_, kt.trans' k.mono⟩
+      rw [m, slot_write_self, t6]
 
 /-- `zeroArrays .r8`: the `n` digits from array 0 on (`r8 = n`) := 0. -/
 theorem zeroArrays_ok {s : State} {B : Addr} {Z w N n : Nat} (h : Ws s B Z w N)

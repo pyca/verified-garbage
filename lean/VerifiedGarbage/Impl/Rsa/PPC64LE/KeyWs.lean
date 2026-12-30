@@ -23,9 +23,10 @@ mask) and `r0`, `r3` (temporaries), all volatile:
 * `sub3 o a b`: `[o] := [a] - [b]` modulo `2^(32 w)`, the borrow in `r9`,
   by a call of one function, `vg_rsa_key_sub`, which also changes `r10` and `r12`.
 * `sel o a b sl`: `[o] := [b]` if the slot `sl` holds 1, `[a]` if it holds 0.
-* `copy o a`: `[o] := [a]`.
+* `copy o a`: `[o] := [a]`, by a call of `vg_rsa_key_copy`.
 * `half j`: `[j] := ([j] + r9 · 2^(32 w)) / 2`, for `r9` 0 or 1.
-* `eqS d a b`: the slot `d` := 1 if `[a] = [b]`, 0 otherwise.
+* `eqS d a b`: the slot `d` := 1 if `[a] = [b]`, 0 otherwise, by a call of
+  `vg_rsa_key_eq`.
 -/
 
 @[expose] public section
@@ -131,11 +132,22 @@ def copyBody : List Instr :=
 def copyWBody : List Instr :=
   [.load .d .r0 .r6 0, .store .d .r0 .r5 0, .addi .r5 .r5 8, .addi .r6 .r6 8]
 
-/-- `[o] := [a]`. -/
-def copy (o a : Nat) : Prog isa :=
-  .seq (.block (ptr .r5 o ++ ptr .r6 a))
+/-- A call of the function `fn` on the indices `a` and `b` of two arrays, in
+`i` and `j`, that changes no register but the word loops': what a call may
+change but `r0` is kept around it, the link register in `l`, `r11` in `r3`
+and `r12` in `r9`. -/
+def callK (l i j : Reg) (a b : Nat) (name : String) (fn : Prog isa) : Prog isa :=
+  seqs [.block [.mflr l, .li i a, .li j b, .addi .r3 .r11 0, .addi .r9 .r12 0], .call name fn,
+    .block [.mtlr l, .addi .r11 .r3 0, .addi .r12 .r9 0]]
+
+/-- `vg_rsa_key_copy`: `[r5] := [r6]` for the indices of two arrays in `r5` and `r6`. -/
+def copyFn : Prog isa :=
+  .seq (.block (ptrOf .r5 ++ ptrOf .r6))
     (evenW (.seq (.block [.lsr .d .r8 .r29 1]) (countLoop .r8 copyWBody))
       (.seq (.block [.addi .r8 .r29 0]) (countLoop .r8 copyBody)))
+
+/-- `[o] := [a]`. -/
+def copy (o a : Nat) : Prog isa := callK .r7 .r5 .r6 o a "vg_rsa_key_copy" copyFn
 
 /-- One digit of the halving: the digit at `r5` := its upper 31 bits and the
 low bit of the next digit. -/
@@ -177,28 +189,33 @@ def orOne (j : Nat) : List Instr :=
 def clrLow (j : Nat) : List Instr :=
   ptr .r5 j ++ [.load .w .r0 .r5 0, .lsr .d .r0 .r0 1, .lsl .r0 .r0 1, .store .w .r0 .r5 0]
 
-/-- One digit of the comparison: `r9 |= [a] ^ [b]`. -/
+/-- One digit of the comparison: `r11 |= [a] ^ [b]`. -/
 def eqBody : List Instr :=
-  [.load .w .r0 .r6 0, .load .w .r3 .r7 0, .logic .xor .r0 .r0 .r3, .logic .or .r9 .r9 .r0,
+  [.load .w .r0 .r6 0, .load .w .r12 .r7 0, .logic .xor .r0 .r0 .r12, .logic .or .r11 .r11 .r0,
     .addi .r6 .r6 4, .addi .r7 .r7 4]
 
-/-- One word of the comparison: `r9 |= [a] ^ [b]`. -/
+/-- One word of the comparison: `r11 |= [a] ^ [b]`. -/
 def eqWBody : List Instr :=
-  [.load .d .r0 .r6 0, .load .d .r3 .r7 0, .logic .xor .r0 .r0 .r3, .logic .or .r9 .r9 .r0,
+  [.load .d .r0 .r6 0, .load .d .r12 .r7 0, .logic .xor .r0 .r0 .r12, .logic .or .r11 .r11 .r0,
     .addi .r6 .r6 8, .addi .r7 .r7 8]
 
-/-- The slot `d` := 1 if `[a] = [b]`, else 0: the digits' (or words')
-differences or'ed into `r9`, which is 0 exactly when they are equal, then
-`1 - (0 - r9) >> 63` (`1 - (r9 | (0 - r9)) >> 63` for words). -/
+/-- `r6` := 1 if `r11` is 0, else 0: `1 - (r11 | (0 - r11)) >> 63`. -/
+def eqBit : List Instr :=
+  [.li .r0 0, .sub .r0 .r0 .r11, .logic .or .r0 .r0 .r11, .lsr .d .r0 .r0 63, .li .r12 1,
+    .logic .xor .r6 .r0 .r12]
+
+/-- `vg_rsa_key_eq`: `r6` := 1 if `[r6] = [r7]`, else 0, for the indices of
+two arrays in `r6` and `r7`: the digits' (or words') differences or'ed into
+`r11`, which is 0 exactly when they are equal. -/
+def eqFn : Prog isa :=
+  .seq (.block (ptrOf .r6 ++ ptrOf .r7 ++ [.li .r11 0]))
+    (.seq (evenW (.seq (.block [.lsr .d .r8 .r29 1]) (countLoop .r8 eqWBody))
+        (.seq (.block [.addi .r8 .r29 0]) (countLoop .r8 eqBody)))
+      (.block eqBit))
+
+/-- The slot `d` := 1 if `[a] = [b]`, else 0. -/
 def eqS (d a b : Nat) : Prog isa :=
-  .seq (.block (ptr .r6 a ++ ptr .r7 b ++ [.li .r9 0]))
-    (evenW
-      (.seq (.block [.lsr .d .r8 .r29 1]) (.seq (countLoop .r8 eqWBody)
-        (.block [.li .r0 0, .sub .r0 .r0 .r9, .logic .or .r0 .r0 .r9, .lsr .d .r0 .r0 63, .li .r3 1,
-          .logic .xor .r0 .r0 .r3, .store .w .r0 .r31 d])))
-      (.seq (.block [.addi .r8 .r29 0]) (.seq (countLoop .r8 eqBody)
-        (.block [.li .r0 0, .sub .r0 .r0 .r9, .lsr .d .r0 .r0 63, .li .r3 1,
-          .logic .xor .r0 .r0 .r3, .store .w .r0 .r31 d]))))
+  .seq (callK .r5 .r6 .r7 a b "vg_rsa_key_eq" eqFn) (.block [.store .w .r6 .r31 d])
 
 /-- The `c` digits from array 0 on (at `B + hdr`) := 0. -/
 def zeroArrays (c : Reg) : Prog isa :=
