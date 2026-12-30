@@ -474,29 +474,29 @@ vg_ecdsa_brainpoolp224r1_verify:
 	and %r12, %r12, %r10
 	xor %r11, %r11, %r12
 	std %r11, 24(%r4)
-	lis %r11, 11564
-	ori %r11, %r11, 13872
+	lis %r11, 30843
+	ori %r11, %r11, 23918
 	stw %r11, 608(%r3)
-	lis %r11, 18704
-	ori %r11, %r11, 41390
+	lis %r11, 9422
+	ori %r11, %r11, 6901
 	stw %r11, 612(%r3)
-	lis %r11, -26764
-	ori %r11, %r11, 41434
+	lis %r11, 14754
+	ori %r11, %r11, 6769
 	stw %r11, 616(%r3)
-	lis %r11, 17687
-	ori %r11, %r11, 33331
+	lis %r11, 12473
+	ori %r11, %r11, 31077
 	stw %r11, 620(%r3)
-	lis %r11, -5389
-	ori %r11, %r11, 59373
+	lis %r11, 16164
+	ori %r11, %r11, 18488
 	stw %r11, 624(%r3)
-	lis %r11, -4898
-	ori %r11, %r11, 19644
+	lis %r11, 14693
+	ori %r11, %r11, 6601
 	stw %r11, 628(%r3)
-	lis %r11, 5151
-	ori %r11, %r11, 26026
+	lis %r11, 17313
+	ori %r11, %r11, 52991
 	stw %r11, 632(%r3)
 	lis %r11, 0
-	ori %r11, %r11, 0
+	ori %r11, %r11, 9
 	stw %r11, 636(%r3)
 	lis %r11, 0
 	ori %r11, %r11, 0

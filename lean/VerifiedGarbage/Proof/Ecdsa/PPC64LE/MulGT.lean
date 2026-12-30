@@ -1,0 +1,130 @@
+module
+
+public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.MulGT
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.MulG
+public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombT
+public import VerifiedGarbage.Proof.Weierstrass.HambTopComb
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.HCombZ
+import VerifiedGarbage.Proof.Ecdsa.PPC64LE.HCombW
+import VerifiedGarbage.Proof.Weierstrass.HambTop
+import VerifiedGarbage.Proof.Weierstrass.WinJacMath
+import VerifiedGarbage.Proof.Weierstrass.HambFinal
+import VerifiedGarbage.Proof.Framework.Omega
+
+/-!
+# `vg_<curve>_mul_g` by the comb of any number of rounds with a top comb, on PPC64LE
+
+`Cfg.hGenTL` (`Impl/Ecdsa/PPC64LE/MulGT.lean`) meets `GeneratorPost` (`hGenTL_ok`): `k mod n`
+(`k < 2n`) plus `c₀` to the comb's bits, then `combTL_ok` on the state after the saves, its
+additions safe by the kernel's check of the shape (`topCombOk`), and `zmul_topC0` from the
+comb's sum.
+-/
+
+-- separate module: only the generators of the curves on this comb use it.
+
+@[expose] public section
+
+namespace VG.Proof.Ecdsa.PPC64LE
+
+open VG VG.PPC64LE VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.PPC64LE
+open VG.Impl.Weierstrass.PPC64LE.Mont VG.Impl.Ecdsa.PPC64LE
+open VG.Proof.Mont VG.Proof.Mont.PPC64LE VG.Proof.Weierstrass VG.Proof.Weierstrass.PPC64LE
+
+variable {c : Cfg}
+
+open VG.Proof.Weierstrass.PPC64LE.Mont VG.Proof.Weierstrass.PPC64LE.TComb VG.Proof.Weierstrass.PPC64LE.TCombH
+  VG.Proof.Weierstrass.PPC64LE.TCombT VG.Proof.Weierstrass.PPC64LE.Point VG.Spec.Weierstrass in
+/-- `[k]G` by `Cfg.hGenTL`, for `k < 2n`, for a shape whose additions the kernel has checked
+to be safe for every scalar below `n` (`hok`). -/
+theorem hGenTL_ok (hc : CfgOk c) (hn4 : 4 ≤ c.n) {K : TCombCfg} {P : Spec.Weierstrass.Point c.C}
+    {tbl : List (List (Nat × Nat))} {rowT : List (Nat × Nat)} {w' st r q : Nat}
+    (h : STopT K c.C P tbl rowT st (c.sl DX) w') (hC : Law c.C) (hpr : IsPrime c.C.n)
+    (hok : topCombOk c.C.n K.J K.w w' st r q = true)
+    (hN : c.hC0R (K.J * K.w * st + w' * st) r + c.C.n ≤ 2 ^ (K.J * K.w * st + w' * st))
+    (hKn : K.L.M.n = c.n) (hRx : K.L.R.x = c.sl RX) (hRy : K.L.R.y = c.sl RY) (hRz : K.L.R.z = c.sl RZ)
+    (hapart : ∀ x ∈ [K.zero, K.L.S.a, K.L.S.b3], x + 8 * c.n ≤ 8192 ∧
+      ∀ w ∈ hPrepW c, x + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ x)
+    (hcover : ∀ w ∈ hPrepWf c ++ (c.gAt, 24) :: writes K, ∃ v ∈ ladWp (ladderAt c GX GY) ++ genX c,
+      v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2)
+    (hWg : ∀ w ∈ writes K, c.gAt + 24 ≤ w.1 ∨ w.1 + w.2 ≤ c.gAt)
+    (hgA : ∀ x ∈ [K.zero, K.L.S.a, K.L.S.b3], x + 8 * c.n ≤ c.gAt)
+    (hbG : c.sl DX + K.J * K.w * st + w' * st ≤ c.gAt)
+    (hNn : K.J * K.w * st + w' * st ≤ 64 * (c.n + 1))
+    {s : State} {base T : Addr} (hw : WsReg s base) (ht : TableMem s T (tableWords K c.C (tbl ++ [rowT])))
+    (sym : s.syms K.tsym = T) (hd : Region.Disjoint ⟨T, 8 * (tableWords K c.C (tbl ++ [rowT])).length⟩ ⟨base, 8192⟩)
+    (zero : wordsVal s.mem base K.zero K.L.M.n = 0)
+    (coeffA : wordsVal s.mem base K.L.S.a K.L.M.n = c.C.a * 2 ^ (64 * K.L.M.n) % c.C.p)
+    (coeffB : wordsVal s.mem base K.L.S.b3 K.L.M.n = (3 * c.C.b) * 2 ^ (64 * K.L.M.n) % c.C.p)
+    {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv c base s src = k)
+    (hmn : sv c base s MN = c.C.n) (hk2 : k < 2 * c.C.n) :
+    WP isa (c.hGenTL K w' st r src) s (GeneratorPost c base k (G c.C) s) := by
+  have h7 := hc.n10
+  have hn0 : 0 < c.C.n := by have := hpr.1; omega_using [this]
+  have ht1 : 1 ≤ w' * st := Nat.mul_pos h.row.w1 h.cfg.st1
+  have hN1 : 1 ≤ K.J * K.w * st + w' * st := by omega_using [ht1]
+  have hpw : 2 ^ (K.J * K.w * st + w' * st) ≤ 2 ^ (64 * (c.n + 1)) := Nat.pow_le_pow_right (by decide) hNn
+  have hNC : c.C.n ≤ 2 ^ (K.J * K.w * st + w' * st) := Nat.le_trans (Nat.le_add_left _ _) hN
+  have hkn : k % c.C.n < c.C.n := Nat.mod_lt _ hn0
+  have hB : k % c.C.n + c.hC0R (K.J * K.w * st + w' * st) r < 2 ^ (K.J * K.w * st + w' * st) := by
+    omega_using [hkn, hN]
+  have eN : K.w * st * K.J + w' * st = K.J * K.w * st + w' * st := by
+    rw [Nat.mul_comm K.J, Nat.mul_right_comm]
+  unfold Cfg.hGenTL
+  refine WP.seq (WP.mono_syms (hPrepC_ok (red := true) hc (by omega_using [hn4]) hw.ws hw.at3 hsrc1 hsrc2 hk hmn
+    (fun _ => hk2) (Nat.lt_of_le_of_lt (Nat.le_add_left _ _) (Nat.lt_of_lt_of_le hB hpw))
+    (Nat.lt_of_lt_of_le hB hpw)) fun u ⟨bu, ku, ou⟩ syu => ?_)
+  simp only [↓reduceIte] at bu
+  have hwu : WsReg u base := hw.of_kp ku
+  have rku : Rk powClob s u := (⟨ku.gpr, ku.rd, ku.wr, ku.sp⟩ : Rk _ s u).mono
+  have hWb : ∀ w ∈ hPrepW c, w.1 + w.2 ≤ 8192 := by
+    obtain eDX : c.sl DX = 64 + 8 * c.n * 17 := sl_eq c DX
+    obtain eTMP : c.sl TMP = 64 + 8 * c.n * 2 := sl_eq c TMP
+    obtain eACC : c.sl ACC = 64 + 8 * c.n * 29 := sl_eq c ACC
+    intro w hw'
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw'
+    rcases hw' with rfl | rfl | rfl <;> dsimp only <;> omega_arith
+  have keepW : ∀ x ∈ [K.zero, K.L.S.a, K.L.S.b3], wordsVal u.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n :=
+    fun x hx => by
+      obtain ⟨hx1, hx2⟩ := hapart x hx
+      rw [hKn]; exact ou.wordsVal hx2 (by have := hw.nowrap; omega_using [hx1, this])
+  obtain hg := gAt_eq c
+  have hnw := hw.nowrap
+  obtain keepG : ∀ (t : State), Unch base [(c.gAt, 24)] u.mem t.mem → ∀ x ∈ [K.zero, K.L.S.a, K.L.S.b3],
+      wordsVal t.mem base x K.L.M.n = wordsVal u.mem base x K.L.M.n := fun t O x hx => by
+    obtain hx1 := hgA x hx
+    rw [hKn]
+    exact O.wordsVal (fun w hw' => by rw [List.mem_singleton.mp hw']; exact .inl hx1) (by omega_arith)
+  obtain hL : ∀ r, r ∉ powClob → r ∉ linkRegs := fun r hr h => hr (by
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl <;> decide)
+  refine WP.mono (gCallR_of hL (by decide) hwu hWg
+    (P := fun t => (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n < c.C.p) ∧
+      Rep c.C (tmv c.C K.L.M.n base t K.L.R.x) (tmv c.C K.L.M.n base t K.L.R.y)
+        (tmv c.C K.L.M.n base t K.L.R.z)
+        (zmul (hHiT (k % c.C.n + c.hC0R (K.J * K.w * st + w' * st) r)
+          ((k % c.C.n + c.hC0R (K.J * K.w * st + w' * st) r) / 2 ^ (K.J * K.w * st)) K.w w' st K.J (K.J * K.w * st) 0) P))
+    (fun t t' e h => by simpa only [tmv, e] using h)
+    (fun t hwt O syt trd twr => WP.mono (combTL_ok h hC (by rw [sl_eq c DX]; omega_arith)
+      (zDvd_of_ord hC h.cfg.hamb.onP h.cfg.hamb.ord (Window5.ne_inf_of_dbl h.cfg.hamb.dbl) hpr) hwt ((ht.unch (by rw [ku.rd, ku.wr]) ou hWb hd).unch
+        (by rw [trd, twr]) O (fun w hw' => by rw [List.mem_singleton.mp hw']; dsimp only; omega_arith) hd)
+      (by rw [syt, syu]; exact sym) hd
+      (by rw [keepG t O _ (by simp), keepW _ (by simp), zero]) (fun q hq => by
+        rw [O.byte (fun w hw' => by rw [List.mem_singleton.mp hw']; dsimp only; omega_arith) (by omega_arith)]
+        exact bu q (Nat.lt_of_lt_of_le hq (by rw [eN]; exact hNn)))
+      (by rw [keepG t O _ (by simp), keepW _ (by simp), coeffA]) (by rw [keepG t O _ (by simp), keepW _ (by simp), coeffB])
+      (bm := c.mont c.C.b) (by rw [hKn]; rfl) (hsafeT_of_topCombOk hn0 hc.n_odd (by have := h.cfg.J2; omega_using [this]) h.row.w1 h.cfg.st1 rfl hok hN hNC hkn _))
+      fun t' ⟨rk, ut, lt, rep⟩ => ⟨rk, ut, lt, rep⟩))
+    fun t ⟨rk, ut, lt, rep⟩ => ⟨rku.trans rk, ((unch_hPrepWf hn4 ou).trans ut).cover hcover, ?_, ?_⟩
+  · rw [hKn, hRx, hRy, hRz] at lt; exact lt
+  · rw [hKn, hRx, hRy, hRz] at rep
+    have hB' : k % c.C.n + (2 ^ (K.J * K.w * st + w' * st) - 1 - c.C.n) / 2 < 2 ^ (K.J * K.w * st + w' * st) :=
+      Nat.lt_of_le_of_lt (Nat.add_le_add_left (Nat.le_add_right _ _) _) hB
+    have em : mul (k % c.C.n) (G c.C) = mul k (G c.C) :=
+      (hamb_final_mod hC h.cfg.hamb.onP h.cfg.hamb.dbl h.cfg.hamb.ord hB' hNC hN1 hc.n_odd rfl).symm.trans
+        (hamb_final_mod hC h.cfg.hamb.onP h.cfg.hamb.dbl h.cfg.hamb.ord hB' hNC hN1 hc.n_odd (Nat.mod_mod _ _))
+    have e := zmul_topC0 hC h.cfg.hamb.onP h.cfg.hamb.dbl h.cfg.hamb.ord hc.n_odd hN1 rfl hN hNC hkn (r := r)
+      (nf := K.J) (w := K.w) (t := w') (s := st)
+    rw [show c.hC0R (K.J * K.w * st + w' * st) r = topC0 c.C.n (K.J * K.w * st + w' * st) r from rfl, e, em] at rep
+    exact rep
+
+end VG.Proof.Ecdsa.PPC64LE

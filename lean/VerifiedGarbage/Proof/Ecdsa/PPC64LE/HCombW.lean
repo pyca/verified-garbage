@@ -201,14 +201,14 @@ abbrev hPrepW (c : Cfg) : List (Nat × Nat) :=
 
 /-- `B = k' + c₀` into `ACC`, for `k' = k` or (`red`) `k mod n`. -/
 theorem hPrepSum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size) (h3 : At s base .r3 0)
-    {N src k : Nat} {red : Bool} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv c base s src = k)
+    {c0 src k : Nat} {red : Bool} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv c base s src = k)
     (hmn : sv c base s MN = c.C.n) (hk2 : red = true → k < 2 * c.C.n)
-    (hc0 : c.hC0 N < 2 ^ (64 * (c.n + 1)))
-    (hB : (if red then k % c.C.n else k) + c.hC0 N < 2 ^ (64 * (c.n + 1))) :
-    WP isa (.block ((if red then c.hRed src else []) ++ setConst (c.n + 1) (c.sl DX) (c.hC0 N) ++
+    (hc0 : c0 < 2 ^ (64 * (c.n + 1)))
+    (hB : (if red then k % c.C.n else k) + c0 < 2 ^ (64 * (c.n + 1))) :
+    WP isa (.block ((if red then c.hRed src else []) ++ setConst (c.n + 1) (c.sl DX) c0 ++
       chain false .r3 (c.sl (if red then PT else src)) .r3 (c.sl DX) (c.sl ACC) c.n ++
       ([.load .d .r11 .r3 (c.sl DX + 8 * c.n), .addze .r11 .r11, .store .d .r11 .r3 (c.sl ACC + 8 * c.n)] : List Instr))) s
-      fun t => wordsVal t.mem base (c.sl ACC) (c.n + 1) = (if red then k % c.C.n else k) + c.hC0 N ∧
+      fun t => wordsVal t.mem base (c.sl ACC) (c.n + 1) = (if red then k % c.C.n else k) + c0 ∧
         Kp [.r4, .r7, .r10, .r11, .r12] s t ∧ Unch base (hPrepW c) s.mem t.mem := by
   have h7 := hc.n10
   have h0 := hc.n0
@@ -238,23 +238,23 @@ theorem hPrepSum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base siz
     · exact ⟨_, List.mem_cons_self .., Nat.le_refl _, by dsimp only; omega_arith⟩
     · exact ⟨(c.sl ACC, 16 * c.n), by simp, Nat.le_refl _, by dsimp only; omega_arith⟩
 
-/-- `Cfg.hPrep`: the bits of `B = k' + c₀` at `DX`, for `k' = k` or (`red`)
+/-- `Cfg.hPrepC`: the bits of `B = k' + c₀` at `DX`, for `k' = k` or (`red`)
 `k mod n`. -/
-theorem hPrep_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {s : State} {base : Addr} (hs : Ws s base size) (h3 : At s base .r3 0)
-    {N src k : Nat} {red : Bool} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv c base s src = k)
+theorem hPrepC_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {s : State} {base : Addr} (hs : Ws s base size) (h3 : At s base .r3 0)
+    {c0 src k : Nat} {red : Bool} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv c base s src = k)
     (hmn : sv c base s MN = c.C.n) (hk2 : red = true → k < 2 * c.C.n)
-    (hc0 : c.hC0 N < 2 ^ (64 * (c.n + 1)))
-    (hB : (if red then k % c.C.n else k) + c.hC0 N < 2 ^ (64 * (c.n + 1))) :
-    WP isa (c.hPrep N red src) s fun t =>
+    (hc0 : c0 < 2 ^ (64 * (c.n + 1)))
+    (hB : (if red then k % c.C.n else k) + c0 < 2 ^ (64 * (c.n + 1))) :
+    WP isa (c.hPrepC c0 red src) s fun t =>
       (∀ q < 64 * (c.n + 1), t.mem (off base (c.sl DX + q)) =
-        if ((if red then k % c.C.n else k) + c.hC0 N).testBit q then 1 else 0) ∧
+        if ((if red then k % c.C.n else k) + c0).testBit q then 1 else 0) ∧
       Kp [.r4, .r5, .r6, .r7, .r10, .r11, .r12, .r31] s t ∧ Unch base (hPrepW c) s.mem t.mem := by
   have h7 := hc.n10
   have h0 := hc.n0
   have hsz : size = 8192 := rfl
   obtain eDX : c.sl DX = 64 + 8 * c.n * 17 := sl_eq c DX
   obtain eACC : c.sl ACC = 64 + 8 * c.n * 29 := sl_eq c ACC
-  unfold Cfg.hPrep
+  unfold Cfg.hPrepC
   refine WP.seq (WP.mono (hPrepSum_ok hc hs h3 hsrc1 hsrc2 hk hmn hk2 hc0 hB) fun u ⟨vu, ku, ou⟩ => ?_)
   refine WP.mono (bits_ok (ku.ws hs) (ku.at h3) (n := c.n + 1) (src := c.sl ACC) (dst := c.sl DX) (by omega_arith)
     (by omega_arith) (by omega_arith) (.inr (by omega_arith))) fun t ⟨bt, kt, ot⟩ => ⟨fun q hq => ?_, ?_, ?_⟩
@@ -267,6 +267,18 @@ theorem hPrep_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {s : State} {base : Addr} (hs 
     · exact ⟨(c.sl TMP, 8 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
     · exact ⟨(c.sl ACC, 16 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
     · exact ⟨_, List.mem_cons_self .., Nat.le_refl _, Nat.le_refl _⟩
+
+/-- `hPrepC_ok` for `Cfg.hPrep`. -/
+theorem hPrep_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {s : State} {base : Addr} (hs : Ws s base size) (h3 : At s base .r3 0)
+    {N src k : Nat} {red : Bool} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv c base s src = k)
+    (hmn : sv c base s MN = c.C.n) (hk2 : red = true → k < 2 * c.C.n)
+    (hc0 : c.hC0 N < 2 ^ (64 * (c.n + 1)))
+    (hB : (if red then k % c.C.n else k) + c.hC0 N < 2 ^ (64 * (c.n + 1))) :
+    WP isa (c.hPrep N red src) s fun t =>
+      (∀ q < 64 * (c.n + 1), t.mem (off base (c.sl DX + q)) =
+        if ((if red then k % c.C.n else k) + c.hC0 N).testBit q then 1 else 0) ∧
+      Kp [.r4, .r5, .r6, .r7, .r10, .r11, .r12, .r31] s t ∧ Unch base (hPrepW c) s.mem t.mem :=
+  hPrepC_ok hc hn2 hs h3 hsrc1 hsrc2 hk hmn hk2 hc0 hB
 
 /-- `hPrepW` slot by slot: ten from `DX`, `ACC` and `PT`, and `TMP`. -/
 abbrev hPrepWf (c : Cfg) : List (Nat × Nat) :=
@@ -314,12 +326,12 @@ fifth table of bits. -/
 abbrev hPrepWW (c : Cfg) : List (Nat × Nat) :=
   [(c.sl DX, 8 * (c.n + 1)), (c.sl ACC, 8 * (c.n + 1)), (c.hbW, 64 * (c.n + 1))]
 
-/-- `Cfg.hPrepW`: the bits of `B = k + c₀` in the fifth table of bits. -/
-theorem hPrepW_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size) (h3 : At s base .r3 0)
-    {N src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv c base s src = k)
-    (hc0 : c.hC0 N < 2 ^ (64 * (c.n + 1))) (hB : k + c.hC0 N < 2 ^ (64 * (c.n + 1))) :
-    WP isa (c.hPrepW N src) s fun t =>
-      (∀ q < 64 * (c.n + 1), t.mem (off base (c.hbW + q)) = if (k + c.hC0 N).testBit q then 1 else 0) ∧
+/-- `Cfg.hPrepWC`: the bits of `B = k + c₀` in the fifth table of bits. -/
+theorem hPrepWC_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size) (h3 : At s base .r3 0)
+    {c0 src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv c base s src = k)
+    (hc0 : c0 < 2 ^ (64 * (c.n + 1))) (hB : k + c0 < 2 ^ (64 * (c.n + 1))) :
+    WP isa (c.hPrepWC c0 src) s fun t =>
+      (∀ q < 64 * (c.n + 1), t.mem (off base (c.hbW + q)) = if (k + c0).testBit q then 1 else 0) ∧
       Kp [.r4, .r5, .r6, .r7, .r10, .r11, .r12, .r31] s t ∧ Unch base (hPrepWW c) s.mem t.mem := by
   have h7 := hc.n10
   have h0 := hc.n0
@@ -327,7 +339,7 @@ theorem hPrepW_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size)
   obtain eACC : c.sl ACC = 64 + 8 * c.n * 29 := sl_eq c ACC
   obtain eW : c.hbW = 4096 + 64 * c.n * 4 := bitsAt_eq c 4
   obtain hACC : c.sl ACC + 8 * c.n ≤ 4096 := sl_le c h7 (i := ACC) (by decide)
-  unfold Cfg.hPrepW
+  unfold Cfg.hPrepWC
   refine WP.seq (WP.mono (hSum_ok hc hs h3 hsrc1 hsrc2 hk hc0 hB) fun u ⟨vu, ku, ou⟩ => ?_)
   refine WP.mono (bits_ok (ku.ws hs) (ku.at h3) (n := c.n + 1) (src := c.sl ACC) (dst := c.hbW) (by omega_arith)
     (by omega_arith) (by omega_arith) (.inl (by omega_arith))) fun t ⟨bt, kt, ot⟩ => ⟨fun q hq => ?_, ?_, ?_⟩
@@ -336,5 +348,14 @@ theorem hPrepW_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size)
   · exact (ou.trans ot.unch).cover fun w hw => ⟨w, by
       simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
       rcases hw with (rfl | rfl) | rfl <;> simp, Nat.le_refl _, Nat.le_refl _⟩
+
+/-- `hPrepWC_ok` for `Cfg.hPrepW`. -/
+theorem hPrepW_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Ws s base size) (h3 : At s base .r3 0)
+    {N src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv c base s src = k)
+    (hc0 : c.hC0 N < 2 ^ (64 * (c.n + 1))) (hB : k + c.hC0 N < 2 ^ (64 * (c.n + 1))) :
+    WP isa (c.hPrepW N src) s fun t =>
+      (∀ q < 64 * (c.n + 1), t.mem (off base (c.hbW + q)) = if (k + c.hC0 N).testBit q then 1 else 0) ∧
+      Kp [.r4, .r5, .r6, .r7, .r10, .r11, .r12, .r31] s t ∧ Unch base (hPrepWW c) s.mem t.mem :=
+  hPrepWC_ok hc hs h3 hsrc1 hsrc2 hk hc0 hB
 
 end VG.Proof.Ecdsa.PPC64LE
