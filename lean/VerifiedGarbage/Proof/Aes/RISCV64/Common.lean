@@ -129,6 +129,17 @@ structure Ctx (s₀ s : State) : Prop where
   keep : ∀ r, r ∉ sboxWrites → r ≠ kp → s.gpr r = s₀.gpr r
   frame : Frame [⟨s₀.gpr sb, 320⟩] s₀.mem s.mem
 
+/-- The registers a call of the four-block cipher may change, besides `kp`. -/
+abbrev callWrites : List Reg := .ra :: sboxWrites
+
+/-- What stays the same during such a call: as `Ctx`, but `ra`. -/
+structure CallCtx (s₀ s : State) : Prop where
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  sp : s.sp = s₀.sp
+  keep : ∀ r, r ∉ callWrites → r ≠ kp → s.gpr r = s₀.gpr r
+  frame : Frame [⟨s₀.gpr sb, 320⟩] s₀.mem s.mem
+
 theorem sb_not : sb ∉ sboxWrites ∧ sb ≠ kp := by decide
 theorem a0_not : Reg.a0 ∉ sboxWrites ∧ Reg.a0 ≠ kp := by decide
 

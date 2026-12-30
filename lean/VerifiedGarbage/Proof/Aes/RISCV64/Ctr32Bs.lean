@@ -164,20 +164,6 @@ open VG.Spec.Aes (roundKey)
 
 /-! ## The prologue's other steps -/
 
-/-- Our return address into its slot. -/
-theorem bsSave_wp {s : State} {X b : Addr} (hs : Scr s X 2048) (hb : s.gpr sb = b)
-    {P : State → Prop}
-    (h : ∀ s', (∀ r, s'.gpr r = s.gpr r) → Frame [⟨raSlotAddr b, 8⟩] s.mem s'.mem →
-      s'.mem.readW (raSlotAddr b) 64 = s.gpr .ra → s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
-      P s') :
-    WP isa (.block bsSave) s P := by
-  simp only [bsSave, srcSlot, stS]
-  refine wp_sd (by decide) (by rw [hb]) (by rw [← hb]; exact wordAddr_al hs.al 62 (by decide))
-    ⟨_, hs.wr, by rw [← hb]; exact hs.contains (by decide) (by decide)⟩ fun s' u => WP.block_nil ?_
-  refine h s' (fun r => by rw [u.gpr]) ?_ (by rw [u.mem, Mem.readW_writeW_self64]) u.rd u.wr u.sp
-  rw [u.mem]
-  exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-
 /-- Out of place, the source (`a6`) into `a2`. -/
 theorem bsSrc_wp {o : Bool} {s : State} {P : State → Prop}
     (h : ∀ s', (o = true → s'.gpr .a2 = s.gpr .a6) →
@@ -519,18 +505,6 @@ theorem shr3_wp {s : State} {n : Nat} (hn : n < 2 ^ 64) (h4 : s.gpr .a4 = BitVec
   rw [Steps.eval_nonzero_ofNat s' t0 (by omega_using [hn]) u.gpr]
   congr 1; exact decide_eq_decide.mpr (by omega_using [])
 
-/-- The groups, by doublewords if the data's addresses are aligned. -/
-theorem bsGroups_ok {o : Bool} {m₀ : Mem} {crypt : Prog isa} {s : State} {X b S D : Addr} {n R : Nat}
-    {w : List Byte} {icb : Spec.Gcm.Block} (hs : GSetupK crypt s X b S D n R w icb) (hd : s.gpr .a3 = D)
-    (hsr : s.gpr (srcReg o) = S) (hin : o = false → S = D) (hi : GInvK o m₀ s b S D n R w icb 0 s) :
-    WP isa (ctrGroups crypt o) s (GDone m₀ s b S D n R w icb) := by
-  unfold ctrGroups
-  refine WP.seq (alignTest_wp hd hsr hin fun s₇ v u₇ ev => ?_)
-  obtain hi₇ := hi.of_t0 u₇
-  exact WP.ite _ ev
-    (fun h => groupsK_ok hs (fun _ => by simpa using h) hi₇)
-    (fun _ => groupsK_ok hs (fun h => Bool.noConfusion h) hi₇)
-
 theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp : BPre o s₀ S w) :
     WP isa (Impl.Aes.RISCV64.ctr32BsWith o) s₀ fun s' =>
       (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
@@ -829,15 +803,15 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
           rw [ld₇ rfl, u₆.other _ (by decide), d₆.keep _ (by decide), ld₅ rfl,
             k₄ _ (by decide) (by decide) (by decide) (by decide)]
           exact hp.outOf rfl
-      obtain hi₇ : GInvK o s₀.mem s₇ b S D n R w icb 0 s₇ :=
+      obtain hi₇ : GInvK False o s₀.mem s₇ b S D n R w icb 0 s₇ :=
         ⟨by omega_arith, by rw [a3₇]; simp, by rw [hsr]; simp, by rw [a4₇]; simp [n], hb₇, rfl,
-          rfl, rfl, rfl, rfl, Frame.refl _ _, by
+          False.elim, rfl, rfl, rfl, Frame.refl _ _, by
             rw [show numW s₇.mem b = numW s₄.mem b from
               fK.readW (Region.contains_self _ _) (kdj (by omega_using []) (by omega_using [])) (by decide),
               num₄, icb_lo]
             simp [icb],
           dataInv_frame fK (fun r hr => dDS.sub_right (kX r hr)) (fun r hr => hp.sS.sub_right (kX r hr)) n16 data₄⟩
-      refine WP.mono (bsGroups_ok hs₇ a3₇ hsr hp.inPlace hi₇) fun s₈ gd => ⟨gd.base, gd.wr.trans wr₇', ?_, gd.data⟩
+      refine WP.mono (groupsK_ok hs₇ hp.inPlace hi₇) fun s₈ gd => ⟨gd.base, gd.wr.trans wr₇', ?_, gd.data⟩
       refine (fK.sub fun r hr => ?_).trans (gd.frame.mono fun r hr => List.mem_cons_of_mem _ hr)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -859,7 +833,7 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
       obtain a0₆ : s₆.gpr .a0 = BK := by rw [k₆ _ (by decide) (by decide) (by decide), a0₄]
       obtain a3₆ : s₆.gpr .a3 = D := by rw [k₆ _ (by decide) (by decide) (by decide), a3₄]
       obtain a4₆ : s₆.gpr .a4 = s₀.gpr .a4 := by rw [k₆ _ (by decide) (by decide) (by decide), a4₄]
-      obtain hs : GSetupK (encrypt4K .ra) s₆ X b S D n R w icb :=
+      obtain hs : GSetupK True (encrypt4K .ra) s₆ X b S D n R w icb :=
         { scr := ⟨by rw [wr₆']; exact hscr₄.wr, hb₆⟩
           base := hb₆
           masks := by rw [m₆']; exact mk₄
@@ -869,18 +843,20 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
           hn := n16
           sep := dDS
           ssep := hp.sS
-          crypt_ok := fun s₁ scr hb mk ha hra hrd hwr hf _ hin => encrypt4K_ok (K := ⟨BK, 960⟩)
+          crypt_ok := fun s₁ scr hb mk ha hra hrd hwr hf _ hin => WP.mono (encrypt4K_ok (K := ⟨BK, 960⟩)
             { scr := scr
               masks := mk
               rounds := hR
               kbr := by decide
-              k0 := by rw [ha, hra, ← kb₆, a0₆, ok₅ _ (by decide), a0₄]
+              k0 := by rw [ha, hra trivial, ← kb₆, a0₆, ok₅ _ (by decide), a0₄]
               kin := fun j hj k hk => ⟨_, List.mem_append_left _ (by rw [hrd, rd₆', rd₄']; exact hp.keys),
                 by rw [ha, a0₆]; exact kc j hj k hk⟩
               kal := by rw [ha, a0₆]; exact hp.kal
               kat := by rw [ha, a0₆]; exact kc
               kd := by rw [hb]; exact kd _ (by simp [gRegions])
-              keys := by rw [ha, a0₆]; exact keysAt_frameK hf kd kc (by rw [m₆']; exact kat₄) } hin
+              keys := by rw [ha, a0₆]; exact keysAt_frameK hf kd kc (by rw [m₆']; exact kat₄) } hin) fun _ ⟨c, h⟩ =>
+              ⟨⟨c.rd, c.wr, c.sp, fun r h₁ h₂ => c.keep r (fun h => h₁ (List.mem_cons_of_mem _ h)) h₂,
+                c.frame⟩, fun _ => c.keep .ra (by decide) (by decide), h⟩
           lo := by rw [m₆']; exact lo₄
           hi := by rw [m₆']; exact hi₄ }
       obtain hsr : s₆.gpr (srcReg o) = S := by
@@ -895,11 +871,11 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
       refine WP.ite (decide (n = 0)) (eval_zero_ofNat _ _ (by omega_arith)
         (by rw [a4₆]; simp [n])) (fun h0 => ?_) (fun h0 => ?_)
       · have hn0 : n = 0 := by simpa using h0
-        exact WP.block_nil ⟨hb₆, rfl, rfl, rfl, rfl, Frame.refl _ _, fun i hi => absurd hi (by omega_arith)⟩
+        exact WP.block_nil ⟨hb₆, rfl, rfl, rfl, Frame.refl _ _, fun i hi => absurd hi (by omega_arith)⟩
       · have hn0 : n ≠ 0 := by simpa using h0
-        exact bsGroups_ok hs a3₆ hsr hp.inPlace
+        exact groupsK_ok hs hp.inPlace
           ⟨by omega_arith, by rw [a3₆]; simp, by rw [hsr]; simp, by rw [a4₆]; simp [n], hb₆, rfl,
-            rfl, rfl, rfl, rfl, Frame.refl _ _, by rw [m₆', num₄, icb_lo]; simp [icb], by rw [m₆']; exact data₄⟩
+            fun _ => rfl, rfl, rfl, rfl, Frame.refl _ _, by rw [m₆', num₄, icb_lo]; simp [icb], by rw [m₆']; exact data₄⟩
   -- Nothing after the prologue writes the slots below the masks or our return address's.
   obtain slotD : ∀ {x lx}, 320 ≤ x → x + lx ≤ 8 * 59 ∨ 8 * 62 ≤ x → x + lx ≤ 1024 →
       ∀ r ∈ (⟨b + BitVec.ofNat 64 1024, 960⟩ : Region) :: gRegions b D n,
@@ -936,14 +912,14 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
       exact hscr₇.contains (by have := savedOffs_range p hp; omega_using [this]) (by decide)⟩) sv)
     fun s₈ rs₈ => ?_
   obtain hb₈ : s₈.gpr sb = b := by rw [rs₈.other sb (by decide), base₇]
-  refine srcRestore_wp (o := true) (X := X) ⟨by rw [rs₈.wr]; exact hscr₇.wr, hb₈⟩ hb₈
+  refine raRestore_wp (X := X) ⟨by rw [rs₈.wr]; exact hscr₇.wr, hb₈⟩ hb₈
     fun s₉ ok₉ ra₉ mem₉ => ?_
   refine ⟨fun r hr h0 => ?_, ?_, ?_, ?_⟩
   · have hr' : r ∈ savedOffs.map Prod.fst := savedOffs_regs r hr h0
     obtain h1 : r ≠ sb := by clear hr' h0; revert hr; revert r; decide
     obtain h2 : r ≠ .ra := by clear hr' h0 h1; revert hr; revert r; decide
     rw [ok₉ r h2, rs₈.gpr_of (.inl hr'), o₁ r h1]
-  · rw [ra₉, ite_eq_left rfl, rs₈.mem, fr₇.readW (Region.contains_self _ _)
+  · rw [ra₉, rs₈.mem, fr₇.readW (Region.contains_self _ _)
       (slotD (x := 8 * 62) (lx := 8) (by omega_using []) (by omega_using []) (by omega_using []))
       (by decide), slot₄, hvs]
   · show Spec.Gcm.blocksAt s₉.mem D n = _

@@ -141,6 +141,10 @@ def encrypt4 : Prog isa :=
         (.nonzero t0))
       (.block (lastFx ++ fromBs)))
 
+/-- A call of `encrypt4`, the internal function that the modes share: it leaves
+the link registers with other values, so that they keep `ra` in a slot. -/
+def encrypt4Call : Prog isa := .call "vg_aes_encrypt4" encrypt4
+
 /-! ## Counter mode -/
 
 /-- The counter block into its slots, and the final counter stored back. -/
@@ -180,32 +184,35 @@ def xorTail (o w : Bool) : Prog isa :=
       (.block []))
     (.block [.li .a4 0]))
 
-/-- One group of (up to) four blocks. -/
-def group (crypt : Prog isa) (o w : Bool) : Prog isa :=
-  .seq (.block ctrBlocks)
-    (.seq crypt
-      (.seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (xorFull o w)) (xorTail o w))))
+/-- The keystream XORed into one group. -/
+def xorGroup (o w : Bool) : Prog isa :=
+  .seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (xorFull o w)) (xorTail o w))
 
 /-- `t0 = 0` if the data (and the source) are at multiples of 8. -/
 def alignTest (o : Bool) : List Instr :=
   if o then [.logic .or t0 .a3 .a2, .logicImm .and t0 t0 7] else [.logicImm .and t0 .a3 7]
 
-def ctrGroups (crypt : Prog isa) (o : Bool) : Prog isa :=
-  .seq (.block (alignTest o))
-    (.ite (.zero t0) (.loop (group crypt o true) (.nonzero .a4)) (.loop (group crypt o false) (.nonzero .a4)))
+/-- One group of (up to) four blocks: one copy of `crypt`, whether the data is
+aligned or not. -/
+def group (crypt : Prog isa) (o : Bool) : Prog isa :=
+  .seq (.block ctrBlocks)
+    (.seq crypt
+      (.seq (.block (alignTest o)) (.ite (.zero t0) (xorGroup o true) (xorGroup o false))))
 
-/-- Out of place, our return address into its slot and the source into `ra`,
+def ctrGroups (crypt : Prog isa) (o : Bool) : Prog isa := .loop (group crypt o) (.nonzero .a4)
+
+/-- Our return address into its slot, and out of place the source into `ra`,
 which the key loop does not write. -/
-def srcSave (o : Bool) : List Instr := if o then [stS srcSlot .ra, movR .ra .a6] else []
+def srcSave (o : Bool) : List Instr := stS srcSlot .ra :: if o then [movR .ra .a6] else []
 def srcLoad (o : Bool) : List Instr := if o then [movR .a2 .ra] else []
-def srcRestore (o : Bool) : List Instr := if o then [ldS .ra srcSlot] else []
+def raRestore : List Instr := [ldS .ra srcSlot]
 
 def ctr32With (o : Bool) : Prog isa :=
   .seq (.block (roundSb ++ srcSave o ++ saveRegs ++ maskInit ++ ctrSetup ++ keySetup))
     (.seq (.loop fkBody (.nonzero .a1))
       (.seq (.block (keyDone ++ srcLoad o))
-        (.seq (.ite (.zero .a4) (.block []) (ctrGroups encrypt4 o))
-          (.block (restoreRegs ++ srcRestore o)))))
+        (.seq (.ite (.zero .a4) (.block []) (ctrGroups encrypt4Call o))
+          (.block (restoreRegs ++ raRestore)))))
 
 def ctr32 : Prog isa := ctr32With false
 def ctr32To : Prog isa := ctr32With true
@@ -243,9 +250,9 @@ def ctr32BsWith (o : Bool) : Prog isa :=
     (.seq (.ite (.nonzero t0)
         (.seq (.block (bsMove o ++ bsConvSetup))
           (.seq (.loop bsConvBody (.nonzero .a1))
-            (.seq (.block (keyDone ++ srcLoad o)) (ctrGroups encrypt4 o))))
+            (.seq (.block (keyDone ++ srcLoad o)) (ctrGroups encrypt4Call o))))
         (.seq (.block (bsSrc o ++ bsKb)) (.ite (.zero .a4) (.block []) (ctrGroups (encrypt4K .ra) o))))
-      (.block (restoreRegs ++ srcRestore true)))
+      (.block (restoreRegs ++ raRestore)))
 
 def ctr32Bs : Prog isa := ctr32BsWith false
 def ctr32BsTo : Prog isa := ctr32BsWith true

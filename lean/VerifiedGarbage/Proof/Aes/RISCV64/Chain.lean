@@ -211,58 +211,13 @@ chaining value after it. -/
 abbrev chainOutF (R : Nat) (w : List Byte) (m₀ : Mem) (D : Addr) (iv : Spec.Aes.State) (j : Nat) :
     Spec.Aes.State := chainSt R w m₀ D iv (j + 1)
 
-/-- Registers the chaining cipher call may change, in addition to `kp`. -/
-abbrev chainWrites : List Reg := .ra :: sboxWrites
-
-/-- Register effects of the inline or called four-block cipher. -/
-abbrev chainWritesFor (call : Bool) : List Reg := if call then chainWrites else sboxWrites
-
-structure ChainCryptCtx (call : Bool) (s₀ s : State) : Prop where
-  rd : s.rd = s₀.rd
-  wr : s.wr = s₀.wr
-  sp : s.sp = s₀.sp
-  keep : ∀ r, r ∉ chainWritesFor call → r ≠ kp → s.gpr r = s₀.gpr r
-  frame : Frame [⟨s₀.gpr sb, 320⟩] s₀.mem s.mem
-
-theorem encrypt4Call_ok {s : State} {X : Addr} {R : Nat} {w : List Byte}
-    {S : Nat → Spec.Aes.State} (hp : EncPre s X R w) (hin : InRel (Q s) S) :
-    WP isa encrypt4Call s fun t => ChainCryptCtx true s t ∧ InRel (Q t) fun c => Spec.Aes.cipher R w (S c) := by
-  have onEntry : EncPre s.callEntry X R w := ⟨hp.scr.congr rfl rfl, hp.masks, hp.rounds, hp.k0, hp.keys⟩
-  have octets : InRel (Q s.callEntry) S := by
-    have eq : Q s.callEntry = Q s := by
-      funext j
-      apply State.callEntry_gpr
-      unfold q
-      split <;> decide
-    rwa [eq]
-  obtain ⟨tr, t, run, ctx, out⟩ := encrypt4_ok onEntry octets
-  have retOk : isa.ret s.callEntry t = some t := by
-    change ret s.callEntry t = some t
-    simp only [ret, ctx.keep .ra (by decide) (by decide), ite_true]
-  refine ⟨_, t, .call (call_callEntry s) run retOk, ⟨ctx.rd, ctx.wr, ctx.sp, ?_, ctx.frame⟩, out⟩
-  intro r hs hk
-  refine (ctx.keep r (fun h => hs (List.mem_cons_of_mem _ h)) hk).trans (State.callEntry_gpr s ?_)
-  intro bad
-  simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at bad
-  rcases bad with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals exact hs (by decide)
-
-private theorem chainCipher_ok {out : Bool} {s : State} {X : Addr} {R : Nat} {w : List Byte}
-    {S : Nat → Spec.Aes.State} (hp : EncPre s X R w) (hin : InRel (Q s) S) :
-    WP isa (chainCipher out) s fun t => ChainCryptCtx out s t ∧
-      InRel (Q t) (fun b => Spec.Aes.cipher R w (S b)) := by
-  cases out
-  · exact WP.mono (encrypt4_ok hp hin) fun _ ⟨ctx, result⟩ =>
-      ⟨⟨ctx.rd, ctx.wr, ctx.sp, ctx.keep, ctx.frame⟩, result⟩
-  · exact encrypt4Call_ok hp hin
-
 /-- After `k` blocks. -/
 structure CAt (out : Bool) (m₀ : Mem) (s₂ : State) (b D : Addr) (n R : Nat) (w : List Byte)
     (iv : Spec.Aes.State) (k : Nat) (s : State) : Prop where
   hk : k ≤ n
   a3 : s.gpr .a3 = D + BitVec.ofNat 64 (16 * k)
   a4 : s.gpr .a4 = BitVec.ofNat 64 (n - k)
-  keep : ∀ r, r ∉ chainWritesFor out → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
+  keep : ∀ r, r ∉ callWrites → r ≠ kp → r ≠ .a3 → r ≠ .a4 → s.gpr r = s₂.gpr r
   rd : s.rd = s₂.rd
   wr : s.wr = s₂.wr
   sp : s.sp = s₂.sp
@@ -352,7 +307,7 @@ theorem chainBody_ok (hs : ChSetup out s₂ X b D n R w) {k : Nat} (hkn : k < n)
       rw [u₄.gpr, g₃ _ n5 n8 n9, e₃, u₂.other _ (Ne.symm n3), g₁ _ n5 n8 n9, u₂.mem, m₁, a₁, hA,
         add_off8]
   -- The state enciphered.
-  obtain keep₄ : ∀ r, r ∉ chainWritesFor out → r ≠ kp → s₄.gpr r = s.gpr r := fun r h1 _ =>
+  obtain keep₄ : ∀ r, r ∉ callWrites → r ≠ kp → s₄.gpr r = s.gpr r := fun r h1 _ =>
     o₄ r (fun e => h1 (e ▸ by cases out <;> decide)) (fun e => h1 (e ▸ by cases out <;> decide)) (fun e => h1 (e ▸ by cases out <;> decide))
       (fun e => h1 (e ▸ by cases out <;> decide)) (fun e => h1 (e ▸ by cases out <;> decide))
   obtain hb₄ : s₄.gpr sb = b := by
@@ -365,10 +320,10 @@ theorem chainBody_ok (hs : ChSetup out s₂ X b D n R w) {k : Nat} (hkn : k < n)
       by rw [hb₄, mem₄]; exact masks_frame hi.frame hs.masks_disj hs.masks, hs.rounds,
       by rw [a0₄, hb₄],
       by rw [a0₄, mem₄]; exact keysAt_frame hR hi.frame hs.keys_disj hs.keys⟩
-  refine WP.seq (WP.mono (chainCipher_ok (out := out) hp (inRel_regBlock (Q s₄))) fun s₅ ⟨hc₅, hin₅⟩ => ?_)
+  refine WP.seq (WP.mono (encrypt4Call_cryptOk hp (inRel_regBlock (Q s₄))) fun s₅ ⟨hc₅, hin₅⟩ => ?_)
   obtain st₅ : regBlock (Q s₅) 0 = chainSt R w m₀ D iv (k + 1) := by
     rw [regBlock_of_inRel hin₅ (by decide), st₄]; rfl
-  obtain keep₅ : ∀ r, r ∉ chainWritesFor out → r ≠ kp → s₅.gpr r = s.gpr r := fun r h1 h2 =>
+  obtain keep₅ : ∀ r, r ∉ callWrites → r ≠ kp → s₅.gpr r = s.gpr r := fun r h1 h2 =>
     (hc₅.keep r h1 h2).trans (keep₄ r h1 h2)
   obtain fr₅ : Frame [⟨b, 320⟩] s.mem s₅.mem := by
     have := hc₅.frame; rw [hb₄, mem₄] at this; exact this
@@ -383,7 +338,7 @@ theorem chainBody_ok (hs : ChSetup out s₂ X b D n R w) {k : Nat} (hkn : k < n)
   -- On to the next block, after storing the state over this one if `out`.
   obtain next : ∀ {s₆ : State}, s₆.gpr .a3 = D + BitVec.ofNat 64 (16 * k) →
       s₆.gpr .a4 = BitVec.ofNat 64 (n - k) →
-      (∀ r, r ∉ chainWritesFor out → r ≠ kp → s₆.gpr r = s.gpr r) →
+      (∀ r, r ∉ callWrites → r ≠ kp → s₆.gpr r = s.gpr r) →
       s₆.rd = s₂.rd → s₆.wr = s₂.wr → s₆.sp = s₂.sp → Frame (eRegions b D n) s₂.mem s₆.mem →
       regBlock (Q s₆) 0 = chainSt R w m₀ D iv (k + 1) →
       EcbInv m₀ s₆.mem D n (if out then k + 1 else 0) (chainOutF R w m₀ D iv) →
@@ -483,16 +438,6 @@ theorem frame_writeW2 (m : Mem) (St : Addr) (v₁ v₂ : BitVec 64) :
   · simpa using Offset.contains_base St (d := 0) (n := 8) (k := 16) (by omega_using []) (by omega_using [])
   · exact Offset.contains_base St (d := 8) (n := 8) (k := 16) (by omega_using []) (by omega_using [])
 
-private def chainAddrReg (out : Bool) : Reg := if out then .a2 else .ra
-
-private theorem chainAddrReg_kept (out : Bool) :
-    chainAddrReg out ∉ chainWritesFor out ∧ chainAddrReg out ≠ kp ∧
-      chainAddrReg out ≠ .a3 ∧ chainAddrReg out ≠ .a4 := by
-  cases out <;> decide
-
-private theorem chainBase_kept (out : Bool) : sb ∉ chainWritesFor out := by
-  cases out <;> decide
-
 theorem correct_chain {out : Bool} {s₀ : State} (hp : (Proof.Aes.chainRISCV64 out).pre s₀) :
     WP isa (Impl.Aes.RISCV64.chain out) s₀ fun s' =>
       (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
@@ -509,7 +454,7 @@ theorem correct_chain {out : Bool} {s₀ : State} (hp : (Proof.Aes.chainRISCV64 
     EcbInv s₀.mem s.mem D n (if out then n else 0) (chainOutF R w s₀.mem D iv)
   have runLoop : ∀ (s₂ : State) (X b : Addr), FSetup out (16 * ·) s₀ s₂ X b →
       WP isa (.loop (chainBody out) (.nonzero .a4)) s₂ (fun s =>
-        s.gpr (chainAddrReg out) = s₂.gpr (chainAddrReg out) ∧
+        s.gpr .a2 = s₂.gpr .a2 ∧
         s.gpr sb = b ∧ s.rd = s₂.rd ∧ s.wr = s₂.wr ∧ s.sp = s₂.sp ∧
         Frame (fRegions b D (16 * n)) s₂.mem s.mem ∧ Res s) := by
     intro s₂ X b hsF
@@ -533,8 +478,7 @@ theorem correct_chain {out : Bool} {s₀ : State} (hp : (Proof.Aes.chainRISCV64 
             hsF.f₀ dD hsF.hn fun i hi => by simp
           rw [ite_self]; exact this }
     refine WP.mono (chainLoop_ok hs hsF.hn0 ci₀) fun s c => ?_
-    obtain ⟨hr, hk, hd, hn⟩ := chainAddrReg_kept out
-    refine ⟨c.keep _ hr hk hd hn, (c.keep sb (chainBase_kept out) (by decide) (by decide) (by decide)).trans hsF.base,
+    refine ⟨c.keep _ (by decide) (by decide) (by decide) (by decide), (c.keep sb (by decide) (by decide) (by decide) (by decide)).trans hsF.base,
       c.rd, c.wr, c.sp, ?_, c.st, c.data⟩
     exact c.frame.mono fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
@@ -544,15 +488,12 @@ theorem correct_chain {out : Bool} {s₀ : State} (hp : (Proof.Aes.chainRISCV64 
       (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (n = 0 ∧ s'.mem = s₀.mem ∨ ∃ s, Res s ∧
           s'.mem = (s.mem.writeW St (s.gpr (q 0))).writeW (St + 8) (s.gpr (q 4))) := by
-    cases out
-    · refine frame_wp hp' fun s X b hsF => WP.block_nil (WP.mono (runLoop s X b hsF) fun t
-        ⟨addr, base, rd, wr, sp, frame, result⟩ => WP.block_nil ⟨base, addr, rd, wr, sp, frame, result⟩)
-    · refine callFrame_wp hp' (fun u h => ?_) fun s₉ s₂ X b hsF saved => ?_
-      · exact ⟨(regBlock_congr (u.other _ (by decide)) (u.other _ (by decide))).trans h.1, u.mem ▸ h.2⟩
-      · refine WP.block_nil (WP.mono (runLoop s₂ X b hsF) fun t
-          ⟨addr, base, rd, wr, sp, frame, result⟩ => WP.block_nil
-            ⟨base, addr.trans saved.gpr, rd.trans saved.rd, wr.trans saved.wr, sp.trans saved.sp,
-              saved.mem ▸ frame, result⟩)
+    refine callFrame_wp hp' (fun u h => ?_) fun s₉ s₂ X b hsF saved => ?_
+    · exact ⟨(regBlock_congr (u.other _ (by decide)) (u.other _ (by decide))).trans h.1, u.mem ▸ h.2⟩
+    · refine WP.block_nil (WP.mono (runLoop s₂ X b hsF) fun t
+        ⟨addr, base, rd, wr, sp, frame, result⟩ => WP.block_nil
+          ⟨base, addr.trans saved.gpr, rd.trans saved.rd, wr.trans saved.wr, sp.trans saved.sp,
+            saved.mem ▸ frame, result⟩)
   refine WP.mono frameOk fun s' ⟨hg, hra, hm⟩ => ⟨hg, hra, ?_⟩
   rcases hm with ⟨hn0, hmem⟩ | ⟨s, ⟨hst, hdat⟩, hmem⟩
   · refine ⟨?_, fun _ => ?_⟩
