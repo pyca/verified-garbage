@@ -109,7 +109,8 @@ theorem comb_words_length : secp256k1CombWords.length = 2688 := by
     tcombWords_length (H := 16) (J := 1) rfl (by decide +kernel)]
   rfl
 
-theorem comb_writes_cover : ∀ w ∈ hPrepWf secp256k1 ++ (secp256k1.gAt, 24) :: writes secp256k1Comb,
+theorem comb_writes_cover : ∀ w ∈ [(secp256k1.sl DX, 8 * secp256k1.n)] ++ (secp256k1.gAt, 24) ::
+    (hPrepWf secp256k1 ++ writes secp256k1Comb),
     ∃ v ∈ ladWp (ladderAt secp256k1 GX GY) ++ genX secp256k1, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 /-- The comb as a generator, from `k < 2^(8 len)` in the slot `src`, with the
@@ -120,14 +121,14 @@ theorem comb_gen_ok (hC : Law Spec.Secp256k1.curve) {s : State} {base : Addr} (h
     (hd : Region.Disjoint ⟨T, 8 * secp256k1CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv secp256k1 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.Secp256k1.curve.len)) :
-    WP isa (secp256k1.hGenTL secp256k1Comb 5 4 2 src) s (GeneratorPost secp256k1 base k (G Spec.Secp256k1.curve) s) := by
+    WP isa (secp256k1.hGenTLFrom secp256k1Comb 5 4 2 src) s (GeneratorPost secp256k1 base k (G Spec.Secp256k1.curve) s) := by
   have eC : secp256k1.C = Spec.Secp256k1.curve := rfl
   have ht' : TableMem s T (tableWords secp256k1Comb secp256k1.C (hcomb4T ++ [hcomb4TTop])) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords secp256k1Comb secp256k1.C (hcomb4T ++ [hcomb4TTop])).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  exact hGenTL_ok secp256k1_ok (by decide) (comb_top hC) hC Proof.Secp256k1.n_prime Proof.Secp256k1.hcomb4TSafe (by decide)
-    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide) (by decide)
+  exact hGenTLFrom_ok secp256k1_ok (by decide) (comb_top hC) hC Proof.Secp256k1.n_prime Proof.Secp256k1.hcomb4TSafe (by decide)
+    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide)
     hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
     (Nat.lt_of_lt_of_le hkl (by decide))
 

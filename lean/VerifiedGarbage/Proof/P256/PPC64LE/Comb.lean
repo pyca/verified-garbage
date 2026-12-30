@@ -109,7 +109,8 @@ theorem comb_words_length : p256CombWords.length = 2688 := by
     tcombWords_length (H := 16) (J := 1) rfl (by decide +kernel)]
   rfl
 
-theorem comb_writes_cover : ∀ w ∈ hPrepWf p256 ++ (p256.gAt, 24) :: writes p256Comb,
+theorem comb_writes_cover : ∀ w ∈ [(p256.sl DX, 8 * p256.n)] ++ (p256.gAt, 24) ::
+    (hPrepWf p256 ++ writes p256Comb),
     ∃ v ∈ ladWp (ladderAt p256 GX GY) ++ genX p256, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 /-- The comb as a generator, from `k < 2^(8 len)` in the slot `src`, with the
@@ -120,14 +121,14 @@ theorem comb_gen_ok (hC : Law Spec.P256.curve) {s : State} {base : Addr} (hw : W
     (hd : Region.Disjoint ⟨T, 8 * p256CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv p256 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.P256.curve.len)) :
-    WP isa (p256.hGenTL p256Comb 5 4 5 src) s (GeneratorPost p256 base k (G Spec.P256.curve) s) := by
+    WP isa (p256.hGenTLFrom p256Comb 5 4 5 src) s (GeneratorPost p256 base k (G Spec.P256.curve) s) := by
   have eC : p256.C = Spec.P256.curve := rfl
   have ht' : TableMem s T (tableWords p256Comb p256.C (hcomb4T ++ [hcomb4TTop])) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords p256Comb p256.C (hcomb4T ++ [hcomb4TTop])).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  exact hGenTL_ok p256_ok (by decide) (comb_top hC) hC Proof.P256.n_prime Proof.P256.hcomb4TSafe (by decide)
-    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide) (by decide)
+  exact hGenTLFrom_ok p256_ok (by decide) (comb_top hC) hC Proof.P256.n_prime Proof.P256.hcomb4TSafe (by decide)
+    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide)
     hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
     (Nat.lt_of_lt_of_le hkl (by decide))
 

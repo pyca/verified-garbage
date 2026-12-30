@@ -109,7 +109,8 @@ theorem comb_words_length : p224CombWords.length = 2320 := by
     tcombWords_length (H := 2) (J := 1) rfl (by decide +kernel)]
   rfl
 
-theorem comb_writes_cover : ∀ w ∈ hPrepWf p224 ++ (p224.gAt, 24) :: writes p224Comb,
+theorem comb_writes_cover : ∀ w ∈ [(p224.sl DX, 8 * p224.n)] ++ (p224.gAt, 24) ::
+    (hPrepWf p224 ++ writes p224Comb),
     ∃ v ∈ ladWp (ladderAt p224 GX GY) ++ genX p224, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 /-- The comb as a generator, from `k < 2^(8 len)` in the slot `src`, with the
@@ -120,14 +121,14 @@ theorem comb_gen_ok (hC : Law Spec.P224.curve) {s : State} {base : Addr} (hw : W
     (hd : Region.Disjoint ⟨T, 8 * p224CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv p224 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.P224.curve.len)) :
-    WP isa (p224.hGenTL p224Comb 2 4 0 src) s (GeneratorPost p224 base k (G Spec.P224.curve) s) := by
+    WP isa (p224.hGenTLFrom p224Comb 2 4 0 src) s (GeneratorPost p224 base k (G Spec.P224.curve) s) := by
   have eC : p224.C = Spec.P224.curve := rfl
   have ht' : TableMem s T (tableWords p224Comb p224.C (hcomb4T ++ [hcomb4TTop])) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords p224Comb p224.C (hcomb4T ++ [hcomb4TTop])).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  exact hGenTL_ok p224_ok (by decide) (comb_top hC) hC Proof.P224.n_prime Proof.P224.hcomb4TSafe (by decide)
-    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide) (by decide)
+  exact hGenTLFrom_ok p224_ok (by decide) (comb_top hC) hC Proof.P224.n_prime Proof.P224.hcomb4TSafe (by decide)
+    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide)
     hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
     (Nat.lt_of_lt_of_le hkl (by decide))
 
