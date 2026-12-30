@@ -26,8 +26,8 @@ check ORs into it a word that is 0 if and only if it passes.
 * Decoding a point (RFC 8032 §5.2.3) from the 57 bytes at `p`: `y` from the
   first 56, which must equal their full reduction (so `y < p`), with bits
   0–6 of the last byte 0 and bit 7 the sign; `u = y² - 1`, `v = d y² - 1`,
-  `t = u³v`, the candidate `x = t (t (uv)²)^((p-3)/4)` (`root`, square and
-  multiply over the bits of `(p-3)/4`), the check `v x² = u`, the check that
+  `t = u³v`, the candidate `x = t (t (uv)²)^((p-3)/4)` (`root`, by
+  X448's addition chain), the check `v x² = u`, the check that
   `x = 0` comes with the sign 0, and the negation of the decoded point,
   `(-x', y)` for `x' = x` if its low bit is the sign and `-x` otherwise:
   `-x` (as `(x - x) - x`) if the low bit is the sign, else `x`. Its `Z` is 1
@@ -69,7 +69,7 @@ public.
 namespace VG.Impl.Ed448.PPC64LE
 
 open VG.PPC64LE
-open VG.Impl.X448.PPC64LE (mul mulC add sub cswap freeze one BITS R X2 Z2 Y slotsOf stdsAt ldsAt nvR)
+open VG.Impl.X448.PPC64LE (mulC add sub cswap freezeC chain223W sqnW T6 BITS R X2 Z2 Y slotsOf stdsAt ldsAt nvR)
 
 /-! ## The working space -/
 
@@ -94,13 +94,15 @@ def VNV : Nat := 3552
 /-- The output of `freeze`, at `r3`. -/
 def OUT : Nat := 4096
 
-/-- The slots decoding uses. -/
+/-- The slots decoding uses: what it keeps while the square root's power runs
+is apart from X448's chain's temporaries, and `DV` and `DT` are free when
+`DNEG` and `X2` are written. -/
 def DY : Nat := 168
 def DON : Nat := 224
 def DYY : Nat := 280
-def DU : Nat := 392
-def DV : Nat := 448
-def DT : Nat := 504
+def DU : Nat := 0
+def DV : Nat := 728
+def DT : Nat := 56
 def DW : Nat := 560
 def DTMP : Nat := 616
 def DXX : Nat := 672
@@ -126,37 +128,33 @@ def outSame (p : Nat) : List Instr :=
 
 /-! ## Copies -/
 
-/-- The `n` bytes at `rs` to `o` in the working space. -/
+/-- The `n` bytes at `rs` to `o` in the working space, by words, then bytes. -/
 def copyBytes (rs : Reg) (o n : Nat) : List Instr :=
-  (List.range n).flatMap fun i => [.lbz .r7 rs i, .stb .r7 .r6 (o + i)]
+  ((List.range (n / 4)).flatMap fun i => [.load .w .r7 rs (4 * i), .store .w .r7 .r6 (o + 4 * i)]) ++
+  (List.range (n % 4)).flatMap fun i => [.lbz .r7 rs (4 * (n / 4) + i), .stb .r7 .r6 (o + (4 * (n / 4) + i))]
 
 /-- The element at `q` into `o`. -/
-def copy (o q : Nat) : List Instr := .li .r11 0 :: sel o q q
+def copySlot (o q : Nat) : List Instr := cp7 .r6 q .r6 o
 
 /-! ## The square root's power -/
 
-/-- `[R] = [Z2]^((p-3)/4)`, square and multiply over the bits of
-`(p - 3) / 4 = 2⁴⁴⁶ - 2²²² - 1` from 445 down to 0 (`t = r12 - 1`): `R = R²`,
-then `R = R · Z2` unless `t` is 222. -/
-def rootStep : Prog isa :=
-  .seq (.block [.subi .r12 .r12 1]) <| .seq (mul R R R) <|
-  .seq (.block [.subi .r5 .r12 222]) (.ite (.zero .d .r5) (.block []) (mul R R Z2))
-
-def root : Prog isa := .seq (.block (one ++ [.li .r12 446])) (.loop rootStep (.nonzero .d .r12))
+/-- `[R] = [Z2]^((p-3)/4)`, by X448's addition chain as far as
+`z^(2²²³ - 1)` (in `R`, and `z^(2²²² - 1)` in `T6`), then 223 squarings and
+the product with `z^(2²²² - 1)`: `(p-3)/4 = (2²²³ - 1) 2²²³ + (2²²² - 1)`. -/
+def root : Prog isa := .seq (chain223W mulC Z2) (.seq (sqnW mulC R R 223) (mulC R R T6))
 
 /-! ## Decoding -/
 
 /-- `y` from the bytes at `p` into `DY` and `X2`, its full reduction compared
 with them, and the last byte's bits 0–6 checked and bit 7 into `SIGN`. -/
-def decodeY (p : Nat) : List Instr :=
-  (List.range 14).flatMap (fun k => [.load .w .r7 .r6 (p + 4 * k), .store .w .r7 .r6 (DY + 4 * k),
-    .store .w .r7 .r6 (X2 + 4 * k)]) ++ freeze ++ outSame p ++
+def decodeY (p : Nat) : Prog isa :=
+  .seq (.block ((List.range 14).flatMap fun k => [.load .w .r7 .r6 (p + 4 * k), .store .w .r7 .r6 (DY + 4 * k),
+    .store .w .r7 .r6 (X2 + 4 * k)])) <| .seq freezeC (.block (outSame p ++
   [.lbz .r7 .r6 (p + 56), .li .r8 127, .logic .and .r8 .r7 .r8] ++ orBad .r8 ++
-  [.lsr .d .r7 .r7 7, .stb .r7 .r6 SIGN] ++ constField DON 1
+  [.lsr .d .r7 .r7 7, .stb .r7 .r6 SIGN] ++ constField DON 1))
 
 /-- `u`, `v`, `t = u³v` and `t (uv)²` (into `Z2`), its power into `R`, and
-`x = t R`. The products outside the power are calls of `vg_x448_mul_core`
-(`mulC`); the power's, which run 446 times, stay inline. -/
+`x = t R`. The products are calls of `vg_x448_mul_core` (`mulC`). -/
 def decodeX : Prog isa :=
   .seq (mulC DYY DY DY) <| .seq (.block (sub DU DYY DON)) <| .seq (mulC DV DK DYY) <|
   .seq (.block (sub DV DV DON)) <| .seq (mulC DT DU DU) <| .seq (mulC DT DT DU) <|
@@ -167,19 +165,19 @@ def decodeX : Prog isa :=
 `OUT`, checked not to be 0 with the sign 1. -/
 def decodeCheck : Prog isa :=
   .seq (mulC DTMP DXX DXX) <| .seq (mulC DTMP DV DTMP) <|
-  .block (sub X2 DTMP DU ++ freeze ++ outZero ++ copy X2 DXX ++ freeze ++ outOr ++
-    [.subi .r10 .r10 1, .lsr .d .r10 .r10 63, .lbz .r7 .r6 SIGN, .logic .and .r8 .r10 .r7] ++ orBad .r8)
+  .seq (.block (sub X2 DTMP DU)) <| .seq freezeC <| .seq (.block (outZero ++ copySlot X2 DXX)) <|
+  .seq freezeC <| .block (outOr ++ [.subi .r10 .r10 1, .lsr .d .r10 .r10 63, .lbz .r7 .r6 SIGN, .logic .and .r8 .r10 .r7] ++ orBad .r8)
 
 /-- `-x'` into `xo` and `y` into `yo`: `-x = (x - x) - x` if the low bit of
 `x` (at `OUT`) is the sign, else `x`. -/
 def decodeNeg (xo yo : Nat) : List Instr :=
   sub DTMP DXX DXX ++ sub DNEG DTMP DXX ++
   [.lbz .r8 .r3 0, .li .r9 1, .logic .and .r8 .r8 .r9, .lbz .r7 .r6 SIGN, .logic .xor .r8 .r8 .r7,
-    .li .r11 0, .sub .r11 .r11 .r8] ++ sel xo DNEG DXX ++ sel yo DY DY
+    .li .r11 0, .sub .r11 .r11 .r8] ++ sel xo DNEG DXX ++ copySlot yo DY
 
 /-- The negation of the point at `p` into `xo` and `yo`. -/
 def decode (p xo yo : Nat) : Prog isa :=
-  .seq (.block (decodeY p)) <| .seq decodeX <| .seq decodeCheck (.block (decodeNeg xo yo))
+  .seq (decodeY p) <| .seq decodeX <| .seq decodeCheck (.block (decodeNeg xo yo))
 
 /-! ## `S < L` -/
 
@@ -243,9 +241,6 @@ def KT : Nat := 4160
 /-- The odd multiples `[2 i + 1]B`, `i < 8`, affine, 112 bytes each (`x`,
 `y`): `PublicTable.entry i`. -/
 def BT : Nat := 5504
-
-/-- The element at `q` into `o`. -/
-def copySlot (o q : Nat) : List Instr := cp7 .r6 q .r6 o
 
 /-- The elements at `r + off + 56 j` into the slots `os[j]`. -/
 def ldSlots (r : Reg) (off : Nat) (os : List Nat) : List Instr :=
@@ -371,10 +366,10 @@ def vRestore : List Instr :=
 
 /-- `X = 0` and `Y - Z = 0` checked, and the result: 1 less the top bit of
 `BAD | -BAD`, which is set exactly when `BAD` is not 0. -/
-def vFinish : List Instr :=
-  freeze ++ outZero ++ sub TA RY RZ ++ copy X2 TA ++ freeze ++ outZero ++
+def vFinish : Prog isa :=
+  .seq freezeC <| .seq (.block (outZero ++ sub TA RY RZ ++ copySlot X2 TA)) <| .seq freezeC <| .block (outZero ++
   [.load .d .r9 .r6 BAD, .li .r8 0, .sub .r8 .r8 .r9, .logic .or .r9 .r9 .r8, .lsr .d .r9 .r9 63, .li .r3 1,
-    .sub .r3 .r3 .r9]
+    .sub .r3 .r3 .r9])
 
 /-- Everything before the joint loop, whose branches are only on loop counters. -/
 def vPrefix : Prog isa :=
@@ -383,6 +378,6 @@ def vPrefix : Prog isa :=
   .seq (recode 0) <| .seq (recode 1) <| .seq keyTable (.block baseTable)
 
 def verifyEquation : Prog isa :=
-  .seq vPrefix <| .seq jointLoop <| .seq addNegR (.block (vRestore ++ vFinish))
+  .seq vPrefix <| .seq jointLoop <| .seq addNegR <| .seq vFinish (.block vRestore)
 
 end VG.Impl.Ed448.PPC64LE

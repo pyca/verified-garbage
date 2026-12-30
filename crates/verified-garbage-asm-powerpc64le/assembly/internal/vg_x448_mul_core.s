@@ -5,8 +5,22 @@
 // gives.
 
 vg_x448_mul_core:
-	addi %r12, %r4, 0
-	addi %r0, %r5, 0
+	addi %r12, %r7, 0
+	addi %r0, %r8, 0
+	ld %r15, 0(%r4)
+	ld %r16, 8(%r4)
+	ld %r17, 16(%r4)
+	ld %r18, 24(%r4)
+	ld %r19, 32(%r4)
+	ld %r20, 40(%r4)
+	ld %r21, 48(%r4)
+	ld %r22, 0(%r5)
+	ld %r23, 8(%r5)
+	ld %r24, 16(%r5)
+	ld %r25, 24(%r5)
+	ld %r26, 32(%r5)
+	ld %r27, 40(%r5)
+	ld %r28, 48(%r5)
 	li %r7, 0
 	li %r8, 0
 	mulld %r4, %r15, %r22

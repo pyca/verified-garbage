@@ -888,6 +888,37 @@ theorem ldsAt_ok {base : Nat} {l : List (Reg × Nat)} (h4 : base % 4 = 0)
     · rw [r'.gpr _ hnd.1, u1.gpr, Offset.add_add]
     · rw [v' q hq, u1.mem]
 
+/-- `ldsVia n l`: each register of `l` (distinct, none the pointer `n = a`)
+holds its doubleword from `a`. -/
+theorem ldsVia_ok {n : Reg} {a : Addr} (hn0 : n ≠ .r0) {l : List (Reg × Nat)}
+    (hl : ∀ p ∈ l, p.2 % 4 = 0 ∧ p.2 < 32768) (hr : (l.map Prod.fst).Nodup) (hn : ∀ p ∈ l, p.1 ≠ n)
+    {s : State} (ha : s.gpr n = a) (hin : ∀ p ∈ l, InRegions (s.rd ++ s.wr) (a + BitVec.ofNat 64 p.2) 8)
+    {rest : List Instr} {Q : State → Prop}
+    (k : ∀ s', Rest (l.map Prod.fst) s s' → s'.mem = s.mem →
+      (∀ p ∈ l, s'.gpr p.1 = s.mem.readW (a + BitVec.ofNat 64 p.2) 64) → WP isa (.block rest) s' Q) :
+    WP isa (.block (ldsVia n l ++ rest)) s Q := by
+  induction l generalizing s with
+  | nil => exact k s (Rest.refl _ _) rfl fun _ h => absurd h List.not_mem_nil
+  | cons p l ih =>
+    obtain ⟨r, d⟩ := p
+    obtain hd := hl (r, d) List.mem_cons_self
+    obtain hnd := List.nodup_cons.mp hr
+    simp only [ldsVia, List.map_cons, List.cons_append]
+    obtain e := exec_load_d (s := s) (t := r) (n := n) (off := d) hn0 ⟨hd.2, hd.1⟩
+      (by rw [ha]; exact hin (r, d) List.mem_cons_self)
+    rw [ha] at e
+    refine WP.cons e ?_
+    obtain u1 := Upd.write s r (s.mem.readW (a + BitVec.ofNat 64 d) 64)
+    generalize s.write r (s.mem.readW (a + BitVec.ofNat 64 d) 64) = s1 at u1
+    obtain hr1 : Rest ((r, d) :: l |>.map Prod.fst) s s1 := u1.rest List.mem_cons_self
+    refine ih (fun q hq => hl q (List.mem_cons_of_mem _ hq)) hnd.2 (fun q hq => hn q (List.mem_cons_of_mem _ hq))
+      (by rw [u1.other _ (hn (r, d) List.mem_cons_self).symm, ha])
+      (fun q hq => by rw [u1.rd, u1.wr]; exact hin q (List.mem_cons_of_mem _ hq)) fun s' r' m' v' => ?_
+    refine k s' (hr1.trans (r'.mono fun x hx => List.mem_cons_of_mem _ hx)) (m'.trans u1.mem) fun q hq => ?_
+    rcases List.mem_cons.mp hq with rfl | hq
+    · rw [r'.gpr _ hnd.1, u1.gpr]
+    · rw [v' q hq, u1.mem]
+
 /-! ## The carry chains of the reduction -/
 
 /-- After `n` steps of `chain7 src` from `s0` (`src` apart from `pw 0`, …,

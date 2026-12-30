@@ -57,5 +57,9 @@ bl {vg_x448}
 pub(crate) mod vg_x448;
 
 #[rustfmt::skip]
+#[path = "internal/vg_x448_freeze.rs"]
+pub(crate) mod vg_x448_freeze;
+
+#[rustfmt::skip]
 #[path = "internal/vg_x448_mul_core.rs"]
 pub(crate) mod vg_x448_mul_core;
