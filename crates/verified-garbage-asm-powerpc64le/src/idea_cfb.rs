@@ -22,13 +22,13 @@ pub(crate) unsafe extern "C" fn vg_idea_cfb64_encrypt(schedule: *const [u8; 104]
         r#".base64 "pgIIfBAAAfjh/yH4of8h+CAA4TimAgh8IAAH+AgAp/sQAMf7GADn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSgABZEEAB+BLAAFkXgz33wAAD4o"
 beq %cr0, 20f
 21:
-.base64 "KAAFgQAABZEsAAWBBAAFkQ=="
-bl {vg_idea_modes_crypt}
-.base64 "AAAfgQAAJYF4Sgh9AAAfkQQAH4EEACWBeEoIfQQAH5EAAB+BKAAFkQQAH4EsAAWRCAD/O///3jsAAD4o"
+.base64 "KAAFgQAABZEsAAWBBAAFkXgrpHw="
+bl {vg_idea_crypt_block}
+.base64 "eCOFfAAAH4EAACWBeEoIfQAAH5EEAB+BBAAlgXhKCH0EAB+RAAAfgSgABZEEAB+BLAAFkQgA/zv//947AAA+KA=="
 bne %cr0, 21b
 20:
-.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAITggAIBO""#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+        vg_idea_crypt_block = sym super::idea::vg_idea_crypt_block::vg_idea_crypt_block,
     )
 }
 
@@ -51,13 +51,13 @@ pub(crate) unsafe extern "C" fn vg_idea_cfb64_decrypt(schedule: *const [u8; 104]
         r#".base64 "pgIIfBAAAfjh/yH4of8h+CAA4TimAgh8IAAH+AgAp/sQAMf7GADn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSgABZEEAB+BLAAFkXgz33wAAD4o"
 beq %cr0, 20f
 21:
-.base64 "KAAFgQAABZEsAAWBBAAFkQ=="
-bl {vg_idea_modes_crypt}
-.base64 "AAAfgSgABZEEAB+BLAAFkQAAH4EAACWBeEoIfQAAH5EEAB+BBAAlgXhKCH0EAB+RCAD/O///3jsAAD4o"
+.base64 "KAAFgQAABZEsAAWBBAAFkXgrpHw="
+bl {vg_idea_crypt_block}
+.base64 "eCOFfAAAH4EoAAWRBAAfgSwABZEAAB+BAAAlgXhKCH0AAB+RBAAfgQQAJYF4Sgh9BAAfkQgA/zv//947AAA+KA=="
 bne %cr0, 21b
 20:
-.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAITggAIBO""#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+        vg_idea_crypt_block = sym super::idea::vg_idea_crypt_block::vg_idea_crypt_block,
     )
 }
 
@@ -80,9 +80,9 @@ pub(crate) unsafe extern "C" fn vg_idea_cfb64_encrypt_final(schedule: *const [u8
         r#".base64 "pgIIfBAAAfjh/yH4of8h+CAA4TimAgh8IAAH+AgAp/sQAMf7GADn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSgABZEEAB+BLAAFkXgz33wAAD4o"
 beq %cr0, 20f
 21:
-.base64 "KAAFgQAABZEsAAWBBAAFkQ=="
-bl {vg_idea_modes_crypt}
-.base64 "wujIewAAKCg="
+.base64 "KAAFgQAABZEsAAWBBAAFkXgrpHw="
+bl {vg_idea_crypt_block}
+.base64 "eCOFfMLoyHsAACgo"
 beq %cr0, 22f
 .base64 "AAAfgQAAJYF4Sgh9AAAfkQQAH4EEACWBeEoIfQQAH5EAAB+BKAAFkQQAH4EsAAWRCAD/O/j/3js="
 b 23f
@@ -95,8 +95,8 @@ bne %cr0, 24b
 .base64 "AAA+KA=="
 bne %cr0, 21b
 20:
-.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAITggAIBO""#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+        vg_idea_crypt_block = sym super::idea::vg_idea_crypt_block::vg_idea_crypt_block,
     )
 }
 
@@ -119,9 +119,9 @@ pub(crate) unsafe extern "C" fn vg_idea_cfb64_decrypt_final(schedule: *const [u8
         r#".base64 "pgIIfBAAAfjh/yH4of8h+CAA4TimAgh8IAAH+AgAp/sQAMf7GADn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSgABZEEAB+BLAAFkXgz33wAAD4o"
 beq %cr0, 20f
 21:
-.base64 "KAAFgQAABZEsAAWBBAAFkQ=="
-bl {vg_idea_modes_crypt}
-.base64 "wujIewAAKCg="
+.base64 "KAAFgQAABZEsAAWBBAAFkXgrpHw="
+bl {vg_idea_crypt_block}
+.base64 "eCOFfMLoyHsAACgo"
 beq %cr0, 22f
 .base64 "AAAfgSgABZEEAB+BLAAFkQAAH4EAACWBeEoIfQAAH5EEAB+BBAAlgXhKCH0EAB+RCAD/O/j/3js="
 b 23f
@@ -134,7 +134,7 @@ bne %cr0, 24b
 .base64 "AAA+KA=="
 bne %cr0, 21b
 20:
-.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAITggAIBO""#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+        vg_idea_crypt_block = sym super::idea::vg_idea_crypt_block::vg_idea_crypt_block,
     )
 }

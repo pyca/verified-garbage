@@ -36,7 +36,9 @@ vg_idea_cbc_encrypt_chained:
 	lwz %r9, 44(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 4(%r5)
-	bl {vg_idea_modes_crypt}
+	or %r4, %r5, %r5
+	bl {vg_idea_crypt_block}
+	or %r5, %r4, %r4
 	lwz %r8, 0(%r5)
 	stw %r8, 40(%r5)
 	lwz %r8, 4(%r5)
@@ -72,6 +74,7 @@ vg_idea_cbc_encrypt_chained:
 	std %r0, 56(%r12)
 	addi %r1, %r1, 96
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -112,7 +115,9 @@ vg_idea_cbc_decrypt_chained:
 	stw %r8, 0(%r5)
 	lwz %r8, 4(%r31)
 	stw %r8, 4(%r5)
-	bl {vg_idea_modes_crypt}
+	or %r4, %r5, %r5
+	bl {vg_idea_crypt_block}
+	or %r5, %r4, %r4
 	lwz %r8, 0(%r5)
 	lwz %r9, 40(%r5)
 	xor %r8, %r8, %r9
@@ -156,6 +161,7 @@ vg_idea_cbc_decrypt_chained:
 	std %r0, 56(%r12)
 	addi %r1, %r1, 96
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
