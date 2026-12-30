@@ -76,8 +76,8 @@ namespace VG.Impl.Ed448.RISCV64
 
 open VG.RISCV64
 open VG.Impl.X448.RISCV64 (freeze one align R X2 Z2 Y)
-open VG.Impl.X448.RISCV64.R64 (mul add sub cswap chain223Call sqn T6 mulLoopAt squareLoopAt pairCallAt
-  sharedSqrRun)
+open VG.Impl.X448.RISCV64 (R64.mulAt)
+open VG.Impl.X448.RISCV64.R64 (add sub cswap chain223Call T6 squareLoopAt)
 
 /-! ## The working space -/
 
@@ -141,7 +141,7 @@ def copy (o q : Nat) : List Instr := .li .t0 0 :: sel o q q
 /-! ## The shared products
 
 Decoding's products and squares are calls of X448's shared functions
-(`vg_x448_mul_run`, `vg_x448_square_to`, `vg_x448_square_run`), each saving
+(`vg_x448_mul`, `vg_x448_square`, `vg_x448_square_run`), each saving
 `t2` and the return address in `DNEG`, which decoding writes only after the
 core (`DSV`). -/
 
@@ -149,10 +149,10 @@ core (`DSV`). -/
 def DSV : Nat := DNEG
 
 /-- `[o] = [x]²` by the shared square. -/
-def sqrAt (o x : Nat) : Prog isa := pairCallAt DSV "vg_x448_square_to" sharedSqrRun o x
+def sqrAt (o x : Nat) : Prog isa := R64.mulAt DSV o x x
 
 /-- `[o] = [o] · [y]` by the shared product. -/
-def mulAt (o y : Nat) : Prog isa := mulLoopAt DSV o y
+def mulAt (o y : Nat) : Prog isa := R64.mulAt DSV o o y
 
 /-! ## The square root's power -/
 
@@ -177,7 +177,7 @@ def decodeX : Prog isa :=
   .seq (sqrAt DYY DY) <| .seq (.block (sub DU DYY DON)) <| .seq (mulAt DYY DK) <|
   .seq (.block (sub DV DYY DON)) <| .seq (sqrAt DT DU) <| .seq (mulAt DT DU) <|
   .seq (mulAt DT DV) <| .seq (sqrAt Z2 DU) <| .seq (mulAt Z2 DV) <| .seq (mulAt Z2 DV) <|
-  .seq (mulAt Z2 DT) <| .seq root (mul DXX DT R)
+  .seq (mulAt Z2 DT) <| .seq root (R64.mulAt DSV DXX DT R)
 
 /-- `v x² - u` fully reduced and checked to be 0, and `x` fully reduced into
 `OUT`, checked not to be 0 with the sign 1. -/

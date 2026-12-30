@@ -19,8 +19,8 @@ public import VerifiedGarbage.Proof.X448.RISCV64.Slots
 
 `baseEncode` writes the encoding of the point in `R` to `out`
 (`baseEncode_ok`): `1/Z` by X448's `invert`, `x = X/Z` fully reduced into
-`out` for its low bit, then `y = Y/Z` over it, and the bit at the top of the
-57th byte (`encodePoint_code`).
+`out` for its low bit, which goes to the top of the 57th byte, then `y = Y/Z`
+over the first 56 (`encodePoint_code`).
 -/
 
 @[expose] public section
@@ -38,8 +38,8 @@ section
 variable {b : Addr}
 
 /-- The slots below `Y` stay through `freeze`. -/
-theorem slots_freeze {m m' : Mem} {o : Addr}
-    (hf : Frame [⟨b + BitVec.ofNat 64 Y, 56⟩, ⟨o, 56⟩] m m') (hd : Region.Disjoint ⟨b, 2048⟩ ⟨o, 56⟩)
+theorem slots_freeze {m m' : Mem} {o : Addr} {n : Nat}
+    (hf : Frame [⟨b + BitVec.ofNat 64 Y, 56⟩, ⟨o, n⟩] m m') (hd : Region.Disjoint ⟨b, 2048⟩ ⟨o, n⟩)
     {qs : List Nat} {v : Nat → Fe} (hS : SlotsOk m b qs v) (hq : (qs.all fun q => q + 56 ≤ Y) = true) :
     SlotsOk m' b qs v := by
   intro q hq'
@@ -84,77 +84,81 @@ theorem baseEncode_ok {s : State} (hc : Ctx b s) {o : Addr} (h3 : s.gpr .a0 = o)
   unfold baseEncode
   refine WP.seq (WP.mono (R64.invertQ_ok (qs := EQ) (by decide) (by decide) (by decide) hc hv rfl)
     fun s1 ⟨hst1, hc1, hS1⟩ => ?_)
-  refine WP.seq (WP.mono (R64.mulS (o := X2) (x := RX) (y := R) (by decide) (by decide) (by decide)
-    (by decide) hc1 hS1) fun s2 ⟨hr2, _, hS2⟩ => ?_)
-  obtain hr2' : Rest R64.work s s2 := hst1.rest.trans (hr2.mono (by decide))
-  obtain hc2 : Ctx b s2 := hc1.of_rest hr2 (by decide)
+  refine WP.seq (WP.mono (R64.mulAt_ok (sv := ESV) (o := X2) (x := RX) (y := R) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    ⟨_, hc1, R64.Stp.refl _ _, rfl, rfl, hS1⟩) fun s2 ⟨_, C2⟩ => ?_)
+  obtain hS2 := C2.slots
+  obtain hr2' : Rest R64.work s s2 := hst1.rest.trans C2.stp.rest
+  obtain hc2 : Ctx b s2 := C2.ctx
   obtain h32 : s2.gpr .a0 = o := by rw [hr2'.gpr _ (by decide), h3]
   refine WP.seq (WP.append (freeze_ok hc2 h32
     (fun k hk => in_base (len := 57) (by rw [hr2'.wr]; exact hout) (by omega_arith) (by omega_arith)) hd56)
     fun s3 ⟨hb3, hr3, hf3, _⟩ => ?_)
-  obtain hS3 := slots_freeze hf3 hd56 hS2 (by decide)
   obtain h33 : s3.gpr .a0 = o := by rw [hr3.gpr _ (by decide), h32]
   obtain hw3 : s3.wr = s.wr := by rw [hr3.wr, hr2'.wr]
   refine wp_lbz (a := o) (by decide) (by rw [h33, BitVec.add_zero])
     (by have := in_base (P := o) (d := 0) (n := 1) (List.mem_append_right s3.rd (hw3 ▸ hout)) (by decide)
           (by decide)
         rwa [BitVec.add_zero] at this) fun s4 u4 => ?_
-  refine wp_li (by decide) fun s5 u5 => wp_and fun s6 u6 => wp_sll (by decide) fun s7 u7 => WP.block_nil ?_
+  refine wp_li (by decide) fun s5 u5 => wp_and fun s6 u6 => wp_sll (by decide) fun s7 u7 => ?_
   -- `x` and its low bit.
   obtain ex : FS s2.mem b X2 = p.X * VG.Proof.X448.pw p.Z (P - 2) := by
     rw [hS2 X2 (by decide)]
     simp only [upd, ptV, RX, RY, RZ, X2, Z2, R, Nat.reduceEqDiff, ↓reduceIte]
-  obtain e12 : s7.gpr .t1 = BitVec.ofNat 64 (128 * ((p.X * VG.Proof.X448.pw p.Z (P - 2)).val % 2)) := by
+  obtain e12 : s7.gpr .a5 = BitVec.ofNat 64 (128 * ((p.X * VG.Proof.X448.pw p.Z (P - 2)).val % 2)) := by
     rw [u7.gpr, u6.gpr, u5.gpr, u5.other _ (by decide), u4.gpr, byte0 hb3, ← low_bit]
     congr 4
     rw [← ex]; rfl
-  obtain hr7 : Rest [.a6, .t1] s3 s7 :=
+  obtain hr7 : Rest [.a6, .a5] s3 s7 :=
     (u4.rest (by decide)).trans ((u5.rest (by decide)).trans ((u6.rest (by decide)).trans (u7.rest (by decide))))
   obtain hm7 : s7.mem = s3.mem := by rw [u7.mem, u6.mem, u5.mem, u4.mem]
-  obtain hc7 : Ctx b s7 := (hc2.of_rest hr3 (by decide)).of_rest hr7 (by decide)
-  have hS7 := hS3
-  rw [← hm7] at hS7
+  refine wp_sb (a := o + BitVec.ofNat 64 56) (by decide) (by rw [hr7.gpr _ (by decide), h33])
+    (by rw [hr7.wr, hw3]; exact in_base hout (by decide) (by decide)) fun s8 u8 => WP.block_nil ?_
+  have hm8 : s8.mem = s3.mem.writeW (o + BitVec.ofNat 64 56) ((s7.gpr .a5).setWidth 8) := by rw [u8.mem, hm7]
+  have f8 : Frame [⟨b + BitVec.ofNat 64 Y, 56⟩, ⟨o, 57⟩] s2.mem s8.mem := by
+    rw [hm8]
+    refine (hf3.sub fun r hr => ?_).writeW (List.mem_cons_of_mem _ (List.mem_singleton_self _)) _
+      (Offset.contains_base o (by decide) (by decide))
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), Region.sub_prefix (by decide)⟩
+  have hr8 : Rest [.a6, .a5] s3 s8 := hr7.trans ((u8.rest []).mono (by simp))
+  obtain hc8 : Ctx b s8 := (hc2.of_rest hr3 (by decide)).of_rest hr8 (by decide)
   -- `y`.
-  refine WP.seq (WP.mono (R64.mulS (o := X2) (x := RY) (y := R) (by decide) (by decide) (by decide)
-    (by decide) hc7 hS7) fun s8 ⟨hr8, _, hS8⟩ => ?_)
-  obtain hc8 : Ctx b s8 := hc7.of_rest hr8 (by decide)
-  obtain h38 : s8.gpr .a0 = o := by rw [hr8.gpr _ (by decide), hr7.gpr _ (by decide), h33]
-  obtain hw8 : s8.wr = s.wr := by rw [hr8.wr, hr7.wr, hw3]
-  refine WP.append (freeze_ok hc8 h38
-    (fun k hk => in_base (len := 57) (by rw [hw8]; exact hout) (by omega_arith) (by omega_arith)) hd56)
-    fun s9 ⟨hb9, hr9, _, _⟩ => ?_
-  refine wp_sb (a := o + BitVec.ofNat 64 56) (by decide)
-    (by rw [hr9.gpr _ (by decide), h38])
-    (by rw [hr9.wr, hw8]; exact in_base hout (by decide) (by decide)) fun s10 u10 => WP.block_nil ?_
-  obtain ey : FS s8.mem b X2 = p.Y * VG.Proof.X448.pw p.Z (P - 2) := by
-    rw [hS8 X2 (by decide)]
+  refine WP.seq (WP.mono (R64.mulAt_ok (sv := ESV) (o := X2) (x := RY) (y := R) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    ⟨_, hc8, R64.Stp.refl _ _, rfl, rfl, slots_freeze f8 hdisj hS2 (by decide)⟩) fun s9 ⟨_, C9⟩ => ?_)
+  obtain hr9 := C9.stp.rest
+  obtain h39 : s9.gpr .a0 = o := by rw [hr9.gpr _ (by decide), hr8.gpr _ (by decide), h33]
+  refine WP.mono (freeze_ok C9.ctx h39
+    (fun k hk => in_base (len := 57) (by rw [hr9.wr, hr8.wr, hw3]; exact hout) (by omega_arith) (by omega_arith)) hd56)
+    fun s10 ⟨hb10, hr10, hf10, _⟩ => ?_
+  obtain ey : FS s9.mem b X2 = p.Y * VG.Proof.X448.pw p.Z (P - 2) := by
+    rw [C9.slots X2 (by decide)]
     simp only [upd, ptV, RX, RY, RZ, X2, Z2, R, Nat.reduceEqDiff, ↓reduceIte]
-  have hm10 : s10.mem = s9.mem.writeW (o + BitVec.ofNat 64 56) ((s9.gpr .t1).setWidth 8) := u10.mem
-  obtain e12' : s9.gpr .t1 = s7.gpr .t1 := by rw [hr9.gpr _ (by decide), hr8.gpr _ (by decide)]
-  refine ⟨?_, hr2'.trans ((hr3.mono (by decide)).trans ((hr7.mono (by decide)).trans
-    ((hr8.mono (by decide)).trans ((hr9.mono (by decide)).trans ((u10.rest []).mono (by decide))))))⟩
+  refine ⟨?_, hr2'.trans ((hr3.mono (by decide)).trans ((hr8.mono (by decide)).trans
+    (hr9.trans (hr10.mono (by decide)))))⟩
   -- The bytes.
   obtain ⟨X, Y', Z⟩ := p
   rw [Proof.Ed448.encodePoint_code, Proof.X448.invert_eq, Proof.X448.pow_pw,
     show (57 : Nat) = 56 + 1 from rfl, Proof.Ed448.bytesAt_eq, Proof.X25519.bytesAt_add]
   refine (congrArg (· ++ Spec.X25519.bytesAt s10.mem (o + BitVec.ofNat 64 56) 1) ?_).trans
     (congrArg (Proof.X25519.leBytes 56 (Y' * VG.Proof.X448.pw Z (P - 2)).val ++ ·) ?_)
-  · have f : Frame [⟨o + BitVec.ofNat 64 56, 1⟩] s9.mem s10.mem := by
-      rw [hm10]
-      exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ (8 / 8))
-    obtain e : Spec.X25519.bytesAt s10.mem o 56 = Spec.X25519.bytesAt s9.mem o 56 := by
-      simp only [Spec.X25519.bytesAt]
-      refine List.map_congr_left fun i hi => ?_
-      obtain hi := List.mem_range.mp hi
-      exact f _ fun r hr hc => by
-        rw [List.mem_singleton.mp hr] at hc
-        exact Offset.disjoint o (d := i) (n := 1) (e := 56) (k := 1) (.inl (by omega_arith)) (by omega_arith) (by omega_arith)
-          _ (Region.contains_self _ _) hc
-    rw [e]
-    refine hb9.trans (congrArg (Proof.X25519.leBytes 56) ?_)
+  · refine hb10.trans (congrArg (Proof.X25519.leBytes 56) ?_)
     rw [← VG.Proof.X448.toFe_val, ← ey]; rfl
-  · show [s10.mem (o + BitVec.ofNat 64 56 + BitVec.ofNat 64 0)] = _
-    rw [hm10, BitVec.add_zero, VG.WriteBytes.writeW8_apply, ite_eq_left (by simp), e12', e12]
+  · -- The product and the second `freeze` leave the 57th byte.
+    have at56 : Region.Sub ⟨o + BitVec.ofNat 64 56, 1⟩ ⟨o, 57⟩ := Offset.sub_base _ (by decide)
+    have k9 : s9.mem (o + BitVec.ofNat 64 56) = s8.mem (o + BitVec.ofNat 64 56) := C9.stp.frame _ fun r hr hcon => by
+      rw [List.mem_singleton.mp hr] at hcon
+      exact hdisj _ (Region.sub_prefix (by decide) _ hcon) (at56 _ (Region.contains_self _ _))
+    have k10 : s10.mem (o + BitVec.ofNat 64 56) = s9.mem (o + BitVec.ofNat 64 56) := hf10 _ fun r hr hcon => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact hdisj _ (Offset.sub_base _ (by decide) _ hcon) (at56 _ (Region.contains_self _ _))
+      · exact Offset.disjoint_base o (d := 56) (n := 1) (k := 56) (by decide) (by decide) _ (Region.contains_self _ _) hcon
+    show [s10.mem (o + BitVec.ofNat 64 56 + BitVec.ofNat 64 0)] = _
+    rw [BitVec.add_zero, k10, k9, hm8, VG.WriteBytes.writeW8_apply, ite_eq_left (by simp), e12]
     exact congrArg (· :: []) (stb_byte (toNat_imm (by omega_arith)))
 
 end

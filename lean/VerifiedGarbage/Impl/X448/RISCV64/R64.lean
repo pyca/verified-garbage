@@ -16,8 +16,8 @@ inversion and the field arithmetic, which takes a field element's 56 bytes as se
 words of a 128-bit product, carrying with `sltu` (the sum `d := d + x`
 wrapped around if and only if `d < x` after it). The arithmetic uses only the
 eleven registers `t0`, `t3`–`t6`, `a1`, `a2`, `a4`–`a7`, so the ladder's
-`t1` (the counter), `t2` (the swap), `a0` (`out`) and `a3` (the working
-space) stay where they are:
+`t1`, `t2`, `a0` (`out`) and `a3` (the working space) stay where they are
+(but in a call, `mulC`, which writes `t1` and `t2` too):
 
 * `product`: the fourteen words of `[a] · [b]` at `ACC`, by columns (product
   scanning): column `k` adds every `a_i b_j` with `i + j = k` into a
@@ -208,14 +208,57 @@ def redStep (k : Nat) (cin cout : Reg) : List Instr :=
 /-- The carry out of word `k` of the reduction: `a5` and `a6` in turn. -/
 def cr (k : Nat) : Reg := if k % 2 = 0 then .a5 else .a6
 
+/-- The product at `ACC` reduced into `w 0`–`w 6`. -/
+def reduceW : List Instr :=
+  (List.range 7).flatMap (fun k => redStep k (cr (k + 1)) (cr k)) ++ foldR .a5 ++ foldR .a5
+
 /-- The product at `ACC` reduced into `[o]`. -/
-def reduce (o : Nat) : List Instr :=
-  (List.range 7).flatMap (fun k => redStep k (cr (k + 1)) (cr k)) ++ foldR .a5 ++ foldR .a5 ++
-    stW o
+def reduce (o : Nat) : List Instr := reduceW ++ stW o
 
 /-- `[o] = [a] · [b]`, a square if `a = b`; `o` may be `a` or `b`. -/
 def mul (o a b : Nat) : Prog isa :=
   .block ((if a = b then square a else product a b) ++ reduce o)
+
+/-! ## Products as calls
+
+`[o] = [a] · [b]` by the functions `vg_x448_mul` and `vg_x448_square`, which
+every product shares but those of long runs of squarings. They take the
+addresses of the operands and leave the reduced words in `w 0`–`w 6`, which
+the call site stores. A call writes `ra` and `t0`–`t6`, so their callers keep
+no value in those across a product. -/
+
+/-- Use the cursor in `t2` for the operands of a square, and `a3` for the product. -/
+def pointSquare : Instr → Instr
+  | .load width rd .a3 off => .load width rd (if off < 56 then .t2 else .a3) off
+  | .store width rs .a3 off => .store width rs (if off < 56 then .t2 else .a3) off
+  | instr => instr
+
+/-- Use the cursor in `t2` for the first operand (offsets below 56), `t1` for
+the second (offsets from 56 to 112), and `a3` for the product. -/
+def pointMul : Instr → Instr
+  | .load width rd .a3 off =>
+    if off < 56 then .load width rd .t2 off
+    else if off < 112 then .load width rd .t1 (off - 56) else .load width rd .a3 off
+  | instr => instr
+
+/-- The words of `[a4] · [a5]`, the operands at the cursors passed in `a4` and
+`a5`, moved to `t2` and `t1`. -/
+def mulBody : Prog isa :=
+  .seq (.block [.addi .t2 .a4 0, .addi .t1 .a5 0]) (.block ((product 0 56 ++ reduceW).map pointMul))
+
+/-- The words of `[a4]²`, the cursor passed in `a4`, moved to `t2`. -/
+def squareBody : Prog isa :=
+  .seq (.block [.addi .t2 .a4 0]) (.block ((square 0 ++ reduceW).map pointSquare))
+
+/-- `[o] = [a] · [b]` by a call, a square if `a = b`; `o` may be `a` or `b`. -/
+def mulC (o a b : Nat) : Prog isa :=
+  if a = b then .seq (.block [.addi .a4 .a3 a]) (.seq (.call "vg_x448_square" squareBody) (.block (stW o)))
+  else .seq (.block [.addi .a4 .a3 a, .addi .a5 .a3 b]) (.seq (.call "vg_x448_mul" mulBody) (.block (stW o)))
+
+/-- `mulC`, keeping `t2` and `ra` in the dead slot `sv`. -/
+def mulAt (sv o a b : Nat) : Prog isa :=
+  .seq (.block [.store .d .t2 .a3 (sv + 8), .store .d .ra .a3 (sv + 16)])
+    (.seq (mulC o a b) (.block [.load .d .ra .a3 (sv + 16), .load .d .t2 .a3 (sv + 8)]))
 
 /-! ## Sums and differences -/
 
@@ -272,29 +315,38 @@ def cswap (x y : Nat) : List Instr := (List.range 7).flatMap (cswapStep x y)
 
 /-! ## The ladder and the inversion, as in `Impl/X448/RISCV64.lean` -/
 
+/-- Where the ladder keeps its caller's `s1`, the swap, and `ra`: the slot
+`Y`, which its field operations do not use. -/
+def SAVS1 : Nat := 896
+def SWAP : Nat := 904
+def SAVRA : Nat := 912
+
 /-- The mask `-swap` into `t0`. -/
 def mask : List Instr := [.li .t0 0, .sub .t0 .t0 .t2]
 
-/-- The start of an iteration of the ladder, for the bit `t = t1 - 1`: `k_t`
+/-- The start of an iteration of the ladder, for the bit `t = s1 - 1`: `k_t`
 from `BITS`, `swap ^= k_t`, the swaps by the mask `-swap`, and `swap = k_t`. -/
 def stepHead : List Instr :=
-  [.addi .t1 .t1 (-1), .add .a1 .a3 .t1, .load .b .a1 .a1 BITS, .logic .xor .t2 .t2 .a1] ++ mask ++
-    cswap X2 X3 ++ cswap Z2 Z3 ++ [.addi .t2 .a1 0]
+  [.addi .s1 .s1 (-1), .add .a1 .a3 .s1, .load .b .a1 .a1 BITS, .load .d .t2 .a3 SWAP,
+    .store .d .a1 .a3 SWAP, .logic .xor .t2 .t2 .a1] ++ mask ++ cswap X2 X3 ++ cswap Z2 Z3
 
 /-- One iteration of the ladder: `stepHead`, then the formulas of RFC 7748 §5
 in order. -/
 def step : Prog isa :=
   .seq (.block stepHead) <|
-  .seq (.block (add A X2 Z2)) <| .seq (mul AA A A) <| .seq (.block (sub B X2 Z2)) <|
-  .seq (mul BB B B) <| .seq (.block (sub E AA BB)) <| .seq (.block (add C X3 Z3)) <|
-  .seq (.block (sub D X3 Z3)) <| .seq (mul DA D A) <| .seq (mul CB C B) <|
-  .seq (.block (add X3 DA CB)) <| .seq (mul X3 X3 X3) <| .seq (.block (sub Z3 DA CB)) <|
-  .seq (mul Z3 Z3 Z3) <| .seq (mul Z3 X1 Z3) <| .seq (mul X2 AA BB) <| .seq (.block (mulSmall Z2 E 39081)) <|
-  .seq (.block (add Z2 AA Z2)) <| .seq (mul Z2 E Z2) (.block [])
+  .seq (.block (add A X2 Z2)) <| .seq (mulC AA A A) <| .seq (.block (sub B X2 Z2)) <|
+  .seq (mulC BB B B) <| .seq (.block (sub E AA BB)) <| .seq (.block (add C X3 Z3)) <|
+  .seq (.block (sub D X3 Z3)) <| .seq (mulC DA D A) <| .seq (mulC CB C B) <|
+  .seq (.block (add X3 DA CB)) <| .seq (mulC X3 X3 X3) <| .seq (.block (sub Z3 DA CB)) <|
+  .seq (mulC Z3 Z3 Z3) <| .seq (mulC Z3 X1 Z3) <| .seq (mulC X2 AA BB) <| .seq (.block (mulSmall Z2 E 39081)) <|
+  .seq (.block (add Z2 AA Z2)) <| .seq (mulC Z2 E Z2) (.block [])
 
-/-- The 448 iterations, for `t` from 447 down to 0, with `swap = 0`. -/
+/-- The 448 iterations, for `t` from 447 down to 0, with `swap = 0`, which
+ends in `t2`. The counter is in `s1`: a product writes every caller-saved
+register, and a counter read back from memory would not be public. -/
 def ladder : Prog isa :=
-  .seq (.block [.li .t1 448, .li .t2 0]) (.loop step (.nonzero .t1))
+  .seq (.block [.store .d .s1 .a3 SAVS1, .store .d .ra .a3 SAVRA, .li .s1 448, .li .a4 0, .store .d .a4 .a3 SWAP])
+    (.seq (.loop step (.nonzero .s1)) (.block [.load .d .ra .a3 SAVRA, .load .d .s1 .a3 SAVS1, .load .d .t2 .a3 SWAP]))
 
 /-- The swap after the loop. -/
 def lastSwap : List Instr := mask ++ cswap X2 X3 ++ cswap Z2 Z3
@@ -314,22 +366,6 @@ def T4 : Nat := 896
 def T5 : Nat := 280
 def T6 : Nat := 560
 
-/-- `R = R²` (`t1` counting down). -/
-def sqStep (o : Nat) : Prog isa := .seq (.block [.addi .t1 .t1 (-1)]) (mul o o o)
-
-/-- `[o] = [x]^(2^n)`, `1 ≤ n ≤ 2048`. In-place squarings share one
-loop body. Otherwise the first square copies into `o`, then the loop repeats it. -/
-def sqn (o x n : Nat) : Prog isa :=
-  if n = 1 then mul o x x
-  else if o = x ∧ n < 2048 then .seq (.block [.li .t1 (n : Int)]) (.loop (sqStep o) (.nonzero .t1))
-  else .seq (mul o x x) (.seq (.block [.li .t1 ((n - 1 : Nat) : Int)]) (.loop (sqStep o) (.nonzero .t1)))
-
-/-- Use the cursor in `t2` for operands and results, and `a3` for the product. -/
-def pointSquare : Instr → Instr
-  | .load width rd .a3 off => .load width rd (if off < 56 then .t2 else .a3) off
-  | .store width rs .a3 off => .store width rs (if off < 56 then .t2 else .a3) off
-  | instr => instr
-
 /-- In-place squarings at the cursor passed in `a4`, with a public count in `a5`. -/
 def sharedSquareRun : Prog isa :=
   .seq (.block [.addi .t2 .a4 0, .addi .t1 .a5 0]) (.loop
@@ -345,57 +381,22 @@ def squareLoopAt (sv o n : Nat) : Prog isa :=
 /-- Run the shared loop, saving the caller registers in the dead result slot. -/
 def squareLoop (o n : Nat) : Prog isa := squareLoopAt R o n
 
-/-- Use the cursor in `t2` for the first operand and the result (offsets
-below 56), `t1` for the second (offsets from 56 to 112), and `a3` for the
-product. -/
-def pointMul : Instr → Instr
-  | .load width rd .a3 off =>
-    if off < 56 then .load width rd .t2 off
-    else if off < 112 then .load width rd .t1 (off - 56) else .load width rd .a3 off
-  | .store width rs .a3 off =>
-    if off < 56 then .store width rs .t2 off
-    else if off < 112 then .store width rs .t1 (off - 56) else .store width rs .a3 off
-  | instr => instr
+/-- `[o] = [x]^(2^n)`, saving in the dead slot `sv`: the first square into a
+new slot by a call, the others by the shared loop. -/
+def squareRunAt (sv o x n : Nat) : Prog isa :=
+  if o = x then squareLoopAt sv o n
+  else if n = 1 then mulAt sv o x x
+  else .seq (mulAt sv o x x) (squareLoopAt sv o (n - 1))
 
-/-- `[a4] = [a4] · [a5]`, the operands at the cursors passed in `a4` and `a5`,
-moved to `t2` and `t1`. -/
-def sharedMulRun : Prog isa :=
-  .seq (.block [.addi .t2 .a4 0, .addi .t1 .a5 0]) (.block ((product 0 56 ++ reduce 0).map pointMul))
+/-- `squareRunAt`, saving in the dead result slot. -/
+def squareRun (o x n : Nat) : Prog isa := squareRunAt R o x n
 
-/-- `[a4] = [a5]²`, the cursors passed in `a4` and `a5`, moved to `t2` and `t1`. -/
-def sharedSqrRun : Prog isa :=
-  .seq (.block [.addi .t2 .a4 0, .addi .t1 .a5 0]) (.block ((square 56 ++ reduce 0).map pointMul))
-
-/-- The shared function `name` with the cursors at `o` (in `a4`) and `y` (in
-`a5`), saving the caller registers in the dead slot `sv`. -/
-def pairCallAt (sv : Nat) (name : String) (body : Prog isa) (o y : Nat) : Prog isa :=
-  .seq (.block [.store .d .t2 .a3 (sv + 8), .store .d .ra .a3 (sv + 16),
-    .addi .a4 .a3 o, .addi .a5 .a3 y])
-    (.seq (.call name body) (.block [.load .d .ra .a3 (sv + 16), .load .d .t2 .a3 (sv + 8)]))
-
-/-- `pairCallAt`, saving the caller registers in the dead result slot. -/
-def pairCall (name : String) (body : Prog isa) (o y : Nat) : Prog isa := pairCallAt R name body o y
-
-/-- `[o] = [o] · [y]` by the shared product, saving in the dead slot `sv`. -/
-def mulLoopAt (sv o y : Nat) : Prog isa := pairCallAt sv "vg_x448_mul_run" sharedMulRun o y
-
-/-- `[o] = [o] · [y]` by the shared product. -/
-def mulLoop (o y : Nat) : Prog isa := pairCall "vg_x448_mul_run" sharedMulRun o y
-
-/-- `[o] = [x]²` by the shared square. -/
-def sqrTo (o x : Nat) : Prog isa := pairCall "vg_x448_square_to" sharedSqrRun o x
-
-/-- `[o] = [x]^(2^n)`: into a new slot, the first square by the shared
-square; into the result slot `R`, which holds the shared functions' saved
-registers, written out. -/
-def squareRun (o x n : Nat) : Prog isa :=
-  if o = R then (if n = 1 then mul o x x else .seq (mul o x x) (squareLoop o (n - 1)))
-  else if o = x then squareLoop o n
-  else if n = 1 then sqrTo o x
-  else .seq (sqrTo o x) (squareLoop o (n - 1))
+/-- `[o] = [o] · [y]`, saving in the dead result slot. -/
+def mulLoop (o y : Nat) : Prog isa := mulAt R o o y
 
 /-- `[R] = [z]^(2²²³ - 1)` and `[T6] = [z]^(2²²² - 1)`, through `T0`–`T5`:
-what the inversion and Ed448's square root share. -/
+what the inversion and Ed448's square root share. The last two products save
+in `T0`, which is dead by then. -/
 def chain223 (z : Nat) : Prog isa :=
   .seq (squareRun T0 z 1) <| .seq (mulLoop T0 z) <|          -- z^(2^2 - 1)
   .seq (squareRun T1 T0 2) <| .seq (mulLoop T1 T0) <|        -- z^(2^4 - 1)
@@ -409,7 +410,7 @@ def chain223 (z : Nat) : Prog isa :=
   .seq (squareRun T6 T6 8) <| .seq (mulLoop T6 T2) <|        -- z^(2^216 - 1)
   .seq (squareRun T6 T6 4) <| .seq (mulLoop T6 T1) <|        -- z^(2^220 - 1)
   .seq (squareRun T6 T6 2) <| .seq (mulLoop T6 T0) <|        -- z^(2^222 - 1)
-  .seq (squareRun R T6 1) (mul R R z)                        -- z^(2^223 - 1)
+  .seq (squareRunAt T0 R T6 1) (mulAt T0 R R z)              -- z^(2^223 - 1)
 
 /-- Load the saved return address before the chain overwrites product scratch.
 The chain preserves `t2`. -/
@@ -426,14 +427,14 @@ def chain223Call : Prog isa :=
 product, the caller registers saved in `T0`, which the chain leaves dead. -/
 def invTail : Prog isa :=
   .seq (squareLoopAt T0 R 225) <| .seq (squareLoopAt T0 T6 2) <|
-    .seq (mulLoopAt T0 T6 Z2) (mulLoopAt T0 R T6)
+    .seq (mulAt T0 T6 T6 Z2) (mulAt T0 R R T6)
 
 /-- `[R] = [Z2]^(p-2)`. -/
 def invert : Prog isa := .seq chain223Call invTail
 
 /-- What follows the setup. -/
 def tail : Prog isa :=
-  .seq bits <| .seq ladder <| .seq (.block lastSwap) <| .seq invert <| .seq (mul X2 X2 R) (.block freeze)
+  .seq bits <| .seq ladder <| .seq (.block lastSwap) <| .seq invert <| .seq (mulAt T0 X2 X2 R) (.block freeze)
 
 /-- Both entry points call the same ladder and inversion. The last doubleword
 of the aligned 2048-byte working area holds the caller's return address;
