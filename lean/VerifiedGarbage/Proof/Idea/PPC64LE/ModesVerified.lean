@@ -148,66 +148,7 @@ theorem prepare_wp {s : State} {B : Addr} {rs : List Region} {k : Spec.Idea.Sche
   wp_nil ⟨⟨hk, hk.2.2 _ hm⟩, hB, fun _ _ => rfl, Frame.refl _ _, rfl, rfl⟩
 
 /-- The kept registers are none the core writes. -/
-theorem kept_apart : ∀ r ∈ kept, r ∉ [Reg.r0, .r4, .r6, .r7, .r8, .r9, .r10, .r11, .r12] := by decide
-
-/-- The block code never writes the link register. -/
-theorem cryptBody_lrSafe : lrSafe cryptBody = true := by lit_decide
-
-/-- The block code, from any state. -/
-theorem body_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedule}
-    (hB : s.gpr sb = B) (hS : ScrIn s B core.total) (hR : Ready s B ws k) :
-    WP isa cryptBody s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
-      Ready s' B ws k ∧ Frame [coreRegion core B] s.mem s'.mem ∧
-      (∀ j < core.G, Spec.Aes.bytesAt s'.mem (blkAddr core B j) (4 * core.bw) =
-        Spec.Idea.cipher k (Spec.Aes.bytesAt s.mem (blkAddr core B j) (4 * core.bw))) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr := by
-  have hfit : B.toNat + 8 * 8 ≤ 2 ^ 64 := hS.fit
-  have hW : (⟨B, 8 * 8⟩ : Region) ∈ s.wr := hS.wr
-  obtain ⟨⟨hk, hin, hd⟩, hkB⟩ := hR
-  unfold cryptBody
-  simp only [core]
-  -- The mask.
-  refine WP.seq (WP.mono (WP.keep [.r0] (Q := fun t => t.gpr .r0 = 65535 ∧ t.mem = s.mem)
-    (by unfold setMask; irun; rfl) (by decide) rfl) fun s₁ ⟨⟨h0₁, m₁⟩, k₁⟩ => ?_)
-  -- The buffer's address.
-  refine WP.seq (wp_addi (n := sb) (by decide) (by decide) fun s₂ u₂ => wp_nil ?_)
-  have a₂ : s₂.gpr .r4 = B := by
-    refine u₂.gpr.trans ?_
-    show s₁.gpr .r5 + _ = B
-    rw [k₁.gpr (show Reg.r5 ∉ [Reg.r0] by decide), show s.gpr .r5 = B from hB]
-    simp [bufSlot]
-  have K₂ : Keep [.r0, .r4] s s₂ := ⟨fun r hr => by
-      rw [u₂.other r fun e => hr (by rw [e]; decide), k₁.gpr fun h => hr (by
-        simp only [List.mem_singleton] at h; rw [h]; decide)],
-    by rw [u₂.rd, k₁.2.1], by rw [u₂.wr, k₁.2.2]⟩
-  have m₂ : s₂.mem = s.mem := by rw [u₂.mem, m₁]
-  have r3₂ : s₂.gpr .r3 = s.gpr .r3 := K₂.gpr (by decide)
-  have hk₂ : KeyOk k s₂ := by
-    have h := keyOk_of s₂ (by rw [r3₂, K₂.2.1, K₂.2.2]; exact hin)
-      (by rw [u₂.other _ (by decide)]; exact h0₁)
-    rwa [m₂, r3₂, hk] at h
-  have hread : BlockRead s₂ B := fun i hi => by
-    rw [K₂.2.1, K₂.2.2]
-    exact ⟨_, List.mem_append_right _ hW, Offset.contains_base _ (show i + 1 ≤ 8 * 8 by omega_using [hi]) (by omega_using [hi])⟩
-  have hwrite : BlockWrite s₂ B := fun i hi => by
-    rw [K₂.2.2]
-    exact ⟨_, hW, Offset.contains_base _ (show i + 1 ≤ 8 * 8 by omega_using [hi]) (by omega_using [hi])⟩
-  -- The block.
-  refine WP.mono (cryptBlock_ok k s₂ a₂ hread hwrite hk₂) fun t ⟨b, f, e⟩ => ?_
-  have Kt : Keep ([.r0, .r4] ++ roundWrites) s t := K₂.trans e
-  have r3t : t.gpr .r3 = s.gpr .r3 := Kt.gpr (by decide)
-  have ft : Frame [⟨B, 8⟩] s.mem t.mem := by rw [← m₂]; exact f
-  have hB0 : blkAddr core B 0 = B := by simp [blkAddr, slotA, core, bufSlot]
-  refine ⟨Kt.gpr (by decide) |>.trans hB, fun r hr => Kt.gpr (by
-      have := kept_apart r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at this ⊢; simp only [List.cons_append,
-        List.nil_append, List.mem_cons, List.not_mem_nil, or_false]; omega),
-    ⟨⟨?_, by rw [Kt.2.1, Kt.2.2, keyR, r3t]; exact hin, by rw [keyR, r3t]; exact hd⟩, by rw [keyR, r3t]; exact hkB⟩,
-    by simp only [coreRegion, bufSlot]; exact ft, fun j hj => ?_, Kt.2.1, Kt.2.2⟩
-  · rw [r3t, Proof.Idea.scheduleAt_frame ft fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact hkB.sub_right (Region.sub_prefix (by decide)), hk]
-  · obtain rfl : j = 0 := by simpa [core] using hj
-    simp only [core] at hB0
-    rw [show 4 * 2 = 8 from rfl, hB0, Proof.Idea.bytesAt_eq, b, ← m₂, Proof.Idea.cipher_bytes]
+theorem kept_apart : ∀ r ∈ kept, r ∉ (.r4 :: cryptWrites) := by decide
 
 theorem crypt_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedule}
     (hB : s.gpr sb = B) (hS : ScrIn s B core.total) (hR : Ready s B ws k) :
@@ -216,12 +157,39 @@ theorem crypt_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedu
       (∀ j < core.G, Spec.Aes.bytesAt s'.mem (blkAddr core B j) (4 * core.bw) =
         Spec.Idea.cipher k (Spec.Aes.bytesAt s.mem (blkAddr core B j) (4 * core.bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain g : ∀ r, r ∉ linkRegs → s.callEntry.gpr r = s.gpr r := fun r h => State.callEntry_gpr s h
-  refine WP.callSafe cryptBody_lrSafe (WP.mono (body_wp (s := s.callEntry)
-    (by rw [g _ (by decide)]; exact hB) ⟨hS.wr, hS.fit⟩
-    (ready_frame hR (g _ (by decide)) rfl rfl (Frame.refl _ _) fun r hr => ⟨r, hr, fun _ h => h⟩))
-    fun t ⟨tb, tk, tr, tf, to, trd, twr⟩ =>
-      ⟨tb, fun r hr => (tk r hr).trans (g r (by revert hr; decide +revert)), tr, tf, to, trd, twr⟩)
+  have hfit : B.toNat + 8 * 8 ≤ 2 ^ 64 := hS.fit
+  have hW : (⟨B, 8 * 8⟩ : Region) ∈ s.wr := hS.wr
+  obtain ⟨⟨hk, hin, hd⟩, hkB⟩ := hR
+  simp only [core]
+  -- The buffer's address.
+  refine WP.seq (WP.mono (WP.keep [.r4] (Q := fun t => t.gpr .r4 = s.gpr sb ∧ t.mem = s.mem)
+    (by unfold mov; irun [BitVec.or_self]) (by decide) rfl) fun s₂ ⟨⟨a₂, m₂⟩, K₂⟩ => ?_)
+  have r3₂ : s₂.gpr .r3 = s.gpr .r3 := K₂.gpr (by decide)
+  have hread : BlockRead s₂ B := fun i hi => by
+    rw [K₂.2.1, K₂.2.2]
+    exact ⟨_, List.mem_append_right _ hW, Offset.contains_base _ (show i + 1 ≤ 8 * 8 by omega_using [hi]) (by omega_using [hi])⟩
+  have hwrite : BlockWrite s₂ B := fun i hi => by
+    rw [K₂.2.2]
+    exact ⟨_, hW, Offset.contains_base _ (show i + 1 ≤ 8 * 8 by omega_using [hi]) (by omega_using [hi])⟩
+  -- The block.
+  refine WP.seq (WP.mono (cryptCall_ok s₂ (a₂.trans hB) hread hwrite (by rw [r3₂, K₂.2.1, K₂.2.2]; exact hin))
+    fun t ⟨b, f, e⟩ => ?_)
+  rw [m₂, r3₂, hk] at b
+  -- `sb` again.
+  refine WP.mono (WP.keep [sb] (Q := fun u => u.gpr sb = t.gpr .r4 ∧ u.mem = t.mem)
+    (by unfold mov sb; irun [BitVec.or_self]) (by decide) rfl) fun u ⟨⟨a₃, m₃⟩, K₃⟩ => ?_
+  have Kt : Keep (.r4 :: cryptWrites) s u := ((K₂.trans e).trans K₃).mono (by decide)
+  have r3t : u.gpr .r3 = s.gpr .r3 := Kt.gpr (by decide)
+  have ft : Frame [⟨B, 8⟩] s.mem u.mem := by rw [m₃, ← m₂]; exact f
+  have hB0 : blkAddr core B 0 = B := by simp [blkAddr, slotA, core, bufSlot]
+  refine ⟨a₃.trans ((e.gpr (by decide)).trans (a₂.trans hB)), fun r hr => Kt.gpr (kept_apart r hr),
+    ⟨⟨?_, by rw [Kt.2.1, Kt.2.2, keyR, r3t]; exact hin, by rw [keyR, r3t]; exact hd⟩, by rw [keyR, r3t]; exact hkB⟩,
+    by simp only [coreRegion, bufSlot]; exact ft, fun j hj => ?_, Kt.2.1, Kt.2.2⟩
+  · rw [r3t, Proof.Idea.scheduleAt_frame ft fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact hkB.sub_right (Region.sub_prefix (by decide)), hk]
+  · obtain rfl : j = 0 := by simpa [core] using hj
+    simp only [core] at hB0
+    rw [show 4 * 2 = 8 from rfl, hB0, Proof.Idea.bytesAt_eq, m₃, b, Proof.Idea.cipher_bytes]
 
 /-- IDEA's core meets what the modes need. -/
 def coreSpec : CoreSpec core where

@@ -32,7 +32,9 @@ vg_idea_ofb:
 	stw %r8, 0(%r5)
 	lwz %r8, 44(%r5)
 	stw %r8, 4(%r5)
-	bl {vg_idea_modes_crypt}
+	or %r4, %r5, %r5
+	bl {vg_idea_crypt_block}
+	or %r5, %r4, %r4
 	lwz %r8, 0(%r5)
 	stw %r8, 40(%r5)
 	lwz %r8, 4(%r5)
@@ -72,6 +74,7 @@ vg_idea_ofb:
 	std %r0, 56(%r12)
 	addi %r1, %r1, 96
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -112,7 +115,9 @@ vg_idea_ofb_final:
 	stw %r8, 0(%r5)
 	lwz %r8, 44(%r5)
 	stw %r8, 4(%r5)
-	bl {vg_idea_modes_crypt}
+	or %r4, %r5, %r5
+	bl {vg_idea_crypt_block}
+	or %r5, %r4, %r4
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f
@@ -173,6 +178,7 @@ vg_idea_ofb_final:
 	std %r0, 56(%r12)
 	addi %r1, %r1, 96
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0

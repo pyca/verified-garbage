@@ -22,30 +22,44 @@ no division.
 
 ## `vg_idea_expand_key` (`key = r3`, `schedule = r4`)
 
-Every subkey is a 16-bit window of the key rotated left by a multiple of 25
-bits, so each doubleword of the schedule (four subkeys) is a fixed bit
-permutation of the key's two doublewords: `expandWord q` assembles
-doubleword `q` in `r10` from the key in memory, a group of bits with the
-same rotation at a time (`ld`, `rotrdi`, `and` with a mask built in `r11`,
-`xor`), and it is stored.
+The key, as a 128-bit big-endian number (`Spec.Idea.keyValue`), is loaded
+into `r5` (its high half) and `r6`: `swapBytes` and `swapHalves` reverse the
+bytes of a doubleword. The next eight subkeys are the number's eight 16-bit
+windows, from the highest: each half has the four of a doubleword of the
+schedule, in the reverse order, which `swapHalves` turns round (into `r10`).
+Between groups of eight the number is rotated left by 25 bits (`rotate`).
+All of this is rotations and selections between two registers with a mask
+(`select`; the masks are in `r7`–`r9`), through `r11` and `r12`.
 
 ## `vg_idea_invert_key` (`schedule = r3`, `inverse = r4`)
 
 Each decryption subkey is a copy, the negation or the ⊙-inverse of an
-encryption subkey (`invOp`). The inverse of `a` (`r6`) is `a ^ (2¹⁶ - 1)`:
-fifteen iterations of `t := (t ⊙ t) ⊙ a` from `t = a` (`r7`), a loop with a
-public count (`r5`). Four subkeys are assembled in `r8` and stored.
+encryption subkey (`invOp`), computed in `r12`. The inverse of `a` (`r6`) is
+`a ^ (2¹⁶ - 1)`: fifteen iterations of `t := (t ⊙ t) ⊙ a` from `t = a`
+(`r7`), a loop with a public count (`r5`). It is an internal function
+(`inverseFn`), called for each of the eighteen inverses, and the return
+address of `vg_idea_invert_key` waits in `r10` meanwhile. Four subkeys are
+assembled in `r8` and stored.
+
+## A block (`schedule = r3`, `block = r4`)
+
+`cryptFn`, the internal function `vg_idea_crypt_block` that ECB and the modes
+(`Impl/Idea/PPC64LE/Modes.lean`) call, replaces the block with its
+encryption. The block is loaded into `r6`–`r9` (one 16-bit word each, a byte
+at a time), run through the eight rounds and the output transformation, and
+stored; `r10` holds a round's `t₀`. Subkeys are read with 32-bit loads at
+their own offsets, of which the code uses the low 16 bits (the last, with a
+load two bytes before it, shifted). The rounds are a loop, counted by `r5`,
+which moves `r3` on by a round's six subkeys; the output transformation then
+finds its four at `r3`, which is moved back at the end.
 
 ## `vg_idea_ecb` (`schedule = r3`, `data = r4`, `n = r5`)
 
-Each block is loaded into `r6`–`r9` (one 16-bit word each, a byte at a
-time), run through the eight rounds (unrolled) and the output
-transformation, and stored; `r10` holds a round's `t₀`, and `r5` counts the
-blocks left. Subkeys are read with 32-bit loads at their own offsets, of
-which the code uses the low 16 bits (the last, with a load at 100, shifted).
+A call for each block. The return address waits in `r30` and the count of
+blocks left is in `r31`, each saved in a frame, since the block's code writes
+every volatile register but its arguments.
 
-Only volatile registers are used, and no stack. The only branches are on
-`n` and the loop counts.
+The only branches are on `n` and the loop counts.
 -/
 
 @[expose] public section
@@ -79,21 +93,40 @@ def movImm64 (d : Reg) (v : BitVec 64) : List Instr :=
   [.lis d (v.extractLsb' 48 16), .ori d d (v.extractLsb' 32 16), .lsl d d 32,
    .oris d d (v.extractLsb' 16 16), .ori d d (v.extractLsb' 0 16)]
 
-/-- One group into `r12`, masked (by `r11`) into `r10` (the first) or into
-`r12` and then XORed into `r10`. -/
-def groupCode (first : Bool) (g : Nat × Nat × Nat) : List Instr :=
-  ([.load .d .r12 .r3 (8 * g.1)] : List Instr) ++
-  (if g.2.1 = 0 then [] else [.rotr .d .r12 .r12 g.2.1]) ++
-  movImm64 .r11 (BitVec.ofNat 64 g.2.2) ++
-  (if first then [.logic .and .r10 .r12 .r11]
-   else [.logic .and .r12 .r12 .r11, .logic .xor .r10 .r10 .r12])
+/-- `d := (r11 & m) | (r12 & ~m)`, clobbering `r11`. -/
+def select (d m : Reg) : List Instr :=
+  [.logic .xor .r11 .r11 .r12, .logic .and .r11 .r11 m, .logic .xor d .r12 .r11]
 
-/-- Schedule doubleword `q` into `r10`. -/
-def expandWord (q : Nat) : List Instr :=
-  (expandGroups q).zipIdx.flatMap fun (g, k) => groupCode (k = 0) g
+/-- `d := n` with the bytes of each halfword exchanged (the mask in `r7`). -/
+def swapBytes (d n : Reg) : List Instr :=
+  ([.rotr .d .r11 n 8, .rotr .d .r12 n 56] : List Instr) ++ select d .r7
 
-def expandKey : Prog isa :=
-  .block ((List.range 13).flatMap fun q => expandWord q ++ ([.store .d .r10 .r4 (8 * q)] : List Instr))
+/-- `d := n` with its four halfwords in the reverse order (the mask in `r8`). -/
+def swapHalves (d n : Reg) : List Instr :=
+  ([.rotr .d .r11 n 48, .rotr .d .r12 n 16] : List Instr) ++ select d .r8
+
+/-- The masks, and the key's halves into `r5` and `r6`. -/
+def loadHalves : List Instr :=
+  movImm64 .r7 0x00ff00ff00ff00ff ++ movImm64 .r8 0x0000ffff0000ffff ++
+  ([.lis .r9 0x1ff, .ori .r9 .r9 0xffff, .load .d .r5 .r3 0, .load .d .r6 .r3 8] : List Instr) ++
+  swapBytes .r5 .r5 ++ swapHalves .r5 .r5 ++ swapBytes .r6 .r6 ++ swapHalves .r6 .r6
+
+/-- `r5 r6 := (r5 r6) rotated left by 25 bits`: each half rotated, and their
+low 25 bits exchanged (the mask in `r9`). -/
+def rotate : List Instr :=
+  [.rotr .d .r5 .r5 39, .rotr .d .r6 .r6 39, .logic .xor .r11 .r5 .r6, .logic .and .r11 .r11 .r9,
+   .logic .xor .r5 .r5 .r11, .logic .xor .r6 .r6 .r11]
+
+/-- Schedule doubleword `q`, from the half `r`, stored. -/
+def expandWord (r : Reg) (q : Nat) : List Instr :=
+  swapHalves .r10 r ++ ([.store .d .r10 .r4 (8 * q)] : List Instr)
+
+/-- The code of `vg_idea_expand_key`. -/
+def expandCode : List Instr :=
+  loadHalves ++ (List.range 6).flatMap (fun j =>
+    expandWord .r5 (2 * j) ++ expandWord .r6 (2 * j + 1) ++ rotate) ++ expandWord .r5 12
+
+def expandKey : Prog isa := .block expandCode
 
 /-! ## Inversion -/
 
@@ -111,14 +144,22 @@ def invStep : List Instr :=
   ([mov .r11 .r12, mov .r12 .r6] : List Instr) ++ mulCode ++
   ([mov .r7 .r12, .subi .r5 .r5 1] : List Instr)
 
+/-- The code of `vg_idea_inverse`: the ⊙-inverse of `r6` into `r12`,
+zero-extended, and the mask into `r0`. -/
+def inverseFn : Prog isa :=
+  .seq (.block (setMask ++ ([mov .r7 .r6, .li .r5 15] : List Instr)))
+    (.seq (.loop (.block invStep) (.nonzero .d .r5)) (.block [mov .r12 .r7]))
+
+/-- The internal function's name. -/
+def inverseName : String := "vg_idea_inverse"
+
 /-- Decryption subkey `n` into `r12`, zero-extended. -/
 def invWord (n : Nat) : Prog isa :=
   match invOp n with
   | (.copy, k) => .block (loadKey .r12 k ++ ([.logic .and .r12 .r12 .r0] : List Instr))
   | (.neg, k) => .block (loadKey .r9 k ++
       ([.li .r12 0, .sub .r12 .r12 .r9, .logic .and .r12 .r12 .r0] : List Instr))
-  | (.inv, k) => .seq (.block (loadKey .r6 k ++ ([mov .r7 .r6, .li .r5 15] : List Instr)))
-      (.seq (.loop (.block invStep) (.nonzero .d .r5)) (.block [mov .r12 .r7]))
+  | (.inv, k) => .seq (.block (loadKey .r6 k)) (.call inverseName inverseFn)
 
 /-- Decryption subkey `n` into its place in `r8`. -/
 def invPlace (n : Nat) : List Instr :=
@@ -131,9 +172,10 @@ def invQuad (q : Nat) : Prog isa :=
     (.block [.store .d .r8 .r4 (8 * q)])
 
 def invertKey : Prog isa :=
-  .seq (.block setMask) ((List.range 13).foldr (fun q rest => .seq (invQuad q) rest) (.block []))
+  .seq (.block (.mflr .r10 :: setMask))
+    (.seq ((List.range 13).foldr (fun q rest => .seq (invQuad q) rest) (.block [])) (.block [.mtlr .r10]))
 
-/-! ## ECB -/
+/-! ## A block -/
 
 /-- `r := r ⊙ subkey` (the 32-bit word at offset `d` from `r3`). -/
 def mulKey (r : Reg) (d : Nat) : List Instr :=
@@ -143,14 +185,13 @@ def mulKey (r : Reg) (d : Nat) : List Instr :=
 def addKey (r : Reg) (d : Nat) : List Instr :=
   [.load .w .r12 .r3 d, .add r r .r12, .logic .and r r .r0]
 
-/-- Round `j` (0–7), its subkeys at `r3 + 12 j`, on `r6`–`r9`. -/
-def round (j : Nat) : List Instr :=
-  let o := 12 * j
-  mulKey .r6 o ++ mulKey .r9 (o + 6) ++ addKey .r7 (o + 2) ++ addKey .r8 (o + 4) ++
-  ([.logic .xor .r11 .r6 .r8, .load .w .r12 .r3 (o + 8)] : List Instr) ++
+/-- A round, with the six subkeys at `r3`, on `r6`–`r9`. -/
+def round : List Instr :=
+  mulKey .r6 0 ++ mulKey .r9 6 ++ addKey .r7 2 ++ addKey .r8 4 ++
+  ([.logic .xor .r11 .r6 .r8, .load .w .r12 .r3 8] : List Instr) ++
   mulCode ++
   ([mov .r10 .r12, .logic .xor .r11 .r7 .r9, .add .r11 .r11 .r10,
-   .load .w .r12 .r3 (o + 10)] : List Instr) ++
+   .load .w .r12 .r3 10] : List Instr) ++
   mulCode ++
   ([.add .r10 .r10 .r12, .logic .and .r10 .r10 .r0,
    .logic .xor .r6 .r6 .r12, .logic .xor .r8 .r8 .r12,
@@ -165,12 +206,12 @@ def loadWord (r : Reg) (k : Nat) : List Instr :=
 def load : List Instr :=
   loadWord .r6 0 ++ loadWord .r7 1 ++ loadWord .r8 2 ++ loadWord .r9 3
 
-/-- The output transformation (subkeys 48–51), with the middle words
+/-- The output transformation (the four subkeys at `r3`), with the middle words
 exchanged back: `r8` gets `X₃ ⊞ Z₄₉`, `r7` `X₂ ⊞ Z₅₀`. -/
 def output : List Instr :=
-  mulKey .r6 96 ++
-  ([mov .r11 .r9, .load .w .r12 .r3 100, .lsr .d .r12 .r12 16] : List Instr) ++ mulCode ++
-  ([mov .r9 .r12] : List Instr) ++ addKey .r8 98 ++ addKey .r7 100
+  mulKey .r6 0 ++
+  ([mov .r11 .r9, .load .w .r12 .r3 4, .lsr .d .r12 .r12 16] : List Instr) ++ mulCode ++
+  ([mov .r9 .r12] : List Instr) ++ addKey .r8 2 ++ addKey .r7 4
 
 /-- The word in `r` to word `k` of the block at `r4`, big-endian (through `r11`). -/
 def storeWord (r : Reg) (k : Nat) : List Instr :=
@@ -180,13 +221,31 @@ def storeWord (r : Reg) (k : Nat) : List Instr :=
 def store : List Instr :=
   storeWord .r6 0 ++ storeWord .r8 1 ++ storeWord .r7 2 ++ storeWord .r9 3
 
-def cryptBlock : List Instr :=
-  load ++ (List.range 8).flatMap round ++ output ++ store
+/-- The eight rounds, counted by `r5`, each moving `r3` on to the next one's
+subkeys. -/
+def rounds : Prog isa :=
+  .loop (.block (round ++ ([.addi .r3 .r3 12, .subi .r5 .r5 1] : List Instr))) (.nonzero .d .r5)
+
+/-- The block at `r4` encrypted in place, with the mask in `r0`. -/
+def cryptBlock : Prog isa :=
+  .seq (.block (load ++ ([.li .r5 8] : List Instr)))
+    (.seq rounds (.block (output ++ store ++ ([.subi .r3 .r3 96] : List Instr))))
+
+/-- The code of `vg_idea_crypt_block`. -/
+def cryptFn : Prog isa := .seq (.block setMask) cryptBlock
+
+/-- The internal function's name. -/
+def cryptName : String := "vg_idea_crypt_block"
+
+/-! ## ECB -/
+
+/-- The blocks, one at least, counted by `r31`, with the return address in `r30`. -/
+def ecbBlocks : Prog isa :=
+  .seq (.block [.mflr .r30, mov .r31 .r5])
+    (.seq (.loop (.seq (.call cryptName cryptFn) (.block [.addi .r4 .r4 8, .subi .r31 .r31 1])) (.nonzero .d .r31))
+      (.block [.mtlr .r30]))
 
 def ecb : Prog isa :=
-  .seq (.block setMask)
-    (.ite (.zero .d .r5) (.block [])
-      (.loop (.block (cryptBlock ++ ([.addi .r4 .r4 8, .subi .r5 .r5 1] : List Instr)))
-        (.nonzero .d .r5)))
+  .ite (.zero .d .r5) (.block []) (.frame (.push .r30) (.frame (.push .r31) ecbBlocks (.pop .r31)) (.pop .r30))
 
 end VG.Impl.Idea.PPC64LE

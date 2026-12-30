@@ -22,13 +22,13 @@ pub(crate) unsafe extern "C" fn vg_idea_cbc_encrypt_chained(schedule: *const [u8
         r#".base64 "pgIIfBAAAfjh/yH4of8h+CAA4TimAgh8IAAH+AgAp/sQAMf7GADn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSgABZEEAB+BLAAFkXgz33wAAD4o"
 beq %cr0, 20f
 21:
-.base64 "AAAfgSgAJYF4Sgh9AAAFkQQAH4EsACWBeEoIfQQABZE="
-bl {vg_idea_modes_crypt}
-.base64 "AAAFgSgABZEEAAWBLAAFkQAABYEAAB+RBAAFgQQAH5EIAP87///eOwAAPig="
+.base64 "AAAfgSgAJYF4Sgh9AAAFkQQAH4EsACWBeEoIfQQABZF4K6R8"
+bl {vg_idea_crypt_block}
+.base64 "eCOFfAAABYEoAAWRBAAFgSwABZEAAAWBAAAfkQQABYEEAB+RCAD/O///3jsAAD4o"
 bne %cr0, 21b
 20:
-.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAITggAIBO""#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+        vg_idea_crypt_block = sym super::idea::vg_idea_crypt_block::vg_idea_crypt_block,
     )
 }
 
@@ -51,12 +51,12 @@ pub(crate) unsafe extern "C" fn vg_idea_cbc_decrypt_chained(schedule: *const [u8
         r#".base64 "pgIIfBAAAfjh/yH4of8h+CAA4TimAgh8IAAH+AgAp/sQAMf7GADn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSgABZEEAB+BLAAFkXgz33wAAD4o"
 beq %cr0, 20f
 21:
-.base64 "AAAfgQAABZEEAB+BBAAFkQ=="
-bl {vg_idea_modes_crypt}
-.base64 "AAAFgSgAJYF4Sgh9AAAFkQQABYEsACWBeEoIfQQABZEAAB+BKAAFkQQAH4EsAAWRAAAFgQAAH5EEAAWBBAAfkQgA/zv//947AAA+KA=="
+.base64 "AAAfgQAABZEEAB+BBAAFkXgrpHw="
+bl {vg_idea_crypt_block}
+.base64 "eCOFfAAABYEoACWBeEoIfQAABZEEAAWBLAAlgXhKCH0EAAWRAAAfgSgABZEEAB+BLAAFkQAABYEAAB+RBAAFgQQAH5EIAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAITggAIBO""#,
-        vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
+.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+        vg_idea_crypt_block = sym super::idea::vg_idea_crypt_block::vg_idea_crypt_block,
     )
 }
