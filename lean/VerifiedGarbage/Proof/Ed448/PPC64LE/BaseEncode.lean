@@ -109,20 +109,9 @@ theorem baseEncode_ok {s : State} (hc : Ctx b s) {o : Addr} (h3 : s.gpr .r3 = o)
     all_goals decide)
   unfold baseEncode
   refine WP.seq (WP.mono (invertQCall_ok (qs := EQ) (by decide) (by decide) (by decide) (by decide) hc hv)
-    fun s0 ⟨hst0, hc0, hS0⟩ => ?_)
-  -- The return address back.
-  obtain hlrs : s0.mem.readW (b + BitVec.ofNat 64 LRS) 64 = s.mem.readW (b + BitVec.ofNat 64 LRS) 64 :=
-    HiKept.of_fa hst0.frame _ (by decide) (by decide)
-  refine WP.seq (wp_lrReload (by rw [hc0.r6]; exact hc0.inR (by decide)) fun s1 r1 m1 l1 => ?_)
-  rw [hc0.r6, hlrs] at l1
-  obtain hc1 : Ctx b s1 := hc0.of_rest r1 (by decide)
-  have hS1 := hS0
-  rw [← m1] at hS1
-  obtain hst1 : Stp b s s1 := hst0.trans ⟨r1.mono (by decide), by rw [m1]; exact Frame.refl _ _⟩
-  refine WP.mono (WP.keepLr (Q := fun t => Spec.Ed448.bytesAt t.mem o 57 = Spec.Ed448.encodePoint p ∧
-      HiKept b s.mem t.mem ∧ Ctx b t) (by decide +kernel) ?_) fun t ⟨lt, h1, h2, h3⟩ => ⟨h1, h2, h3, lt.trans l1⟩
-  refine WP.seq (WP.mono (mulS (o := X2) (x := RX) (y := R) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) hc1 hS1) fun s2 ⟨hr2, hf2, hS2⟩ => ?_)
+    fun s1 ⟨hst1, hc1, hS1⟩ => ?_)
+  refine WP.seq (WP.mono (mulCS (o := X2) (x := RX) (y := R) (by decide) (by decide) (by decide)
+    (by decide) (by decide) hc1 hS1) fun s2 ⟨hr2, hf2, hS2⟩ => ?_)
   obtain hr2' : Rest work s s2 := hst1.rest.trans (hr2.mono (by decide))
   obtain hc2 : Ctx b s2 := hc1.of_rest hr2 (by decide)
   obtain h32 : s2.gpr .r3 = o := by rw [hr2'.gpr _ (by decide), h3]
@@ -152,8 +141,8 @@ theorem baseEncode_ok {s : State} (hc : Ctx b s) {o : Addr} (h3 : s.gpr .r3 = o)
   have hS7 := hS3
   rw [← hm7] at hS7
   -- `y`.
-  refine WP.seq (WP.mono (mulS (o := X2) (x := RY) (y := R) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) hc7 hS7) fun s8 ⟨hr8, hf8, hS8⟩ => ?_)
+  refine WP.seq (WP.mono (mulCS (o := X2) (x := RY) (y := R) (by decide) (by decide) (by decide)
+    (by decide) (by decide) hc7 hS7) fun s8 ⟨hr8, hf8, hS8⟩ => ?_)
   obtain hc8 : Ctx b s8 := hc7.of_rest hr8 (by decide)
   obtain h38 : s8.gpr .r3 = o := by rw [hr8.gpr _ (by decide), hr7.gpr _ (by decide), h33]
   obtain hw8 : s8.wr = s.wr := by rw [hr8.wr, hr7.wr, hw3]
@@ -162,7 +151,9 @@ theorem baseEncode_ok {s : State} (hc : Ctx b s) {o : Addr} (h3 : s.gpr .r3 = o)
     fun s9 ⟨hb9, hr9, hf9, _⟩ => ?_
   refine wp_stb (a := o + BitVec.ofNat 64 56) (by decide) (by decide)
     (by rw [hr9.gpr _ (by decide), h38])
-    (by rw [hr9.wr, hw8]; exact in_base hout (by decide) (by decide)) fun s10 u10 => WP.block_nil ?_
+    (by rw [hr9.wr, hw8]; exact in_base hout (by decide) (by decide)) fun s10 u10 => ?_
+  obtain hc10 : Ctx b s10 := (hc8.of_rest hr9 (by decide)).of_rest (u10.rest []) (by decide)
+  refine wp_lrReload (by rw [hc10.r6]; exact hc10.inR (by decide)) fun s11 r11 m11 l11 => ?_
   obtain ey : FS s8.mem b X2 = p.Y * VG.Proof.X448.pw p.Z (P - 2) := by
     rw [hS8 X2 (by decide)]
     simp only [upd, ptV, RX, RY, RZ, X2, Z2, R, Nat.reduceEqDiff, ↓reduceIte]
@@ -185,7 +176,9 @@ theorem baseEncode_ok {s : State} (hc : Ctx b s) {o : Addr} (h3 : s.gpr .r3 = o)
       (HiKept.of_fa hf8).trans <| (hfr hf9).trans <|
       HiKept.of_frame f10 fun r hr => by
         rw [List.mem_singleton.mp hr]; exact hdo.sub_right (Offset.sub_base _ (by decide))
-  refine ⟨?_, hi, (hc8.of_rest hr9 (by decide)).of_rest (u10.rest []) (by decide)⟩
+  refine ⟨?_, by rw [m11]; exact hi, hc10.of_rest r11 (by decide), by
+    rw [l11, hc10.r6]; exact hi _ (by decide) (by decide)⟩
+  rw [m11]
   obtain e12' : s9.gpr .r12 = s7.gpr .r12 := by rw [hr9.gpr _ (by decide), hr8.gpr _ (by decide)]
   -- The bytes.
   obtain ⟨X, Y', Z⟩ := p

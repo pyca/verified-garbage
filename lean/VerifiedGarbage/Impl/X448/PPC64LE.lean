@@ -280,17 +280,22 @@ def mulX (o a b : Nat) : List Instr :=
 /-- `[o] = [a] · [b]` (`o` may be `a` or `b`): `mulX`, as a program. -/
 def mul (o a b : Nat) : Prog isa := .block (mulX o a b)
 
-/-- `mulX`'s product and reduction, in registers: `vg_x448_mul_core`'s code.
-A call changes `r0` and `r12`, which it does not write, so its caller passes
-them in `r5` and `r4` (which it writes only after), and it moves them back
-first. -/
-def mulCore : List Instr :=
-  [.addi .r12 .r4 0, .addi .r0 .r5 0, .li (pw 0) 0, .li (pw 1) 0] ++ (List.range 13).flatMap colR ++ reduceR
+/-- Each `(r, d)`'s register loaded from `d` past the pointer `n`. -/
+def ldsVia (n : Reg) (l : List (Reg × Nat)) : List Instr := l.map fun (r, d) => .load .d r n d
 
-/-- `mul`, with the product a call of `vg_x448_mul_core`: the operands' words
-loaded, `r12` and `r0` into `r4` and `r5` (`mr`), the call, and the result stored. -/
+/-- `vg_x448_mul_core`'s code: the operands' words loaded through `r4` and
+`r5`, then `mulX`'s product and reduction, in registers. A call changes `r0`
+and `r12`, which it does not write, so its caller passes them in `r8` and
+`r7` (which it writes only after), and it moves them back first. -/
+def mulCore : List Instr :=
+  [.addi .r12 .r7 0, .addi .r0 .r8 0] ++ ldsVia .r4 (slotsOf opA 7) ++ ldsVia .r5 (slotsOf opB 7) ++
+    [.li (pw 0) 0, .li (pw 1) 0] ++ (List.range 13).flatMap colR ++ reduceR
+
+/-- `mul`, with the product a call of `vg_x448_mul_core`: pointers to the
+operands in `r4` and `r5`, `r12` and `r0` into `r7` and `r8` (`mr`), the
+call, and the result stored. -/
 def mulC (o a b : Nat) : Prog isa :=
-  .seq (.block (ldsAt a (slotsOf opA 7) ++ ldsAt b (slotsOf opB 7) ++ [.addi .r4 .r12 0, .logic .or .r5 .r0 .r0]))
+  .seq (.block [.addi .r4 .r6 a, .addi .r5 .r6 b, .addi .r7 .r12 0, .logic .or .r8 .r0 .r0])
     (.seq (.call "vg_x448_mul_core" (.block mulCore)) (.block (stdsAt o (slotsOf pw 7))))
 
 /-- The nonvolatile registers `r15`–`r31`, which `mulX` uses. -/

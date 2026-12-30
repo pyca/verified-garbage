@@ -45,7 +45,7 @@ pointers can affect timing.
 namespace VG.Impl.Ed448.PPC64LE
 
 open VG.PPC64LE
-open VG.Impl.X448.PPC64LE (mul add sub cswap invertCall freeze bitsBody BITS R X2 Z2 slotsOf stdsAt ldsAt nvR)
+open VG.Impl.X448.PPC64LE (mul mulC add sub cswap invertCall freeze bitsBody BITS R X2 Z2 slotsOf stdsAt ldsAt nvR)
 
 /-! ## The slots -/
 
@@ -113,14 +113,14 @@ def SNV : Nat := 3856
 
 /-! ## The encoding -/
 
-/-- `1/Z` into `R` (a call of X448's inversion, after which the return
-address comes back from `LRS`); `x = X/Z` fully reduced into `out`, and its
-low bit as bit 7 of `r12`; `y = Y/Z` fully reduced into `out`, and the bit as
-the top bit of its 57th byte. -/
+/-- `1/Z` into `R` (X448's inversion); `x = X/Z` fully reduced into `out`,
+and its low bit as bit 7 of `r12`; `y = Y/Z` fully reduced into `out`, and
+the bit as the top bit of its 57th byte. The products are calls, after which
+the return address comes back from `LRS`. -/
 def baseEncode : Prog isa :=
-  .seq invertCall <| .seq (.block [.load .d .r7 .r6 LRS, .mtlr .r7]) <| .seq (mul X2 RX R) <|
+  .seq invertCall <| .seq (mulC X2 RX R) <|
   .seq (.block (freeze ++ [.lbz .r12 .r3 0, .li .r9 1, .logic .and .r12 .r12 .r9, .lsl .r12 .r12 7])) <|
-  .seq (mul X2 RY R) (.block (freeze ++ [.stb .r12 .r3 56]))
+  .seq (mulC X2 RY R) (.block (freeze ++ [.stb .r12 .r3 56, .load .d .r7 .r6 LRS, .mtlr .r7]))
 
 /-! ## The four-column comb
 

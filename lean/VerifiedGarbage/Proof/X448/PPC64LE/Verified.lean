@@ -426,7 +426,7 @@ theorem afterSetup_correct {s s1 : State} {pb : List Byte}
     fun s4 ⟨hst4, hc4, hS4⟩ => ?_)
   refine WP.seq (WP.mono (invertCall_ok hc4 (hS4.mono (by decide))) fun s5 ⟨hst5, hc5, hS5⟩ => ?_)
   refine WP.seq (WP.mono (mulCS (o := X2) (x := X2) (y := R) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) hc5 hS5) fun s6 ⟨hr6, hf6, hS6⟩ => ?_)
+    (by decide) (by decide) hc5 hS5) fun s6 ⟨hr6, hf6, hS6⟩ => ?_)
   -- The registers and regions along the way.
   obtain hst6 : StpW work (s.gpr .r6) s2 s6 :=
     hst3.trans ((hst4.mono (by decide)).trans (hst5.trans ⟨hr6.mono (by decide), hf6⟩))
