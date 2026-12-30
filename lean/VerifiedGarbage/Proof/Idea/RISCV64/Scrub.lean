@@ -218,7 +218,7 @@ theorem inverseFn_ok (s : State) :
 theorem inverseCall_ok (s : State) :
     WP isa (.call inverseName inverseFn) s fun t =>
       (t.gpr .t1 = (Spec.Idea.inv ((s.gpr .a3).setWidth 16)).setWidth 64 ∧ t.gpr .t2 = 65535 ∧
-        t.mem = s.mem) ∧ Keep (linkRegs ++ [.a2, .a4, .t0, .t1, .t2]) s t := by
+        t.mem = s.mem) ∧ Keep (linkRegs ++ ([.a2, .a4, .t0, .t1, .t2] : List Reg)) s t := by
   have h := WP.callKeep inverseName (by decide) (inverseFn_ok s.callEntry)
   rwa [State.callEntry_gpr s (by decide)] at h
 
