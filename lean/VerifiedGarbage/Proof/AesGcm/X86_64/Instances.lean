@@ -1195,7 +1195,7 @@ def openToStackR16 (v : GcmVariant) : Nat := if v.stitchToDecR16.isSome then 277
 
 `vg_aes_gcm_open_to_prepared`'s code for when the powers are present calls
 `vg_aes_gcm_open_prepared`'s code, as an internal function of its own
-(`vg_aes_gcm_open_prepared<suffix>_core`), which tests the flag again, so
+(`vg_aes_gcm_open_prepared_body<suffix>`), which tests the flag again, so
 that the code of `open` on the powers is in one function. The loops that read the
 powers are proven for a context of 1024 bytes holding them, and so read them
 from the 1032-byte context whose count is at least 48 (`Proof.Gcm.X86_64.Stitch.CtxMode.flagged`). -/
@@ -1293,9 +1293,8 @@ theorem openCodeF_mx (v : GcmVariant) : (openCodeF v).allInstrs (fun i => !VG.X8
 
 /-- `vg_aes_gcm_open_prepared` of a variant whose loops read the 48 powers,
 for `open_to` to call on a context whose powers are present, as an internal
-function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, with the code
-as it was: the function of that name returns without secret residue
-(`openR_scrubbed`). -/
+function of its own, `vg_aes_gcm_open_prepared_body<suffix>`
+(`openR_scrubbed` calls it too). -/
 theorem openCodeF_fp (v : GcmVariant) : (openCodeF v).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp) = true := by
   have h₁ : (Impl.StackScratch.X86_64.withStackArgScratch 2608 4
       (v.impl.openCodeP (v.impl.withBlk (blkR v)))).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp) = true :=
@@ -1307,13 +1306,12 @@ theorem openCodeF_fp (v : GcmVariant) : (openCodeF v).allInstrs (fun i => !VG.X8
   rfl
 
 /-- `vg_aes_gcm_open_prepared` of a variant whose loops read the 48 powers,
-for `open_to` to call on a context whose powers are present, as an internal
-function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, with the code
-as it was: the function of that name returns without secret residue
-(`openR_scrubbed`). -/
-
+for `open_to` to call on a context whose powers are present: the internal
+function `vg_aes_gcm_open_prepared_body<suffix>`, which the function without
+secret residue (`openR_scrubbed`) calls too, so it has the name that its
+registration gives it. -/
 def openFnF (v : GcmVariant) : OpenTo.OpenFn Proof.Gcm.X86_64.Stitch.CtxMode.flagged :=
-  .ofFlagged ⟨Spec.Gcm.openPreparedApi.name ++ v.impl.suffix ++ "_core", openCodeF v⟩ (openCodeF_verified v)
+  .ofFlagged ⟨"vg_aes_gcm_open_prepared_body" ++ v.impl.suffix, openCodeF v⟩ (openCodeF_verified v)
     (openCodeF_spAll v) (openCodeF_xdepth v) (openCodeF_mx v) (openCodeF_fp v)
 
 /-- `vg_aes_gcm_open_to_prepared`'s code on a context whose powers are
@@ -1341,7 +1339,7 @@ theorem openToCodeF_spAll (v : GcmVariant) :
 def openToStackF (v : GcmVariant) : Nat := max (openToStackR v) (openToStack v)
 
 /-- `vg_aes_gcm_open_to_prepared` of a variant whose loops read the 48 powers: by
-the count, its code calling `vg_aes_gcm_open_prepared<suffix>_core`, or `openToCode` on
+the count, its code calling `vg_aes_gcm_open_prepared_body<suffix>`, or `openToCode` on
 the key context, which decrypts in one pass with the variant's
 out-of-place counter mode. Both branches are proven at the larger of their
 stacks. -/
@@ -1411,7 +1409,7 @@ theorem streamEncryptCodeS_spAll (v : GcmVariant) (T : BlocksTo.SealFn Proof.Gcm
 /-! ### The 16 powers, on a context whose count is at least 16
 
 The same for the implementations whose loops read 16 powers: their
-`open_to` calls their `vg_aes_gcm_open_prepared<suffix>_core`, and their
+`open_to` calls their `vg_aes_gcm_open_prepared_body<suffix>`, and their
 `seal_gather` seals whole blocks with
 `vg_aes_gcm_seal_blocks_prepared16<suffix>` (`sealLeafF16`). -/
 
@@ -1514,9 +1512,8 @@ theorem openCodeF16_mx (v : GcmVariant) :
 
 /-- `vg_aes_gcm_open_prepared` of a variant whose loops read 16 powers, for
 `open_to` to call on a context whose count is at least 16, as an internal
-function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, with the code
-as it was: the function of that name returns without secret residue
-(`openR16_scrubbed`). -/
+function of its own, `vg_aes_gcm_open_prepared_body<suffix>`
+(`openR16_scrubbed` calls it too). -/
 theorem openCodeF16_fp (v : GcmVariant) :
     (openCodeF16 v).allInstrs (fun i => !VG.X86_64.Taint.clobbers i .rbp) = true := by
   have h₁ : (Impl.StackScratch.X86_64.withStackArgScratch 2608 4
@@ -1529,13 +1526,12 @@ theorem openCodeF16_fp (v : GcmVariant) :
   rfl
 
 /-- `vg_aes_gcm_open_prepared` of a variant whose loops read 16 powers, for
-`open_to` to call on a context whose count is at least 16, as an internal
-function of its own, `vg_aes_gcm_open_prepared<suffix>_core`, with the code
-as it was: the function of that name returns without secret residue
-(`openR16_scrubbed`). -/
-
+`open_to` to call on a context whose count is at least 16: the internal
+function `vg_aes_gcm_open_prepared_body<suffix>`, which the function without
+secret residue (`openR16_scrubbed`) calls too, so it has the name that its
+registration gives it. -/
 def openFnF16 (v : GcmVariant) (r : R16 v) : OpenTo.OpenFn (Proof.Gcm.X86_64.Stitch.CtxMode.flaggedT 16) :=
-  .ofFlagged ⟨Spec.Gcm.openPreparedApi.name ++ v.impl.suffix ++ "_core", openCodeF16 v⟩ (openCodeF16_verified v r)
+  .ofFlagged ⟨"vg_aes_gcm_open_prepared_body" ++ v.impl.suffix, openCodeF16 v⟩ (openCodeF16_verified v r)
     (openCodeF16_spAll v) (openCodeF16_xdepth v) (openCodeF16_mx v) (openCodeF16_fp v)
 
 /-- `vg_aes_gcm_open_to_prepared`'s code on a context whose count is at least
@@ -1563,7 +1559,7 @@ theorem openToCodeF16_spAll (v : GcmVariant) (r : R16 v) :
 def openToStackF16 (v : GcmVariant) : Nat := max (openToStackR16 v) (openToStack v)
 
 /-- `vg_aes_gcm_open_to_prepared` of a variant whose loops read 16 powers: by
-the count, its code calling `vg_aes_gcm_open_prepared<suffix>_core`, or `openToCode` on
+the count, its code calling `vg_aes_gcm_open_prepared_body<suffix>`, or `openToCode` on
 the key context, which decrypts in one pass with the variant's
 out-of-place counter mode. Both branches are proven at the larger of their
 stacks. -/

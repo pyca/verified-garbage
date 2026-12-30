@@ -188,7 +188,7 @@ vg_aes_gcm_open_to_prepared_body_vaes_vpclmul_avx512:
 	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+136]
 	mov QWORD PTR [rsp+24], rax
-	call {vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core}
+	call {vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512}
 	test eax, eax
 	je 222f
 	jmp 223f

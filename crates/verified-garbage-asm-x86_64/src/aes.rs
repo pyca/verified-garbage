@@ -295,10 +295,6 @@ pub(crate) mod vg_aes_gcm_encrypt_blocks_vaes_vpclmul;
 pub(crate) mod vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512;
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_gcm_open_prepared_aesni_pclmul_avx_core.rs"]
-pub(crate) mod vg_aes_gcm_open_prepared_aesni_pclmul_avx_core;
-
-#[rustfmt::skip]
 #[path = "internal/vg_aes_gcm_open_prepared_body.rs"]
 pub(crate) mod vg_aes_gcm_open_prepared_body;
 
@@ -325,14 +321,6 @@ pub(crate) mod vg_aes_gcm_open_prepared_body_vaes_vpclmul;
 #[rustfmt::skip]
 #[path = "internal/vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512.rs"]
 pub(crate) mod vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core.rs"]
-pub(crate) mod vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_aes_gcm_open_prepared_vaes_vpclmul_core.rs"]
-pub(crate) mod vg_aes_gcm_open_prepared_vaes_vpclmul_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_aes_gcm_open_split.rs"]

@@ -75,7 +75,7 @@ jne 221b
 213:
 29:
 .base64 "xfh3SIt8JFBIi3QkSEiLVCRASItMJDhMi0QkMEyLTCQoSItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQY"
-call {vg_aes_gcm_open_prepared_aesni_pclmul_avx_core}
+call {vg_aes_gcm_open_prepared_body_aesni_pclmul_avx}
 .base64 "hcA="
 je 222f
 jmp 223f
@@ -108,7 +108,7 @@ jne 229b
 jmp 27b
 .p2align 6"#,
         vg_aes_gcm_open_split_aesni_pclmul_avx = sym crate::aes::vg_aes_gcm_open_split_aesni_pclmul_avx::vg_aes_gcm_open_split_aesni_pclmul_avx,
-        vg_aes_gcm_open_prepared_aesni_pclmul_avx_core = sym crate::aes::vg_aes_gcm_open_prepared_aesni_pclmul_avx_core::vg_aes_gcm_open_prepared_aesni_pclmul_avx_core,
+        vg_aes_gcm_open_prepared_body_aesni_pclmul_avx = sym crate::aes::vg_aes_gcm_open_prepared_body_aesni_pclmul_avx::vg_aes_gcm_open_prepared_body_aesni_pclmul_avx,
         vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx = sym crate::aes::vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx::vg_aes_gcm_open_split_prepared16_aesni_pclmul_avx,
     )
 }
