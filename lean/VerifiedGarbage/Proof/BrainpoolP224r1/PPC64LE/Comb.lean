@@ -109,7 +109,8 @@ theorem comb_words_length : brainpoolp224r1CombWords.length = 2336 := by
     tcombWords_length (H := 4) (J := 1) rfl (by decide +kernel)]
   rfl
 
-theorem comb_writes_cover : ∀ w ∈ hPrepWf brainpoolp224r1 ++ (brainpoolp224r1.gAt, 24) :: writes brainpoolp224r1Comb,
+theorem comb_writes_cover : ∀ w ∈ [(brainpoolp224r1.sl DX, 8 * brainpoolp224r1.n)] ++ (brainpoolp224r1.gAt, 24) ::
+    (hPrepWf brainpoolp224r1 ++ writes brainpoolp224r1Comb),
     ∃ v ∈ ladWp (ladderAt brainpoolp224r1 GX GY) ++ genX brainpoolp224r1, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 /-- The comb as a generator, from `k < 2^(8 len)` in the slot `src`, with the
@@ -120,14 +121,14 @@ theorem comb_gen_ok (hC : Law Spec.BrainpoolP224r1.curve) {s : State} {base : Ad
     (hd : Region.Disjoint ⟨T, 8 * brainpoolp224r1CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv brainpoolp224r1 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.BrainpoolP224r1.curve.len)) :
-    WP isa (brainpoolp224r1.hGenTL brainpoolp224r1Comb 3 4 2 src) s (GeneratorPost brainpoolp224r1 base k (G Spec.BrainpoolP224r1.curve) s) := by
+    WP isa (brainpoolp224r1.hGenTLFrom brainpoolp224r1Comb 3 4 2 src) s (GeneratorPost brainpoolp224r1 base k (G Spec.BrainpoolP224r1.curve) s) := by
   have eC : brainpoolp224r1.C = Spec.BrainpoolP224r1.curve := rfl
   have ht' : TableMem s T (tableWords brainpoolp224r1Comb brainpoolp224r1.C (hcomb4T ++ [hcomb4TTop])) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords brainpoolp224r1Comb brainpoolp224r1.C (hcomb4T ++ [hcomb4TTop])).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  exact hGenTL_ok brainpoolp224r1_ok (by decide) (comb_top hC) hC Proof.BrainpoolP224r1.n_prime Proof.BrainpoolP224r1.hcomb4TSafe (by decide)
-    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide) (by decide)
+  exact hGenTLFrom_ok brainpoolp224r1_ok (by decide) (comb_top hC) hC Proof.BrainpoolP224r1.n_prime Proof.BrainpoolP224r1.hcomb4TSafe (by decide)
+    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide)
     hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
     (Nat.lt_of_lt_of_le hkl (by decide))
 

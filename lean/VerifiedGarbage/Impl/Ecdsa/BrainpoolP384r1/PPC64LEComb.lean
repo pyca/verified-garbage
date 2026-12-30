@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.EcKey.PPC64LE
 
 /-! # brainpoolp384r1's generator by Hamburg's signed comb on PPC64LE
 
-Hamburg's comb with a top comb (`Impl/Weierstrass/PPC64LE/TCombT.lean`, `Cfg.hGenTL`, called as
+Hamburg's comb with a top comb (`Impl/Weierstrass/PPC64LE/TCombT.lean`, `Cfg.hGenTLFrom`, called as
 `vg_brainpoolp384r1_mul_g`): four rounds of `15` combs of `6` teeth and a top comb of `6`, with brainpoolp384r1's tables
 (`Impl/BrainpoolP384r1/HComb4TTable.lean`), for `[k]G` in the
 signatures and public keys (`k` in `K`) and the verification (`u` in `XM`),
@@ -35,11 +35,11 @@ def brainpoolp384r1CombConsts : List (String × List (BitVec 64)) := [(brainpool
 
 /-- `R = [k]G` by the comb, from `k` in `K`. -/
 def mulGeneratorBrainpoolP384r1 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.brainpoolp384r1.hGenTL brainpoolp384r1Comb 6 4 0 VG.Impl.Ecdsa.PPC64LE.K
+  VG.Impl.Ecdsa.PPC64LE.brainpoolp384r1.hGenTLFrom brainpoolp384r1Comb 6 4 0 VG.Impl.Ecdsa.PPC64LE.K
 
 /-- `R = [u]G` by the comb, from `u` in `XM` (the verification's `U`). -/
 def mulGeneratorVBrainpoolP384r1 : Prog VG.PPC64LE.isa :=
-  VG.Impl.Ecdsa.PPC64LE.brainpoolp384r1.hGenTL brainpoolp384r1Comb 6 4 0 VG.Impl.Ecdsa.PPC64LE.XM
+  VG.Impl.Ecdsa.PPC64LE.brainpoolp384r1.hGenTLFrom brainpoolp384r1Comb 6 4 0 VG.Impl.Ecdsa.PPC64LE.XM
 
 end VG.Impl.Weierstrass.PPC64LE
 

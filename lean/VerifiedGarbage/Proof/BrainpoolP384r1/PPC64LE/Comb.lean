@@ -113,7 +113,8 @@ theorem comb_words_length : brainpoolp384r1CombWords.length = 6144 := by
   rfl
 
 set_option exponentiation.threshold 512 in
-theorem comb_writes_cover : ∀ w ∈ hPrepWf brainpoolp384r1 ++ (brainpoolp384r1.gAt, 24) :: writes brainpoolp384r1Comb,
+theorem comb_writes_cover : ∀ w ∈ [(brainpoolp384r1.sl DX, 8 * brainpoolp384r1.n)] ++ (brainpoolp384r1.gAt, 24) ::
+    (hPrepWf brainpoolp384r1 ++ writes brainpoolp384r1Comb),
     ∃ v ∈ ladWp (ladderAt brainpoolp384r1 GX GY) ++ genX brainpoolp384r1, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 set_option exponentiation.threshold 512 in
@@ -125,14 +126,14 @@ theorem comb_gen_ok (hC : Law Spec.BrainpoolP384r1.curve) {s : State} {base : Ad
     (hd : Region.Disjoint ⟨T, 8 * brainpoolp384r1CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv brainpoolp384r1 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.BrainpoolP384r1.curve.len)) :
-    WP isa (brainpoolp384r1.hGenTL brainpoolp384r1Comb 6 4 0 src) s (GeneratorPost brainpoolp384r1 base k (G Spec.BrainpoolP384r1.curve) s) := by
+    WP isa (brainpoolp384r1.hGenTLFrom brainpoolp384r1Comb 6 4 0 src) s (GeneratorPost brainpoolp384r1 base k (G Spec.BrainpoolP384r1.curve) s) := by
   have eC : brainpoolp384r1.C = Spec.BrainpoolP384r1.curve := rfl
   have ht' : TableMem s T (tableWords brainpoolp384r1Comb brainpoolp384r1.C (hcomb4T ++ [hcomb4TTop])) := by
     rw [eC, comb_words_eq]; exact ht
   have hd' : Region.Disjoint ⟨T, 8 * (tableWords brainpoolp384r1Comb brainpoolp384r1.C (hcomb4T ++ [hcomb4TTop])).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  exact hGenTL_ok brainpoolp384r1_ok (by decide) (comb_top hC) hC Proof.BrainpoolP384r1.n_prime Proof.BrainpoolP384r1.hcomb4TSafe (by decide)
-    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide) (by decide)
+  exact hGenTLFrom_ok brainpoolp384r1_ok (by decide) (comb_top hC) hC Proof.BrainpoolP384r1.n_prime Proof.BrainpoolP384r1.hcomb4TSafe (by decide)
+    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide)
     hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
     (Nat.lt_of_lt_of_le hkl (by decide))
 

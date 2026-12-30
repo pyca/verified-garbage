@@ -426,136 +426,6 @@ vg_ecdsa_brainpoolp224r1_verify:
 	std %r4, 624(%r3)
 	ld %r4, 1176(%r3)
 	std %r4, 632(%r3)
-	li %r11, 0
-	std %r11, 640(%r3)
-	addi %r4, %r3, 1024
-	addi %r7, %r3, 96
-	ld %r11, 608(%r3)
-	ld %r12, 0(%r7)
-	subfc %r11, %r12, %r11
-	std %r11, 128(%r3)
-	ld %r11, 616(%r3)
-	ld %r12, 8(%r7)
-	subfe %r11, %r12, %r11
-	std %r11, 136(%r3)
-	ld %r11, 624(%r3)
-	ld %r12, 16(%r7)
-	subfe %r11, %r12, %r11
-	std %r11, 144(%r3)
-	ld %r11, 632(%r3)
-	ld %r12, 24(%r7)
-	subfe %r11, %r12, %r11
-	std %r11, 152(%r3)
-	ld %r11, 640(%r3)
-	addze %r10, %r11
-	li %r11, 0
-	subf %r10, %r10, %r11
-	ld %r11, 608(%r3)
-	ld %r12, 128(%r3)
-	xor %r12, %r12, %r11
-	and %r12, %r12, %r10
-	xor %r11, %r11, %r12
-	std %r11, 0(%r4)
-	ld %r11, 616(%r3)
-	ld %r12, 136(%r3)
-	xor %r12, %r12, %r11
-	and %r12, %r12, %r10
-	xor %r11, %r11, %r12
-	std %r11, 8(%r4)
-	ld %r11, 624(%r3)
-	ld %r12, 144(%r3)
-	xor %r12, %r12, %r11
-	and %r12, %r12, %r10
-	xor %r11, %r11, %r12
-	std %r11, 16(%r4)
-	ld %r11, 632(%r3)
-	ld %r12, 152(%r3)
-	xor %r12, %r12, %r11
-	and %r12, %r12, %r10
-	xor %r11, %r11, %r12
-	std %r11, 24(%r4)
-	lis %r11, 30843
-	ori %r11, %r11, 23918
-	stw %r11, 608(%r3)
-	lis %r11, 9422
-	ori %r11, %r11, 6901
-	stw %r11, 612(%r3)
-	lis %r11, 14754
-	ori %r11, %r11, 6769
-	stw %r11, 616(%r3)
-	lis %r11, 12473
-	ori %r11, %r11, 31077
-	stw %r11, 620(%r3)
-	lis %r11, 16164
-	ori %r11, %r11, 18488
-	stw %r11, 624(%r3)
-	lis %r11, 14693
-	ori %r11, %r11, 6601
-	stw %r11, 628(%r3)
-	lis %r11, 17313
-	ori %r11, %r11, 52991
-	stw %r11, 632(%r3)
-	lis %r11, 0
-	ori %r11, %r11, 9
-	stw %r11, 636(%r3)
-	lis %r11, 0
-	ori %r11, %r11, 0
-	stw %r11, 640(%r3)
-	lis %r11, 0
-	ori %r11, %r11, 0
-	stw %r11, 644(%r3)
-	ld %r11, 1024(%r3)
-	ld %r12, 608(%r3)
-	addc %r11, %r11, %r12
-	std %r11, 992(%r3)
-	ld %r11, 1032(%r3)
-	ld %r12, 616(%r3)
-	adde %r11, %r11, %r12
-	std %r11, 1000(%r3)
-	ld %r11, 1040(%r3)
-	ld %r12, 624(%r3)
-	adde %r11, %r11, %r12
-	std %r11, 1008(%r3)
-	ld %r11, 1048(%r3)
-	ld %r12, 632(%r3)
-	adde %r11, %r11, %r12
-	std %r11, 1016(%r3)
-	ld %r11, 640(%r3)
-	addze %r11, %r11
-	std %r11, 1024(%r3)
-	li %r31, 40
-26:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 992(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 608(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 609(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 610(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 611(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 612(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 613(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 614(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 615(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 26b
 	bl {vg_brainpoolp224r1_mul_g}
 	ld %r4, 512(%r3)
 	std %r4, 1376(%r3)
@@ -654,7 +524,7 @@ vg_ecdsa_brainpoolp224r1_verify:
 	ori %r11, %r11, 0
 	stw %r11, 604(%r3)
 	li %r31, 32
-27:
+26:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 1184(%r4)
@@ -685,7 +555,7 @@ vg_ecdsa_brainpoolp224r1_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 27b
+	bne %cr0, 26b
 	bl {vg_brainpoolp224r1_windows}
 	li %r4, 800
 	li %r5, 1376
