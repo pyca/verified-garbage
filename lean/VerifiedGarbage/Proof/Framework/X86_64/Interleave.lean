@@ -95,6 +95,12 @@ def srcFp : Src → Option (Nat × Nat)
   | .imm _ => some (0, 0)
   | .mem m => (memOff b ix sc m).map fun o => (baseMask b ix, range o 8)
 
+/-- `srcFp`, of a 32-bit source. -/
+def srcFp32 : Src → Option (Nat × Nat)
+  | .reg r => some (gbit r, 0)
+  | .imm _ => some (0, 0)
+  | .mem m => (memOff b ix sc m).map fun o => (baseMask b ix, range o 4)
+
 def readsCf : AluOp → Bool
   | .adc | .sbb => true
   | _ => false
@@ -103,7 +109,7 @@ def memIx (m : MemOp) : Nat := gbit m.base ||| (match m.index with | some i => g
 
 def VOp.fp : VOp → Option Fp
   | .vbin _ _ d x y | .vpalignr _ d x y _ => some (vecFp (xbit x ||| xbit y) (xbit d))
-  | .vshift _ _ d x _ => some (vecFp (xbit x) (xbit d))
+  | .vshift _ _ d x _ | .vpshufd _ d x _ => some (vecFp (xbit x) (xbit d))
   | _ => none
 
 def lenBytes : VLen → Nat
@@ -117,8 +123,11 @@ def fp : Instr → Option Fp
   | .mov d (.mem m) => (memOff b ix sc m).map fun o => ⟨baseMask b ix, gbit d, 0, 0, false, false, range o 8, 0⟩
   | .alu op d src => (srcFp b ix sc src).map fun (g, mr) =>
     ⟨gbit d ||| g, gbit d, 0, 0, readsCf op, true, mr, 0⟩
-  | .andn d x y => some ⟨gbit x ||| gbit y, gbit d, 0, 0, false, true, 0, 0⟩
-  | .rorx d r _ => some (regFp (gbit r) (gbit d))
+  | .mov32 d src => (srcFp32 b ix sc src).map fun (g, mr) => ⟨g, gbit d, 0, 0, false, false, mr, 0⟩
+  | .alu32 op d src => (srcFp32 b ix sc src).map fun (g, mr) =>
+    ⟨gbit d ||| g, gbit d, 0, 0, readsCf op, true, mr, 0⟩
+  | .andn d x y | .andn32 d x y => some ⟨gbit x ||| gbit y, gbit d, 0, 0, false, true, 0, 0⟩
+  | .rorx d r _ | .rorx32 d r _ => some (regFp (gbit r) (gbit d))
   | .aluTbl op d m _ _ => some ⟨gbit d ||| memIx m, gbit d, 0, 0, readsCf op, true, 0, 0⟩
   | .vop op => VOp.fp op
   | .vmovdquLoad len d m =>
@@ -392,6 +401,14 @@ theorem execAlu_eq (op : AluOp) (d : Reg) (src : Src) (s : State) :
     execAlu op d src s = (readSrc s src).bind fun v => execAluW op d v s := by
   cases op <;> rfl
 
+/-- `execAlu32`, from the source's value. -/
+def execAlu32W (op : AluOp) (d : Reg) (v : BitVec 32) (s : State) : Option State :=
+  execAlu32 op d (.imm v) s
+
+theorem execAlu32_eq (op : AluOp) (d : Reg) (src : Src) (s : State) :
+    execAlu32 op d src s = (readSrc32 s src).bind fun v => execAlu32W op d v s := by
+  cases op <;> rfl
+
 theorem execAluW_frame {F : Fp} {op : AluOp} {d : Reg} {v : BitVec 64} {s s' : State}
     (hd : F.gw.testBit d.ctorIdx = true) (hc : F.cw = true) (he : execAluW op d v s = some s') :
     Frame b ix sc F s s' := by
@@ -400,6 +417,14 @@ theorem execAluW_frame {F : Fp} {op : AluOp} {d : Reg} {v : BitVec 64} {s s' : S
     | (subst he; first | exact Frame.arithReg _ _ _ _ _ hd hc | exact Frame.arith _ _ _ hc)
     | (obtain ⟨_, _, rfl⟩ := he; exact Frame.arithReg _ _ _ _ _ hd hc)
 
+theorem execAlu32W_frame {F : Fp} {op : AluOp} {d : Reg} {v : BitVec 32} {s s' : State}
+    (hd : F.gw.testBit d.ctorIdx = true) (hc : F.cw = true) (he : execAlu32W op d v s = some s') :
+    Frame b ix sc F s s' := by
+  cases op <;> simp only [execAlu32W, execAlu32, readSrc32, Option.bind_some, Option.some.injEq,
+    Option.map_eq_some_iff] at he
+  all_goals first
+    | (subst he; first | exact Frame.arithReg _ _ _ _ _ hd hc | exact Frame.arith _ _ _ hc)
+    | (obtain ⟨_, _, rfl⟩ := he; exact Frame.arithReg _ _ _ _ _ hd hc)
 
 theorem testBit_range_add {o n k : Nat} (hk : k < n) : (range o n).testBit (o + k) = true := by
   simp [testBit_range]; omega_using [hk]
@@ -430,10 +455,32 @@ theorem frame {i : Instr} {F : Fp} (hf : fp b ix sc i = some F) {s s' : State} (
     simp only [reduceExec, execAlu_eq, Option.bind_eq_some_iff] at he
     obtain ⟨v, _, he⟩ := he
     exact execAluW_frame (by simp) rfl he
+  case mov32 d src =>
+    simp only [Option.map_eq_some_iff, Prod.exists] at hf
+    obtain ⟨g, mr, _, rfl⟩ := hf
+    simp only [reduceExec, Option.map_eq_some_iff] at he
+    obtain ⟨_, _, rfl⟩ := he
+    exact Frame.setReg _ _ (by simp)
+  case alu32 op d src =>
+    simp only [Option.map_eq_some_iff, Prod.exists] at hf
+    obtain ⟨g, mr, _, rfl⟩ := hf
+    simp only [reduceExec, execAlu32_eq, Option.bind_eq_some_iff] at he
+    obtain ⟨v, _, he⟩ := he
+    exact execAlu32W_frame (by simp) rfl he
   case andn d x y =>
     cases hf
     simp only [reduceExec, execAndn, Option.some.injEq] at he
     subst he; exact Frame.arithReg _ _ _ _ _ (by simp) rfl
+  case andn32 d x y =>
+    cases hf
+    simp only [reduceExec, execAndn32, Option.some.injEq] at he
+    subst he; exact Frame.arithReg _ _ _ _ _ (by simp) rfl
+  case rorx32 d r n =>
+    cases hf
+    simp only [reduceExec, execRorx32] at he
+    split at he
+    · simp only [Option.some.injEq] at he; subst he; exact Frame.setReg _ _ (by simp [regFp])
+    · cases he
   case rorx d r n =>
     cases hf
     simp only [reduceExec, execRorx] at he
@@ -532,6 +579,26 @@ theorem readSrc_det {F : Fp} {s t : State} (h : Reads b ix sc F s t) {src : Src}
       rw [e, h.base]
     · rfl
 
+theorem readSrc32_det {F : Fp} {s t : State} (h : Reads b ix sc F s t) {src : Src} {g mr : Nat}
+    (hs : srcFp32 b ix sc src = some (g, mr)) (hg : ∀ i, g.testBit i → F.gr.testBit i)
+    (hm : ∀ i, mr.testBit i → F.mr.testBit i) : readSrc32 s src = readSrc32 t src := by
+  cases src with
+  | reg r =>
+    simp only [srcFp32, Option.some.injEq, Prod.mk.injEq] at hs
+    obtain ⟨rfl, -⟩ := hs
+    simp only [readSrc32, h.gpr r (hg _ (by simp))]
+  | imm v => rfl
+  | mem m =>
+    simp only [srcFp32, Option.map_eq_some_iff, Prod.mk.injEq] at hs
+    obtain ⟨o, ho, rfl, rfl⟩ := hs
+    obtain ⟨es, ho'⟩ := memOff_ea ho s
+    obtain ⟨et, -⟩ := memOff_ea ho t
+    simp only [readSrc32, State.load32, es, et, ← h.base, ← h.rd, ← h.wr]
+    split
+    · have e := readW_eq (w := 32) h fun k hk => hm _ (testBit_range_add (by omega_using [hk]))
+      rw [e, h.base]
+    · rfl
+
 theorem execAluW_det {F : Fp} {op : AluOp} {d : Reg} {v : BitVec 64} {s t s' : State}
     (hgw : ∀ r : Reg, F.gw.testBit r.ctorIdx → r = d) (hx : F.xw = 0) (hm : F.mw = 0)
     (hd : s.gpr d = t.gpr d) (hc : readsCf op = true → s.cf = t.cf)
@@ -548,6 +615,22 @@ theorem execAluW_det {F : Fp} {op : AluOp} {d : Reg} {v : BitVec 64} {s t s' : S
           rw [hgw r hr]; simp only [State.setReg, arithFlags, State.setFlags, ite_true, hd])
         hx (fun _ => by simp only [State.flags, State.setReg, arithFlags, State.setFlags, hd]) hm⟩)
 
+theorem execAlu32W_det {F : Fp} {op : AluOp} {d : Reg} {v : BitVec 32} {s t s' : State}
+    (hgw : ∀ r : Reg, F.gw.testBit r.ctorIdx → r = d) (hx : F.xw = 0) (hm : F.mw = 0)
+    (hd : s.gpr d = t.gpr d) (hc : readsCf op = true → s.cf = t.cf)
+    (he : execAlu32W op d v s = some s') : ∃ t', execAlu32W op d v t = some t' ∧ Writes b ix sc F s' t' := by
+  cases op <;> simp only [execAlu32W, execAlu32, readSrc32, Option.bind_some, Option.some.injEq,
+    Option.map_eq_some_iff] at he ⊢
+  all_goals first
+    | (subst he
+       exact ⟨_, rfl, Writes.of (fun r hr => by
+          rw [hgw r hr]; simp only [State.setReg32, State.setReg, arithFlags, State.setFlags, ite_true, hd])
+        hx (fun _ => by simp only [State.flags, State.setReg32, State.setReg, arithFlags, State.setFlags, hd]) hm⟩)
+    | (obtain ⟨c, hcs, rfl⟩ := he
+       rw [← hc rfl, hcs]
+       exact ⟨_, ⟨c, rfl, rfl⟩, Writes.of (fun r hr => by
+          rw [hgw r hr]; simp only [State.setReg32, State.setReg, arithFlags, State.setFlags, ite_true, hd])
+        hx (fun _ => by simp only [State.flags, State.setReg32, State.setReg, arithFlags, State.setFlags, hd]) hm⟩)
 
 theorem Writes.setReg {F : Fp} {s t : State} (d : Reg) (v : BitVec 64)
     (hF : ∀ r : Reg, F.gw.testBit r.ctorIdx → r = d) (hx : F.xw = 0) (hc : F.cw = false) (hm : F.mw = 0) :
@@ -577,6 +660,10 @@ theorem VOp.det {op : VOp} {F : Fp} (hf : VOp.fp op = some F) {s t : State} (h :
     simp only [reduceVOpExec, x0, x1, y0, y1]
     exact Writes.setV _ _ _ _ (fun r hr => only_xbit hr) rfl rfl rfl
   case vshift op len d x n =>
+    obtain ⟨x0, x1⟩ := lanes_eq h (r := x) (by simp [vecFp])
+    simp only [reduceVOpExec, x0, x1]
+    exact Writes.setV _ _ _ _ (fun r hr => only_xbit hr) rfl rfl rfl
+  case vpshufd len d x n =>
     obtain ⟨x0, x1⟩ := lanes_eq h (r := x) (by simp [vecFp])
     simp only [reduceVOpExec, x0, x1]
     exact Writes.setV _ _ _ _ (fun r hr => only_xbit hr) rfl rfl rfl
@@ -637,6 +724,43 @@ theorem det {i : Instr} {F : Fp} (hf : fp b ix sc i = some F) : Det b ix sc i F 
       (fun r hr => only_gbit hr) rfl rfl (h.gpr d (testBit_or_left (by simp)))
       (fun hc => congrArg Prod.fst (h.c hc)) he
     exact ⟨t', ⟨v, by rw [← e]; exact hv, ht⟩, hw⟩
+  case mov32 d src =>
+    simp only [Option.map_eq_some_iff, Prod.exists] at hf
+    obtain ⟨g, mr, hs, rfl⟩ := hf
+    have e := readSrc32_det h hs (fun _ hi => hi) (fun _ hi => hi)
+    simp only [reduceExec] at he ⊢
+    rw [← e]
+    simp only [Option.map_eq_some_iff] at he
+    obtain ⟨v, hv, rfl⟩ := he
+    exact ⟨_, by rw [hv]; rfl, Writes.setReg _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
+  case alu32 op d src =>
+    simp only [Option.map_eq_some_iff, Prod.exists] at hf
+    obtain ⟨g, mr, hs, rfl⟩ := hf
+    have e := readSrc32_det h hs (fun _ hi => testBit_or_right hi) (fun _ hi => hi)
+    simp only [reduceExec, execAlu32_eq, Option.bind_eq_some_iff] at he ⊢
+    obtain ⟨v, hv, he⟩ := he
+    obtain ⟨t', ht, hw⟩ := execAlu32W_det (F := ⟨gbit d ||| g, gbit d, 0, 0, readsCf op, true, mr, 0⟩)
+      (fun r hr => only_gbit hr) rfl rfl (h.gpr d (testBit_or_left (by simp)))
+      (fun hc => congrArg Prod.fst (h.c hc)) he
+    exact ⟨t', ⟨v, by rw [← e]; exact hv, ht⟩, hw⟩
+  case andn32 d x y =>
+    cases hf
+    simp only [reduceExec, execAndn32, Option.some.injEq] at he ⊢
+    subst he
+    rw [h.gpr x (by simp [Nat.testBit_or]), h.gpr y (by simp [Nat.testBit_or])]
+    exact ⟨_, rfl, Writes.of (fun r hr => by
+      rw [only_gbit hr]; simp only [State.setReg32, State.setReg, ite_true]) rfl (fun _ => rfl) rfl⟩
+  case rorx32 d r n =>
+    cases hf
+    simp only [reduceExec, execRorx32] at he ⊢
+    rw [← h.gpr r (by simp [regFp])]
+    split at he
+    · rename_i hn
+      simp only [Option.some.injEq] at he
+      subst he
+      exact ⟨_, by simp only [hn, and_self, ↓reduceIte]; rfl,
+        Writes.setReg _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
+    · cases he
   case andn d x y =>
     cases hf
     simp only [reduceExec, execAndn, Option.some.injEq] at he ⊢
