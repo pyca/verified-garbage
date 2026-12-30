@@ -39,7 +39,7 @@ the two to `out` (`finishStep_ok`). `correct` puts them together, and
 
 namespace VG.Proof.Argon2.X86
 
-open VG VG.X86 VG.Spec.Argon2
+open VG VG.X86 VG.X86.Qwords VG.Spec.Argon2
 open VG.Impl.Argon2.X86 (prologue initStep finishStep savedOff)
 open VG.Proof.Sha512.X86 (ea_of)
 open VG.Proof.Sha256.X86.Stream (wp_movm wp_store wp_mov wp_movi)

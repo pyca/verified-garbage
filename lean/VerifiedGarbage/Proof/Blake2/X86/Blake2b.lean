@@ -8,6 +8,8 @@ public import VerifiedGarbage.Proof.Blake2.Contract
 import VerifiedGarbage.Proof.Blake2.Scratch
 import VerifiedGarbage.Proof.Framework.X86.StackScratch
 public import VerifiedGarbage.Proof.Framework.X86.TaintMono
+public import VerifiedGarbage.Proof.Framework.X86.SseTaint
+import VerifiedGarbage.Proof.Framework.X86.SseTaintMono
 public import VerifiedGarbage.Proof.Blake2.X86.Stream.Common
 public import VerifiedGarbage.Impl.StackScratch.X86
 import VerifiedGarbage.Proof.Framework.X86.CallWith
@@ -22,6 +24,8 @@ meta import VerifiedGarbage.Spec.Blake2.Contract
 meta import VerifiedGarbage.Proof.Blake2.Scratch
 meta import VerifiedGarbage.Proof.Framework.X86.StackScratch
 meta import VerifiedGarbage.Proof.Framework.X86.TaintMono
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
+meta import VerifiedGarbage.Proof.Framework.X86.SseTaintMono
 meta import VerifiedGarbage.Proof.Blake2.X86.Stream.Common
 meta import VerifiedGarbage.Impl.StackScratch.X86
 meta import VerifiedGarbage.Proof.Framework.X86.CallWith
@@ -61,34 +65,14 @@ theorem init_ct : ConstantTime isa (initX86 b).pre (initX86 b).pub (Impl.Blake2.
   VG.Taint.constantTime (A := taint) (τInit 64) (fun _ _ h₁ h₂ hp => init_agree ok h₁ h₂ hp)
     (by native_taint_decide)
 
-/-- What is public at `update`'s calls of the compression function: its
-arguments in their frame, the stack, the bases of `scratch` and of `state`
-(in `eax`, which stored it into the frame), and the words of `scratch` at
-`o` that it reads back after the call (`data` and the bytes left, or the
-bytes left and the bytes compressed). -/
-def τCall (o : Nat) : VG.X86.Taint.T :=
-  { regs := ⟨217⟩, flags := false, lens := [28, 192, 576],
-    bases := [(.ebx, 2, 0), (.esp, 0, 0), (.eax, 1, 0)], slots := ⟨[267390975, 0, 0xFF <<< o]⟩,
-    wbases := [(0, 24, 2), (0, 0, 1)], argLen := 28, argBases := [(4, 1), (24, 2)], stk := [some 28],
-    room := 32 }
-
-/-! The compression function, analysed from each of `update`'s calls. -/
-
-taint_summary compressBufSum : taint (τCall 536)
-  (.call "vg_blake2b_compress" Impl.Blake2.X86.CompressB.compress)
-taint_summary directSum : taint (τCall 540)
-  (.call "vg_blake2b_compress" Impl.Blake2.X86.CompressB.compress)
-
 theorem update_ct : ConstantTime isa (updateX86 b).pre (updateX86 b).pub
-    (Impl.Blake2.X86.Stream.update 64 "vg_blake2b_compress" Impl.Blake2.X86.CompressB.compress) := by
-  obtain ⟨_, hc⟩ : ∃ h, (taint.check (τUpdate 64) (Impl.Blake2.X86.Stream.update 64 "vg_blake2b_compress"
-      Impl.Blake2.X86.CompressB.compress) h).isSome = true := by
-    native_taint_decide_sum [compressBufSum, directSum]
-  exact VG.Taint.constantTime (A := taint) (τUpdate 64) (fun _ _ h₁ h₂ hp => update_agree ok h₁ h₂ hp) hc
+    (Impl.Blake2.X86.Stream.update 64 "vg_blake2b_compress" Impl.Blake2.X86.CompressB.compress) :=
+  VG.Taint.constantTime (A := sseTaint) (τUpdate 64) (fun _ _ h₁ h₂ hp => update_agree ok h₁ h₂ hp)
+    (by native_taint_decide)
 
 theorem finalize_ct : ConstantTime isa (finalizeX86 b).pre (finalizeX86 b).pub
     (Impl.Blake2.X86.Stream.finalize 64 "vg_blake2b_compress" Impl.Blake2.X86.CompressB.compress) :=
-  VG.Taint.constantTime (A := taint) (τFinalize 64) (fun _ _ h₁ h₂ hp => finalize_agree ok h₁ h₂ hp)
+  VG.Taint.constantTime (A := sseTaint) (τFinalize 64) (fun _ _ h₁ h₂ hp => finalize_agree ok h₁ h₂ hp)
     (by native_taint_decide)
 
 /-! ## States satisfying the preconditions -/
