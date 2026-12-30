@@ -21,9 +21,16 @@ through masks.
   `[sM]`); `(f, g) := (u f + v g, q f + r g) / 2^N` exactly,
   `(a, b) := (u a + v b, q a + r b) / 2^64` by one word of Montgomery
   reduction (`mredS`), which stays in `(-p, 2p)` as `|u| + |v| ≤ 2^N`.
-* the end: `a` into `[0, p)` (`normC`), `f = ±1`, `res = ±a ≡ x⁻¹ 2^(-4 B)`,
-  and `acc = res C / R` for `C = 2^(4 B) R³ mod p`, by a call of the
-  modulus's multiplication.
+* the end: `a` into `[0, p)` (`normC`), `f = ±1`, `res = f a mod p` (`p - a`
+  for `f = -1`, `cneg`) `≡ x⁻¹ 2^(-4 B)`, and `acc = res C / R` for
+  `C = 2^(4 B) R³ mod p`, by a call of the modulus's multiplication.
+
+Only the start and the end depend on the curve (`InvCfg.fn`): they copy the
+modulus, `-p⁻¹` and `x` to slots at fixed places and multiply by `C`. What is
+between them is one function for every modulus of `n` words (`coreFn`), and
+of it the divsteps, on two words at fixed places (`divsFn`), are one function
+for all, the linear combinations of a batch are four calls of one (`linFn`),
+and its reductions two of another (`mredFn`).
 
 The model has neither a conditional move nor an arithmetic right shift: a
 step's choices are masks, `0 - CA` for its swap (the carry of
@@ -35,10 +42,11 @@ for a negative entry, column by column in registers (`linR`).
 
 The code uses `r0`, `r4`–`r12` and `r31` (the count of the chunks): what the
 modulus's functions may write, and `r31`. `f`, `g`, `a`, `b` and the staged
-`f'`, `g'` are in the table (`tbl`, `6 (n + 1)` words); the
-temporary `t` (`n + 2` words), the batch's matrix and `E` are in the field
-arithmetic's own working space (`wk`), which only the final multiplication,
-after them, also writes.
+`f'`, `g'` are in the table (`tbl`, `6 (n + 1)` words); the temporary `t`
+(`n + 2` words), the copies of the modulus and `-p⁻¹`, and the link register
+are in the field arithmetic's own working space (`wk`), as are the low words
+of `f` and `g`, the batch's matrix and `E` (`ck`, the same place for every
+curve). Only the final multiplication, after them, also writes there.
 -/
 
 @[expose] public section
@@ -46,6 +54,12 @@ after them, also writes.
 namespace VG.Impl.Weierstrass.PPC64LE
 
 open VG.PPC64LE VG.Impl.Mont VG.Impl.Weierstrass
+
+/-- The number of words, as a name's digit (`Nat.repr` would not reduce where
+the code is evaluated as a literal), for the functions every curve of `n`
+words shares. -/
+def wordsTag : Nat → String
+  | 3 => "3" | 4 => "4" | 5 => "5" | 6 => "6" | 7 => "7" | 8 => "8" | 9 => "9" | _ => "n"
 
 namespace Inv
 
@@ -141,29 +155,26 @@ def zeros : Nat → Nat → List Instr
 
 /-! ### The signed linear combination
 
-`[T] = w [x] + w' [y]`, signed, modulo `2^(64 K)`, column by column (`linR`):
+`[T] = w [x] + w' [y]`, signed, modulo `2^(64 k)`, column by column (`linR`):
 with `|w|` in `r5` and the mask of its sign in `r6`, `|w'|` in `r7` and its
-mask in `r8`, `w x ≡ |w| (x ⊕ mask) + (|w| & mask)` modulo `2^(64 K)`
-(`x ⊕ mask` word by word, `x`'s words past `k` zero); each column's two
-products are added to the accumulator `r9`, `r10`, whose low word is the
-column's. -/
+mask in `r8`, `w x ≡ |w| (x ⊕ mask) + (|w| & mask)` modulo `2^(64 k)`
+(`x ⊕ mask` word by word); each column's two products are added to the
+accumulator `r9`, `r10`, whose low word is the column's. The coefficients are
+at offsets from `r11`, the numbers' words from `r12`, so that one function
+serves every row of the matrix and both pairs of numbers. -/
 
-/-- `a = |[w]|` and `mk` the mask of its sign, through `r0`. -/
-def absMask (w : Nat) (a mk : Reg) : List Instr :=
-  [.load .d a wb w, .lsr .d .r0 a 63, .li mk 0, .sub mk mk .r0, .logic .xor a a mk, .sub a a mk]
+/-- `a = |[rb + w]|` and `mk` the mask of its sign, through `r0`. -/
+def absMask (rb : Reg) (w : Nat) (a mk : Reg) : List Instr :=
+  [.load .d a rb w, .lsr .d .r0 a 63, .li mk 0, .sub mk mk .r0, .logic .xor a a mk, .sub a a mk]
 
 /-- The accumulator's start: `r9 = (|w| & mask) + (|w'| & mask')`, `r10 = 0`. -/
 def linInit : List Instr :=
   [.logic .and .r9 .r5 .r6, .logic .and .r0 .r7 .r8, .add .r9 .r9 .r0, .li .r10 0]
 
-/-- `r9, r10 += a · ([x] ⊕ mk)`, through `r0` and `r4`. -/
+/-- `r9, r10 += a · ([r12 + x] ⊕ mk)`, through `r0` and `r4`. -/
 def linTerm (a mk : Reg) (x : Nat) : List Instr :=
-  [.load .d .r4 wb x, .logic .xor .r4 .r4 mk, .mul .r0 a .r4, .mulhu .r4 a .r4,
+  [.load .d .r4 .r12 x, .logic .xor .r4 .r4 mk, .mul .r0 a .r4, .mulhu .r4 a .r4,
     .addc .r9 .r9 .r0, .adde .r10 .r10 .r4]
-
-/-- `r9, r10 += a · mk`: a word past the number's, zero, `⊕` the mask. -/
-def linTermTop (a mk : Reg) : List Instr :=
-  [.mul .r0 a mk, .mulhu .r4 a mk, .addc .r9 .r9 .r0, .adde .r10 .r10 .r4]
 
 /-- `[T] = r9`, and the accumulator shifted down a word. -/
 def linOut (T : Nat) : List Instr := [.store .d .r9 wb T, mov .r9 .r10, .li .r10 0]
@@ -172,20 +183,15 @@ def linOut (T : Nat) : List Instr := [.store .d .r9 wb T, mov .r9 .r10, .li .r10
 def linCol (T x y i : Nat) : List Instr :=
   linTerm .r5 .r6 (x + 8 * i) ++ linTerm .r7 .r8 (y + 8 * i) ++ linOut (T + 8 * i)
 
-/-- Column `k`, past the numbers' words. -/
-def linColTop (T k : Nat) : List Instr :=
-  linTermTop .r5 .r6 ++ linTermTop .r7 .r8 ++ linOut (T + 8 * k)
-
 /-- Columns `0 … i - 1`. -/
 def linCols (T x y : Nat) : Nat → List Instr
   | 0 => []
   | i + 1 => linCols T x y i ++ linCol T x y i
 
-/-- `[T] = [w] [x] + [w'] [y]`, signed, modulo `2^(64 K)` (`k ≤ K ≤ k + 1`),
-through `r0` and `r4`–`r10`. -/
-def linR (w w' T x y k K : Nat) : List Instr :=
-  absMask w .r5 .r6 ++ absMask w' .r7 .r8 ++ linInit ++ linCols T x y k ++
-    (if k < K then linColTop T k else [])
+/-- `[T] = [r11 + w] [r12 + x] + [r11 + w'] [r12 + y]`, signed, modulo
+`2^(64 k)`, through `r0` and `r4`–`r10`. -/
+def linR (w w' T x y k : Nat) : List Instr :=
+  absMask .r11 w .r5 .r6 ++ absMask .r11 w' .r7 .r8 ++ linInit ++ linCols T x y k
 
 /-- `[d] = (r4 >> 60) + (r0 << 4)`: a word of a shift right by 60, from the
 low word in `r4` and the high word in `r0`. -/
@@ -212,16 +218,16 @@ def memRowW (t mo : Nat) : Nat → List Instr
     [.load .d .r4 wb (mo + 8 * i), .mul .r0 .r5 .r4, .mulhu .r4 .r5 .r4, .load .d .r6 wb (t + 8 * i),
       .addc .r0 .r0 .r6, .addze .r4 .r4, .addc .r0 .r0 .r7, .addze .r7 .r4, .store .d .r0 wb (t + 8 * i)]
 
-/-- `[dst] = mredRaw [t]` (`n + 1` words, signed; `[t]` of `n + 1` words,
-signed, with room for one more): `[t] += k m` for `k = t₀ (-m⁻¹) mod 2^64`
-(`[t]` sign-extended to `n + 2` words), then its words `1 … n + 1`. -/
-def mredS (M : Mod) (dst t : Nat) : List Instr :=
-  [.load .d .r4 wb t] ++ imm64 .r5 M.minv ++ [.mul .r5 .r4 .r5] ++
-  [.load .d .r4 wb (t + 8 * M.n)] ++ maskOf .r0 .r4 .r6 ++ [.store .d .r0 wb (t + 8 * (M.n + 1)), .li .r7 0] ++
-  memRowW t M.mo M.n ++
-  [.load .d .r4 wb (t + 8 * M.n), .addc .r4 .r4 .r7, .store .d .r4 wb (t + 8 * M.n),
-    .load .d .r4 wb (t + 8 * (M.n + 1)), .addze .r4 .r4, .store .d .r4 wb (t + 8 * (M.n + 1))] ++
-  copy (M.n + 1) dst (t + 8)
+/-- `[t + 8] = mredRaw [t]` (`n + 1` words, signed; `[t]` of `n + 1` words,
+signed, with room for one more), for the modulus at `[mo]` and `-m⁻¹` at
+`[mi]`: `[t] += k m` for `k = t₀ (-m⁻¹) mod 2^64` (`[t]` sign-extended to
+`n + 2` words), whose words `1 … n + 1` are the result. -/
+def mredS (n mo mi t : Nat) : List Instr :=
+  [.load .d .r4 wb t, .load .d .r5 wb mi, .mul .r5 .r4 .r5] ++
+  [.load .d .r4 wb (t + 8 * n)] ++ maskOf .r0 .r4 .r6 ++ [.store .d .r0 wb (t + 8 * (n + 1)), .li .r7 0] ++
+  memRowW t mo n ++
+  [.load .d .r4 wb (t + 8 * n), .addc .r4 .r4 .r7, .store .d .r4 wb (t + 8 * n),
+    .load .d .r4 wb (t + 8 * (n + 1)), .addze .r4 .r4, .store .d .r4 wb (t + 8 * (n + 1))]
 
 /-! ### Into `[0, m)` -/
 
@@ -256,20 +262,30 @@ def subP (M : Mod) (x : Nat) : List Instr :=
 def normC (M : Mod) (x : Nat) : List Instr :=
   addIfNeg M x ++ subP M x ++ addIfNeg M x
 
+/-- `[x] = [mo] - [x]` (`n` words) if the mask `r6` is all ones, `[x]` if it
+is zero, through `r4` and `r5`: `([mo] or [x]) - ([x] or 0)`. -/
+def cneg (x mo : Nat) : Nat → List Instr
+  | 0 => []
+  | i + 1 => cneg x mo i ++
+    [.load .d .r4 wb (x + 8 * i), .load .d .r5 wb (mo + 8 * i),
+      .logic .xor .r5 .r5 .r4, .logic .and .r5 .r5 .r6, .logic .xor .r5 .r5 .r4, .logic .and .r4 .r4 .r6,
+      if i = 0 then .subc .r4 .r5 .r4 else .sube .r4 .r5 .r4, .store .d .r4 wb (x + 8 * i)]
+
 /-! ## The configuration -/
 
 /-- Inversion's configuration: the field, the result and input slots, the
-table's slots (`6 n + 6` words), the own working space's (`n + 7` words),
-the number of batches, the final constant `C` and `Cn = m - C`. -/
+table's slots (`6 n + 6` words), the own working space's (`2 n + 4` words
+from `wk`, and seven from `ck`), the number of batches, and the final constant
+`C`. -/
 structure InvCfg where
   M : Mod
   acc : Nat
   base : Nat
   tbl : Nat
   wk : Nat
+  ck : Nat
   B : Nat
   C : Nat
-  Cn : Nat
 
 namespace InvCfg
 
@@ -280,8 +296,9 @@ def L : Nat := P.M.n + 1
 
 /-- The slots (byte offsets): `f`, `g`, `a`, `b`, the staging `f'`, `g'`
 (`n + 1` words each), and the constant `C` (in `f'`'s place), in the table;
-the temporary `t` (`n + 2` words), the batch's matrix (four words) and `E`
-in the own working space. -/
+in the own working space, the temporary `t` (`n + 2` words), the modulus,
+`-m⁻¹` and the link register, then (from `ck`) the low words of `f` and `g`,
+the batch's matrix (four words) and `E`. -/
 def sF : Nat := P.tbl
 def sG : Nat := P.tbl + 8 * P.L
 def sA : Nat := P.tbl + 16 * P.L
@@ -290,83 +307,113 @@ def sNF : Nat := P.sB + 8 * P.L
 def sNG : Nat := P.sNF + 8 * P.L
 def sC : Nat := P.sNF
 def sT : Nat := P.wk
-def sM : Nat := P.wk + 8 * (P.M.n + 2)
-def sE : Nat := P.sM + 32
+def sMo : Nat := P.wk + 8 * (P.M.n + 2)
+def sMi : Nat := P.sMo + 8 * P.M.n
+def sLr : Nat := P.sMi + 8
+def sW : Nat := P.ck
+def sM : Nat := P.ck + 16
+def sE : Nat := P.ck + 48
 
-/-- `E = ~1`, the count of chunks `r31 = 4 B`; `f = m`, `g = x` (a zero word on top),
+/-- The modulus where the shared function has it. -/
+def Mi : Mod := { P.M with mo := P.sMo, tmp := P.sT }
+
+/-- What the shared function is given: the modulus, `-m⁻¹`, and `g = x` (but
+for its top word). -/
+def head : List Instr :=
+  copy P.M.n P.sMo P.M.mo ++ copy P.M.n P.sG P.base ++ imm64 .r4 P.M.minv ++ [.store .d .r4 wb P.sMi]
+
+/-- `E = ~1`, the count of chunks `r31 = 4 B`; `f = m`, `g`'s top word zero,
 `a = 0`, `b = 1`. -/
 def init : List Instr :=
   [.li .r4 0, .subi .r4 .r4 2, .store .d .r4 wb P.sE, .li .r31 (4 * P.B)] ++
-    copy P.M.n P.sF P.M.mo ++ zeroAt (P.sF + 8 * P.M.n) ++
-    copy P.M.n P.sG P.base ++ zeroAt (P.sG + 8 * P.M.n) ++
+    copy P.M.n P.sF P.sMo ++ zeroAt (P.sF + 8 * P.M.n) ++ zeroAt (P.sG + 8 * P.M.n) ++
     zeros P.L P.sA ++ zeros P.L P.sB ++ [.li .r4 1, .store .d .r4 wb P.sB]
 
-/-- A batch's start: the low words of `f`, `g` into `[sT]`, `[sT + 8]`, and
-`r11 = E`. -/
-def batchStart : List Instr :=
-  copy 1 P.sT P.sF ++ copy 1 (P.sT + 8) P.sG ++ [.load .d .r11 wb P.sE]
+/-- A batch's start: the low words of `f`, `g` into `[sW]`, `[sW + 8]`. -/
+def lowWords : List Instr := copy 1 P.sW P.sF ++ copy 1 (P.sW + 8) P.sG
 
-/-- A batch's start: the low words of `f`, `g` at `[sT]`, `[sT + 8]`, `r11 = E`,
-and its matrix at `[sM]` the identity. -/
-def wordsStart : List Instr :=
-  P.batchStart ++ [.li .r4 1, .store .d .r4 wb P.sM, .store .d .r4 wb (P.sM + 24), .li .r4 0,
+/-- The divsteps' start: `r11 = E`, and the matrix at `[sM]` the identity. -/
+def divsStart : List Instr :=
+  [.load .d .r11 wb P.sE, .li .r4 1, .store .d .r4 wb P.sM, .store .d .r4 wb (P.sM + 24), .li .r4 0,
     .store .d .r4 wb (P.sM + 8), .store .d .r4 wb (P.sM + 16)]
 
 /-- A chunk of `15` divsteps, its matrix composed into the batch's; the count
 `r31` (of chunks) less one, and `r0 = r31 mod 4`, zero after the batch's
 fourth chunk. -/
 def chunkBody : List Instr :=
-  pchunk P.sT P.sM 15 false false ++ [decCounter, .li .r0 3, .logic .and .r0 .r31 .r0]
+  pchunk P.sW P.sM 15 false false ++ [decCounter, .li .r0 3, .logic .and .r0 .r31 .r0]
+
+/-- `vg_ec_inv_divsteps`: a batch's `60` divsteps, four chunks in a loop, from
+the low words at `[sW]`: their matrix at `[sM]`, and `[sE]`. -/
+def divsFn : Prog isa :=
+  .seq (.block P.divsStart) (.seq (.loop (.block P.chunkBody) (.nonzero .d .r0)) (.block [.store .d .r11 wb P.sE]))
+
+/-- `vg_ec<n>_inv_lin`: `[sT]` the combination by the row of the matrix at the
+offset `r9 - r3` from its first of the pair of numbers at `r10 - r3` from
+`(f, g)`. (A call may change `r11` and `r12`.) -/
+def linFn : Prog isa :=
+  .block ([mov .r11 .r9, mov .r12 .r10] ++ linR P.sM (P.sM + 8) P.sT P.sF P.sG P.L)
+
+/-- `vg_ec<n>_inv_mred`: `[sT + 8] = mredRaw [sT]`. -/
+def mredFn : Prog isa := .block (mredS P.M.n P.sMo P.sMi P.sT)
+
+/-- The name of a function every modulus of `n` words shares. -/
+def name (f : String) : String := "vg_ec" ++ wordsTag P.M.n ++ "_inv" ++ f
+
+/-- `[sT]`: row `i` of the matrix times `f`, `g` (`j = 0`) or `a`, `b` (`j = 1`). -/
+def lin (i j : Nat) : Prog isa :=
+  .seq (.block [.addi .r9 wb (16 * i), .addi .r10 wb (16 * P.L * j)]) (.call (P.name "_lin") P.linFn)
 
 /-- `(f, g) := (u f + v g, q f + r g) / 2^60`. -/
-def fgUpdate : List Instr :=
-  linR P.sM (P.sM + 8) P.sT P.sF P.sG P.L P.L ++ shr60 P.sNF P.sT P.L ++
-  linR (P.sM + 16) (P.sM + 24) P.sT P.sF P.sG P.L P.L ++ shr60 P.sNG P.sT P.L ++
-  copy P.L P.sF P.sNF ++ copy P.L P.sG P.sNG
+def fgUpdate : Prog isa :=
+  .seq (P.lin 0 0) <| .seq (.block (shr60 P.sNF P.sT P.L)) <|
+  .seq (P.lin 1 0) <| .block (shr60 P.sNG P.sT P.L ++ copy P.L P.sF P.sNF ++ copy P.L P.sG P.sNG)
 
 /-- `(a, b) := (u a + v b, q a + r b) / 2^64`, congruent modulo `m`, in
 `(-m, 2m)`; `a` staged in `f'`. -/
-def abUpdate : List Instr :=
-  linR P.sM (P.sM + 8) P.sT P.sA P.sB P.L P.L ++ mredS P.M P.sNF P.sT ++
-  linR (P.sM + 16) (P.sM + 24) P.sT P.sA P.sB P.L P.L ++ mredS P.M P.sB P.sT ++
-  copy P.L P.sA P.sNF
+def abUpdate : Prog isa :=
+  .seq (P.lin 0 1) <| .seq (.call (P.name "_mred") P.mredFn) <| .seq (.block (copy P.L P.sNF (P.sT + 8))) <|
+  .seq (P.lin 1 1) <| .seq (.call (P.name "_mred") P.mredFn) <|
+  .block (copy P.L P.sB (P.sT + 8) ++ copy P.L P.sA P.sNF)
 
-/-- A batch: its `60` divsteps, four chunks in a loop, `E` back to `[sE]`, and
-the updates of `f`, `g`, `a`, `b` by its matrix. -/
+/-- A batch: its `60` divsteps, and the updates of `f`, `g`, `a`, `b` by their
+matrix. -/
 def batch : Prog isa :=
-  .seq (.block P.wordsStart) (.seq (.loop (.block P.chunkBody) (.nonzero .d .r0))
-    (.block ([.store .d .r11 wb P.sE] ++ P.fgUpdate ++ P.abUpdate)))
+  .seq (.block P.lowWords) <| .seq (.call "vg_ec_inv_divsteps" P.divsFn) <| .seq P.fgUpdate P.abUpdate
 
-/-- The end but for its product: `a` into `[0, m)`; `f = ±1`; `[C] = C` if
-`f > 0`, else `Cn = m - C`, by the mask of the sign of `f`'s top word in
-`r6`. -/
-def finishHead : List Instr :=
-  normC P.M P.sA ++ [.load .d .r4 wb (P.sF + 8 * P.M.n)] ++ maskOf .r6 .r4 .r5 ++
-  ((List.range P.M.n).flatMap fun i =>
-    imm64 .r4 (BitVec.ofNat 64 (P.C >>> (64 * i))) ++ imm64 .r5 (BitVec.ofNat 64 (P.Cn >>> (64 * i))) ++
-      [.logic .xor .r5 .r5 .r4, .logic .and .r5 .r5 .r6, .logic .xor .r4 .r4 .r5,
-        .store .d .r4 wb (P.sC + 8 * i)])
+/-- The end but for its product: `a` into `[0, m)`; `f = ±1`; and `a = m - a`
+if `f < 0`, by the mask of the sign of `f`'s top word in `r6`. -/
+def finish : List Instr :=
+  normC P.Mi P.sA ++ [.load .d .r4 wb (P.sF + 8 * P.M.n)] ++ maskOf .r6 .r4 .r5 ++ cneg P.sA P.sMo P.M.n
+
+/-- Code `m` with the link register, which its calls write, kept at `sv` in
+the working space around it (through `r0`). -/
+def keepLr (sv : Nat) (m : Prog isa) : Prog isa :=
+  .seq (.block [.mflr .r0, .store .d .r0 wb sv]) (.seq m (.block [.load .d .r0 wb sv, .mtlr .r0]))
+
+/-- `vg_ec<n>_inv`: what every modulus of `n` words shares. -/
+def coreFn : Prog isa :=
+  keepLr P.sLr (.seq (.block P.init) (.seq (.loop P.batch more) (.block P.finish)))
 
 /-- `[acc] = [base]^(m - 2)`, the product by a call of `S`'s multiplication. -/
 def inv (S : Impl.Weierstrass.Mont.Modulus) : Prog isa :=
-  .seq (.block P.init) (.seq (.loop P.batch more) (.seq (.block P.finishHead) (mulCall S P.acc P.sA P.sC)))
+  .seq (.block P.head) <| .seq (.call (P.name "") P.coreFn) <|
+  .seq (.block (PPC64LE.setConst P.M.n P.sC P.C)) (mulCall S P.acc P.sA P.sC)
 
-/-- `inv` as the code of a function of its own: its call of `S`'s
-multiplication writes the link register, so it keeps it at `sv` in the
-working space around it (through `r0`). -/
-def fn (S : Impl.Weierstrass.Mont.Modulus) (sv : Nat) : Prog isa :=
-  .seq (.block [.mflr .r0, .store .d .r0 wb sv]) (.seq (P.inv S) (.block [.load .d .r0 wb sv, .mtlr .r0]))
+/-- `inv` as the code of a function of its own. -/
+def fn (S : Impl.Weierstrass.Mont.Modulus) (sv : Nat) : Prog isa := keepLr sv (P.inv S)
 
 /-- A call of the function `S.fn "inv"`, whose code is `fn P S sv`. -/
 def call (S : Impl.Weierstrass.Mont.Modulus) (sv : Nat) : Prog isa := .call (S.fn "inv") (P.fn S sv)
 
 /-- The inversion modulo `m` (`n ≤ 9` words): `10` batches for up to 256
 bits, `13` for 320, `15` for 384, `20` for 512 and `21` for 521
-(`Proof/Divstep/Iter.lean`'s `divsteps_words`), and `C = 2^(4 B) R³ mod m`. -/
+(`Proof/Divstep/Iter.lean`'s `divsteps_words`), and `C = 2^(4 B) R³ mod m`. The
+seven words at `ck` end the field arithmetic's own working space, whatever `n`. -/
 def ofMod (M : Mod) (acc base tbl wk m : Nat) : InvCfg :=
   let B := if M.n ≤ 4 then 10 else if M.n ≤ 5 then 13 else if M.n ≤ 6 then 15 else if M.n ≤ 8 then 20 else 21
   let C := 2 ^ (4 * B) * (2 ^ (64 * M.n)) ^ 3 % m
-  { M, acc, base, tbl, wk, B, C, Cn := m - C }
+  { M, acc, base, tbl, wk, ck := 4040, B, C }
 
 end InvCfg
 

@@ -65,7 +65,7 @@ theorem p384_ok : CfgOk p384 where
   fnm := rfl
   mulNf := fun _ _ => Impl.Ecdsa.PPC64LE.mulP384_noFrames
   n2 := by decide
-  inv_p := ⟨p384_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
-  inv_n := ⟨p384_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_p := ⟨p384_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide)⟩
+  inv_n := ⟨p384_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

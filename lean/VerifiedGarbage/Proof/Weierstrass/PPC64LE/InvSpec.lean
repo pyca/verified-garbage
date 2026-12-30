@@ -12,7 +12,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 What the proofs of the functions that invert need, without the algebra of
 its proof (`InvMain.lean`): the slots (`InvLay`), what the inversion writes
 (`invW`), the configuration's facts about the modulus (`InvOk`: batches
-enough for its bits, and the constants), and `InvSound m`, that a call of the
+enough for its bits, and the constant), and `InvSound m`, that a call of the
 inversion leaves `[acc] = [base]^(m - 2)` (in Montgomery form), which a prime
 `m` gives (`InvSounds`). The proof of that needs Mathlib's algebra, so the
 proofs of the functions take it as a hypothesis, and a curve's law on PPC64LE
@@ -29,43 +29,43 @@ open VG.Proof.Mont (wordsVal)
 open VG.Proof.Weierstrass (Unch)
 
 /-- The inversion's slots: the result, the input, the table's `6 n + 6` words and
-the own working space's `n + 7`, apart from each other and from the modulus,
-at offsets of whole words. -/
+the own working space's `2 n + 4`, then seven at `ck`, apart from each other and
+from the modulus, at offsets of whole words. -/
 structure InvLay (P : InvCfg) (size : Nat) : Prop where
   n2 : 2 ≤ P.M.n
   n10 : P.M.n < 10
   acc : P.acc + 8 * P.M.n ≤ size
   base : P.base + 8 * P.M.n ≤ size
   tbl : P.tbl + 48 * (P.M.n + 1) ≤ size
-  wk : P.wk + 8 * (P.M.n + 7) ≤ size
+  wk : P.wk + 16 * P.M.n + 32 ≤ P.ck
+  ck : P.ck + 56 ≤ size
   mo : P.M.mo + 8 * P.M.n ≤ size
   acc4 : P.acc % 4 = 0
   base4 : P.base % 4 = 0
   tbl4 : P.tbl % 4 = 0
   wk4 : P.wk % 4 = 0
+  ck4 : P.ck % 4 = 0
   mo4 : P.M.mo % 4 = 0
-  tbl_wk : P.tbl + 48 * (P.M.n + 1) ≤ P.wk ∨ P.wk + 8 * (P.M.n + 7) ≤ P.tbl
+  tbl_wk : P.tbl + 48 * (P.M.n + 1) ≤ P.wk ∨ P.ck + 56 ≤ P.tbl
   mo_tbl : P.M.mo + 8 * P.M.n ≤ P.tbl ∨ P.tbl + 48 * (P.M.n + 1) ≤ P.M.mo
-  mo_wk : P.M.mo + 8 * P.M.n ≤ P.wk ∨ P.wk + 8 * (P.M.n + 7) ≤ P.M.mo
+  mo_wk : P.M.mo + 8 * P.M.n ≤ P.wk ∨ P.ck + 56 ≤ P.M.mo
   base_tbl : P.base + 8 * P.M.n ≤ P.tbl ∨ P.tbl + 48 * (P.M.n + 1) ≤ P.base
-  base_wk : P.base + 8 * P.M.n ≤ P.wk ∨ P.wk + 8 * (P.M.n + 7) ≤ P.base
+  base_wk : P.base + 8 * P.M.n ≤ P.wk ∨ P.ck + 56 ≤ P.base
   acc_tbl : P.acc + 8 * P.M.n ≤ P.tbl ∨ P.tbl + 48 * (P.M.n + 1) ≤ P.acc
   acc_mo : P.acc + 8 * P.M.n ≤ P.M.mo ∨ P.M.mo + 8 * P.M.n ≤ P.acc
 
 /-- The inversion is the modulus's: batches enough for its divsteps to end
-(`Divstep.divsteps_modulus`), counts the loop can take, and the constants
-`C = 2^(4 B) R³ mod m` and `Cn = m - C`. -/
+(`Divstep.divsteps_modulus`), a count the loop can take, and the constant
+`C = 2^(4 B) R³ mod m`. -/
 structure InvOk (P : InvCfg) (m : Nat) : Prop where
   B1 : 1 ≤ P.B
   B15 : 4 * P.B < 2 ^ 15
   C : P.C = 2 ^ (4 * P.B) * (2 ^ (64 * P.M.n)) ^ 3 % m
-  Cpos : 0 < P.C
-  Cn : P.Cn = m - P.C
   bound : (P.M.n ≤ 4 ∧ 590 ≤ 60 * P.B) ∨ (P.M.n ≤ 5 ∧ 738 ≤ 60 * P.B) ∨ (P.M.n ≤ 6 ∧ 885 ≤ 60 * P.B) ∨
     (P.M.n ≤ 8 ∧ 1180 ≤ 60 * P.B) ∨ (m.log2 < 521 ∧ 1201 ≤ 60 * P.B)
 
-/-- `InvOk` for `InvCfg.ofMod`: its constant nonzero, and its batches for the modulus's words. -/
-theorem InvOk.ofMod {M : Impl.Mont.Mod} {acc base tbl wk m : Nat} (hC : 0 < (InvCfg.ofMod M acc base tbl wk m).C)
+/-- `InvOk` for `InvCfg.ofMod`: its batches for the modulus's words. -/
+theorem InvOk.ofMod {M : Impl.Mont.Mod} {acc base tbl wk m : Nat}
     (hm : M.n ≤ 8 ∨ m.log2 < 521) : InvOk (InvCfg.ofMod M acc base tbl wk m) m := by
   obtain hB : (M.n ≤ 4 ∧ (InvCfg.ofMod M acc base tbl wk m).B = 10) ∨
       (M.n ≤ 5 ∧ (InvCfg.ofMod M acc base tbl wk m).B = 13) ∨
@@ -73,7 +73,7 @@ theorem InvOk.ofMod {M : Impl.Mont.Mod} {acc base tbl wk m : Nat} (hC : 0 < (Inv
       (M.n ≤ 8 ∧ (InvCfg.ofMod M acc base tbl wk m).B = 20) ∨
       (8 < M.n ∧ (InvCfg.ofMod M acc base tbl wk m).B = 21) := by
     simp only [InvCfg.ofMod]; (repeat' split) <;> omega
-  refine ⟨by omega, by omega, rfl, hC, rfl, ?_⟩
+  refine ⟨by omega, by omega, rfl, ?_⟩
   show (M.n ≤ 4 ∧ _) ∨ (M.n ≤ 5 ∧ _) ∨ (M.n ≤ 6 ∧ _) ∨ (M.n ≤ 8 ∧ _) ∨ (_ ∧ _)
   rcases hB with ⟨h, e⟩ | ⟨h, e⟩ | ⟨h, e⟩ | ⟨h, e⟩ | ⟨h, e⟩ <;> rw [e]
   · exact .inl ⟨h, by decide⟩
@@ -85,7 +85,7 @@ theorem InvOk.ofMod {M : Impl.Mont.Mod} {acc base tbl wk m : Nat} (hC : 0 < (Inv
 /-- What the inversion writes: the result, the table, its own working space
 and the functions'. -/
 def invW (P : InvCfg) : List (Nat × Nat) :=
-  [(P.acc, 8 * P.M.n), (P.tbl, 48 * P.L), (P.wk, 8 * (P.M.n + 7)), (Impl.Weierstrass.PPC64LE.Mont.own P.M.n, 64 * P.M.n)]
+  [(P.acc, 8 * P.M.n), (P.tbl, 48 * P.L), (P.wk, P.ck + 56 - P.wk), (Impl.Weierstrass.PPC64LE.Mont.own P.M.n, 64 * P.M.n)]
 
 /-- A call of the inversion modulo `m` leaves `[acc] = [base]^(m - 2)` (in
 Montgomery form), keeping the link register at `[sv]`. -/

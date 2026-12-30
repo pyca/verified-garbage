@@ -60,6 +60,18 @@ bl {vg_ec3_check_d}
 pub(crate) mod vg_ec3_check_d;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ec3_inv.rs"]
+pub(crate) mod vg_ec3_inv;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec3_inv_lin.rs"]
+pub(crate) mod vg_ec3_inv_lin;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec3_inv_mred.rs"]
+pub(crate) mod vg_ec3_inv_mred;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p192_add_mod_p.rs"]
 pub(crate) mod vg_p192_add_mod_p;
 

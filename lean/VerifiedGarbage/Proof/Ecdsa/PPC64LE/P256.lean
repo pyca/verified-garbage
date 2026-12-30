@@ -61,7 +61,7 @@ theorem p256_ok : CfgOk p256 where
   fnm := rfl
   mulNf := fun _ _ => Impl.Ecdsa.PPC64LE.mulP256_noFrames
   n2 := by decide
-  inv_p := ⟨p256_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
-  inv_n := ⟨p256_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_p := ⟨p256_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide)⟩
+  inv_n := ⟨p256_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

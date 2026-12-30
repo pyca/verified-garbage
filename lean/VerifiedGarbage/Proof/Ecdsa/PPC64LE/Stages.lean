@@ -596,13 +596,14 @@ theorem invCallC_ok (h7 : c.n < 10) (h2 : 2 ≤ c.n) {S : Impl.Weierstrass.Mont.
     (by show c.mulAtLr + 8 ≤ c.sl i ∨ c.sl i + 8 * c.n ≤ c.mulAtLr; rw [hlr, e45]; omega)
     (by show c.mulAtLr + 8 ≤ c.sl jm ∨ c.sl jm + 8 * c.n ≤ c.mulAtLr; rw [hlr, e45]; omega)) fun s' ⟨K, U, lt, v⟩ => ⟨K, Unch.cover U ?_, lt, v⟩
   · exact ⟨h2, h7, by show c.sl ACC + 8 * c.n ≤ 8192; omega, by show c.sl i + 8 * c.n ≤ 8192; omega,
-      by show c.sl DX + 48 * (c.n + 1) ≤ 8192; omega, by show own c.n + 8 * (c.n + 7) ≤ 8192; omega,
-      by show c.sl jm + 8 * c.n ≤ 8192; omega, ha4, hi4, hd4, by show own c.n % 4 = 0; omega, hj4,
-      by show c.sl DX + 48 * (c.n + 1) ≤ own c.n ∨ own c.n + 8 * (c.n + 7) ≤ c.sl DX; omega,
+      by show c.sl DX + 48 * (c.n + 1) ≤ 8192; omega, by show own c.n + 16 * c.n + 32 ≤ 4040; omega,
+      by show 4040 + 56 ≤ 8192; decide,
+      by show c.sl jm + 8 * c.n ≤ 8192; omega, ha4, hi4, hd4, by show own c.n % 4 = 0; omega, by show 4040 % 4 = 0; decide, hj4,
+      by show c.sl DX + 48 * (c.n + 1) ≤ own c.n ∨ 4040 + 56 ≤ c.sl DX; omega,
       by show c.sl jm + 8 * c.n ≤ c.sl DX ∨ c.sl DX + 48 * (c.n + 1) ≤ c.sl jm; omega,
-      by show c.sl jm + 8 * c.n ≤ own c.n ∨ own c.n + 8 * (c.n + 7) ≤ c.sl jm; omega,
+      by show c.sl jm + 8 * c.n ≤ own c.n ∨ 4040 + 56 ≤ c.sl jm; omega,
       by show c.sl i + 8 * c.n ≤ c.sl DX ∨ c.sl DX + 48 * (c.n + 1) ≤ c.sl i; omega,
-      by show c.sl i + 8 * c.n ≤ own c.n ∨ own c.n + 8 * (c.n + 7) ≤ c.sl i; omega,
+      by show c.sl i + 8 * c.n ≤ own c.n ∨ 4040 + 56 ≤ c.sl i; omega,
       by show c.sl ACC + 8 * c.n ≤ c.sl DX ∨ c.sl DX + 48 * (c.n + 1) ≤ c.sl ACC; omega,
       by show c.sl ACC + 8 * c.n ≤ c.sl jm ∨ c.sl jm + 8 * c.n ≤ c.sl ACC; omega⟩
   · refine ⟨by show 0 < c.n; omega, by show c.sl jm + 8 * c.n ≤ 8192; omega,
