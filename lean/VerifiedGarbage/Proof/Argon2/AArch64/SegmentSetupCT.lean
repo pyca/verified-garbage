@@ -448,23 +448,25 @@ open VG VG.AArch64
 theorem call_rel (name : String) {P : State → State → Prop}
     (pre : ∀ s t, P s t → CallReady s ∧ CallReady t ∧
       s.gpr .x0 = t.gpr .x0 ∧ s.gpr .x1 = t.gpr .x1 ∧
-      s.gpr .x2 = t.gpr .x2 ∧ s.gpr .x3 = t.gpr .x3 ∧ s.sp = t.sp) :
+      s.gpr .x2 = t.gpr .x2 ∧ s.gpr .x3 = t.gpr .x3 ∧ s.gpr .x4 = t.gpr .x4 ∧ s.sp = t.sp) :
     RelCT isa P (.call name Impl.Argon2.AArch64.compress) (fun _ _ => True) := by
   apply RelCT.callEx (k := compressLocal) compress_correct compress_ct
   intro s t hp
-  obtain ⟨hs, ht, di, si, dx, cx, sp⟩ := pre s t hp
+  obtain ⟨hs, ht, x0, x1, x2, x3, x4, sp⟩ := pre s t hp
   obtain ⟨ps, cs, ws⟩ := call_hyps s hs
   obtain ⟨pt, ct, wt⟩ := call_hyps t ht
   refine ⟨_, _, _, _, ps, pt, ?_, cs, ws, ct, wt⟩
   change s.callEntry.gpr .x0 = t.callEntry.gpr .x0 ∧
     s.callEntry.gpr .x1 = t.callEntry.gpr .x1 ∧
     s.callEntry.gpr .x2 = t.callEntry.gpr .x2 ∧
-    s.callEntry.gpr .x3 = t.callEntry.gpr .x3 ∧ s.sp = t.sp
+    s.callEntry.gpr .x3 = t.callEntry.gpr .x3 ∧
+    s.callEntry.gpr .x4 = t.callEntry.gpr .x4 ∧ s.sp = t.sp
   simp only [State.callEntry_gpr _ (by decide : Reg.x0 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x1 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x2 ∉ linkRegs),
-    State.callEntry_gpr _ (by decide : Reg.x3 ∉ linkRegs)]
-  exact ⟨di, si, dx, cx, sp⟩
+    State.callEntry_gpr _ (by decide : Reg.x3 ∉ linkRegs),
+    State.callEntry_gpr _ (by decide : Reg.x4 ∉ linkRegs)]
+  exact ⟨x0, x1, x2, x3, x4, sp⟩
 
 end VG.Proof.Argon2.AArch64.FillCompress
 end
@@ -611,7 +613,7 @@ structure CallRelated (s t : State) : Prop where
   left : FillCompress.CallReady s
   right : FillCompress.CallReady t
   stacks : s.sp = t.sp
-  args : ∀ r ∈ [Reg.x0, .x1, .x2, .x3], s.gpr r = t.gpr r
+  args : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4], s.gpr r = t.gpr r
 
 theorem first_args_rel : RelCT isa (fun s t => s.gpr .x19 = t.gpr .x19 ∧ s.sp = t.sp)
     (.block (args 7168 5120 4096)) (fun s t => s.sp = t.sp) :=
@@ -636,6 +638,7 @@ theorem second_args_rel : RelCT isa (fun s t => s.gpr .x19 = t.gpr .x19 ∧ s.sp
 theorem args_public_rel (x y out : Nat)
     (hx : 4096 ≤ x) (hy : 4096 ≤ y) (ho : 4096 ≤ out)
     (bx : x + 1024 ≤ 8192) (by_ : y + 1024 ≤ 8192) (bo : out + 1024 ≤ 8192)
+    (sx : x + 1024 ≤ out ∨ out + 1024 ≤ x) (sy : y + 1024 ≤ out ∨ out + 1024 ≤ y)
     (argTrace : RelCT isa (fun s t => s.gpr .x19 = t.gpr .x19 ∧ s.sp = t.sp)
       (.block (args x y out)) (fun s t => s.sp = t.sp)) :
     RelCT isa Related (.block (args x y out)) CallRelated := by
@@ -646,29 +649,31 @@ theorem args_public_rel (x y out : Nat)
   refine full.mono (fun _ _ h => h) ?_
   intro a b h
   obtain ⟨eq, s, t, hp, ha, hb⟩ := h
-  refine ⟨args_call_ready s a hp.left x y out hx hy ho bx by_ bo ha,
-    args_call_ready t b hp.right x y out hx hy ho bx by_ bo hb, eq, ?_⟩
+  refine ⟨args_call_ready s a hp.left x y out hx hy ho bx by_ bo sx sy ha,
+    args_call_ready t b hp.right x y out hx hy ho bx by_ bo sx sy hb, eq, ?_⟩
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl
   · exact ha.left.trans ((congrArg (fun p => off p x) hp.work).trans hb.left.symm)
   · exact ha.right.trans ((congrArg (fun p => off p y) hp.work).trans hb.right.symm)
   · exact ha.output.trans ((congrArg (fun p => off p out) hp.work).trans hb.output.symm)
   · exact ha.scratch.trans (hp.work.trans hb.scratch.symm)
+  · exact ha.overwrite.trans hb.overwrite.symm
 
 theorem stage_rel (x y out : Nat)
     (hx : 4096 ≤ x) (hy : 4096 ≤ y) (ho : 4096 ≤ out)
     (bx : x + 1024 ≤ 8192) (by_ : y + 1024 ≤ 8192) (bo : out + 1024 ≤ 8192)
+    (sx : x + 1024 ≤ out ∨ out + 1024 ≤ x) (sy : y + 1024 ≤ out ∨ out + 1024 ≤ y)
     (argTrace : RelCT isa (fun s t => s.gpr .x19 = t.gpr .x19 ∧ s.sp = t.sp)
       (.block (args x y out)) (fun s t => s.sp = t.sp)) :
     RelCT isa Related (stage x y out) Related := by
   have call := FillCompress.call_rel "vg_argon2_compress" (P := CallRelated)
     (fun _ _ hp => ⟨hp.left, hp.right, hp.args .x0 (by simp), hp.args .x1 (by simp),
-      hp.args .x2 (by simp), hp.args .x3 (by simp), hp.stacks⟩)
-  have trace := (args_public_rel x y out hx hy ho bx by_ bo argTrace).seq call
+      hp.args .x2 (by simp), hp.args .x3 (by simp), hp.args .x4 (by simp), hp.stacks⟩)
+  have trace := (args_public_rel x y out hx hy ho bx by_ bo sx sy argTrace).seq call
   have full := trace.wpDep (fun s t hp =>
-    ⟨stage_ok s hp.left x y out hx hy ho bx by_ bo,
-      stage_ok t hp.right x y out hx hy ho bx by_ bo⟩)
+    ⟨stage_ok s hp.left x y out hx hy ho bx by_ bo sx sy,
+      stage_ok t hp.right x y out hx hy ho bx by_ bo sx sy⟩)
   refine full.mono (fun _ _ h => h) ?_
   intro a b h
   obtain ⟨_, s, t, hp, ha, hb⟩ := h
@@ -680,9 +685,9 @@ theorem stage_rel (x y out : Nat)
 
 theorem calls_rel : RelCT isa Related calls Related :=
   (stage_rel 7168 5120 4096 (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) first_args_rel).seq
+    (by decide) (by decide) (by decide) (by decide) (by decide) first_args_rel).seq
   (stage_rel 7168 4096 6144 (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) second_args_rel)
+    (by decide) (by decide) (by decide) (by decide) (by decide) second_args_rel)
 
 end VG.Proof.Argon2.AArch64.AddressCalls
 end
@@ -1030,34 +1035,6 @@ theorem code_rel (p : Params) (pass lane slice index old : Nat) :
 end VG.Proof.Argon2.AArch64.RandomSource
 end
 
-/-! Merged from `Proof.Argon2.AArch64.FillWriteLit`. -/
-section
-/-! Checked literal of the complete copy/XOR block write. -/
-
-namespace VG
-
-materialize_code Impl.Argon2.AArch64.FillWrite.code
-
-end VG
-end
-
-/-! Merged from `Proof.Argon2.AArch64.FillWriteCT`. -/
-section
-/-! Both write paths have a public, fixed sequence of memory accesses. -/
-namespace VG.Proof.Argon2.AArch64.FillWrite
-open VG VG.AArch64 VG.Impl.Argon2.AArch64.FillWrite
-
-theorem code_rel : RelCT isa
-    (fun s t => s.sp = t.sp ∧ ∀ r ∈ [Reg.x5, .x0, .x1], s.gpr r = t.gpr r) code
-    (fun s t => s.sp = t.sp) :=
-  (RelCT.taintRegs (τ := Taint.ofRegs [.x5, .x0, .x1])
-    (fun _ _ h => ⟨h.1, by
-      intro r hr
-      exact h.2 r (by simpa only [Taint.mem_ofRegs] using hr)⟩)
-    [] (by taint_decide)).mono (fun _ _ h => h) (fun _ _ h => h.1)
-end VG.Proof.Argon2.AArch64.FillWrite
-end
-
 /-! Merged from `Proof.Argon2.AArch64.FillSegmentCT`. -/
 section
 /-! Merged from `Proof.Argon2.AArch64.FillSegmentBodyCT`. -/
@@ -1198,101 +1175,9 @@ end
 
 /-! Merged from `Proof.Argon2.AArch64.FillKernelCT`. -/
 section
-/-! Merged from `Proof.Argon2.AArch64.FillCompressOperationCT`. -/
+/-! Only the argument addresses, public frame words and stack pointer determine
+the trace of compression into the current cell. -/
 section
-/-! Only the compression argument addresses, public frame words and stack
-pointer determine the compression-and-write trace. -/
-
-namespace VG.Proof.Argon2.AArch64.FillCompress
-
-open VG VG.AArch64 VG.Impl.Argon2.AArch64.FillCompress
-
-structure Related (s t : State) : Prop where
-  left : OperationReady s
-  right : OperationReady t
-  args : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x19], s.gpr r = t.gpr r
-  dest : destination s = destination t
-  counter : pass s = pass t
-  sp : s.sp = t.sp
-
-structure BeforeWrite (s t : State) : Prop where
-  leftRead : ∀ d ∈ [0, 16, 248], InRegions (s.rd ++ s.wr) (off (s.gpr .x19) d) 8
-  rightRead : ∀ d ∈ [0, 16, 248], InRegions (t.rd ++ t.wr) (off (t.gpr .x19) d) 8
-  bases : s.gpr .x19 = t.gpr .x19
-  sp : s.sp = t.sp
-  words : ∀ d ∈ [0, 16, 248],
-    s.mem.readW (off (s.gpr .x19) d) 64 = t.mem.readW (off (t.gpr .x19) d) 64
-
-theorem called_public {s t a b : State} (hp : Related s t)
-    (ha : Called s a) (hb : Called t b) : BeforeWrite a b := by
-  have abp : a.gpr .x19 = s.gpr .x19 := ha.regs .x19 (by simp [loopRegs])
-  have bbp : b.gpr .x19 = t.gpr .x19 := hb.regs .x19 (by simp [loopRegs])
-  refine ⟨?_, ?_, abp.trans ((hp.args .x19 (by simp)).trans bbp.symm), ha.sp.trans (hp.sp.trans hb.sp.symm), ?_⟩
-  · intro d hd
-    rw [ha.rd, ha.wr, abp]; exact hp.left.frameRead d hd
-  · intro d hd
-    rw [hb.rd, hb.wr, bbp]; exact hp.right.frameRead d hd
-  · intro d hd
-    rw [abp, bbp]
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl
-    · rw [frame_word hp.left ha 0 (by decide), frame_word hp.right hb 0 (by decide)]
-      exact hp.counter
-    · rw [frame_word hp.left ha 16 (by decide), frame_word hp.right hb 16 (by decide)]
-      exact hp.dest
-    · rw [frame_word hp.left ha 248 (by decide), frame_word hp.right hb 248 (by decide),
-        hp.left.workWord, hp.right.workWord]
-      exact hp.args .x3 (by simp)
-
-theorem call_public_rel : RelCT isa Related
-    (.call "vg_argon2_compress" VG.Impl.Argon2.AArch64.compress) BeforeWrite := by
-  have trace := call_rel "vg_argon2_compress" (P := Related) (fun _ _ hp =>
-    ⟨hp.left.call, hp.right.call, hp.args .x0 (by simp), hp.args .x1 (by simp),
-      hp.args .x2 (by simp), hp.args .x3 (by simp), hp.sp⟩)
-  have full := trace.wpDep (fun s t hp =>
-    ⟨call_ok _ s hp.left.call, call_ok _ t hp.right.call⟩)
-  refine full.mono (fun _ _ h => h) ?_
-  intro a b h
-  obtain ⟨_, s, t, hp, ha, hb⟩ := h
-  exact called_public hp ha hb
-
-theorem writeArgs_rel : RelCT isa (fun s t => s.gpr .x19 = t.gpr .x19 ∧ s.sp = t.sp)
-    (.block writeArgs) (fun s t => s.sp = t.sp) :=
-  (RelCT.taintRegs (τ := Taint.ofRegs [.x19])
-    (fun _ _ h => ⟨h.2, by
-      intro r hr
-      simp only [Taint.mem_ofRegs, List.mem_singleton] at hr
-      subst r
-      exact h.1⟩) [] (by taint_decide)).mono
-    (fun _ _ h => h) (fun _ _ h => h.1)
-
-theorem writeArgs_public_rel : RelCT isa BeforeWrite (.block writeArgs)
-    (fun s t => s.sp = t.sp ∧ ∀ r ∈ [Reg.x5, .x0, .x1], s.gpr r = t.gpr r) := by
-  have trace := writeArgs_rel.mono (P' := BeforeWrite) (fun _ _ h => ⟨h.bases, h.sp⟩) (fun _ _ h => h)
-  have full := trace.wpDep (fun s t hp =>
-    ⟨writeArgs_ok s (hp.leftRead 16 (by simp)) (hp.leftRead 248 (by simp)) (hp.leftRead 0 (by simp)),
-      writeArgs_ok t (hp.rightRead 16 (by simp)) (hp.rightRead 248 (by simp)) (hp.rightRead 0 (by simp))⟩)
-  refine full.mono (fun _ _ h => h) ?_
-  intro a b h
-  obtain ⟨eq, s, t, hp, ha, hb⟩ := h
-  refine ⟨eq, ?_⟩
-  intro r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
-  · exact ha.2.2.1.trans ((hp.words 0 (by simp)).trans hb.2.2.1.symm)
-  · exact ha.1.trans ((hp.words 16 (by simp)).trans hb.1.symm)
-  · exact ha.2.1.trans ((congrArg (· + (4096 : Addr)) (hp.words 248 (by simp))).trans hb.2.1.symm)
-
-theorem operation_rel : RelCT isa Related operation (fun s t => s.sp = t.sp) :=
-  call_public_rel.seq (writeArgs_public_rel.seq FillWrite.code_rel)
-
-end VG.Proof.Argon2.AArch64.FillCompress
-end
-
-/-! Merged from `Proof.Argon2.AArch64.FillCompressCT`. -/
-section
-/-! Compose the setup trace with compression and the full block write. -/
-
 namespace VG.Proof.Argon2.AArch64.FillCompress
 
 open VG VG.AArch64 VG.Impl.Argon2.AArch64.FillCompress
@@ -1305,8 +1190,8 @@ structure CodeRelated (s t : State) : Prop where
   counter : pass s = pass t
   sp : s.sp = t.sp
 
-theorem setup_rel : RelCT isa (fun s t => s.gpr .x19 = t.gpr .x19 ∧ s.sp = t.sp)
-    setup (fun s t => s.sp = t.sp) :=
+theorem args_rel : RelCT isa (fun s t => s.gpr .x19 = t.gpr .x19 ∧ s.sp = t.sp)
+    (.block args) (fun s t => s.sp = t.sp) :=
   (RelCT.taintRegs (τ := Taint.ofRegs [.x19])
     (fun _ _ h => ⟨h.2, by
       intro r hr
@@ -1315,31 +1200,23 @@ theorem setup_rel : RelCT isa (fun s t => s.gpr .x19 = t.gpr .x19 ∧ s.sp = t.s
       exact h.1⟩) [] (by taint_decide)).mono
     (fun _ _ h => h) (fun _ _ h => h.1)
 
-theorem prepared_public {s t a b : State} (h : CodeRelated s t)
-    (ha : Prepared s a) (hb : Prepared t b) : Related a b := by
-  refine ⟨ha.ready, hb.ready, ?_, ha.dest.trans ((h.args .x6 (by simp)).trans hb.dest.symm),
-    ha.counter.trans (h.counter.trans hb.counter.symm), ha.sp.trans (h.sp.trans hb.sp.symm)⟩
-  intro r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
-  · exact ha.left.trans ((h.args .x0 (by simp)).trans hb.left.symm)
-  · exact ha.right.trans ((h.args .x1 (by simp)).trans hb.right.symm)
-  · exact ha.output.trans ((congrArg (· + (4096 : Addr)) h.scratch).trans hb.output.symm)
-  · exact ha.scratch.trans (h.scratch.trans hb.scratch.symm)
-  · exact (ha.regs .x19 (by simp [loopRegs])).trans
-      ((h.args .x19 (by simp)).trans (hb.regs .x19 (by simp [loopRegs])).symm)
-
-theorem setup_public_rel : RelCT isa CodeRelated setup Related := by
-  have trace := setup_rel.mono (P' := CodeRelated)
+theorem code_rel : RelCT isa CodeRelated code (fun s t => s.sp = t.sp) := by
+  have trace := args_rel.mono (P' := CodeRelated)
     (fun _ _ h => ⟨h.args .x19 (by simp), h.sp⟩) (fun _ _ h => h)
-  have full := trace.wpDep (fun s t h => ⟨setup_ok s h.left, setup_ok t h.right⟩)
-  refine full.mono (fun _ _ h => h) ?_
-  intro a b h
-  obtain ⟨_, s, t, hp, ha, hb⟩ := h
-  exact prepared_public hp ha hb
-
-theorem code_rel : RelCT isa CodeRelated code (fun s t => s.sp = t.sp) :=
-  setup_public_rel.seq operation_rel
+  have full := trace.wpDep (fun s t h => ⟨args_ok s h.left.frameRead, args_ok t h.right.frameRead⟩)
+  refine full.seq ?_
+  have call := call_rel "vg_argon2_compress" (P := fun a b => a.sp = b.sp ∧ ∃ s t, CodeRelated s t ∧ Args s a ∧ Args t b)
+    (fun a b ⟨sp, s, t, hp, ha, hb⟩ => ⟨ha.call_ready hp.left, hb.call_ready hp.right,
+      (ha.keeps.regs .x0 (by decide)).trans ((hp.args .x0 (by simp)).trans (hb.keeps.regs .x0 (by decide)).symm),
+      (ha.keeps.regs .x1 (by decide)).trans ((hp.args .x1 (by simp)).trans (hb.keeps.regs .x1 (by decide)).symm),
+      ha.output.trans ((hp.args .x6 (by simp)).trans hb.output.symm),
+      ha.scratch.trans (hp.scratch.trans hb.scratch.symm),
+      ha.counter.trans (hp.counter.trans hb.counter.symm), sp⟩)
+  have calls := call.wpDep (fun a b ⟨_, s, t, hp, ha, hb⟩ =>
+    ⟨call_ok _ a (ha.call_ready hp.left), call_ok _ b (hb.call_ready hp.right)⟩)
+  refine calls.mono (fun _ _ h => h) ?_
+  rintro _ _ ⟨_, a, b, ⟨sp, _⟩, ca, cb⟩
+  exact ca.sp.trans (sp.trans cb.sp.symm)
 
 end VG.Proof.Argon2.AArch64.FillCompress
 end
@@ -1421,7 +1298,7 @@ theorem counter_run {s t : State} {trace : List Leak} {p : Params} {pass lane sl
     obtain ⟨_, ready⟩ := source.ready
     obtain ⟨_, t', runT, done⟩ := FillKernel.code_ok _ p pass lane slice index ready.filling
     obtain ⟨_, rfl⟩ := Exec.det kernelRun runT
-    exact (done.frame_word ready.filling 8 (by decide) (by decide)).trans counter
+    exact (done.frame_word ready.filling 8 (by decide)).trans counter
 
 end VG.Proof.Argon2.AArch64.FillBlock
 end

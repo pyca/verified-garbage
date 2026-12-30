@@ -15,13 +15,11 @@ import VerifiedGarbage.Proof.Argon2.Serialization
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Argon2.Contract
 public import VerifiedGarbage.Impl.Argon2.AArch64.FinalReduction
-public import VerifiedGarbage.Proof.Argon2.AArch64.Initialize
 import VerifiedGarbage.Proof.Argon2.AArch64.HPrime.RelCT
 import VerifiedGarbage.Proof.Argon2.AArch64.ReduceBlockLit
 import VerifiedGarbage.Proof.Argon2.Dimensions
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 meta import VerifiedGarbage.Impl.Argon2.AArch64.FinalReduction
-meta import VerifiedGarbage.Proof.Argon2.AArch64.Initialize
 meta import VerifiedGarbage.Proof.Argon2.AArch64.HPrime.RelCT
 meta import VerifiedGarbage.Proof.Argon2.AArch64.ReduceBlockLit
 meta import VerifiedGarbage.Proof.Argon2.Dimensions

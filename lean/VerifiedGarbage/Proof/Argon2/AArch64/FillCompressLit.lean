@@ -8,13 +8,12 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 
-/-! Checked literals for compression and the enclosing argument setup. -/
+/-! Checked literal of compression into the current cell. -/
 
 @[expose] public section
 
 namespace VG
 
-materialize_code Impl.Argon2.AArch64.FillCompress.operation
 materialize_code Impl.Argon2.AArch64.FillCompress.code
 
 end VG

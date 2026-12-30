@@ -65,7 +65,7 @@ theorem finished_prepared {p : Params} {pass lane slice : Nat} {s a t : State} {
       intro r hr
       simp only [List.mem_singleton] at hr
       subst r
-      exact ⟨⟨off (s.gpr .x19) 8, 16⟩, by simp [FillBlock.writes], Region.sub_prefix (by decide)⟩
+      exact ⟨_, by simp [FillBlock.writes], fun _ h => h⟩
     have rest := finished.frame
     rw [FillBlock.writes, prepared.matrix, prepared.work,
       prepared.sp,
