@@ -48,9 +48,6 @@ theorem past {r p : Addr} {b k e : Nat} (h : r = off p b) (he : b + k = e) :
     r + BitVec.ofNat 64 k = off p e := by
   rw [h, off, Offset.add_add_eq _ he]
 
-theorem word_offset (i : Nat) (hi : i < 128) :
-    (1024 + 8 * i) % 8 = 0 ∧ 1024 + 8 * i < 32768 := by omega_using [hi]
-
 theorem lane_injective : Function.Injective lane := by
   intro i j h
   revert i j
@@ -61,56 +58,129 @@ theorem lane_ne_x3 (j : Fin 16) : lane j ≠ .x3 := by revert j; decide
 theorem lane_ne_x17 (j : Fin 16) : lane j ≠ .x17 := by revert j; decide
 
 /-- `index` selects from `d` bytes past the block's start the words that
-`index'` selects from its start. -/
-def Shifted (d : Nat) (index index' : Fin 16 → Fin 128) : Prop :=
-  ∀ j, d + 8 * (index j).val = 8 * (index' j).val
+`index'` selects from its start, in pairs. -/
+structure Shifted (d : Nat) (index index' : Fin 16 → Fin 128) : Prop where
+  shift : ∀ j, d + 8 * (index j).val = 8 * (index' j).val
+  pair : ∀ i, (index (od i)).val = (index (ev i)).val + 1
 
-theorem Shifted.address {d : Nat} {index index' : Fin 16 → Fin 128} (h : Shifted d index index')
-    {s : State} {p : Addr} (hs : Scratch s p d) (j : Fin 16) :
-    s.gpr .x3 + BitVec.ofNat 64 (1024 + 8 * (index j).val) = off p (1024 + 8 * (index' j).val) :=
-  past hs.reg (by have := h j; omega_using [this])
+theorem pair_ne (i : Fin 8) : lane (ev i) ≠ lane (od i) := by revert i; decide
 
-/-- Load one word of the permuted block into its register. -/
-theorem loadWord_ok {d : Nat} {base index : Fin 16 → Fin 128} (hi : Shifted d base index)
-    (j : Fin 16) (s : State) {p : Addr} (hs : Scratch s p d) :
-    WP isa (.block [loadWord base j]) s fun t =>
-      t = s.write .x (lane j) (word s.mem p (index j).val) := by
-  have ld := hs.read (d := 1024 + 8 * (index j).val) (n := 8) (by omega_using [])
-  rw [← hi.address hs j] at ld
-  apply WP.of_runBlock
-  simp only [loadWord, runBlock_cons, runStep_some, runBlock_nil,
-    exec_ldr_x (word_offset _ (base j).isLt) ld, hi.address hs j, word,
-    Option.some.injEq, exists_eq_left']
+/-- Different pairs have different registers. -/
+theorem pairs_ne : ∀ i k : Fin 8, i ≠ k → (lane (ev i) ≠ lane (ev k) ∧ lane (od i) ≠ lane (ev k)) ∧
+    lane (ev i) ≠ lane (od k) ∧ lane (od i) ≠ lane (od k) := by decide
 
-/-- Load the words `js` of a row or column, each into its own register. -/
-theorem loads_ok {d : Nat} {base index : Fin 16 → Fin 128} (hi : Shifted d base index)
-    (js : List (Fin 16)) (hn : js.Nodup) (s : State) {p : Addr} (hs : Scratch s p d) :
-    WP isa (.block (js.map (loadWord base))) s fun t =>
-      (∀ j ∈ js, t.gpr (lane j) = word s.mem p (index j).val) ∧
-      (∀ r, (∀ j ∈ js, lane j ≠ r) → t.gpr r = s.gpr r) ∧
+/-- `ldp`: two words next to each other. -/
+theorem exec_ldp {s : State} {t1 t2 n : Reg} {k : Nat} (ht : t1 ≠ t2) (ho : k % 8 = 0 ∧ k ≤ 504)
+    {a b : Addr} (ha : s.gpr n + BitVec.ofNat 64 k = a) (hb : a + 8 = b)
+    (h1 : InRegions (s.rd ++ s.wr) a 8) (h2 : InRegions (s.rd ++ s.wr) b 8) :
+    exec (.ldp t1 t2 n k) s =
+      some ((s.write .x t1 (s.mem.readW a 64)).write .x t2 (s.mem.readW b 64)) := by
+  have hc : t1 ≠ t2 ∧ k % 8 = 0 ∧ k ≤ 504 := ⟨ht, ho⟩
+  subst hb ha
+  simp only [exec, ite_eq_left_of_eq_true _ _ (eq_true hc), State.load, h1, h2, ite_true, Option.bind_some,
+    Option.map_some, Mem.readW]
+
+/-- `stp`: two words next to each other. -/
+theorem exec_stp {s : State} {t1 t2 n : Reg} {k : Nat} (ho : k % 8 = 0 ∧ k ≤ 504)
+    {a b : Addr} (ha : s.gpr n + BitVec.ofNat 64 k = a) (hb : a + 8 = b)
+    (h1 : InRegions s.wr a 8) (h2 : InRegions s.wr b 8) :
+    exec (.stp t1 t2 n k) s =
+      some { s with mem := (s.mem.writeW a (s.gpr t1)).writeW b (s.gpr t2) } := by
+  subst hb ha
+  simp only [exec, ite_eq_left_of_eq_true _ _ (eq_true ho), State.store, State.read, h1, h2, ite_true,
+    Option.bind_some, Mem.writeW, Size.bits, BitVec.setWidth_eq]
+
+/-- The two pointers of a row's or column's loads and stores. -/
+structure Far (s : State) (p : Addr) (d : Nat) : Prop extends Scratch s p (1024 + d) where
+  far : s.gpr .x17 = off p (1024 + d + 512)
+
+theorem far_ok (s : State) {p : Addr} {d : Nat} (hs : Scratch s p (1024 + d)) :
+    WP isa (.block [far]) s fun t => Far t p d ∧ (∀ r, r ≠ .x17 → t.gpr r = s.gpr r) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.v = s.v := by
-  induction js generalizing s with
+  rw [Impl.Argon2.AArch64.far]
+  refine WP.block_cons_iff.mpr ⟨_, exec_addImm_x (imm := 512) (by decide), WP.block_nil
+    ⟨⟨⟨?_, hs.wr⟩, ?_⟩, fun r hr => RegUpd.gpr_write_of_ne _ _ _ hr, rfl, rfl, rfl, rfl⟩⟩
+  · rw [RegUpd.gpr_write_of_ne _ _ _ (by decide)]; exact hs.reg
+  · rw [RegUpd.gpr_write_self, BitVec.setWidth_eq]
+    simp only [State.read, BitVec.setWidth_eq]
+    exact past hs.reg rfl
+
+section
+variable {d : Nat} {base index : Fin 16 → Fin 128} (hi : Shifted d base index) (i : Fin 8)
+include hi
+
+theorem Shifted.next : 1024 + 8 * (index (od i)).val = 1024 + 8 * (index (ev i)).val + 8 := by
+  have h1 := hi.shift (ev i); have h2 := hi.shift (od i); have h3 := hi.pair i
+  omega_using [h1, h2, h3]
+
+theorem Shifted.succ (p : Addr) :
+    off p (1024 + 8 * (index (ev i)).val) + 8 = off p (1024 + 8 * (index (od i)).val) := by
+  rw [hi.next i]; exact past rfl rfl
+
+/-- Load two words of the permuted block into their registers. -/
+theorem loadPair_ok (s : State) {p : Addr} (hs : Far s p d) :
+    WP isa (.block [loadPair base i]) s fun t =>
+      t = (s.write .x (lane (ev i)) (word s.mem p (index (ev i)).val)).write .x (lane (od i))
+        (word s.mem p (index (od i)).val) := by
+  have l1 := hs.read (d := 1024 + 8 * (index (ev i)).val) (n := 8) (by omega_using [])
+  have l2 := hs.read (d := 1024 + 8 * (index (od i)).val) (n := 8) (by omega_using [])
+  have h := hi.shift (ev i)
+  have hb := (base (ev i)).isLt
+  rw [loadPair]
+  by_cases ho : 8 * (base (ev i)).val < 512
+  · simp only [ho, ite_true]
+    exact WP.block_cons_iff.mpr ⟨_, exec_ldp (pair_ne i) (by omega_using [ho])
+      (past hs.reg (by omega_using [h])) (hi.succ i p) l1 l2, WP.block_nil rfl⟩
+  · simp only [ho, ite_false]
+    exact WP.block_cons_iff.mpr ⟨_, exec_ldp (pair_ne i) (by omega_using [ho, hb])
+      (past hs.far (by omega_using [h, ho])) (hi.succ i p) l1 l2, WP.block_nil rfl⟩
+
+end
+
+/-- Load the pairs `is` of a row or column, each into its own registers. -/
+theorem loads_ok {d : Nat} {base index : Fin 16 → Fin 128} (hi : Shifted d base index)
+    (is : List (Fin 8)) (hn : is.Nodup) (s : State) {p : Addr} (hs : Far s p d) :
+    WP isa (.block (is.map (loadPair base))) s fun t =>
+      (∀ i ∈ is, t.gpr (lane (ev i)) = word s.mem p (index (ev i)).val ∧
+        t.gpr (lane (od i)) = word s.mem p (index (od i)).val) ∧
+      (∀ r, (∀ i ∈ is, lane (ev i) ≠ r ∧ lane (od i) ≠ r) → t.gpr r = s.gpr r) ∧
+      t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.v = s.v := by
+  induction is generalizing s with
   | nil =>
     exact WP.block_nil ⟨fun _ h => absurd h List.not_mem_nil, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
-  | cons j js ih =>
+  | cons i is ih =>
     obtain ⟨hj, hn'⟩ := List.nodup_cons.mp hn
     rw [List.map_cons, ← List.singleton_append]
     apply WP.block_append
-    refine (loadWord_ok hi j s hs).mono ?_
-    rintro s1 rfl
-    have hs1 : Scratch (s.write .x (lane j) (word s.mem p (index j).val)) p d :=
-      ⟨by rw [RegUpd.gpr_write_of_ne _ _ _ (lane_ne_x3 j).symm, hs.reg], hs.wr⟩
+    refine (loadPair_ok hi i s hs).mono ?_
+    intro s1 h1
+    have g1 : ∀ r, lane (ev i) ≠ r → lane (od i) ≠ r → s1.gpr r = s.gpr r := fun r h h' => by
+      rw [h1, RegUpd.gpr_write_of_ne _ _ _ (Ne.symm h'), RegUpd.gpr_write_of_ne _ _ _ (Ne.symm h)]
+    have ge : s1.gpr (lane (ev i)) = word s.mem p (index (ev i)).val := by
+      rw [h1, RegUpd.gpr_write_of_ne _ _ _ (pair_ne i), RegUpd.gpr_write_self, BitVec.setWidth_eq]
+    have go : s1.gpr (lane (od i)) = word s.mem p (index (od i)).val := by
+      rw [h1, RegUpd.gpr_write_self, BitVec.setWidth_eq]
+    have m1 : s1.mem = s.mem := by rw [h1]; rfl
+    have r1 : s1.rd = s.rd := by rw [h1]; rfl
+    have w1 : s1.wr = s.wr := by rw [h1]; rfl
+    have v1 : s1.v = s.v := by rw [h1]; rfl
+    have hs1 : Far s1 p d := ⟨⟨by rw [g1 _ (lane_ne_x3 _) (lane_ne_x3 _)]; exact hs.reg, by rw [w1]; exact hs.wr⟩,
+      by rw [g1 _ (lane_ne_x17 _) (lane_ne_x17 _)]; exact hs.far⟩
     refine (ih hn' _ hs1).mono ?_
     rintro t ⟨hl, hk, hm, hr, hw, hv⟩
-    refine ⟨?_, ?_, hm, hr, hw, hv⟩
+    refine ⟨?_, ?_, hm.trans m1, hr.trans r1, hw.trans w1, hv.trans v1⟩
     · intro k hk'
       rcases List.mem_cons.mp hk' with rfl | hk'
-      · rw [hk _ (fun i hi he => hj (by rw [← lane_injective he]; exact hi)), RegUpd.gpr_write_self,
-          BitVec.setWidth_eq]
-      · exact hl k hk'
-    · intro r hr
-      rw [hk r (fun i hi => hr i (List.mem_cons_of_mem _ hi)),
-        RegUpd.gpr_write_of_ne _ _ _ (fun he => hr j (List.mem_cons_self ..) he.symm)]
+      · have ne : ∀ i ∈ is, (lane (ev i) ≠ lane (ev k) ∧ lane (od i) ≠ lane (ev k)) ∧
+            lane (ev i) ≠ lane (od k) ∧ lane (od i) ≠ lane (od k) := by
+          intro i hi'
+          exact pairs_ne i k fun h => hj (h ▸ hi')
+        rw [hk _ fun i hi' => (ne i hi').1, hk _ fun i hi' => (ne i hi').2]
+        exact ⟨ge, go⟩
+      · rw [← m1]; exact hl k hk'
+    · intro r hr'
+      rw [hk r (fun i hi' => hr' i (List.mem_cons_of_mem _ hi'))]
+      exact g1 r (hr' i (List.mem_cons_self ..)).1 (hr' i (List.mem_cons_self ..)).2
 
 end VG.Proof.Argon2.AArch64
 
@@ -129,6 +199,7 @@ section
 namespace VG.Proof.Argon2.AArch64
 
 open VG VG.AArch64 VG.Spec.Argon2
+open VG.Impl.Argon2.AArch64 (ev od lane)
 
 /-- The permuted half of scratch. -/
 def working (m : Mem) (p : Addr) : Block := Vector.ofFn fun i => word m p i.val
@@ -150,42 +221,56 @@ theorem working_write (m : Mem) (p : Addr) (i : Fin 128) (v : Word) :
     exact Mem.readW_writeW_sep
       (Offset.sep p (by omega_using [h]) (by omega_using [hj]) (by omega_using [])) (by decide)
 
-/-- Store one register into its word of the permuted block. -/
-theorem storeWord_ok {d : Nat} {base index : Fin 16 → Fin 128} (hi : Shifted d base index)
-    (j : Fin 16) (s : State) {p : Addr} (hs : Scratch s p d) :
-    WP isa (.block [Impl.Argon2.AArch64.storeWord base j]) s fun t =>
-      t = { s with mem := s.mem.writeW (off p (1024 + 8 * (index j).val)) (s.gpr (Impl.Argon2.AArch64.lane j)) } := by
-  have st := hs.write (d := 1024 + 8 * (index j).val) (n := 8) (by omega_using [])
-  rw [← hi.address hs j] at st
-  apply WP.of_runBlock
-  simp only [Impl.Argon2.AArch64.storeWord, runBlock_cons, runStep_some, runBlock_nil,
-    exec_str_x (word_offset _ (base j).isLt) st, hi.address hs j,
-    Option.some.injEq, exists_eq_left']
+/-- Store two registers into their words of the permuted block. -/
+theorem storePair_ok {d : Nat} {base index : Fin 16 → Fin 128} (hi : Shifted d base index)
+    (i : Fin 8) (s : State) {p : Addr} (hs : Far s p d) :
+    WP isa (.block [Impl.Argon2.AArch64.storePair base i]) s fun t =>
+      t = { s with mem := ((s.mem.writeW (off p (1024 + 8 * (index (ev i)).val)) (s.gpr (lane (ev i)))).writeW
+        (off p (1024 + 8 * (index (od i)).val)) (s.gpr (lane (od i)))) } := by
+  have l1 := hs.write (d := 1024 + 8 * (index (ev i)).val) (n := 8) (by omega_using [])
+  have l2 := hs.write (d := 1024 + 8 * (index (od i)).val) (n := 8) (by omega_using [])
+  have h := hi.shift (ev i)
+  have hb := (base (ev i)).isLt
+  rw [Impl.Argon2.AArch64.storePair]
+  by_cases ho : 8 * (base (ev i)).val < 512
+  · simp only [ho, ite_true]
+    exact WP.block_cons_iff.mpr ⟨_, exec_stp (by omega_using [ho])
+      (past hs.reg (by omega_using [h])) (hi.succ i p) l1 l2, WP.block_nil rfl⟩
+  · simp only [ho, ite_false]
+    have o : (8 * (base (ev i)).val - 512) % 8 = 0 ∧ 8 * (base (ev i)).val - 512 ≤ 504 := by
+      omega_using [ho, hb]
+    have a : s.gpr .x17 + BitVec.ofNat 64 (8 * (base (ev i)).val - 512) =
+        off p (1024 + 8 * (index (ev i)).val) := past hs.far (by omega_using [h, ho])
+    have e := exec_stp (t1 := lane (ev i)) (t2 := lane (od i)) o a (hi.succ i p) l1 l2
+    generalize 8 * (base (ev i)).val - 512 = k at e ⊢
+    exact WP.block_cons_iff.mpr ⟨_, e, WP.block_nil rfl⟩
 
-/-- Store the registers of the words `js` of a row or column, in order. -/
+/-- Store the registers of the pairs `is` of a row or column, in order. -/
 theorem stores_ok {d : Nat} {base index : Fin 16 → Fin 128} (hi : Shifted d base index)
-    (js : List (Fin 16)) (s : State) {p : Addr} (hs : Scratch s p d) :
-    WP isa (.block (js.map (Impl.Argon2.AArch64.storeWord base))) s fun t =>
-      working t.mem p =
-        js.foldl (fun b j => b.set (index j) (s.gpr (Impl.Argon2.AArch64.lane j))) (working s.mem p) ∧
+    (is : List (Fin 8)) (s : State) {p : Addr} (hs : Far s p d) :
+    WP isa (.block (is.map (Impl.Argon2.AArch64.storePair base))) s fun t =>
+      working t.mem p = is.foldl (fun b i => (b.set (index (ev i)) (s.gpr (lane (ev i)))).set
+        (index (od i)) (s.gpr (lane (od i)))) (working s.mem p) ∧
       Frame [⟨off p 1024, 1024⟩] s.mem t.mem ∧
       t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.v = s.v := by
-  induction js generalizing s with
+  induction is generalizing s with
   | nil => exact WP.block_nil ⟨rfl, Frame.refl _ _, rfl, rfl, rfl, rfl⟩
-  | cons j js ih =>
+  | cons i is ih =>
     rw [List.map_cons, ← List.singleton_append]
     apply WP.block_append
-    refine (storeWord_ok hi j s hs).mono ?_
+    refine (storePair_ok hi i s hs).mono ?_
     intro s1 h1
-    have hs1 : Scratch s1 p d := by subst h1; exact ⟨hs.reg, hs.wr⟩
+    have hs1 : Far s1 p d := by subst h1; exact ⟨⟨hs.reg, hs.wr⟩, hs.far⟩
     refine (ih s1 hs1).mono ?_
     rintro t ⟨hw, hf, hg, hr, hwr, hv⟩
     subst h1
+    have c (j : Fin 16) : Region.Contains ⟨off p 1024, 1024⟩ (off p (1024 + 8 * (index j).val)) (64 / 8) :=
+      Offset.contains p (d := 1024 + 8 * (index j).val) (n := 8) (e := 1024) (k := 1024)
+        (by omega_using []) (by omega_using []) (by omega_using [])
     refine ⟨?_, ?_, hg, hr, hwr, hv⟩
-    · rw [hw, List.foldl_cons, working_write]
-    · exact ((Frame.refl [⟨off p 1024, 1024⟩] s.mem).writeW (by simp) _
-        (Offset.contains p (d := 1024 + 8 * (index j).val) (n := 8) (e := 1024) (k := 1024)
-          (by omega_using []) (by omega_using []) (by omega_using []))).trans hf
+    · rw [hw, List.foldl_cons, working_write, working_write]
+    · exact (((Frame.refl [⟨off p 1024, 1024⟩] s.mem).writeW (by simp) _ (c _)).writeW
+        (by simp) _ (c _)).trans hf
 
 end VG.Proof.Argon2.AArch64
 

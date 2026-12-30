@@ -53,26 +53,18 @@ vg_argon2_compress:
 	add x3, x3, #128
 	sub x19, x19, #1
 	cbnz x19, 20b
-	sub x3, x3, #1024
 	dup v16.2d, x2
 	movz x19, #8, lsl #0
 21:
-	ldr x0, [x3, #1024]
-	ldr x1, [x3, #1032]
-	ldr x2, [x3, #1040]
-	ldr x4, [x3, #1048]
-	ldr x5, [x3, #1056]
-	ldr x6, [x3, #1064]
-	ldr x7, [x3, #1072]
-	ldr x8, [x3, #1080]
-	ldr x9, [x3, #1088]
-	ldr x10, [x3, #1096]
-	ldr x11, [x3, #1104]
-	ldr x12, [x3, #1112]
-	ldr x13, [x3, #1120]
-	ldr x14, [x3, #1128]
-	ldr x15, [x3, #1136]
-	ldr x16, [x3, #1144]
+	add x17, x3, #512
+	ldp x0, x1, [x3, #0]
+	ldp x2, x4, [x3, #16]
+	ldp x5, x6, [x3, #32]
+	ldp x7, x8, [x3, #48]
+	ldp x9, x10, [x3, #64]
+	ldp x11, x12, [x3, #80]
+	ldp x13, x14, [x3, #96]
+	ldp x15, x16, [x3, #112]
 	umaddl x17, w0, w5, x5
 	umaddl x0, w0, w5, x0
 	add x0, x0, x17
@@ -249,44 +241,30 @@ vg_argon2_compress:
 	ror x8, x8, #63
 	eor x5, x5, x10
 	ror x5, x5, #63
-	str x0, [x3, #1024]
-	str x1, [x3, #1032]
-	str x2, [x3, #1040]
-	str x4, [x3, #1048]
-	str x5, [x3, #1056]
-	str x6, [x3, #1064]
-	str x7, [x3, #1072]
-	str x8, [x3, #1080]
-	str x9, [x3, #1088]
-	str x10, [x3, #1096]
-	str x11, [x3, #1104]
-	str x12, [x3, #1112]
-	str x13, [x3, #1120]
-	str x14, [x3, #1128]
-	str x15, [x3, #1136]
-	str x16, [x3, #1144]
+	add x17, x3, #512
+	stp x0, x1, [x3, #0]
+	stp x2, x4, [x3, #16]
+	stp x5, x6, [x3, #32]
+	stp x7, x8, [x3, #48]
+	stp x9, x10, [x3, #64]
+	stp x11, x12, [x3, #80]
+	stp x13, x14, [x3, #96]
+	stp x15, x16, [x3, #112]
 	add x3, x3, #128
 	sub x19, x19, #1
 	cbnz x19, 21b
 	sub x3, x3, #1024
 	movz x19, #8, lsl #0
 22:
-	ldr x0, [x3, #1024]
-	ldr x1, [x3, #1032]
-	ldr x2, [x3, #1152]
-	ldr x4, [x3, #1160]
-	ldr x5, [x3, #1280]
-	ldr x6, [x3, #1288]
-	ldr x7, [x3, #1408]
-	ldr x8, [x3, #1416]
-	ldr x9, [x3, #1536]
-	ldr x10, [x3, #1544]
-	ldr x11, [x3, #1664]
-	ldr x12, [x3, #1672]
-	ldr x13, [x3, #1792]
-	ldr x14, [x3, #1800]
-	ldr x15, [x3, #1920]
-	ldr x16, [x3, #1928]
+	add x17, x3, #512
+	ldp x0, x1, [x3, #0]
+	ldp x2, x4, [x3, #128]
+	ldp x5, x6, [x3, #256]
+	ldp x7, x8, [x3, #384]
+	ldp x9, x10, [x17, #0]
+	ldp x11, x12, [x17, #128]
+	ldp x13, x14, [x17, #256]
+	ldp x15, x16, [x17, #384]
 	umaddl x17, w0, w5, x5
 	umaddl x0, w0, w5, x0
 	add x0, x0, x17
@@ -463,26 +441,19 @@ vg_argon2_compress:
 	ror x8, x8, #63
 	eor x5, x5, x10
 	ror x5, x5, #63
-	str x0, [x3, #1024]
-	str x1, [x3, #1032]
-	str x2, [x3, #1152]
-	str x4, [x3, #1160]
-	str x5, [x3, #1280]
-	str x6, [x3, #1288]
-	str x7, [x3, #1408]
-	str x8, [x3, #1416]
-	str x9, [x3, #1536]
-	str x10, [x3, #1544]
-	str x11, [x3, #1664]
-	str x12, [x3, #1672]
-	str x13, [x3, #1792]
-	str x14, [x3, #1800]
-	str x15, [x3, #1920]
-	str x16, [x3, #1928]
+	add x17, x3, #512
+	stp x0, x1, [x3, #0]
+	stp x2, x4, [x3, #128]
+	stp x5, x6, [x3, #256]
+	stp x7, x8, [x3, #384]
+	stp x9, x10, [x17, #0]
+	stp x11, x12, [x17, #128]
+	stp x13, x14, [x17, #256]
+	stp x15, x16, [x17, #384]
 	add x3, x3, #16
 	sub x19, x19, #1
 	cbnz x19, 22b
-	sub x3, x3, #128
+	sub x3, x3, #1152
 	umov x2, v16.d[0]
 	movz x19, #8, lsl #0
 23:

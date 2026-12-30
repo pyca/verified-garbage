@@ -13,7 +13,8 @@ v0 and v1. Each row or column is loaded into sixteen registers
 (x0–x2, x4–x16), permuted there with x17 as the only temporary, and stored
 back; the output pointer waits in v16 meanwhile. The initialization, the
 rows, the columns and the output are each a loop of eight steps, which move
-the pointers on and count in x19; the caller's x19 waits in v17. Every
+the pointers on and count in x19 (x3 starts the rows and the columns at the
+permuted copy); the caller's x19 waits in v17. Every
 address is a public pointer plus a fixed offset, and the only branches are on
 the count; there are no calls or stack accesses.
 -/
@@ -78,19 +79,32 @@ def permute : Prog isa :=
       (lane 1, lane 6, lane 11, lane 12), (lane 2, lane 7, lane 8, lane 13),
       (lane 3, lane 4, lane 9, lane 14)])
 
-/-- Load word `j` of the row or column selected by `index` from the permuted
-scratch block. -/
-def loadWord (index : Fin 16 → Fin 128) (j : Fin 16) : Instr :=
-  .ldr .x (lane j) .x3 (1024 + 8 * (index j).val)
+/-- The even word of pair `i` of a row or column. -/
+def ev (i : Fin 8) : Fin 16 := ⟨2 * i.val, by omega⟩
 
-/-- Store word `j` of the row or column back. -/
-def storeWord (index : Fin 16 → Fin 128) (j : Fin 16) : Instr :=
-  .str .x (lane j) .x3 (1024 + 8 * (index j).val)
+/-- The odd word of pair `i`, next to the even one in the block. -/
+def od (i : Fin 8) : Fin 16 := ⟨2 * i.val + 1, by omega⟩
+
+/-- `x17`, for the pairs that a pair's offset does not reach from `x3`. -/
+def far : Instr := .addImm .x .x17 .x3 512
+
+/-- Load pair `i` of the row or column selected by `index`, from the part of
+the permuted scratch block at `x3`. -/
+def loadPair (index : Fin 16 → Fin 128) (i : Fin 8) : Instr :=
+  let o := 8 * (index (ev i)).val
+  if o < 512 then .ldp (lane (ev i)) (lane (od i)) .x3 o
+  else .ldp (lane (ev i)) (lane (od i)) .x17 (o - 512)
+
+/-- Store pair `i` of the row or column back. -/
+def storePair (index : Fin 16 → Fin 128) (i : Fin 8) : Instr :=
+  let o := 8 * (index (ev i)).val
+  if o < 512 then .stp (lane (ev i)) (lane (od i)) .x3 o
+  else .stp (lane (ev i)) (lane (od i)) .x17 (o - 512)
 
 /-- P over a row or column selected by `index`. -/
 def permuteAt (index : Fin 16 → Fin 128) : Prog isa :=
-  .seq (.block ((List.finRange 16).map (loadWord index))) <|
-  .seq permute (.block ((List.finRange 16).map (storeWord index)))
+  .seq (.block (far :: (List.finRange 8).map (loadPair index))) <|
+  .seq permute (.block (far :: (List.finRange 8).map (storePair index)))
 
 /-- Copy two words of X XOR Y into both scratch blocks. -/
 def initPair (i : Nat) : List Instr := [
@@ -129,11 +143,11 @@ the output pointer is `x2`, and scratch is `x3`. -/
 def compress : Prog isa :=
   .seq (.block [.vop (.dup .d2 .v17 .x19), count]) <|
   .seq (steps (.block initStep)) <|
-  .seq (.block [.subImm .x .x3 .x3 1024, .vop (.dup .d2 .v16 .x2), count]) <|
+  .seq (.block [.vop (.dup .d2 .v16 .x2), count]) <|
   .seq (steps (permuteStep (Spec.Argon2.rowIndex 0) 128)) <|
   .seq (.block [.subImm .x .x3 .x3 1024, count]) <|
   .seq (steps (permuteStep (Spec.Argon2.colIndex 0) 16)) <|
-  .seq (.block [.subImm .x .x3 .x3 128, .umov .x .x2 .v16 0, count]) <|
+  .seq (.block [.subImm .x .x3 .x3 1152, .umov .x .x2 .v16 0, count]) <|
   .seq (steps (.block finishStep)) <|
   .block [.umov .x .x19 .v17 0]
 
