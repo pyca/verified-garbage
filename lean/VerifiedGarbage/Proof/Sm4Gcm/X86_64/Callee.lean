@@ -17,7 +17,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.ModeSim
 import VerifiedGarbage.Proof.Sm4.CtrCipher
 import VerifiedGarbage.Proof.Sm4.X86_64.Ctr32Lit
 import VerifiedGarbage.Proof.Sm4.X86_64.Lit
-public import VerifiedGarbage.Impl.Sm4.X86_64.ExpandKey
+import VerifiedGarbage.Proof.Sm4.X86_64.SharedLit
+public import VerifiedGarbage.Impl.Sm4.X86_64.Shared
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.Framework.Semantics
@@ -66,7 +67,7 @@ theorem ctr_spSafe : SpSafe ctrFn.code := by
   exact withStackScratch_spSafe (r := .r8) (by decide) hcore
 
 theorem key_spSafe : SpSafe keyFn.code := by
-  have hcore : (Impl.Sm4.X86_64.expandKey).all (fun i => !isa.writesSp i) = true :=
+  have hcore : (Impl.Sm4.X86_64.Shared.expandKey).all (fun i => !isa.writesSp i) = true :=
     Code.all_of_spTest (by lit_decide)
   apply SpSafe.of_all
   exact withStackScratch_spSafe (r := .rdx) (by decide) hcore
@@ -76,7 +77,7 @@ theorem ctr_depth :
   lit_decide
 
 theorem key_depth :
-    (Impl.StackScratch.X86_64.withStackScratch 3144 .rdx Impl.Sm4.X86_64.expandKey).x86_64Depth ≤ 3152 := by
+    (Impl.StackScratch.X86_64.withStackScratch 3144 .rdx Impl.Sm4.X86_64.Shared.expandKey).x86_64Depth ≤ 3152 := by
   lit_decide
 
 /-- The stack a callee using `d` bytes below its return address writes is

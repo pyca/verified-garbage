@@ -5,6 +5,10 @@ public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Proof.Sm4.Scratch
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
+public import VerifiedGarbage.Impl.Sm4.X86_64.Shared
+import VerifiedGarbage.Proof.Sm4.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Sm4.X86_64.SharedLit
 import VerifiedGarbage.Proof.Sm4.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.X86_64.Parked
@@ -552,14 +556,47 @@ theorem ckEntries_mem {e j : Nat} (he : e < 32) (hj : j < 8) :
   simp only [ckEntries, List.mem_flatMap, List.mem_range, List.mem_map]
   exact ⟨e, he, j, hj, rfl⟩
 
-theorem ckEntries_lt : ∀ kv ∈ ckEntries, kv.1 < tableEnd := by decide +kernel
+theorem ckSorted_mem {kv : Nat × BitVec 64} : kv ∈ ckSorted ↔ kv ∈ ckEntries := by
+  simp only [ckSorted, List.mem_flatMap, List.mem_eraseDups, List.mem_map, List.mem_filter, beq_iff_eq]
+  exact ⟨fun ⟨_, _, h, _⟩ => h, fun h => ⟨kv.2, ⟨kv, h, rfl⟩, h, rfl⟩⟩
 
-theorem ckEntries_ge : ∀ kv ∈ ckEntries, tableSlot ≤ kv.1 := by decide +kernel
+theorem ckSorted_lt : ∀ kv ∈ ckSorted, kv.1 < tableEnd := fun kv h =>
+  (by decide +kernel : ∀ kv ∈ ckEntries, kv.1 < tableEnd) kv (ckSorted_mem.mp h)
 
-theorem ckEntries_nodup : (ckEntries.map (·.1)).Nodup := by
-  -- The slots are consecutive: a linear check, not the quadratic `Nodup` search.
-  rw [show ckEntries.map (·.1) = List.range' tableSlot 256 by decide +kernel]
-  exact List.nodup_range'
+theorem ckSorted_ge : ∀ kv ∈ ckSorted, tableSlot ≤ kv.1 := fun kv h =>
+  (by decide +kernel : ∀ kv ∈ ckEntries, tableSlot ≤ kv.1) kv (ckSorted_mem.mp h)
+
+theorem ckSorted_nodup : (ckSorted.map (·.1)).Nodup := by decide +kernel
+
+/-- `setRuns` runs as `setMasks`: a word it does not load is in `t0`. -/
+theorem setRuns_eq (ms : List (Nat × BitVec 64)) {last : Option (BitVec 64)} {s : State}
+    (h : ∀ v, last = some v → s.gpr t0 = v) : runBlock isa (setRuns last ms) s = runBlock isa (setMasks ms) s := by
+  induction ms generalizing last s with
+  | nil => rfl
+  | cons kv ms ih =>
+    obtain ⟨k, v⟩ := kv
+    have hs : runBlock isa (if last = some v then [] else [Impl.Aes.X86_64.imm t0 v]) s = some (s.setReg t0 v) := by
+      split
+      · rename_i hl
+        rw [← h v hl, setReg_self, runBlock_nil]
+      · rfl
+    have hst : ∀ u u' : State, runBlock isa [st k t0] u = some u' → u'.gpr t0 = u.gpr t0 := fun u u' hu => by
+      simp only [st, runBlock_cons, exec, State.store64] at hu
+      split at hu
+      · rw [runStep_some, runBlock_nil] at hu
+        cases hu; rfl
+      · cases hu
+    rw [setRuns, runBlock_app, hs, Option.bind_some,
+      show setMasks ((k, v) :: ms) = [Impl.Aes.X86_64.imm t0 v] ++ ([st k t0] ++ setMasks ms) from rfl, runBlock_app,
+      show runBlock isa [Impl.Aes.X86_64.imm t0 v] s = some (s.setReg t0 v) from rfl, Option.bind_some,
+      show st k t0 :: setRuns (some v) ms = [st k t0] ++ setRuns (some v) ms from rfl, runBlock_app, runBlock_app]
+    cases hu : runBlock isa [st k t0] (s.setReg t0 v) with
+    | none => rfl
+    | some u =>
+      rw [Option.bind_some, Option.bind_some]
+      refine ih fun v' hv => ?_
+      cases hv
+      rw [hst _ _ hu, RegUpd.gpr_setReg_self]
 
 theorem entryW_slot (s : State) (e j : Nat) : entryW s.mem (s.gpr sb) e j = slotW s (tableSlot + 8 * e + j) := by
   simp only [entryW, slotW, wordAddr]; rw [show 8 * (tableSlot + 8 * e + j) = 8 * tableSlot + 64 * e + 8 * j by omega_arith]
@@ -592,8 +629,8 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
   obtain ⟨s₃, e₃, v₃, k₃, g₃, rd₃, wr₃, f₃⟩ := setMasks_ok (b := b) keyMasks (by rw [g₂, hb₁])
     (by rw [wr₂, wr₁']; exact hwB) (fun kv hkv => by have := mask_lt hkv; rw [tableSlot_eq]; omega_arith) (by decide)
   obtain ⟨s₄, e₄, v₄, k₄, g₄, rd₄, wr₄, f₄⟩ := setMasksN_ok tableEnd (by rw [tableEnd_eq, slots_eq]; omega_arith)
-    ckEntries (b := b) (by rw [g₃ _ (by decide), g₂, hb₁]) (by rw [wr₃, wr₂, wr₁']; exact hwB) ckEntries_lt
-    ckEntries_nodup
+    ckSorted (b := b) (by rw [g₃ _ (by decide), g₂, hb₁]) (by rw [wr₃, wr₂, wr₁']; exact hwB) ckSorted_lt
+    ckSorted_nodup
   obtain hb₄ : s₄.gpr sb = b := by rw [g₄ _ (by decide), g₃ _ (by decide), g₂, hb₁]
   obtain f₀₄ : Frame [⟨b, 8 * slots⟩] s₀.mem s₄.mem := by
     rw [← mem₁]
@@ -623,10 +660,10 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
     rw [k₆ k hk (fun c hc => hn c hc 1 (by decide)), k₅ k hk (fun c hc => hn c hc 0 (by decide))]
   obtain notTail : ∀ k, tableSlot ≤ k ∨ k < tailSlot → ∀ c < 16, ∀ h < 2, k ≠ tailAt c h := fun k hk c hc h hh => by
     simp only [tailAt, tailSlot_eq, tableSlot_eq] at hk ⊢; omega_arith
-  obtain notCk : ∀ k, k < tableSlot ∨ tableEnd ≤ k → k ∉ ckEntries.map (·.1) := fun k hk hm => by
+  obtain notCk : ∀ k, k < tableSlot ∨ tableEnd ≤ k → k ∉ ckSorted.map (·.1) := fun k hk hm => by
     simp only [List.mem_map] at hm
     obtain ⟨kv, hkv, rfl⟩ := hm
-    have := ckEntries_lt kv hkv; have := ckEntries_ge kv hkv; omega_arith
+    have := ckSorted_lt kv hkv; have := ckSorted_ge kv hkv; omega_arith
   obtain notMask : ∀ k, 51 ≤ k → k ∉ keyMasks.map (·.1) := fun k hk hm => by
     simp only [List.mem_map] at hm
     obtain ⟨kv, hkv, rfl⟩ := hm
@@ -637,7 +674,7 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
       fit := by rw [hb₆]; exact fitB
       keys := fun e he => (planeOf_rel (Spec.Sm4.ck e)).congr fun j hj => by
         rw [entryW_slot, hk₆ _ (by rw [tableSlot_eq, slots_eq]; omega_arith) (notTail _ (Or.inl (by omega_arith))),
-          v₄ _ (ckEntries_mem he hj)] }
+          v₄ _ (ckSorted_mem.mpr (ckEntries_mem he hj))] }
   obtain hm₆ : MasksOk s₆ := fun kv hkv => by
     have := mask_range hkv
     rw [hk₆ _ (by rw [slots_eq]; omega_arith) (notTail _ (Or.inr (by rw [tailSlot_eq]; omega_arith))),
@@ -675,7 +712,7 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
       runBlock_app, runBlock_app,
       show ([movR sb .rdx, movR .rdx .rsi] : List Instr) = [movR sb .rdx] ++ [movR .rdx .rsi] from rfl,
       runBlock_app, e₁a, Option.bind_some, e₁, Option.bind_some, e₂, Option.bind_some, e₃, Option.bind_some,
-      ckTable, e₄, Option.bind_some, e₅, Option.bind_some, e₆, Option.bind_some, e₇, Option.bind_some, e₈, Option.bind_some, e₉]
+      ckTable, setRuns_eq _ (fun _ h => by cases h), e₄, Option.bind_some, e₅, Option.bind_some, e₆, Option.bind_some, e₇, Option.bind_some, e₈, Option.bind_some, e₉]
   · rw [g₉ _ (by decide) (by decide) (by decide), g₆' _ (by decide) (by decide) (by decide)]
   · rw [g₉ _ (by decide) (by decide) (by decide), g₆ _ (by decide) (by decide), g₅ _ (by decide) (by decide),
       g₄ _ (by decide), g₃ _ (by decide), g₂, r₁, o₁a _ (by decide)]; exact (BitVec.add_zero _).symm
@@ -782,8 +819,8 @@ end
 
 `expandKey_verified`: `expandKey` is correct (`expandKey_wp`) and constant
 time, by the taint analysis with the pointers and the stack pointer public.
-`expandKey_framed` runs it with its working space on the stack, zeroed on
-return, as `ecb_framed` does.
+`expandKey_framedU` runs it, calling the transposes, with its working space
+on the stack, as `ecb_framed` does.
 -/
 
 @[expose] public section
@@ -840,26 +877,18 @@ theorem expandKey_verified :
         implies_sat [Proof.Sm4.expandKeyScratchContract, Proof.Sm4.expandKeyScratchSig, Proof.Sm4.expandKeyPost,
           X86_64.abi, X86_64.argRegs, slots, savedSlot, tableEnd, tableSlot] [expandKeySat] using expandKeySat }
 
-/-- Key expansion, with its working space on the stack. -/
-theorem expandKey_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 3144 .rdx 390 expandKey)
-      (Spec.Sm4.expandKeyContract X86_64.abi 3152) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Sm4.expandKeySig) (nm := "scratch") (e := .u64)
-    (n := 390) (post := Proof.Sm4.expandKeyPost X86_64.abi.ptrBits) (wa := false) (stack := 8)
-    (bytes := 3144) expandKey_verified (by decide) (by decide) (by decide)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
-    (Proof.Sm4.expandKeyPostOut_local _)
-    (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
-
-/-- `expandKey_framed`'s frame, left as it is: SM4-GCM's `init`, which calls
-it, clears it. -/
+/-- Key expansion, calling the transposes, with its working space on the
+stack, left as it is: its callers clear it. -/
 theorem expandKey_framedU :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3144 .rdx expandKey)
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3144 .rdx Shared.expandKey)
       (Spec.Sm4.expandKeyContract X86_64.abi 3152) :=
-  X86_64.Verified.stackScratch (hpostOut := Proof.Sm4.expandKeyPostOut_local _) (sig := Spec.Sm4.expandKeySig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.expandKeySig) (nm := "scratch") (e := .u64)
     (n := 390) (post := Proof.Sm4.expandKeyPost X86_64.abi.ptrBits) (wa := false) (stack := 8)
-    (bytes := 3144) expandKey_verified (by decide) (by decide) (by decide)
+    (bytes := 3144) (old := Shared.expandKeyWith (.block toBs) (.block fromBs)) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.expandKey_inlineAll (Verified.of_merge Shared.expandKey_merge expandKey_verified)
+    (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_allInstrs (by lit_decide)) (by lit_decide)
+    (Proof.Sm4.expandKeyPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 end VG.Proof.Sm4.X86_64

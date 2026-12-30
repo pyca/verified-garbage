@@ -1,7 +1,6 @@
 module
 public import VerifiedGarbage.Impl.AesGcm.X86_64
 public import VerifiedGarbage.Impl.Sm4.X86_64.Shared
-public import VerifiedGarbage.Impl.Sm4.X86_64.ExpandKey
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 
 /-!
@@ -55,7 +54,7 @@ def ctrFn : Fn :=
 its own that it leaves as it is, as `ctrFn`: called as an internal function
 of its own, `vg_sm4_expand_key_core`. -/
 def keyFn : Fn :=
-  ⟨"vg_sm4_expand_key_core", Impl.StackScratch.X86_64.withStackScratch 3144 .rdx Impl.Sm4.X86_64.expandKey⟩
+  ⟨"vg_sm4_expand_key_core", Impl.StackScratch.X86_64.withStackScratch 3144 .rdx Impl.Sm4.X86_64.Shared.expandKey⟩
 
 variable (c : Callees)
 

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Sm4.X86_64.Shared
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Framework.Merge
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Sm4.X86_64.Ctr32Lit
 import VerifiedGarbage.Proof.Sm4.X86_64.FbFinalLit
@@ -25,7 +26,7 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 
-/-! # SM4 calling its shared key setup, as literals, and its inlined forms -/
+/-! # SM4 calling its shared key setup and transposes, as literals, and its inlined forms -/
 
 @[expose] public section
 
@@ -48,8 +49,16 @@ namespace VG.Proof.Sm4.X86_64.Shared
 
 open VG VG.X86_64 VG.Impl.Sm4.X86_64
 
+materialize_code expandKeyCode := Shared.expandKey
+materialize_code expandKeyCut := Shared.expandKeyWith (.block toBs) (.block fromBs)
 materialize_code ecbEncryptCode := Impl.Sm4.X86_64.Shared.ecb .encrypt
 materialize_code ecbDecryptCode := Impl.Sm4.X86_64.Shared.ecb .decrypt
+
+theorem expandKey_merge : (Shared.expandKeyWith (.block toBs) (.block fromBs)).merge = expandKey.merge := by
+  rw_lit; kernel_rfl
+
+theorem expandKey_inlineAll : Shared.expandKey.inlineAll =
+    (Shared.expandKeyWith (.block toBs) (.block fromBs)).inlineAll := by rw_lit; kernel_rfl
 
 theorem ecb_inlineAll (d : Dir) : (Shared.ecb d).inlineAll = (ecbShared d).inlineAll := by cases d <;> kernel_rfl
 
