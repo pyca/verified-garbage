@@ -7214,39 +7214,15 @@ vg_dsa_parameter_search:
 	bl {vg_rsa_key_sub}
 	mtlr %r10
 	addi %r11, %r3, 0
+	mflr %r7
 	li %r5, 8
-	mulld %r5, %r5, %r30
-	add %r5, %r5, %r31
-	addi %r5, %r5, 160
 	li %r6, 7
-	mulld %r6, %r6, %r30
-	add %r6, %r6, %r31
-	addi %r6, %r6, 160
-	li %r0, 1
-	and %r0, %r29, %r0
-	cmpldi %cr0, %r0, 0
-	beq %cr0, 246f
-	addi %r8, %r29, 0
-248:
-	lwz %r0, 0(%r6)
-	stw %r0, 0(%r5)
-	addi %r5, %r5, 4
-	addi %r6, %r6, 4
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 248b
-	b 247f
-246:
-	rldicl %r8, %r29, 63, 1
-249:
-	ld %r0, 0(%r6)
-	std %r0, 0(%r5)
-	addi %r5, %r5, 8
-	addi %r6, %r6, 8
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 249b
-247:
+	addi %r3, %r11, 0
+	addi %r9, %r12, 0
+	bl {vg_rsa_key_copy}
+	mtlr %r7
+	addi %r11, %r3, 0
+	addi %r12, %r9, 0
 	li %r5, 8
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -7255,39 +7231,15 @@ vg_dsa_parameter_search:
 	li %r3, 1
 	or %r0, %r0, %r3
 	stw %r0, 0(%r5)
+	mflr %r7
 	li %r5, 9
-	mulld %r5, %r5, %r30
-	add %r5, %r5, %r31
-	addi %r5, %r5, 160
 	li %r6, 0
-	mulld %r6, %r6, %r30
-	add %r6, %r6, %r31
-	addi %r6, %r6, 160
-	li %r0, 1
-	and %r0, %r29, %r0
-	cmpldi %cr0, %r0, 0
-	beq %cr0, 250f
-	addi %r8, %r29, 0
-252:
-	lwz %r0, 0(%r6)
-	stw %r0, 0(%r5)
-	addi %r5, %r5, 4
-	addi %r6, %r6, 4
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 252b
-	b 251f
-250:
-	rldicl %r8, %r29, 63, 1
-253:
-	ld %r0, 0(%r6)
-	std %r0, 0(%r5)
-	addi %r5, %r5, 8
-	addi %r6, %r6, 8
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 253b
-251:
+	addi %r3, %r11, 0
+	addi %r9, %r12, 0
+	bl {vg_rsa_key_copy}
+	mtlr %r7
+	addi %r11, %r3, 0
+	addi %r12, %r9, 0
 	li %r5, 9
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -7306,7 +7258,7 @@ vg_dsa_parameter_search:
 	addi %r6, %r6, 160
 	add %r6, %r6, %r8
 	addi %r6, %r6, -1
-254:
+246:
 	lbz %r0, 0(%r6)
 	and %r0, %r0, %r9
 	stb %r0, 0(%r5)
@@ -7314,7 +7266,7 @@ vg_dsa_parameter_search:
 	addi %r6, %r6, -1
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 254b
+	bne %cr0, 246b
 	addi %r5, %r28, 1440
 	ld %r8, 352(%r28)
 	addi %r8, %r8, -31
@@ -7326,7 +7278,7 @@ vg_dsa_parameter_search:
 	addi %r6, %r6, 160
 	add %r6, %r6, %r8
 	addi %r6, %r6, -1
-255:
+247:
 	lbz %r0, 0(%r6)
 	and %r0, %r0, %r9
 	stb %r0, 0(%r5)
@@ -7334,22 +7286,22 @@ vg_dsa_parameter_search:
 	addi %r6, %r6, -1
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 255b
+	bne %cr0, 247b
 	lbz %r0, 1056(%r28)
 	rldicl %r0, %r0, 57, 7
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 256f
+	beq %cr0, 248f
 	addi %r3, %r28, 1056
 	ld %r4, 376(%r28)
 	ld %r5, 352(%r28)
-257:
+249:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 257b
+	bne %cr0, 249b
 	ld %r3, 376(%r28)
 	ld %r4, 384(%r28)
 	ld %r9, 24(%r28)
@@ -7359,54 +7311,54 @@ vg_dsa_parameter_search:
 	subf %r6, %r9, %r6
 	addi %r7, %r28, 112
 	cmpldi %cr0, %r6, 0
-	beq %cr0, 258f
-	b 259f
-258:
+	beq %cr0, 250f
+	b 251f
+250:
 	ld %r5, 72(%r28)
-259:
+251:
 	ld %r11, 352(%r28)
 	addi %r0, %r11, -256
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 260f
+	beq %cr0, 252f
 	bl {vg_dsa_probable_prime_3072}
-	b 261f
-260:
+	b 253f
+252:
 	bl {vg_dsa_probable_prime_2048}
-261:
+253:
 	rlwinm %r3, %r3, 0, 0, 31
 	std %r3, 88(%r28)
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 262f
+	beq %cr0, 254f
 	ld %r4, 112(%r28)
 	ld %r5, 24(%r28)
 	add %r5, %r5, %r4
 	std %r5, 24(%r28)
-262:
+254:
 	ld %r3, 88(%r28)
 	addi %r0, %r3, -0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 263f
+	beq %cr0, 255f
 	ld %r3, 88(%r28)
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 265f
-	b 266f
-265:
+	beq %cr0, 257f
+	b 258f
+257:
 	li %r3, 1
 	std %r3, 96(%r28)
-266:
-	b 264f
-263:
+258:
+	b 256f
+255:
 	li %r3, 0
 	std %r3, 96(%r28)
-264:
 256:
+248:
 	ld %r3, 96(%r28)
 	addi %r0, %r3, -4
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 267f
-	b 268f
-267:
+	beq %cr0, 259f
+	b 260f
+259:
 	ld %r3, 32(%r28)
 	addi %r3, %r3, 1
 	std %r3, 32(%r28)
@@ -7414,13 +7366,13 @@ vg_dsa_parameter_search:
 	rldicr %r4, %r4, 5, 58
 	subf %r0, %r4, %r3
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 269f
-	b 270f
-269:
+	beq %cr0, 261f
+	b 262f
+261:
 	li %r3, 2
 	std %r3, 96(%r28)
-270:
-268:
+262:
+260:
 	ld %r3, 96(%r28)
 	addi %r0, %r3, -4
 	cmpldi %cr0, %r0, 0
@@ -7428,13 +7380,13 @@ vg_dsa_parameter_search:
 	ld %r3, 96(%r28)
 	addi %r0, %r3, -0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 271f
+	beq %cr0, 263f
 	ld %r3, 96(%r28)
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 273f
-	b 274f
-273:
+	beq %cr0, 265f
+	b 266f
+265:
 	ld %r3, 72(%r28)
 	ld %r4, 24(%r28)
 	add %r3, %r3, %r4
@@ -7447,63 +7399,39 @@ vg_dsa_parameter_search:
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 275f
+	beq %cr0, 267f
 	std %r4, 136(%r28)
-	b 276f
-275:
+	b 268f
+267:
 	std %r3, 136(%r28)
-276:
+268:
 	ld %r3, 128(%r28)
 	std %r3, 48(%r28)
 	ld %r3, 136(%r28)
 	std %r3, 56(%r28)
 	li %r3, 4
 	std %r3, 104(%r28)
-277:
+269:
 	ld %r3, 56(%r28)
 	ld %r4, 352(%r28)
 	subfc %r0, %r4, %r3
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 278f
+	beq %cr0, 270f
 	ld %r31, 368(%r28)
 	ld %r29, 360(%r28)
 	addi %r30, %r29, 2
 	rldicr %r30, %r30, 2, 61
+	mflr %r7
 	li %r5, 10
-	mulld %r5, %r5, %r30
-	add %r5, %r5, %r31
-	addi %r5, %r5, 160
 	li %r6, 13
-	mulld %r6, %r6, %r30
-	add %r6, %r6, %r31
-	addi %r6, %r6, 160
-	li %r0, 1
-	and %r0, %r29, %r0
-	cmpldi %cr0, %r0, 0
-	beq %cr0, 280f
-	addi %r8, %r29, 0
-282:
-	lwz %r0, 0(%r6)
-	stw %r0, 0(%r5)
-	addi %r5, %r5, 4
-	addi %r6, %r6, 4
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 282b
-	b 281f
-280:
-	rldicl %r8, %r29, 63, 1
-283:
-	ld %r0, 0(%r6)
-	std %r0, 0(%r5)
-	addi %r5, %r5, 8
-	addi %r6, %r6, 8
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 283b
-281:
+	addi %r3, %r11, 0
+	addi %r9, %r12, 0
+	bl {vg_rsa_key_copy}
+	mtlr %r7
+	addi %r11, %r3, 0
+	addi %r12, %r9, 0
 	ld %r6, 48(%r28)
 	ld %r8, 352(%r28)
 	li %r5, 10
@@ -7512,14 +7440,14 @@ vg_dsa_parameter_search:
 	addi %r5, %r5, 160
 	add %r5, %r5, %r8
 	addi %r5, %r5, -1
-284:
+272:
 	lbz %r0, 0(%r6)
 	stb %r0, 0(%r5)
 	addi %r6, %r6, 1
 	addi %r5, %r5, -1
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 284b
+	bne %cr0, 272b
 	mflr %r10
 	li %r5, 14
 	li %r6, 11
@@ -7544,7 +7472,7 @@ vg_dsa_parameter_search:
 	stw %r0, 140(%r31)
 	lwz %r0, 140(%r31)
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 285f
+	beq %cr0, 273f
 	addi %r21, %r28, 3072
 	addi %r23, %r21, 0
 	addi %r31, %r21, 0
@@ -7558,24 +7486,24 @@ vg_dsa_parameter_search:
 	addi %r14, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-286:
+274:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 286b
+	bne %cr0, 274b
 	add %r15, %r10, %r6
 	addi %r15, %r15, -1
 	addi %r16, %r12, 0
 	addi %r17, %r6, 0
-287:
+275:
 	lbz %r0, 0(%r16)
 	stb %r0, 0(%r15)
 	addi %r16, %r16, 1
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 287b
+	bne %cr0, 275b
 	add %r14, %r10, %r29
 	addi %r14, %r14, -16
 	li %r0, 0
@@ -7593,21 +7521,21 @@ vg_dsa_parameter_search:
 	addi %r14, %r5, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-288:
+276:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 288b
+	bne %cr0, 276b
 	li %r0, 1
 	stw %r0, 0(%r5)
 	rldicr %r4, %r11, 6, 57
-289:
+277:
 	addi %r14, %r8, 0
 	addi %r15, %r5, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-290:
+278:
 	lwz %r0, 0(%r15)
 	add %r0, %r0, %r0
 	add %r0, %r0, %r20
@@ -7617,14 +7545,14 @@ vg_dsa_parameter_search:
 	addi %r15, %r15, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 290b
+	bne %cr0, 278b
 	stw %r20, 0(%r14)
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-291:
+279:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -7636,7 +7564,7 @@ vg_dsa_parameter_search:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 291b
+	bne %cr0, 279b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -7646,7 +7574,7 @@ vg_dsa_parameter_search:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	addi %r17, %r11, 0
-292:
+280:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -7658,10 +7586,10 @@ vg_dsa_parameter_search:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 292b
+	bne %cr0, 280b
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 289b
+	bne %cr0, 277b
 	ld %r12, 48(%r28)
 	ld %r6, 352(%r28)
 	addi %r10, %r10, 0
@@ -7672,24 +7600,24 @@ vg_dsa_parameter_search:
 	addi %r14, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-293:
+281:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 293b
+	bne %cr0, 281b
 	add %r15, %r10, %r6
 	addi %r15, %r15, -1
 	addi %r16, %r12, 0
 	addi %r17, %r6, 0
-294:
+282:
 	lbz %r0, 0(%r16)
 	stb %r0, 0(%r15)
 	addi %r16, %r16, 1
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 294b
+	bne %cr0, 282b
 	add %r14, %r10, %r29
 	addi %r14, %r14, -16
 	li %r0, 0
@@ -7729,12 +7657,12 @@ vg_dsa_parameter_search:
 	add %r14, %r14, %r29
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-295:
+283:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 295b
+	bne %cr0, 283b
 	addi %r14, %r10, 0
 	add %r14, %r14, %r29
 	add %r14, %r14, %r29
@@ -7799,12 +7727,12 @@ vg_dsa_parameter_search:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-296:
+284:
 	lbz %r24, 0(%r30)
 	rldicr %r24, %r24, 56, 7
 	addi %r30, %r30, 1
 	li %r25, 8
-297:
+285:
 	mflr %r14
 	addi %r3, %r12, 0
 	addi %r5, %r10, 0
@@ -7881,7 +7809,7 @@ vg_dsa_parameter_search:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	addi %r17, %r11, 0
-298:
+286:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -7893,13 +7821,13 @@ vg_dsa_parameter_search:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 298b
+	bne %cr0, 286b
 	addi %r25, %r25, -1
 	cmpldi %cr0, %r25, 0
-	bne %cr0, 297b
+	bne %cr0, 285b
 	addi %r31, %r31, -1
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 296b
+	bne %cr0, 284b
 	mflr %r14
 	addi %r3, %r12, 0
 	addi %r5, %r10, 0
@@ -7952,12 +7880,12 @@ vg_dsa_parameter_search:
 	add %r14, %r14, %r29
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-299:
+287:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 299b
+	bne %cr0, 287b
 	addi %r14, %r10, 0
 	add %r14, %r14, %r29
 	add %r14, %r14, %r29
@@ -7977,12 +7905,12 @@ vg_dsa_parameter_search:
 	add %r14, %r14, %r29
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-2100:
+288:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2100b
+	bne %cr0, 288b
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
@@ -7997,7 +7925,7 @@ vg_dsa_parameter_search:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-2101:
+289:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -8009,7 +7937,7 @@ vg_dsa_parameter_search:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2101b
+	bne %cr0, 289b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -8028,7 +7956,7 @@ vg_dsa_parameter_search:
 	add %r15, %r15, %r29
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-2102:
+290:
 	ld %r0, 0(%r14)
 	ld %r4, 0(%r15)
 	xor %r0, %r0, %r4
@@ -8037,7 +7965,7 @@ vg_dsa_parameter_search:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2102b
+	bne %cr0, 290b
 	li %r0, 0
 	subfc %r3, %r3, %r0
 	addze %r3, %r0
@@ -8059,7 +7987,7 @@ vg_dsa_parameter_search:
 	add %r15, %r15, %r29
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-2103:
+291:
 	ld %r0, 0(%r14)
 	ld %r4, 0(%r15)
 	xor %r0, %r0, %r4
@@ -8068,7 +7996,7 @@ vg_dsa_parameter_search:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2103b
+	bne %cr0, 291b
 	li %r0, 0
 	subfc %r3, %r3, %r0
 	addze %r3, %r0
@@ -8080,9 +8008,9 @@ vg_dsa_parameter_search:
 	and %r3, %r3, %r4
 	xor %r0, %r3, %r4
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2104f
-	b 2105f
-2104:
+	beq %cr0, 292f
+	b 293f
+292:
 	addi %r12, %r28, 1824
 	addi %r6, %r29, -16
 	addi %r15, %r10, 0
@@ -8094,18 +8022,18 @@ vg_dsa_parameter_search:
 	addi %r15, %r15, -1
 	addi %r16, %r12, 0
 	addi %r17, %r6, 0
-2106:
+294:
 	lbz %r0, 0(%r15)
 	stb %r0, 0(%r16)
 	addi %r16, %r16, 1
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2106b
+	bne %cr0, 294b
 	li %r3, 1
 	std %r3, 104(%r28)
-2105:
-285:
+293:
+273:
 	ld %r4, 352(%r28)
 	ld %r3, 48(%r28)
 	add %r3, %r3, %r4
@@ -8113,15 +8041,15 @@ vg_dsa_parameter_search:
 	ld %r3, 56(%r28)
 	subf %r3, %r4, %r3
 	std %r3, 56(%r28)
-	b 279f
-278:
+	b 271f
+270:
 	li %r3, 2
 	std %r3, 104(%r28)
-279:
+271:
 	ld %r3, 104(%r28)
 	addi %r0, %r3, -4
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 277b
+	beq %cr0, 269b
 	ld %r3, 48(%r28)
 	ld %r4, 72(%r28)
 	subf %r3, %r4, %r3
@@ -8129,7 +8057,7 @@ vg_dsa_parameter_search:
 	ld %r3, 104(%r28)
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2107f
+	beq %cr0, 295f
 	ld %r3, 136(%r28)
 	ld %r4, 352(%r28)
 	rldicr %r4, %r4, 7, 56
@@ -8137,51 +8065,51 @@ vg_dsa_parameter_search:
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2109f
-	b 2110f
-2109:
+	beq %cr0, 297f
+	b 298f
+297:
 	li %r3, 2
 	std %r3, 64(%r28)
-2110:
-	b 2108f
-2107:
+298:
+	b 296f
+295:
 	addi %r3, %r28, 1056
 	addi %r4, %r28, 2208
 	ld %r5, 352(%r28)
-2111:
+299:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2111b
+	bne %cr0, 299b
 	addi %r3, %r28, 608
 	ld %r4, 352(%r28)
 	add %r4, %r4, %r28
 	addi %r4, %r4, 2208
 	li %r5, 32
-2112:
+2100:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2112b
+	bne %cr0, 2100b
 	addi %r3, %r28, 1824
 	ld %r4, 352(%r28)
 	add %r4, %r4, %r28
 	addi %r4, %r4, 2240
 	ld %r5, 352(%r28)
-2113:
+2101:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2113b
+	bne %cr0, 2101b
 	addi %r3, %r28, 2208
 	ld %r4, 352(%r28)
 	add %r4, %r4, %r4
@@ -8194,19 +8122,19 @@ vg_dsa_parameter_search:
 	rlwinm %r3, %r3, 0, 0, 31
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2114f
-	b 2115f
-2114:
+	beq %cr0, 2102f
+	b 2103f
+2102:
 	li %r3, 1
 	std %r3, 64(%r28)
-2115:
-2108:
-274:
-	b 272f
-271:
+2103:
+296:
+266:
+	b 264f
+263:
 	li %r3, 2
 	std %r3, 64(%r28)
-272:
+264:
 215:
 	b 213f
 212:
@@ -8216,15 +8144,15 @@ vg_dsa_parameter_search:
 	ld %r3, 64(%r28)
 	addi %r0, %r3, -0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2116f
-	b 2117f
-2116:
+	beq %cr0, 2104f
+	b 2105f
+2104:
 	ld %r3, 24(%r28)
 	std %r3, 160(%r28)
 	ld %r3, 16(%r28)
 	addi %r3, %r3, -1
 	std %r3, 16(%r28)
-2117:
+2105:
 	b 26f
 25:
 	li %r3, 2
@@ -8242,11 +8170,11 @@ vg_dsa_parameter_search:
 	ld %r3, 64(%r28)
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2118f
+	beq %cr0, 2106f
 	ld %r3, 64(%r28)
 	addi %r0, %r3, -2
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2120f
+	beq %cr0, 2108f
 	li %r5, 0
 	li %r6, 0
 	ld %r3, 160(%r28)
@@ -8255,8 +8183,8 @@ vg_dsa_parameter_search:
 	std %r3, 192(%r28)
 	std %r5, 176(%r28)
 	std %r6, 184(%r28)
-	b 2121f
-2120:
+	b 2109f
+2108:
 	ld %r3, 80(%r28)
 	ld %r4, 160(%r28)
 	subf %r3, %r4, %r3
@@ -8267,7 +8195,7 @@ vg_dsa_parameter_search:
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2122f
+	beq %cr0, 2110f
 	li %r5, 0
 	li %r6, 0
 	ld %r3, 160(%r28)
@@ -8276,19 +8204,19 @@ vg_dsa_parameter_search:
 	std %r3, 192(%r28)
 	std %r5, 176(%r28)
 	std %r6, 184(%r28)
-	b 2123f
-2122:
+	b 2111f
+2110:
 	ld %r4, 352(%r28)
 	rldicr %r4, %r4, 8, 55
 	subfc %r0, %r4, %r3
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2124f
-	b 2125f
-2124:
+	beq %cr0, 2112f
+	b 2113f
+2112:
 	addi %r3, %r4, 0
-2125:
+2113:
 	add %r3, %r3, %r3
 	ld %r4, 352(%r28)
 	rldicr %r5, %r4, 15, 48
@@ -8297,9 +8225,9 @@ vg_dsa_parameter_search:
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2126f
+	beq %cr0, 2114f
 	addi %r3, %r4, 0
-2126:
+2114:
 	addi %r6, %r3, 0
 	ld %r5, 16(%r28)
 	ld %r3, 160(%r28)
@@ -8308,10 +8236,10 @@ vg_dsa_parameter_search:
 	std %r3, 192(%r28)
 	std %r5, 176(%r28)
 	std %r6, 184(%r28)
-2123:
-2121:
-	b 2119f
-2118:
+2111:
+2109:
+	b 2107f
+2106:
 	li %r5, 0
 	li %r6, 0
 	ld %r3, 24(%r28)
@@ -8320,38 +8248,38 @@ vg_dsa_parameter_search:
 	std %r3, 192(%r28)
 	std %r5, 176(%r28)
 	std %r6, 184(%r28)
-2119:
+2107:
 	ld %r3, 64(%r28)
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2127f
+	beq %cr0, 2115f
 	ld %r3, 0(%r28)
 	ld %r5, 352(%r28)
 	add %r5, %r5, %r5
 	addi %r5, %r5, 32
 	li %r0, 0
-2129:
+2117:
 	stb %r0, 0(%r3)
 	addi %r3, %r3, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2129b
-	b 2128f
-2127:
+	bne %cr0, 2117b
+	b 2116f
+2115:
 	addi %r3, %r28, 2208
 	ld %r4, 0(%r28)
 	ld %r5, 352(%r28)
 	add %r5, %r5, %r5
 	addi %r5, %r5, 32
-2130:
+2118:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2130b
-2128:
+	bne %cr0, 2118b
+2116:
 	ld %r3, 152(%r28)
 	ld %r4, 176(%r28)
 	std %r4, 0(%r3)
@@ -8378,11 +8306,11 @@ vg_dsa_parameter_search:
 	stb %r0, 574(%r28)
 	li %r0, 160
 	stb %r0, 575(%r28)
-2131:
+2119:
 	ld %r3, 16(%r28)
 	addi %r0, %r3, -0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2132f
+	beq %cr0, 2120f
 	ld %r3, 80(%r28)
 	ld %r4, 160(%r28)
 	subf %r3, %r4, %r3
@@ -8391,7 +8319,7 @@ vg_dsa_parameter_search:
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2134f
+	beq %cr0, 2122f
 	ld %r3, 72(%r28)
 	ld %r4, 160(%r28)
 	add %r3, %r3, %r4
@@ -8401,14 +8329,14 @@ vg_dsa_parameter_search:
 	ld %r3, 8(%r28)
 	addi %r4, %r28, 512
 	li %r5, 20
-2136:
+2124:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2136b
+	bne %cr0, 2124b
 	lis %r0, 26437
 	ori %r0, %r0, 8961
 	stw %r0, 576(%r28)
@@ -8457,14 +8385,14 @@ vg_dsa_parameter_search:
 	addi %r3, %r28, 608
 	ld %r4, 376(%r28)
 	li %r5, 20
-2137:
+2125:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2137b
+	bne %cr0, 2125b
 	ld %r3, 376(%r28)
 	ld %r4, 384(%r28)
 	ld %r9, 24(%r28)
@@ -8474,57 +8402,57 @@ vg_dsa_parameter_search:
 	subf %r6, %r9, %r6
 	addi %r7, %r28, 112
 	cmpldi %cr0, %r6, 0
-	beq %cr0, 2138f
-	b 2139f
-2138:
+	beq %cr0, 2126f
+	b 2127f
+2126:
 	ld %r5, 72(%r28)
-2139:
+2127:
 	bl {vg_dsa_probable_prime_160}
 	rlwinm %r3, %r3, 0, 0, 31
 	std %r3, 88(%r28)
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 2140f
+	beq %cr0, 2128f
 	ld %r4, 112(%r28)
 	ld %r5, 24(%r28)
 	add %r5, %r5, %r4
 	std %r5, 24(%r28)
-2140:
+2128:
 	ld %r3, 88(%r28)
 	addi %r0, %r3, -0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2141f
+	beq %cr0, 2129f
 	ld %r3, 88(%r28)
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2143f
-	b 2144f
-2143:
+	beq %cr0, 2131f
+	b 2132f
+2131:
 	li %r3, 0
 	std %r3, 32(%r28)
 	li %r3, 1
 	std %r3, 40(%r28)
 	li %r3, 4
 	std %r3, 96(%r28)
-2145:
+2133:
 	ld %r25, 40(%r28)
 	ld %r24, 352(%r28)
 	addi %r24, %r24, 652
-2146:
+2134:
 	ld %r3, 8(%r28)
 	addi %r4, %r28, 512
 	li %r5, 20
-2147:
+2135:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2147b
+	bne %cr0, 2135b
 	addi %r3, %r28, 531
 	addi %r4, %r25, 0
 	li %r6, 20
-2148:
+2136:
 	lbz %r5, 0(%r3)
 	add %r5, %r5, %r4
 	stb %r5, 0(%r3)
@@ -8532,7 +8460,7 @@ vg_dsa_parameter_search:
 	addi %r3, %r3, -1
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 2148b
+	bne %cr0, 2136b
 	lis %r0, 26437
 	ori %r0, %r0, 8961
 	stw %r0, 576(%r28)
@@ -8576,7 +8504,7 @@ vg_dsa_parameter_search:
 	addi %r24, %r24, -20
 	addi %r0, %r24, -640
 	cmpldi %cr0, %r0, 0
-	bne %cr0, 2146b
+	bne %cr0, 2134b
 	std %r25, 40(%r28)
 	lbz %r0, 672(%r28)
 	ori %r0, %r0, 128
@@ -8590,12 +8518,12 @@ vg_dsa_parameter_search:
 	rldicl %r8, %r8, 62, 2
 	addi %r5, %r31, 160
 	li %r0, 0
-2149:
+2137:
 	stw %r0, 0(%r5)
 	addi %r5, %r5, 4
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2149b
+	bne %cr0, 2137b
 	li %r5, 11
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -8610,14 +8538,14 @@ vg_dsa_parameter_search:
 	addi %r5, %r5, 160
 	add %r5, %r5, %r8
 	addi %r5, %r5, -1
-2150:
+2138:
 	lbz %r0, 0(%r6)
 	stb %r0, 0(%r5)
 	addi %r6, %r6, 1
 	addi %r5, %r5, -1
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2150b
+	bne %cr0, 2138b
 	addi %r6, %r28, 672
 	ld %r8, 352(%r28)
 	li %r5, 4
@@ -8626,14 +8554,14 @@ vg_dsa_parameter_search:
 	addi %r5, %r5, 160
 	add %r5, %r5, %r8
 	addi %r5, %r5, -1
-2151:
+2139:
 	lbz %r0, 0(%r6)
 	stb %r0, 0(%r5)
 	addi %r6, %r6, 1
 	addi %r5, %r5, -1
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2151b
+	bne %cr0, 2139b
 	addi %r6, %r28, 608
 	li %r8, 20
 	li %r5, 2
@@ -8642,28 +8570,28 @@ vg_dsa_parameter_search:
 	addi %r5, %r5, 160
 	add %r5, %r5, %r8
 	addi %r5, %r5, -1
-2152:
+2140:
 	lbz %r0, 0(%r6)
 	stb %r0, 0(%r5)
 	addi %r6, %r6, 1
 	addi %r5, %r5, -1
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2152b
+	bne %cr0, 2140b
 	li %r5, 1
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
 	addi %r5, %r5, 160
 	addi %r8, %r29, 1
 	li %r0, 0
-2153:
+2141:
 	stw %r0, 0(%r5)
 	addi %r5, %r5, 4
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2153b
+	bne %cr0, 2141b
 	rldicr %r4, %r29, 5, 58
-2154:
+2142:
 	li %r5, 0
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -8672,9 +8600,9 @@ vg_dsa_parameter_search:
 	li %r0, 1
 	and %r0, %r29, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2155f
+	beq %cr0, 2143f
 	addi %r8, %r29, 0
-2157:
+2145:
 	lwz %r0, 0(%r5)
 	rldicr %r3, %r0, 1, 62
 	or %r3, %r3, %r9
@@ -8683,11 +8611,11 @@ vg_dsa_parameter_search:
 	addi %r5, %r5, 4
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2157b
-	b 2156f
-2155:
+	bne %cr0, 2145b
+	b 2144f
+2143:
 	rldicl %r8, %r29, 63, 1
-2158:
+2146:
 	ld %r0, 0(%r5)
 	rldicr %r3, %r0, 1, 62
 	or %r3, %r3, %r9
@@ -8696,8 +8624,8 @@ vg_dsa_parameter_search:
 	addi %r5, %r5, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2158b
-2156:
+	bne %cr0, 2146b
+2144:
 	li %r5, 1
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -8705,9 +8633,9 @@ vg_dsa_parameter_search:
 	li %r0, 1
 	and %r0, %r29, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2159f
+	beq %cr0, 2147f
 	addi %r8, %r29, 1
-2161:
+2149:
 	lwz %r0, 0(%r5)
 	rldicr %r3, %r0, 1, 62
 	or %r3, %r3, %r9
@@ -8716,11 +8644,11 @@ vg_dsa_parameter_search:
 	addi %r5, %r5, 4
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2161b
-	b 2160f
-2159:
+	bne %cr0, 2149b
+	b 2148f
+2147:
 	rldicl %r8, %r29, 63, 1
-2162:
+2150:
 	ld %r0, 0(%r5)
 	rldicr %r3, %r0, 1, 62
 	or %r3, %r3, %r9
@@ -8729,14 +8657,14 @@ vg_dsa_parameter_search:
 	addi %r5, %r5, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2162b
+	bne %cr0, 2150b
 	lwz %r0, 0(%r5)
 	rldicr %r3, %r0, 1, 62
 	or %r3, %r3, %r9
 	stw %r3, 0(%r5)
 	rldicl %r9, %r0, 33, 31
 	addi %r5, %r5, 4
-2160:
+2148:
 	li %r5, 3
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -8752,10 +8680,10 @@ vg_dsa_parameter_search:
 	li %r0, 1
 	and %r0, %r29, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2163f
+	beq %cr0, 2151f
 	addi %r8, %r29, 1
 	li %r9, 0
-2165:
+2153:
 	lwz %r0, 0(%r6)
 	lwz %r3, 0(%r7)
 	subf %r0, %r3, %r0
@@ -8767,12 +8695,12 @@ vg_dsa_parameter_search:
 	addi %r7, %r7, 4
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2165b
-	b 2164f
-2163:
+	bne %cr0, 2153b
+	b 2152f
+2151:
 	rldicl %r8, %r29, 63, 1
 	subfc %r0, %r8, %r8
-2166:
+2154:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	subfe %r0, %r3, %r0
@@ -8782,13 +8710,13 @@ vg_dsa_parameter_search:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2166b
+	bne %cr0, 2154b
 	lwz %r0, 0(%r6)
 	lwz %r3, 0(%r7)
 	subfe %r0, %r3, %r0
 	stw %r0, 0(%r5)
 	rldicl %r9, %r0, 1, 63
-2164:
+2152:
 	li %r10, 1
 	xor %r10, %r10, %r9
 	li %r0, 0
@@ -8808,9 +8736,9 @@ vg_dsa_parameter_search:
 	li %r0, 1
 	and %r0, %r29, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2167f
+	beq %cr0, 2155f
 	addi %r8, %r29, 1
-2169:
+2157:
 	lwz %r0, 0(%r6)
 	lwz %r3, 0(%r7)
 	xor %r3, %r3, %r0
@@ -8822,11 +8750,11 @@ vg_dsa_parameter_search:
 	addi %r7, %r7, 4
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2169b
-	b 2168f
-2167:
+	bne %cr0, 2157b
+	b 2156f
+2155:
 	rldicl %r8, %r29, 63, 1
-2170:
+2158:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	xor %r3, %r3, %r0
@@ -8838,14 +8766,14 @@ vg_dsa_parameter_search:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2170b
+	bne %cr0, 2158b
 	lwz %r0, 0(%r6)
 	lwz %r3, 0(%r7)
 	xor %r3, %r3, %r0
 	and %r3, %r3, %r9
 	xor %r3, %r3, %r0
 	stw %r3, 0(%r5)
-2168:
+2156:
 	li %r5, 0
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -8855,7 +8783,7 @@ vg_dsa_parameter_search:
 	stw %r0, 0(%r5)
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 2154b
+	bne %cr0, 2142b
 	mflr %r10
 	li %r5, 5
 	li %r6, 4
@@ -8890,9 +8818,9 @@ vg_dsa_parameter_search:
 	li %r0, 1
 	and %r0, %r29, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2171f
+	beq %cr0, 2159f
 	addi %r8, %r29, 0
-2173:
+2161:
 	lwz %r0, 0(%r6)
 	lwz %r3, 0(%r7)
 	xor %r3, %r3, %r0
@@ -8904,11 +8832,11 @@ vg_dsa_parameter_search:
 	addi %r7, %r7, 4
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2173b
-	b 2172f
-2171:
+	bne %cr0, 2161b
+	b 2160f
+2159:
 	rldicl %r8, %r29, 63, 1
-2174:
+2162:
 	ld %r0, 0(%r6)
 	ld %r3, 0(%r7)
 	xor %r3, %r3, %r0
@@ -8920,8 +8848,8 @@ vg_dsa_parameter_search:
 	addi %r7, %r7, 8
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2174b
-2172:
+	bne %cr0, 2162b
+2160:
 	mflr %r10
 	li %r5, 7
 	li %r6, 5
@@ -8930,39 +8858,15 @@ vg_dsa_parameter_search:
 	bl {vg_rsa_key_sub}
 	mtlr %r10
 	addi %r11, %r3, 0
+	mflr %r7
 	li %r5, 8
-	mulld %r5, %r5, %r30
-	add %r5, %r5, %r31
-	addi %r5, %r5, 160
 	li %r6, 7
-	mulld %r6, %r6, %r30
-	add %r6, %r6, %r31
-	addi %r6, %r6, 160
-	li %r0, 1
-	and %r0, %r29, %r0
-	cmpldi %cr0, %r0, 0
-	beq %cr0, 2175f
-	addi %r8, %r29, 0
-2177:
-	lwz %r0, 0(%r6)
-	stw %r0, 0(%r5)
-	addi %r5, %r5, 4
-	addi %r6, %r6, 4
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 2177b
-	b 2176f
-2175:
-	rldicl %r8, %r29, 63, 1
-2178:
-	ld %r0, 0(%r6)
-	std %r0, 0(%r5)
-	addi %r5, %r5, 8
-	addi %r6, %r6, 8
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 2178b
-2176:
+	addi %r3, %r11, 0
+	addi %r9, %r12, 0
+	bl {vg_rsa_key_copy}
+	mtlr %r7
+	addi %r11, %r3, 0
+	addi %r12, %r9, 0
 	li %r5, 8
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -8971,39 +8875,15 @@ vg_dsa_parameter_search:
 	li %r3, 1
 	or %r0, %r0, %r3
 	stw %r0, 0(%r5)
+	mflr %r7
 	li %r5, 9
-	mulld %r5, %r5, %r30
-	add %r5, %r5, %r31
-	addi %r5, %r5, 160
 	li %r6, 0
-	mulld %r6, %r6, %r30
-	add %r6, %r6, %r31
-	addi %r6, %r6, 160
-	li %r0, 1
-	and %r0, %r29, %r0
-	cmpldi %cr0, %r0, 0
-	beq %cr0, 2179f
-	addi %r8, %r29, 0
-2181:
-	lwz %r0, 0(%r6)
-	stw %r0, 0(%r5)
-	addi %r5, %r5, 4
-	addi %r6, %r6, 4
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 2181b
-	b 2180f
-2179:
-	rldicl %r8, %r29, 63, 1
-2182:
-	ld %r0, 0(%r6)
-	std %r0, 0(%r5)
-	addi %r5, %r5, 8
-	addi %r6, %r6, 8
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 2182b
-2180:
+	addi %r3, %r11, 0
+	addi %r9, %r12, 0
+	bl {vg_rsa_key_copy}
+	mtlr %r7
+	addi %r11, %r3, 0
+	addi %r12, %r9, 0
 	li %r5, 9
 	mulld %r5, %r5, %r30
 	add %r5, %r5, %r31
@@ -9022,7 +8902,7 @@ vg_dsa_parameter_search:
 	addi %r6, %r6, 160
 	add %r6, %r6, %r8
 	addi %r6, %r6, -1
-2183:
+2163:
 	lbz %r0, 0(%r6)
 	and %r0, %r0, %r9
 	stb %r0, 0(%r5)
@@ -9030,7 +8910,7 @@ vg_dsa_parameter_search:
 	addi %r6, %r6, -1
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2183b
+	bne %cr0, 2163b
 	addi %r5, %r28, 1440
 	ld %r8, 352(%r28)
 	addi %r8, %r8, -19
@@ -9042,7 +8922,7 @@ vg_dsa_parameter_search:
 	addi %r6, %r6, 160
 	add %r6, %r6, %r8
 	addi %r6, %r6, -1
-2184:
+2164:
 	lbz %r0, 0(%r6)
 	and %r0, %r0, %r9
 	stb %r0, 0(%r5)
@@ -9050,22 +8930,22 @@ vg_dsa_parameter_search:
 	addi %r6, %r6, -1
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2184b
+	bne %cr0, 2164b
 	lbz %r0, 1056(%r28)
 	rldicl %r0, %r0, 57, 7
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2185f
+	beq %cr0, 2165f
 	addi %r3, %r28, 1056
 	ld %r4, 376(%r28)
 	ld %r5, 352(%r28)
-2186:
+2166:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2186b
+	bne %cr0, 2166b
 	ld %r3, 376(%r28)
 	ld %r4, 384(%r28)
 	ld %r9, 24(%r28)
@@ -9075,46 +8955,46 @@ vg_dsa_parameter_search:
 	subf %r6, %r9, %r6
 	addi %r7, %r28, 112
 	cmpldi %cr0, %r6, 0
-	beq %cr0, 2187f
-	b 2188f
-2187:
+	beq %cr0, 2167f
+	b 2168f
+2167:
 	ld %r5, 72(%r28)
-2188:
+2168:
 	bl {vg_dsa_probable_prime_1024}
 	rlwinm %r3, %r3, 0, 0, 31
 	std %r3, 88(%r28)
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 2189f
+	beq %cr0, 2169f
 	ld %r4, 112(%r28)
 	ld %r5, 24(%r28)
 	add %r5, %r5, %r4
 	std %r5, 24(%r28)
-2189:
+2169:
 	ld %r3, 88(%r28)
 	addi %r0, %r3, -0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2190f
+	beq %cr0, 2170f
 	ld %r3, 88(%r28)
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2192f
-	b 2193f
-2192:
+	beq %cr0, 2172f
+	b 2173f
+2172:
 	li %r3, 1
 	std %r3, 96(%r28)
-2193:
-	b 2191f
-2190:
+2173:
+	b 2171f
+2170:
 	li %r3, 0
 	std %r3, 96(%r28)
-2191:
-2185:
+2171:
+2165:
 	ld %r3, 96(%r28)
 	addi %r0, %r3, -4
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2194f
-	b 2195f
-2194:
+	beq %cr0, 2174f
+	b 2175f
+2174:
 	ld %r3, 32(%r28)
 	addi %r3, %r3, 1
 	std %r3, 32(%r28)
@@ -9122,27 +9002,27 @@ vg_dsa_parameter_search:
 	rldicr %r4, %r4, 5, 58
 	subf %r0, %r4, %r3
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2196f
-	b 2197f
-2196:
+	beq %cr0, 2176f
+	b 2177f
+2176:
 	li %r3, 2
 	std %r3, 96(%r28)
-2197:
-2195:
+2177:
+2175:
 	ld %r3, 96(%r28)
 	addi %r0, %r3, -4
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2145b
+	beq %cr0, 2133b
 	ld %r3, 96(%r28)
 	addi %r0, %r3, -0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2198f
+	beq %cr0, 2178f
 	ld %r3, 96(%r28)
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2200f
-	b 2201f
-2200:
+	beq %cr0, 2180f
+	b 2181f
+2180:
 	ld %r3, 72(%r28)
 	ld %r4, 24(%r28)
 	add %r3, %r3, %r4
@@ -9155,63 +9035,39 @@ vg_dsa_parameter_search:
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2202f
+	beq %cr0, 2182f
 	std %r4, 136(%r28)
-	b 2203f
-2202:
+	b 2183f
+2182:
 	std %r3, 136(%r28)
-2203:
+2183:
 	ld %r3, 128(%r28)
 	std %r3, 48(%r28)
 	ld %r3, 136(%r28)
 	std %r3, 56(%r28)
 	li %r3, 4
 	std %r3, 104(%r28)
-2204:
+2184:
 	ld %r3, 56(%r28)
 	ld %r4, 352(%r28)
 	subfc %r0, %r4, %r3
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2205f
+	beq %cr0, 2185f
 	ld %r31, 368(%r28)
 	ld %r29, 360(%r28)
 	addi %r30, %r29, 2
 	rldicr %r30, %r30, 2, 61
+	mflr %r7
 	li %r5, 10
-	mulld %r5, %r5, %r30
-	add %r5, %r5, %r31
-	addi %r5, %r5, 160
 	li %r6, 13
-	mulld %r6, %r6, %r30
-	add %r6, %r6, %r31
-	addi %r6, %r6, 160
-	li %r0, 1
-	and %r0, %r29, %r0
-	cmpldi %cr0, %r0, 0
-	beq %cr0, 2207f
-	addi %r8, %r29, 0
-2209:
-	lwz %r0, 0(%r6)
-	stw %r0, 0(%r5)
-	addi %r5, %r5, 4
-	addi %r6, %r6, 4
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 2209b
-	b 2208f
-2207:
-	rldicl %r8, %r29, 63, 1
-2210:
-	ld %r0, 0(%r6)
-	std %r0, 0(%r5)
-	addi %r5, %r5, 8
-	addi %r6, %r6, 8
-	addi %r8, %r8, -1
-	cmpldi %cr0, %r8, 0
-	bne %cr0, 2210b
-2208:
+	addi %r3, %r11, 0
+	addi %r9, %r12, 0
+	bl {vg_rsa_key_copy}
+	mtlr %r7
+	addi %r11, %r3, 0
+	addi %r12, %r9, 0
 	ld %r6, 48(%r28)
 	ld %r8, 352(%r28)
 	li %r5, 10
@@ -9220,14 +9076,14 @@ vg_dsa_parameter_search:
 	addi %r5, %r5, 160
 	add %r5, %r5, %r8
 	addi %r5, %r5, -1
-2211:
+2187:
 	lbz %r0, 0(%r6)
 	stb %r0, 0(%r5)
 	addi %r6, %r6, 1
 	addi %r5, %r5, -1
 	addi %r8, %r8, -1
 	cmpldi %cr0, %r8, 0
-	bne %cr0, 2211b
+	bne %cr0, 2187b
 	mflr %r10
 	li %r5, 14
 	li %r6, 11
@@ -9252,7 +9108,7 @@ vg_dsa_parameter_search:
 	stw %r0, 140(%r31)
 	lwz %r0, 140(%r31)
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2212f
+	beq %cr0, 2188f
 	addi %r21, %r28, 3072
 	addi %r23, %r21, 0
 	addi %r31, %r21, 0
@@ -9266,24 +9122,24 @@ vg_dsa_parameter_search:
 	addi %r14, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-2213:
+2189:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2213b
+	bne %cr0, 2189b
 	add %r15, %r10, %r6
 	addi %r15, %r15, -1
 	addi %r16, %r12, 0
 	addi %r17, %r6, 0
-2214:
+2190:
 	lbz %r0, 0(%r16)
 	stb %r0, 0(%r15)
 	addi %r16, %r16, 1
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2214b
+	bne %cr0, 2190b
 	add %r14, %r10, %r29
 	addi %r14, %r14, -16
 	li %r0, 0
@@ -9301,21 +9157,21 @@ vg_dsa_parameter_search:
 	addi %r14, %r5, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-2215:
+2191:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2215b
+	bne %cr0, 2191b
 	li %r0, 1
 	stw %r0, 0(%r5)
 	rldicr %r4, %r11, 6, 57
-2216:
+2192:
 	addi %r14, %r8, 0
 	addi %r15, %r5, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-2217:
+2193:
 	lwz %r0, 0(%r15)
 	add %r0, %r0, %r0
 	add %r0, %r0, %r20
@@ -9325,14 +9181,14 @@ vg_dsa_parameter_search:
 	addi %r15, %r15, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2217b
+	bne %cr0, 2193b
 	stw %r20, 0(%r14)
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-2218:
+2194:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -9344,7 +9200,7 @@ vg_dsa_parameter_search:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2218b
+	bne %cr0, 2194b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -9354,7 +9210,7 @@ vg_dsa_parameter_search:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	addi %r17, %r11, 0
-2219:
+2195:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -9366,10 +9222,10 @@ vg_dsa_parameter_search:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2219b
+	bne %cr0, 2195b
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 2216b
+	bne %cr0, 2192b
 	ld %r12, 48(%r28)
 	ld %r6, 352(%r28)
 	addi %r10, %r10, 0
@@ -9380,24 +9236,24 @@ vg_dsa_parameter_search:
 	addi %r14, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-2220:
+2196:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2220b
+	bne %cr0, 2196b
 	add %r15, %r10, %r6
 	addi %r15, %r15, -1
 	addi %r16, %r12, 0
 	addi %r17, %r6, 0
-2221:
+2197:
 	lbz %r0, 0(%r16)
 	stb %r0, 0(%r15)
 	addi %r16, %r16, 1
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2221b
+	bne %cr0, 2197b
 	add %r14, %r10, %r29
 	addi %r14, %r14, -16
 	li %r0, 0
@@ -9437,12 +9293,12 @@ vg_dsa_parameter_search:
 	add %r14, %r14, %r29
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-2222:
+2198:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2222b
+	bne %cr0, 2198b
 	addi %r14, %r10, 0
 	add %r14, %r14, %r29
 	add %r14, %r14, %r29
@@ -9507,12 +9363,12 @@ vg_dsa_parameter_search:
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
-2223:
+2199:
 	lbz %r24, 0(%r30)
 	rldicr %r24, %r24, 56, 7
 	addi %r30, %r30, 1
 	li %r25, 8
-2224:
+2200:
 	mflr %r14
 	addi %r3, %r12, 0
 	addi %r5, %r10, 0
@@ -9589,7 +9445,7 @@ vg_dsa_parameter_search:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	addi %r17, %r11, 0
-2225:
+2201:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -9601,13 +9457,13 @@ vg_dsa_parameter_search:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2225b
+	bne %cr0, 2201b
 	addi %r25, %r25, -1
 	cmpldi %cr0, %r25, 0
-	bne %cr0, 2224b
+	bne %cr0, 2200b
 	addi %r31, %r31, -1
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 2223b
+	bne %cr0, 2199b
 	mflr %r14
 	addi %r3, %r12, 0
 	addi %r5, %r10, 0
@@ -9660,12 +9516,12 @@ vg_dsa_parameter_search:
 	add %r14, %r14, %r29
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-2226:
+2202:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2226b
+	bne %cr0, 2202b
 	addi %r14, %r10, 0
 	add %r14, %r14, %r29
 	add %r14, %r14, %r29
@@ -9685,12 +9541,12 @@ vg_dsa_parameter_search:
 	add %r14, %r14, %r29
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-2227:
+2203:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2227b
+	bne %cr0, 2203b
 	addi %r8, %r10, 0
 	add %r8, %r8, %r29
 	add %r8, %r8, %r29
@@ -9705,7 +9561,7 @@ vg_dsa_parameter_search:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-2228:
+2204:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -9717,7 +9573,7 @@ vg_dsa_parameter_search:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2228b
+	bne %cr0, 2204b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -9736,7 +9592,7 @@ vg_dsa_parameter_search:
 	add %r15, %r15, %r29
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-2229:
+2205:
 	ld %r0, 0(%r14)
 	ld %r4, 0(%r15)
 	xor %r0, %r0, %r4
@@ -9745,7 +9601,7 @@ vg_dsa_parameter_search:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2229b
+	bne %cr0, 2205b
 	li %r0, 0
 	subfc %r3, %r3, %r0
 	addze %r3, %r0
@@ -9767,7 +9623,7 @@ vg_dsa_parameter_search:
 	add %r15, %r15, %r29
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-2230:
+2206:
 	ld %r0, 0(%r14)
 	ld %r4, 0(%r15)
 	xor %r0, %r0, %r4
@@ -9776,7 +9632,7 @@ vg_dsa_parameter_search:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2230b
+	bne %cr0, 2206b
 	li %r0, 0
 	subfc %r3, %r3, %r0
 	addze %r3, %r0
@@ -9788,9 +9644,9 @@ vg_dsa_parameter_search:
 	and %r3, %r3, %r4
 	xor %r0, %r3, %r4
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2231f
-	b 2232f
-2231:
+	beq %cr0, 2207f
+	b 2208f
+2207:
 	addi %r12, %r28, 1824
 	addi %r6, %r29, -16
 	addi %r15, %r10, 0
@@ -9802,18 +9658,18 @@ vg_dsa_parameter_search:
 	addi %r15, %r15, -1
 	addi %r16, %r12, 0
 	addi %r17, %r6, 0
-2233:
+2209:
 	lbz %r0, 0(%r15)
 	stb %r0, 0(%r16)
 	addi %r16, %r16, 1
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2233b
+	bne %cr0, 2209b
 	li %r3, 1
 	std %r3, 104(%r28)
-2232:
-2212:
+2208:
+2188:
 	ld %r4, 352(%r28)
 	ld %r3, 48(%r28)
 	add %r3, %r3, %r4
@@ -9821,15 +9677,15 @@ vg_dsa_parameter_search:
 	ld %r3, 56(%r28)
 	subf %r3, %r4, %r3
 	std %r3, 56(%r28)
-	b 2206f
-2205:
+	b 2186f
+2185:
 	li %r3, 2
 	std %r3, 104(%r28)
-2206:
+2186:
 	ld %r3, 104(%r28)
 	addi %r0, %r3, -4
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2204b
+	beq %cr0, 2184b
 	ld %r3, 48(%r28)
 	ld %r4, 72(%r28)
 	subf %r3, %r4, %r3
@@ -9837,7 +9693,7 @@ vg_dsa_parameter_search:
 	ld %r3, 104(%r28)
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2234f
+	beq %cr0, 2210f
 	ld %r3, 136(%r28)
 	ld %r4, 352(%r28)
 	rldicr %r4, %r4, 7, 56
@@ -9845,51 +9701,51 @@ vg_dsa_parameter_search:
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2236f
-	b 2237f
-2236:
+	beq %cr0, 2212f
+	b 2213f
+2212:
 	li %r3, 2
 	std %r3, 64(%r28)
-2237:
-	b 2235f
-2234:
+2213:
+	b 2211f
+2210:
 	addi %r3, %r28, 1056
 	addi %r4, %r28, 2208
 	ld %r5, 352(%r28)
-2238:
+2214:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2238b
+	bne %cr0, 2214b
 	addi %r3, %r28, 608
 	ld %r4, 352(%r28)
 	add %r4, %r4, %r28
 	addi %r4, %r4, 2208
 	li %r5, 20
-2239:
+2215:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2239b
+	bne %cr0, 2215b
 	addi %r3, %r28, 1824
 	ld %r4, 352(%r28)
 	add %r4, %r4, %r28
 	addi %r4, %r4, 2228
 	ld %r5, 352(%r28)
-2240:
+2216:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2240b
+	bne %cr0, 2216b
 	addi %r3, %r28, 2208
 	ld %r4, 352(%r28)
 	add %r4, %r4, %r4
@@ -9902,59 +9758,59 @@ vg_dsa_parameter_search:
 	rlwinm %r3, %r3, 0, 0, 31
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2241f
-	b 2242f
-2241:
+	beq %cr0, 2217f
+	b 2218f
+2217:
 	li %r3, 1
 	std %r3, 64(%r28)
-2242:
-2235:
-2201:
-	b 2199f
-2198:
+2218:
+2211:
+2181:
+	b 2179f
+2178:
 	li %r3, 2
 	std %r3, 64(%r28)
-2199:
-2144:
-	b 2142f
-2141:
+2179:
+2132:
+	b 2130f
+2129:
 	li %r3, 2
 	std %r3, 64(%r28)
-2142:
+2130:
 	ld %r3, 64(%r28)
 	addi %r0, %r3, -0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2243f
-	b 2244f
-2243:
+	beq %cr0, 2219f
+	b 2220f
+2219:
 	ld %r3, 24(%r28)
 	std %r3, 160(%r28)
 	ld %r3, 16(%r28)
 	addi %r3, %r3, -1
 	std %r3, 16(%r28)
-2244:
-	b 2135f
-2134:
+2220:
+	b 2123f
+2122:
 	li %r3, 2
 	std %r3, 64(%r28)
-2135:
-	b 2133f
-2132:
+2123:
+	b 2121f
+2120:
 	li %r3, 3
 	std %r3, 64(%r28)
-2133:
+2121:
 	ld %r3, 64(%r28)
 	addi %r0, %r3, -0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2131b
+	beq %cr0, 2119b
 	ld %r3, 64(%r28)
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2245f
+	beq %cr0, 2221f
 	ld %r3, 64(%r28)
 	addi %r0, %r3, -2
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2247f
+	beq %cr0, 2223f
 	li %r5, 0
 	li %r6, 0
 	ld %r3, 160(%r28)
@@ -9963,8 +9819,8 @@ vg_dsa_parameter_search:
 	std %r3, 192(%r28)
 	std %r5, 176(%r28)
 	std %r6, 184(%r28)
-	b 2248f
-2247:
+	b 2224f
+2223:
 	ld %r3, 80(%r28)
 	ld %r4, 160(%r28)
 	subf %r3, %r4, %r3
@@ -9975,7 +9831,7 @@ vg_dsa_parameter_search:
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2249f
+	beq %cr0, 2225f
 	li %r5, 0
 	li %r6, 0
 	ld %r3, 160(%r28)
@@ -9984,19 +9840,19 @@ vg_dsa_parameter_search:
 	std %r3, 192(%r28)
 	std %r5, 176(%r28)
 	std %r6, 184(%r28)
-	b 2250f
-2249:
+	b 2226f
+2225:
 	ld %r4, 352(%r28)
 	rldicr %r4, %r4, 8, 55
 	subfc %r0, %r4, %r3
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2251f
-	b 2252f
-2251:
+	beq %cr0, 2227f
+	b 2228f
+2227:
 	addi %r3, %r4, 0
-2252:
+2228:
 	add %r3, %r3, %r3
 	ld %r4, 352(%r28)
 	rldicr %r5, %r4, 15, 48
@@ -10005,9 +9861,9 @@ vg_dsa_parameter_search:
 	li %r0, 0
 	addze %r0, %r0
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2253f
+	beq %cr0, 2229f
 	addi %r3, %r4, 0
-2253:
+2229:
 	addi %r6, %r3, 0
 	ld %r5, 16(%r28)
 	ld %r3, 160(%r28)
@@ -10016,10 +9872,10 @@ vg_dsa_parameter_search:
 	std %r3, 192(%r28)
 	std %r5, 176(%r28)
 	std %r6, 184(%r28)
-2250:
-2248:
-	b 2246f
-2245:
+2226:
+2224:
+	b 2222f
+2221:
 	li %r5, 0
 	li %r6, 0
 	ld %r3, 24(%r28)
@@ -10028,38 +9884,38 @@ vg_dsa_parameter_search:
 	std %r3, 192(%r28)
 	std %r5, 176(%r28)
 	std %r6, 184(%r28)
-2246:
+2222:
 	ld %r3, 64(%r28)
 	addi %r0, %r3, -1
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 2254f
+	beq %cr0, 2230f
 	ld %r3, 0(%r28)
 	ld %r5, 352(%r28)
 	add %r5, %r5, %r5
 	addi %r5, %r5, 20
 	li %r0, 0
-2256:
+2232:
 	stb %r0, 0(%r3)
 	addi %r3, %r3, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2256b
-	b 2255f
-2254:
+	bne %cr0, 2232b
+	b 2231f
+2230:
 	addi %r3, %r28, 2208
 	ld %r4, 0(%r28)
 	ld %r5, 352(%r28)
 	add %r5, %r5, %r5
 	addi %r5, %r5, 20
-2257:
+2233:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 2257b
-2255:
+	bne %cr0, 2233b
+2231:
 	ld %r3, 152(%r28)
 	ld %r4, 176(%r28)
 	std %r4, 0(%r3)
