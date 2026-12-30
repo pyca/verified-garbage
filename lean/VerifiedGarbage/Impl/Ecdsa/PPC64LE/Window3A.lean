@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.WindowA
 entries of four-bit windows do not fit the working space past the tables of
 bits (brainpoolP512r1's: coordinates of eight words, entries of `24 n = 192`
 bytes, sixteen of which would end past 8192): the same table of eight
-entries, windows and scan (`Window.Cfg.entry`, `select3`, `scanEntry`), with
+entries, windows and scan (`Window.Cfg.entry`, `select3`, `scan`), with
 `WindowA.lean`'s complete addition for any `a` (`rcb`, `a` at `AP` and `3 b`
 at the slot `b3`, `B3P` in the signature's layout) and Jacobian doubling for
 any `a` (`dblJa`) in place of `rcb3` and `dblJ`.
@@ -19,8 +19,9 @@ any `a` (`dblJa`) in place of `rcb3` and `dblJ`.
 windows from `R = O`, as `Window3.lean`'s `mul3`, would read a 513th bit,
 past the table of bits, in the top window. So `R` starts at the entry of the
 top two bits (`top2`, then the scan), and the `w` windows below them follow.
-As for `Window3.lean`, the only branch is on the counter, and every address
-is `r3` plus a constant, plus `3 j` for the window's bits.
+As for `Window3.lean`, the only branches are on counters, and every address is
+`r3` plus a constant, plus `3 j` for the window's bits or `24 n` times a
+counter for the table.
 -/
 
 @[expose] public section
@@ -28,7 +29,7 @@ is `r3` plus a constant, plus `3 j` for the window's bits.
 namespace VG.Impl.Ecdsa.PPC64LE.WindowA
 
 open VG.PPC64LE VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.PPC64LE VG.Impl.Ecdsa.PPC64LE
-open VG.Impl.Ecdsa.PPC64LE.Window.Cfg (slots entry zeroPt rPt dPt tPt copyPt select3 scanEntry buildU)
+open VG.Impl.Ecdsa.PPC64LE.Window.Cfg (slots entry zeroPt rPt dPt tPt copyPt select3 scan buildU)
 
 namespace Cfg
 
@@ -53,7 +54,7 @@ def trip (b3 : Nat) : Prog isa :=
 def step3 (b3 : Nat) : Prog isa :=
   .seq (.block [decCounter]) <|
   .seq (trip c b3) <|
-  .seq (.block (select3 c)) <|
+  .seq (select3 c) <|
   .seq (fprog c.SP (rcb (slots c b3) (rPt c) (dPt c) (tPt c))) (.block (copyPt c (rPt c) (tPt c)))
 
 /-- The three-bit windows below a scalar's top two bits, for scalars of
@@ -72,8 +73,9 @@ table, `R` the entry of the top two bits (scanned as a window's), then the
 windows from `R = O` would end with one bit past it. -/
 def mul3top (gx gy b3 : Nat) : Prog isa :=
   .seq (build3 c gx gy b3) <|
-  .seq (.block (top2 c ++ (List.range 8).flatMap (scanEntry c) ++ copyPt c (rPt c) (dPt c) ++
-    [.li .r31 (windows3t c)]))
+  .seq (.block (top2 c)) <|
+  .seq (scan c 8) <|
+  .seq (.block (copyPt c (rPt c) (dPt c) ++ [.li .r31 (windows3t c)]))
     (.loop (step3 c b3) more)
 
 end Cfg

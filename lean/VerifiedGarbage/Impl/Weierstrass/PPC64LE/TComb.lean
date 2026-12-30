@@ -141,9 +141,12 @@ def selectSetupR (row : Reg) : List Instr :=
   [.adrSym .r8 K.tsym, .li .r4 (16 * K.L.M.n * K.H), .mul .r4 .r4 row, .add .r8 .r8 .r4] ++
     (List.range K.L.M.n).map (fun i => .vop (.logic .xor (accV i) (accV i) (accV i))) ++ [.li .r7 1]
 
+/-- The first `n` accumulators to the `16 n` bytes at `o`, through `r4`. -/
+def accStore (n o : Nat) : List Instr :=
+  (List.range n).flatMap fun i => [.li .r4 (o + 16 * i), .stxvd2x (accV i) wb .r4]
+
 /-- The accumulators to `Q`'s `x` and `y`, through `r4`. -/
-def selectStore : List Instr :=
-  (List.range K.L.M.n).flatMap fun i => [.li .r4 (K.Q.x + 16 * i), .stxvd2x (accV i) wb .r4]
+def selectStore : List Instr := accStore K.L.M.n K.Q.x
 
 /-- `Z = 1`, and `Q = (0 : 1 : 0)` if the magnitude is zero. -/
 def selectTail : List Instr :=

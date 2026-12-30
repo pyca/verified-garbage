@@ -13,6 +13,11 @@ public import VerifiedGarbage.Impl.Ecdh.PPC64LE
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Flags
 import VerifiedGarbage.Proof.Weierstrass.JacDblA
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Copy
+import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TComb
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
+import VerifiedGarbage.Proof.Framework.PPC64LE.VectorBytes
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
@@ -31,7 +36,7 @@ of the peer's point (`PX`, `PY` and `ONEP`):
 * the lemmas that depend on neither the curve nor the layout (namespace
   `Window`, as the curves' files had them): `ofN_ok` (a formula on numbered
   slots, renamed to the slots of a sum), `wstep` (a window, on points), the
-  nibble's arithmetic and the masks (`eqMask_ok`);
+  nibble's arithmetic;
 * the layout as arithmetic in the configuration's number of words `c.n`
   (slot `i` at `64 + 8 n i`, the table from `4096 + 192 n`, `24 n` bytes an
   entry), for a configuration that is the signature's (`CfgOk`);
@@ -174,25 +179,6 @@ theorem horner_eq (b0 b1 b2 b3 : Bool) :
     let x2 := x1 + x1 + BitVec.ofNat 64 (bv b1)
     x2 + x2 + BitVec.ofNat 64 (bv b0) = BitVec.ofNat 64 (bv b0 + 2 * bv b1 + 4 * bv b2 + 8 * bv b3) := by
   cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> rfl
-
-theorem eqm_eq : ∀ a < 16, ∀ e < 16, (0 : BitVec 64) - (((BitVec.ofNat 64 a ^^^ BitVec.ofNat 64 e) -
-    BitVec.ofNat 64 1) >>> 63) = if a = e then BitVec.allOnes 64 else 0 := by decide +kernel
-
-/-- The mask `r10` of `r9 = e`. -/
-theorem eqMask_ok {s : State} {a e : Nat} (ha : a < 16) (he : e < 16) (h9 : s.gpr .r9 = BitVec.ofNat 64 a) :
-    WP isa (.block (Cfg.eqMask e)) s fun s' =>
-      s'.gpr .r10 = (if decide (a = e) then BitVec.allOnes 64 else 0) ∧ Kp [.r5, .r10] s s' ∧ s'.mem = s.mem := by
-  rw [Cfg.eqMask]
-  refine wp_step (exec_li (by omega_using [he])) ?_
-  refine wp_step exec_logic ?_
-  refine wp_step (exec_subi (by decide) (by decide)) ?_
-  refine wp_step (exec_lsr_d (by decide)) ?_
-  refine wp_step (exec_li (by decide)) ?_
-  refine wp_step exec_sub (WP.block_nil ⟨?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩, rfl⟩)
-  · simp only [write_gpr, ite_true, reduceCtorEq, ite_false, h9, decide_eq_true_eq]
-    exact eqm_eq a ha e he
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [write_gpr, hr.1, hr.2, ite_false]
 
 theorem rk_of_kp {rs : List Reg} {s s' : State} (h : Kp rs s s') (hs : ∀ r ∈ rs, r ∈ powClob := by decide) :
     Rk powClob s s' :=
@@ -820,86 +806,170 @@ theorem nibble_ok (n9 : c.n ≤ 9) {nw : Nat} (hnw : 4 * nw ≤ 64 * c.n) {s : S
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [write_gpr, hr.1, hr.2.1, hr.2.2, ite_false]
 
-/-- `D = entry e` if the mask `r10` is all ones (`b`), else `D`. -/
-theorem selD_ok (n9 : c.n ≤ 9) {E : Nat} (tf : τ + 24 * c.n * E ≤ 8192) {s : State} {base : Addr}
-    (hw : WsReg s base) (b : Bool) (hc : s.gpr .r10 = (if b then BitVec.allOnes 64 else 0)) {e : Nat}
-    (he : e < E) :
-    WP isa (.block (selPt c.n (Cfg.dPt c) (Cfg.dPt c) (ent c e))) s fun s' =>
-      (∀ i < 3, wordsVal s'.mem base (crd (Cfg.dPt c) i) c.n =
-        if b then wordsVal s.mem base (crd (ent c e) i) c.n else wordsVal s.mem base (crd (Cfg.dPt c) i) c.n) ∧
-      Kp [.r4, .r5] s s' ∧ Unch base [(σ[17], 24 * c.n)] s.mem s'.mem := by
-  have hs := hw.ws
-  have h3 := hw.at3
+/-! ## The scan of the table -/
+
+variable (c) in
+/-- What the scan keeps after the entries below `m`, from `s₀`: the
+accumulators hold entry `a` if it was among them, zeros if not. -/
+structure ScanInv (base : Addr) (s₀ : State) (a m : Nat) (s : State) : Prop where
+  ptr : s.gpr .r8 = off base (τ + 24 * c.n * m)
+  index : s.gpr .r7 = BitVec.ofNat 64 m
+  keep : Kp [.r4, .r5, .r6, .r7, .r8, .r10] s₀ s
+  mem : s.mem = s₀.mem
+  val : ∀ i < Cfg.chunks c, s.vpr (TCombCfg.accV i) =
+    if a < m then swapDwords (s₀.mem.read (off base (τ + 24 * c.n * a + 16 * i)) 16) else 0
+
+theorem chunks_eq : 16 * Cfg.chunks c = 24 * c.n + 8 * (c.n % 2) := by
+  rw [Cfg.chunks]; omega_using []
+
+/-- `scanBack`: `r8` from past the chunks to past the entry. -/
+theorem scanBack_ok {s : State} {X : Addr} (h8 : s.gpr .r8 = X + BitVec.ofNat 64 (16 * Cfg.chunks c)) :
+    WP isa (.block (Cfg.scanBack c)) s fun t =>
+      t.gpr .r8 = X + BitVec.ofNat 64 (24 * c.n) ∧ Kp [.r8] s t ∧ t.mem = s.mem ∧ t.vpr = s.vpr := by
+  rw [chunks_eq] at h8
+  unfold Cfg.scanBack
+  by_cases h : c.n % 2 = 0
+  · rw [ite_eq_left h]
+    exact WP.block_nil ⟨by rw [h8, h, Nat.mul_zero, Nat.add_zero], Kp.refl _ _, rfl, rfl⟩
+  · rw [ite_eq_right h]
+    obtain h1 : c.n % 2 = 1 := by omega_using [h]
+    refine wp_step (exec_subi (by decide) (by decide)) (WP.block_nil ⟨?_, Kp.write _ _ (by decide), rfl, rfl⟩)
+    simp only [write_gpr, ite_true]
+    rw [h8, h1, Nat.mul_one, BitVec.ofNat_add, ← BitVec.add_assoc, BitVec.add_sub_cancel]
+
+/-- An entry of the scan. -/
+theorem scan_step (n9 : c.n ≤ 9) {E : Nat} (tf : τ + 24 * c.n * E + 8 ≤ 8192) (hE : E ≤ 16) {base : Addr}
+    {s₀ s : State} {a m : Nat} (hw : WsReg s₀ base) (ha : a < E) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 a)
+    (hm : m < E) (I : ScanInv c base s₀ a m s) :
+    WP isa (.block (Cfg.scanBody c E)) s fun t => ScanInv c base s₀ a (m + 1) t ∧
+      t.gpr .r6 = BitVec.ofNat 64 (m + 1) - BitVec.ofNat 64 E := by
+  have em := ent_mono c.n hm
+  have ce := chunks_eq (c := c)
+  rw [Cfg.scanBody, List.append_assoc, List.append_assoc]
+  refine WP.block_append (WP.mono (TComb.eqMask_ok' (s := s) (idx := .r7)) fun s₁ ⟨v₁, z₁, k₁, mem₁, vp₁⟩ => ?_)
+  obtain cm₁ : s₁.gpr .r10 = if decide (a = m) then BitVec.allOnes 64 else 0 := by
+    rw [v₁, I.keep.g, h9, I.index, TComb.eqMask_val (by omega_using [ha, hE]) (by omega_using [hm, hE])]
+  refine WP.block_append (WP.mono (TComb.vMask_ok _ cm₁) fun s₂ ⟨M₂, f₂, k₂, mem₂⟩ => ?_)
+  obtain hw₂ : WsReg s₂ base := ((hw.of_kp I.keep).of_kp k₁).of_kp k₂
+  refine WP.block_append (WP.mono (TComb.selectChunks_ok (s := s₂) (X := off base (τ + 24 * c.n * m))
+    (by rw [k₂.g, k₁.g]; exact I.ptr) (by rw [k₂.g]; exact z₁) _ M₂ (Cfg.chunks c)
+    (by rw [Cfg.chunks]; omega_using [n9]) (hw₂.ws.read (by omega_using [ce, em, tf])))
+    fun s₃ ⟨v₃, _, p₃, k₃, mem₃⟩ => ?_)
+  refine WP.block_append (WP.mono (scanBack_ok p₃) fun s₄ ⟨p₄, k₄, mem₄, vp₄⟩ => ?_)
+  obtain g₇ : s₄.gpr .r7 = BitVec.ofNat 64 m := by rw [k₄.g, k₃.g, k₂.g, k₁.g]; exact I.index
+  refine wp_step (exec_addi (by decide) (by decide)) ?_
+  refine wp_step (exec_subi (by decide) (by omega_using [hE])) (WP.block_nil ?_)
+  simp only [write_gpr, reduceCtorEq, ite_false, ite_true]
+  obtain g₇' : s₄.gpr .r7 + BitVec.ofNat 64 1 = BitVec.ofNat 64 (m + 1) := by
+    rw [g₇]; exact (BitVec.ofNat_add _ _).symm
+  obtain em₄ : s₄.mem = s.mem := by rw [mem₄, mem₃, mem₂, mem₁]
+  refine ⟨⟨?_, g₇', ?_, em₄.trans I.mem, fun i hi => ?_⟩, by rw [g₇']⟩
+  · simp only [write_gpr, reduceCtorEq, ite_false]
+    rw [p₄, off, VG.Offset.add_add, Nat.add_assoc, ← Nat.mul_succ]
+  · refine I.keep.trans ((k₁.mono (by decide)).trans ((k₂.mono (by decide)).trans ((k₃.mono (by decide)).trans
+      ((k₄.mono (by decide)).trans ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩))))
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [write_gpr, hr.2.2.1, hr.2.2.2.1, ite_false]
+  · rw [vpr_write, vpr_write, vp₄, v₃ i hi, mem₂, mem₁, f₂ _ (TComb.accV_ne i).2, vp₁, I.val i hi, I.mem]
+    simp only [decide_eq_true_eq, off, VG.Offset.add_add]
+    by_cases h : a = m
+    · subst h; simp only [↓reduceIte, Nat.lt_succ_self]
+    · obtain he : a < m ↔ a < m + 1 := by omega_using [h]
+      simp only [h, ↓reduceIte, he]
+
+/-- Every entry visited, in order, whatever `a`. -/
+theorem scanLoop_ok (n9 : c.n ≤ 9) {E : Nat} (tf : τ + 24 * c.n * E + 8 ≤ 8192) (hE : E ≤ 16) {base : Addr}
+    {s₀ : State} {a : Nat} (hw : WsReg s₀ base) (ha : a < E) (h9 : s₀.gpr .r9 = BitVec.ofNat 64 a)
+    (I₀ : ScanInv c base s₀ a 0 s₀) :
+    WP isa (.loop (.block (Cfg.scanBody c E)) (.nonzero .d .r6)) s₀ (ScanInv c base s₀ a E) := by
+  refine WP.loop (M := isa) (fun j s => 1 ≤ j ∧ j ≤ E ∧ ScanInv c base s₀ a (E - j) s)
+    (fun j s ⟨j1, jE, I⟩ => ?_) E s₀ ⟨by omega_using [ha], Nat.le_refl _, by rw [Nat.sub_self]; exact I₀⟩
+  refine WP.mono (scan_step n9 tf hE hw ha h9 (by omega_using [j1, jE]) I) fun t ⟨I', z⟩ => ?_
+  obtain ev : isa.eval (.nonzero .d .r6) t = some (decide (E - j + 1 ≠ E)) := by
+    rw [eval_nonzero, z, TComb.sub_ne_zero_dec (by omega_using [hE]) (by omega_using [hE])]
+  by_cases je : j = 1
+  · have me : E - j + 1 = E := by omega_using [je, jE, j1]
+    exact .inl ⟨by rw [ev, decide_eq_false (Classical.not_not.mpr me)], me ▸ I'⟩
+  · have me : ¬E - j + 1 = E := by omega_using [ha, je, jE, j1]
+    refine .inr ⟨by rw [ev, decide_eq_true me], j - 1, by omega_using [j1], by omega_using [j1, je],
+      by omega_using [jE], ?_⟩
+    obtain e : E - (j - 1) = E - j + 1 := by omega_using [j1, jE]
+    rw [e]; exact I'
+
+/-- The scan: entry `a` of the table to `D`, for `r9 = a`. -/
+theorem scan_ok (n1 : 1 ≤ c.n) (n9 : c.n ≤ 9) {E : Nat} (tf : τ + 24 * c.n * E + 8 ≤ 8192) (hE : E ≤ 16)
+    {base : Addr} {s : State} {a : Nat} (ha : a < E) (hw : WsReg s base) (h9 : s.gpr .r9 = BitVec.ofNat 64 a) :
+    WP isa (Cfg.scan c E) s fun s' =>
+      (∀ i < 3, wordsVal s'.mem base (crd (Cfg.dPt c) i) c.n = wordsVal s.mem base (crd (ent c a) i) c.n) ∧
+      Kp [.r4, .r5, .r6, .r7, .r8, .r10] s s' ∧ Unch base [(σ[17], 24 * c.n + 8)] s.mem s'.mem := by
+  have ce := chunks_eq (c := c)
   have hn := hw.nowrap
-  have em := ent_mono c.n he
-  have ea := ent_al c.n e
-  rw [selPt, dPt_eq, ent_eq, List.append_assoc]
-  simp only
-  refine WP.block_append (WP.mono (sel_ok b c.n hs h3 hc (o := σ[17]) (a := σ[17]) (b := τ + 24 * c.n * e)
-    (by omega_using []) (by omega_using []) (by omega_using [ea]) (by omega_using [n9]) (by omega_using [n9])
-    (by omega_using [em, tf]) (Or.inl (Nat.le_refl _)) (Or.inl (by omega_using []))) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_)
-  refine WP.block_append (WP.mono (sel_ok b c.n (k₁.ws hs) (k₁.at h3) (by rw [k₁.g]; exact hc) (o := σ[18])
-    (a := σ[18]) (b := τ + 24 * c.n * e + 8 * c.n) (by omega_using []) (by omega_using []) (by omega_using [ea])
-    (by omega_using [n9]) (by omega_using [n9]) (by omega_using [em, tf]) (Or.inl (Nat.le_refl _))
-    (Or.inl (by omega_using []))) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_)
-  refine WP.mono (sel_ok b c.n (k₂.ws (k₁.ws hs)) (k₂.at (k₁.at h3)) (by rw [k₂.g, k₁.g]; exact hc) (o := σ[19])
-    (a := σ[19]) (b := τ + 24 * c.n * e + 16 * c.n) (by omega_using []) (by omega_using []) (by omega_using [ea])
-    (by omega_using [n9]) (by omega_using [n9]) (by omega_using [em, tf]) (Or.inl (Nat.le_refl _))
-    (Or.inl (by omega_using []))) fun s₃ ⟨e₃, k₃, O₃⟩ => ⟨fun i hi => ?_, (k₁.trans k₂).trans k₃,
-      ((O₁.unch.trans O₂.unch).trans O₃.unch).cover (by wk_dec)⟩
-  obtain a₁ : ∀ d, d + 8 * c.n ≤ σ[17] ∨ σ[18] ≤ d → d + 8 * c.n ≤ 8192 →
-      wordsVal s₁.mem base d c.n = wordsVal s.mem base d c.n :=
-    fun d h h' => O₁.wordsVal (by omega_using [h]) (by omega_using [h'])
-  obtain a₂ : ∀ d, d + 8 * c.n ≤ σ[18] ∨ σ[19] ≤ d → d + 8 * c.n ≤ 8192 →
-      wordsVal s₂.mem base d c.n = wordsVal s₁.mem base d c.n :=
-    fun d h h' => O₂.wordsVal (by omega_using [h]) (by omega_using [h'])
-  obtain a₃ : ∀ d, d + 8 * c.n ≤ σ[19] ∨ σ[20] ≤ d → d + 8 * c.n ≤ 8192 →
-      wordsVal s₃.mem base d c.n = wordsVal s₂.mem base d c.n :=
-    fun d h h' => O₃.wordsVal (by omega_using [h]) (by omega_using [h'])
+  rw [Cfg.scan, Cfg.scanInit, List.cons_append]
+  refine WP.seq ?_
+  refine wp_step (exec_addi (imm := Cfg.tblAt c) (by decide) (show τ < 2 ^ 15 by omega_using [n9])) ?_
+  generalize hs₁ : s.write .r8 _ = s₁
+  obtain k₁ : Kp [.r8] s s₁ := hs₁ ▸ Kp.write _ _ (by decide)
+  obtain g₁ : s₁.gpr .r8 = off base τ := by
+    rw [← hs₁, write_gpr, ite_eq_left rfl]; exact congrArg (· + _) hw.r3
+  refine WP.block_append (WP.mono (TComb.zeroAcc_ok (Cfg.chunks c) (by rw [Cfg.chunks]; omega_using [n9]) s₁)
+    fun s₂ ⟨z₂, k₂, m₂⟩ => ?_)
+  refine wp_step (exec_li (by decide)) (WP.block_nil ?_)
+  generalize hs₃ : s₂.write .r7 _ = s₃
+  obtain k₃ : Kp [.r4, .r5, .r6, .r7, .r8, .r10] s s₃ :=
+    (k₁.mono (by decide)).trans ((k₂.mono (by decide)).trans (hs₃ ▸ Kp.write _ _ (by decide)))
+  obtain m₃ : s₃.mem = s.mem := by rw [← hs₃, write_mem, m₂, ← hs₁, write_mem]
+  obtain hw₃ := hw.of_kp k₃
+  obtain I₀ : ScanInv c base s₃ a 0 s₃ := by
+    refine ⟨?_, ?_, Kp.refl _ _, rfl, fun i hi => ?_⟩
+    · rw [← hs₃, write_gpr, ite_eq_right (by decide), k₂.g, g₁, Nat.mul_zero, Nat.add_zero]
+    · rw [← hs₃, write_gpr, ite_eq_left rfl]
+    · rw [← hs₃, vpr_write, z₂ i hi, ite_eq_right (Nat.not_lt_zero _)]
+  refine WP.seq (WP.mono (scanLoop_ok n9 tf hE hw₃ ha (by rw [k₃.g]; exact h9) I₀) fun s₄ I => ?_)
+  let V : Nat → BitVec 128 := fun i => s.mem.read (off base (τ + 24 * c.n * a + 16 * i)) 16
+  obtain hV : ∀ i < Cfg.chunks c, s₄.vpr (TCombCfg.accV i) = swapDwords (V i) := fun i hi => by
+    rw [I.val i hi, ite_eq_left ha, m₃]
+  refine WP.mono (TComb.accStore_ok (o := σ[17]) (hw₃.of_kp I.keep) (by omega_using [ce, n9]) V hV (Cfg.chunks c)
+    (Nat.le_refl _)) fun s₅ ⟨b₅, O₅, k₅, _⟩ => ?_
+  rw [I.mem, m₃] at O₅
+  obtain raw : ∀ i < 3 * c.n, word s₅.mem base (σ[17] + 8 * i) = word s.mem base (τ + 24 * c.n * a + 8 * i) := by
+    intro i hi
+    obtain bytes : ∀ b < 8, s₅.mem (off base (σ[17] + 8 * i) + BitVec.ofNat 64 b) =
+        (s.mem.readW (off base (τ + 24 * c.n * a + 8 * i)) 64).extractLsb' (8 * b) 8 := by
+      intro b hb
+      obtain e₁ : off base (σ[17] + 8 * i) + BitVec.ofNat 64 b =
+          off base (σ[17] + 16 * (i / 2)) + BitVec.ofNat 64 (8 * (i % 2) + b) := by
+        simp only [off, VG.Offset.add_add]; congr 2; omega_using []
+      obtain c16 : 8 * (i % 2) + b < 16 := by omega_using [hb]
+      rw [e₁, b₅ (i / 2) (by omega_using [hi, ce]) _ c16]
+      simp only [V, Mem.readW, BitVec.setWidth_eq]
+      rw [Mem.extractLsb'_read (n := 16) _ _ c16, Mem.extractLsb'_read (n := 8) _ _ hb]
+      simp only [off, VG.Offset.add_add]; congr 2
+      exact congrArg (BitVec.ofNat 64) (by omega_using [])
+    show s₅.mem.readW _ 64 = _
+    simp only [Mem.readW, BitVec.setWidth_eq]
+    rw [Mem.read_eq_of_bytes bytes]
+    rfl
+  obtain coord : ∀ t < 3, wordsVal s₅.mem base (σ[17] + 8 * (t * c.n)) c.n =
+      wordsVal s.mem base (τ + 24 * c.n * a + 8 * (t * c.n)) c.n := fun t ht =>
+    TComb.wordsVal_congr_words fun i hi => by
+      obtain le : t * c.n ≤ 2 * c.n := Nat.mul_le_mul_right _ (by omega_using [ht])
+      obtain e := raw (t * c.n + i) (by omega_using [hi, le])
+      rw [Nat.mul_add, ← Nat.add_assoc, ← Nat.add_assoc] at e
+      exact e
+  refine ⟨fun i hi => ?_, k₃.trans (I.keep.trans (k₅.mono (by decide))),
+    (O₅.unch).cover (by wk_dec)⟩
   have : i = 0 ∨ i = 1 ∨ i = 2 := by omega_using [hi]
   rcases this with rfl | rfl | rfl
-  · show wordsVal s₃.mem base σ[17] c.n =
-      if b then wordsVal s.mem base (τ + 24 * c.n * e) c.n else wordsVal s.mem base σ[17] c.n
-    rw [a₃ _ (by omega_using []) (by omega_using [n9]), a₂ _ (by omega_using []) (by omega_using [n9]), e₁]
-  · show wordsVal s₃.mem base σ[18] c.n =
-      if b then wordsVal s.mem base (τ + 24 * c.n * e + 8 * c.n) c.n else wordsVal s.mem base σ[18] c.n
-    rw [a₃ _ (by omega_using []) (by omega_using [n9]), e₂, a₁ _ (by omega_using []) (by omega_using [em, tf]),
-      a₁ _ (by omega_using []) (by omega_using [n9])]
-  · show wordsVal s₃.mem base σ[19] c.n =
-      if b then wordsVal s.mem base (τ + 24 * c.n * e + 16 * c.n) c.n else wordsVal s.mem base σ[19] c.n
-    rw [e₃, a₂ _ (by omega_using []) (by omega_using [em, tf]), a₂ _ (by omega_using []) (by omega_using [n9]),
-      a₁ _ (by omega_using []) (by omega_using [em, tf]), a₁ _ (by omega_using []) (by omega_using [n9])]
-
-/-- The entries below `e` scanned: `D` holds entry `a` if `a < e`, where `r9 = a`. -/
-theorem scans_ok (n9 : c.n ≤ 9) {E : Nat} (tf : τ + 24 * c.n * E ≤ 8192) (hE : E ≤ 16) {base : Addr} {a : Nat}
-    (ha : a < E) : ∀ e ≤ E, ∀ {s : State}, WsReg s base →
-    s.gpr .r9 = BitVec.ofNat 64 a →
-    WP isa (.block ((List.range e).flatMap (Cfg.scanEntry c))) s fun s' =>
-      (a < e → ∀ i < 3, wordsVal s'.mem base (crd (Cfg.dPt c) i) c.n = wordsVal s.mem base (crd (ent c a) i) c.n) ∧
-      Kp [.r4, .r5, .r10] s s' ∧ Unch base [(σ[17], 24 * c.n)] s.mem s'.mem
-  | 0, _, s, _, _ => WP.block_nil ⟨fun h => absurd h (by omega_using []), Kp.refl _ _, Unch.refl _ _ _⟩
-  | e + 1, he, s, hw, h9 => by
-    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
-    refine WP.block_append (WP.mono (scans_ok n9 tf hE ha e (by omega_using [he]) hw h9) fun s₁ ⟨v₁, k₁, U₁⟩ => ?_)
-    obtain hw₁ := hw.of_kp k₁
-    rw [Cfg.scanEntry]
-    refine WP.block_append (WP.mono (eqMask_ok (a := a) (by omega_using [ha, hE]) (e := e) (by omega_using [he, hE]) (by rw [k₁.g]; exact h9))
-      fun s₂ ⟨c₂, k₂, m₂⟩ => ?_)
-    obtain hw₂ := hw₁.of_kp k₂
-    refine WP.mono (selD_ok n9 tf hw₂ _ c₂ (e := e) (by omega_using [he])) fun s₃ ⟨v₃, k₃, U₃⟩ => ⟨fun hae i hi => ?_,
-      ((k₁.trans (k₂.mono (by decide))).trans (k₃.mono (by decide))), ?_⟩
-    · have hn := hw.nowrap
-      obtain ent_u : ∀ d, τ ≤ d → d + 8 * c.n ≤ τ + 24 * c.n * E →
-          wordsVal s₂.mem base d c.n = wordsVal s.mem base d c.n := fun d h h' => by
-        rw [m₂]; exact U₁.wordsVal (by wk_dec) (by omega_using [h', tf])
-      rw [v₃ i hi]
-      by_cases h : a = e
-      · subst h
-        simp only [decide_true, ↓reduceIte]
-        exact ent_u _ (crd_ent ha i).1 (crd_ent ha i).2
-      · simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte]
-        rw [m₂]; exact v₁ (by omega_using [hae, h]) i hi
-    · rw [m₂] at U₃; exact (U₁.trans U₃).cover (by wk_dec)
+  · obtain e := coord 0 (by decide)
+    rw [Nat.zero_mul, Nat.mul_zero, Nat.add_zero, Nat.add_zero] at e
+    exact e
+  · obtain e := coord 1 (by decide)
+    rw [Nat.one_mul, show σ[17] + 8 * c.n = σ[18] by omega_using []] at e
+    exact e
+  · obtain e := coord 2 (by decide)
+    rw [show σ[17] + 8 * (2 * c.n) = σ[19] by omega_using [],
+      show 8 * (2 * c.n) = 16 * c.n by omega_using []] at e
+    exact e
 
 variable (c) in
 /-- The table up to entry `m`: `[e]Q` in entry `e`. -/
@@ -1304,6 +1374,8 @@ structure Kit extends AKit c where
   E_ge : 3 ≤ E
   E_le : E ≤ 16
   tf : τ + 24 * c.n * E ≤ 8192
+  /-- The scan may read 8 bytes past the table. -/
+  tf8 : τ + 24 * c.n * E + 8 ≤ 8192
   nw1 : 1 ≤ nw
   nw15 : nw < 2 ^ 15
   /-- `R = 2^wb R`. -/
@@ -1340,6 +1412,7 @@ def Kit.w4 (A : AKit c) (n7 : c.n ≤ 7) : Kit c where
   E_ge := by decide
   E_le := by decide
   tf := by omega_using [n7]
+  tf8 := by omega_using [n7]
   nw1 := by have := A.ok.n0; show 1 ≤ 16 * c.n; omega_using [this]
   nw15 := by show 16 * c.n < 2 ^ 15; omega_using [n7]
   dq := d16
@@ -1364,6 +1437,7 @@ def Kit.w3 (A : AKit c) (nw : Nat) (h1 : 1 ≤ nw) (h3 : 3 * nw ≤ 64 * c.n) : 
   E_ge := by decide
   E_le := by decide
   tf := by have := n_le A.ok; omega_using [this]
+  tf8 := by have := n_le A.ok; omega_using [this]
   nw1 := h1
   nw15 := by have := n_le A.ok; omega_using [this, h3]
   dq := d8
@@ -1384,13 +1458,13 @@ def Kit.buildP (K : Kit c) : Prog isa :=
     (Cfg.buildWith c Impl.Ecdh.PPC64LE.PX Impl.Ecdh.PPC64LE.PY K.addP K.E)
 
 /-- Entry `k_j` to `D`: the window's bits, then the entries scanned. -/
-def Kit.selP (K : Kit c) : List Instr := K.nibP ++ (List.range K.E).flatMap (Cfg.scanEntry c)
+def Kit.selP (K : Kit c) : Prog isa := .seq (.block K.nibP) (Cfg.scan c K.E)
 
 /-- The selection: `selP`, called as the function `selName` if it is one. -/
 def Kit.selProg (K : Kit c) : Prog isa :=
   match K.selName with
-  | none => .block K.selP
-  | some n => .call n (.block K.selP)
+  | none => K.selP
+  | some n => .call n K.selP
 
 /-- One window: `r31 -= 1`, `R = 2^wb R`, the entry `D` of the window's
 bits, and `R = R + D` (through `T`). -/
@@ -1877,18 +1951,18 @@ theorem build_ok (K : Kit c) (hL : Law c.C) {base : Addr} {Q : Point c.C} {s : S
 theorem selBlock_ok (K : Kit c) {s : State} {base : Addr} (hw : WsReg s base) {k j : Nat} (hj : j < K.nw)
     (h31 : s.gpr .r31 = BitVec.ofNat 64 j) (ht : Bits c base s k)
     {Q : Point c.C} (hT : TabTo c base s Q (K.E - 1)) :
-    WP isa (.block K.selP) s fun s' =>
-      PtOk c base s' (Cfg.dPt c) (mul ((k >>> (K.wb * j)) % K.E) Q) ∧ Kp [.r4, .r5, .r9, .r10] s s' ∧
-        Unch base [(σ[17], 24 * c.n)] s.mem s'.mem := by
+    WP isa K.selP s fun s' =>
+      PtOk c base s' (Cfg.dPt c) (mul ((k >>> (K.wb * j)) % K.E) Q) ∧
+        Kp [.r4, .r5, .r6, .r7, .r8, .r9, .r10] s s' ∧ Unch base [(σ[17], 24 * c.n + 8)] s.mem s'.mem := by
   have hE2 := K.E_ge
   rw [Kit.selP]
-  refine WP.block_append (WP.mono (K.nib_ok hw hj h31 ht) fun s₁ ⟨v₁, k₁, m₁⟩ => ?_)
+  refine WP.seq (WP.mono (K.nib_ok hw hj h31 ht) fun s₁ ⟨v₁, k₁, m₁⟩ => ?_)
   obtain ha : (k >>> (K.wb * j)) % K.E < K.E := Nat.mod_lt _ (by omega_using [hE2])
-  refine WP.mono (scans_ok (n_le K.ok) K.tf K.E_le ha K.E (Nat.le_refl _) (hw.of_kp k₁) v₁)
+  refine WP.mono (scan_ok K.ok.n0 (n_le K.ok) K.tf8 K.E_le ha (hw.of_kp k₁) v₁)
     fun s₂ ⟨v₂, k₂, U₂⟩ => ⟨?_, (k₁.mono (by decide)).trans (k₂.mono (by decide)), by rw [← m₁]; exact U₂⟩
   obtain pe := hT ((k >>> (K.wb * j)) % K.E) (by omega_using [ha])
   rw [m₁] at v₂
-  exact pe.move (v₂ ha 0 (by decide)) (v₂ ha 1 (by decide)) (v₂ ha 2 (by decide))
+  exact pe.move (v₂ 0 (by decide)) (v₂ 1 (by decide)) (v₂ 2 (by decide))
 
 /-- The window's entry `[k_j]Q` to `D`, by the selection, called or not: a
 call changes `linkRegs` too, and the link register. -/
@@ -1897,7 +1971,8 @@ theorem select_ok (K : Kit c) {s : State} {base : Addr} (hw : WsReg s base) {k j
     {Q : Point c.C} (hT : TabTo c base s Q (K.E - 1)) :
     WP isa K.selProg s fun s' =>
       PtOk c base s' (Cfg.dPt c) (mul ((k >>> (K.wb * j)) % K.E) Q) ∧
-        Rk [.r0, .r4, .r5, .r9, .r10, .r11, .r12] s s' ∧ Unch base [(σ[17], 24 * c.n)] s.mem s'.mem := by
+        Rk [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12] s s' ∧
+          Unch base [(σ[17], 24 * c.n + 8)] s.mem s'.mem := by
   unfold Kit.selProg
   cases K.selName with
   | none => exact WP.mono (selBlock_ok K hw hj h31 ht hT) fun _ ⟨p, k, u⟩ => ⟨p, k.rk, u⟩

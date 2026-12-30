@@ -1730,6 +1730,11 @@ vg_ecdsa_p521_verify:
 	vxor %v6, %v6, %v6
 	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
+	vxor %v9, %v9, %v9
+	vxor %v10, %v10, %v10
+	vxor %v11, %v11, %v11
+	vxor %v12, %v12, %v12
+	vxor %v13, %v13, %v13
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	addi %r1, %r1, 32

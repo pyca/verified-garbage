@@ -1004,6 +1004,9 @@ vg_ecdsa_p384_verify:
 	vxor %v3, %v3, %v3
 	vxor %v4, %v4, %v4
 	vxor %v5, %v5, %v5
+	vxor %v6, %v6, %v6
+	vxor %v7, %v7, %v7
+	vxor %v8, %v8, %v8
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	addi %r1, %r1, 32

@@ -14,8 +14,8 @@ and six complete additions), and for the windows `j` from `windows3` down to
 `Z = 0`), the entry of the three bits `k_j` (`select3`: bits `3 j` to
 `3 j + 2` of the table of bits, the eight entries scanned under masks), and
 `R = R + D` by the complete addition. As for the four-bit windows, the only
-branch is on the counter and every address is `r3` plus a constant, plus
-`3 j` for the window's bits.
+branches are on counters and every address is `r3` plus a constant, plus
+`3 j` for the window's bits or `24 n` times a counter for the table.
 -/
 
 @[expose] public section
@@ -50,14 +50,14 @@ def nibble3 : List Instr :=
     .add .r9 .r9 .r9, .lbz .r5 .r4 (bitsAt c.n 0), .add .r9 .r9 .r5]
 
 /-- Entry `k_j` to `D`: the window, then the eight entries scanned. -/
-def select3 : List Instr := nibble3 c ++ (List.range 8).flatMap (scanEntry c)
+def select3 : Prog isa := .seq (.block (nibble3 c)) (scan c 8)
 
 /-- One window: `r31 -= 1`, `R = 8 R`, the entry `D`, and `R = R + D`
 (through `T`). -/
 def step3 (bp : Nat) : Prog isa :=
   .seq (.block [decCounter]) <|
   .seq (trip c bp) <|
-  .seq (.block (select3 c)) <|
+  .seq (select3 c) <|
   .seq (fprog c.SP (rcb3 (slots c bp) (rPt c) (dPt c) (tPt c))) (.block (copyPt c (rPt c) (tPt c)))
 
 /-- The number of three-bit windows of the bytes of a scalar: `8 len / 3`
