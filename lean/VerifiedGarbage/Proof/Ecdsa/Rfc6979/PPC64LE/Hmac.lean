@@ -483,19 +483,6 @@ theorem Ctx.inFrK {t : State} (hc : Ctx L g lr m₀ t) {rs : List Reg} {t' : Sta
     (h₁ : 128 ≤ d) (h₂ : d + n ≤ 688) : InRegions (t'.rd ++ t'.wr) (L.B + BitVec.ofNat 64 d) n := by
   rw [k.rd, k.wr]; exact hc.inFr h₁ h₂
 
-/-- The frame's base in `r11` and `scratch` in `r12`. -/
-theorem scrBase_ok {t : State} (hc : Ctx L g lr m₀ t) {is : List Instr} {Q : State → Prop}
-    (k : ∀ t', Kp [.r11, .r12] t t' → t'.mem = t.mem → t'.gpr .r11 = L.B + BitVec.ofNat 64 96 →
-      t'.gpr .r12 = L.scr → WP isa (.block is) t' Q) :
-    WP isa (.block (Cfg.scrBase ++ is)) t Q := by
-  simp only [Cfg.scrBase, List.cons_append, List.nil_append]
-  refine stepAddSp (by decide) fun t₁ k₁ m₁ v₁ => ?_
-  obtain hb : t₁.gpr .r11 = L.B + BitVec.ofNat 64 96 := by rw [v₁, hc.sp, BitVec.add_zero]
-  refine stepLd (a := L.B + BitVec.ofNat 64 272) (by decide) (by decide) (by rw [hb, fr_add]; rfl)
-    (hc.inFrK k₁ (by omega_using []) (by omega_using [])) fun t₂ k₂ m₂ v₂ => ?_
-  refine k t₂ (k₁.mono.trans k₂.mono) (by rw [m₂, m₁]) (by rw [k₂.gpr _ (by decide), hb]) ?_
-  rw [v₂, m₁, hc.pScr]
-
 /-- `scratch` in `r3`, the frame in `r11`. -/
 theorem argBase_ok {t : State} (hc : Ctx L g lr m₀ t) {is : List Instr} {Q : State → Prop}
     (k : ∀ t', Kp [.r11, .r3] t t' → t'.mem = t.mem → t'.gpr .r11 = L.B + BitVec.ofNat 64 96 →
@@ -521,6 +508,9 @@ theorem Ctx.dl (hT : TabL P L) {t : State} (hc : Ctx L g lr m₀ t) :
 theorem Ctx.bl (hT : TabL P L) {t : State} (hc : Ctx L g lr m₀ t) :
     t.mem.readW (L.B + BitVec.ofNat 64 312) 64 = BitVec.ofNat 64 P.v.H.B := by
   rw [← hT.1]; exact hc.pBl
+
+/-- The length of the message, in the frame. -/
+abbrev mlenOf (L : Lay dn) (m : Mem) : BitVec 64 := m.readW (L.B + BitVec.ofNat 64 680) 64
 
 /-- The registers the argument blocks write. -/
 abbrev argRegs : List Reg := [.r3, .r4, .r5, .r6, .r7, .r11, .r12]
@@ -726,8 +716,8 @@ theorem updVArgs_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g lr m�
 
 /-- The arguments of the streaming `update` with the message's `len` bytes. -/
 theorem updMArgs_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g lr m₀ t) {len : Nat}
-    (hlen : len < 2 ^ 15) :
-    WP isa (.block (Cfg.updMArgs len)) t fun t' => Ctx L g lr m₀ t' ∧ t'.mem = t.mem ∧ Kp argRegs t t' ∧
+    (hlen : mlenOf L t.mem = BitVec.ofNat 64 len) :
+    WP isa (.block Cfg.updMArgs) t fun t' => Ctx L g lr m₀ t' ∧ t'.mem = t.mem ∧ Kp argRegs t t' ∧
       t'.gpr .r3 = L.scr + BitVec.ofNat 64 0 ∧ t'.gpr .r4 = BitVec.ofNat 64 (P.v.H.B + P.v.H.D) ∧
       t'.gpr .r5 = L.scr + BitVec.ofNat 64 sMsg ∧ t'.gpr .r6 = BitVec.ofNat 64 len ∧
       t'.gpr .r7 = L.scr + BitVec.ofNat 64 384 ∧
@@ -740,7 +730,10 @@ theorem updMArgs_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g lr m�
     (hc.inFrK (k₁.toA.trans k₃.toA) (by omega_using []) (by omega_using [])) fun t₄ k₄ m₄ v₄ => ?_
   refine stepAdd fun t₅ k₅ m₅ v₅ => ?_
   refine stepAddi (by decide) (by decide) fun t₆ k₆ m₆ v₆ => ?_
-  refine stepLi hlen fun t₇ k₇ m₇ v₇ => ?_
+  refine stepLd (a := L.B + BitVec.ofNat 64 680) (by decide) (by decide)
+    (by rw [k₆.gpr _ (by decide), k₅.gpr _ (by decide), k₄.gpr _ (by decide), k₃.gpr _ (by decide), b₁, fr_add]; rfl)
+    (hc.inFrK (((k₁.toA.trans k₃.toA).trans k₄.toA).trans (k₅.toA.trans k₆.toA)) (by omega_using []) (by omega_using []))
+    fun t₇ k₇ m₇ v₇ => ?_
   refine stepAddi (by decide) (by decide) fun t₈ k₈ m₈ v₈ => wp_nil fun hsy => ?_
   obtain K : Kp argRegs t t₈ :=
     ((((((k₁.toA.trans k₃.toA).trans k₄.toA).trans k₅.toA).trans k₆.toA).trans k₇.toA).trans k₈.toA)
@@ -753,7 +746,7 @@ theorem updMArgs_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g lr m�
       m₁, hc.bl hT, hc.dl hT, BitVec.ofNat_add_ofNat]
   · rw [k₈.gpr _ (by decide), k₇.gpr _ (by decide), v₆, k₅.gpr _ (by decide), k₄.gpr _ (by decide),
       k₃.gpr _ (by decide), s₁]
-  · rw [k₈.gpr _ (by decide), v₇]
+  · rw [k₈.gpr _ (by decide), v₇, m₆, m₅, m₄, m₃, m₁]; exact hlen
   · rw [v₈, k₇.gpr _ (by decide), k₆.gpr _ (by decide), k₅.gpr _ (by decide), k₄.gpr _ (by decide),
       k₃.gpr _ (by decide), s₁]; rfl
   · rw [k₈.gpr _ (by decide), k₇.gpr _ (by decide), k₆.gpr _ (by decide), k₅.gpr _ (by decide),
@@ -846,11 +839,12 @@ theorem updV_step (hL : L.Ok) (hT : TabL P L) {k0 : List Byte} {u : State} (hu :
 
 /-- The inner state, for the key `K₀`, holding `text`, updated with the message's `len` bytes. -/
 theorem updM_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State}
-    (hu : St P L g lr m₀ k0 text u) (ht : text.length = P.v.H.D) {len : Nat} (hlen : len ≤ 256) :
-    WP isa ((cfgOf P).updM len) u fun u' =>
+    (hu : St P L g lr m₀ k0 text u) (ht : text.length = P.v.H.D) {len : Nat} (hlen : len ≤ 256)
+    (hml : mlenOf L u.mem = BitVec.ofNat 64 len) :
+    WP isa (cfgOf P).updM u fun u' =>
       St P L g lr m₀ k0 (text ++ Spec.Sha256.bytesAt u.mem (L.scr + BitVec.ofNat 64 sMsg) len) u' ∧
       Frame (W L) u.mem u'.mem := by
-  refine WP.seq (WP.mono (updMArgs_ok hL hT hu.ctx (len := len) (by omega_using [hlen]))
+  refine WP.seq (WP.mono (updMArgs_ok hL hT hu.ctx hml)
     fun w ⟨hcw, hmw, _, h3, h4, h5, h6, h7, h11⟩ => ?_)
   obtain hw : St P L g lr m₀ k0 text w := ⟨hcw, hu.klen, hu.tlen, hmw ▸ hu.inner, hmw ▸ hu.outer⟩
   refine WP.mono (upd_call_ok hL hT hw (len := len) (.inr ⟨sMsg, rfl, by decide, by simp only [sMsg]; omega_using [hlen]⟩)
@@ -860,9 +854,9 @@ theorem updM_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State}
 
 /-! ## HMAC's `finalize` -/
 
-theorem finArgs_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g lr m₀ t) {len dst : Nat}
-    (hlen : len < 2 ^ 15) (hdst : dst < 2 ^ 15) :
-    WP isa (.block (Cfg.finArgs len dst)) t fun t' => Ctx L g lr m₀ t' ∧ t'.mem = t.mem ∧ Kp argRegs t t' ∧
+theorem finArgs_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g lr m₀ t) {m : Bool} {len dst : Nat}
+    (hlen : if m then mlenOf L t.mem = BitVec.ofNat 64 len else len = 0) (hdst : dst < 2 ^ 15) :
+    WP isa (.block (Cfg.finArgs m dst)) t fun t' => Ctx L g lr m₀ t' ∧ t'.mem = t.mem ∧ Kp argRegs t t' ∧
       t'.gpr .r3 = L.scr + BitVec.ofNat 64 0 ∧ t'.gpr .r4 = L.scr + BitVec.ofNat 64 192 ∧
       t'.gpr .r5 = BitVec.ofNat 64 (P.v.H.B + P.v.H.D + len) ∧ t'.gpr .r6 = L.B + BitVec.ofNat 64 (96 + dst) ∧
       t'.gpr .r7 = L.scr + BitVec.ofNat 64 384 ∧
@@ -877,32 +871,50 @@ theorem finArgs_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g lr m₀
     (hc.inFrK ((k₁.toA.trans k₃.toA).trans k₄.toA) (by omega_using []) (by omega_using []))
     fun t₅ k₅ m₅ v₅ => ?_
   refine stepAdd fun t₆ k₆ m₆ v₆ => ?_
-  refine stepAddi (by decide) hlen fun t₇ k₇ m₇ v₇ => ?_
-  refine stepAddSp hdst fun t₈ k₈ m₈ v₈ => ?_
-  refine stepAddi (by decide) (by decide) fun t₉ k₉ m₉ v₉ => wp_nil fun hsy => ?_
-  obtain K : Kp argRegs t t₉ :=
-    (((((((k₁.toA.trans k₃.toA).trans k₄.toA).trans k₅.toA).trans k₆.toA).trans k₇.toA).trans
-      k₈.toA).trans k₉.toA)
-  obtain hm : t₉.mem = t.mem := by rw [m₉, m₈, m₇, m₆, m₅, m₄, m₃, m₁]
-  refine ⟨hc.kp hL K hm hsy, hm, K, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [k₉.gpr _ (by decide), k₈.gpr _ (by decide), k₇.gpr _ (by decide), k₆.gpr _ (by decide),
-      k₅.gpr _ (by decide), k₄.gpr _ (by decide), k₃.gpr _ (by decide), s₁]
-    exact (BitVec.add_zero _).symm
-  · rw [k₉.gpr _ (by decide), k₈.gpr _ (by decide), k₇.gpr _ (by decide), k₆.gpr _ (by decide),
-      k₅.gpr _ (by decide), k₄.gpr _ (by decide), v₃, s₁]; rfl
-  · rw [k₉.gpr _ (by decide), k₈.gpr _ (by decide), v₇, v₆, k₅.gpr _ (by decide), v₄, v₅, m₄, m₃, m₁,
-      hc.bl hT, hc.dl hT, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat]
-  · rw [k₉.gpr _ (by decide), v₈, k₇.sp, k₆.sp, k₅.sp, k₄.sp, k₃.sp, k₁.sp, hc.sp, fr_add]
-  · rw [v₉, k₈.gpr _ (by decide), k₇.gpr _ (by decide), k₆.gpr _ (by decide), k₅.gpr _ (by decide),
-      k₄.gpr _ (by decide), k₃.gpr _ (by decide), s₁]; rfl
-  · rw [k₉.gpr _ (by decide), k₈.gpr _ (by decide), k₇.gpr _ (by decide), k₆.gpr _ (by decide),
-      k₅.gpr _ (by decide), k₄.gpr _ (by decide), k₃.gpr _ (by decide), b₁]
+  obtain K₆ : Kp argRegs t t₆ := ((((k₁.toA.trans k₃.toA).trans k₄.toA).trans k₅.toA).trans k₆.toA)
+  obtain hm₆ : t₆.mem = t.mem := by rw [m₆, m₅, m₄, m₃, m₁]
+  obtain e3 : t₆.gpr .r3 = L.scr := by
+    rw [k₆.gpr _ (by decide), k₅.gpr _ (by decide), k₄.gpr _ (by decide), k₃.gpr _ (by decide), s₁]
+  obtain e4 : t₆.gpr .r4 = L.scr + BitVec.ofNat 64 192 := by
+    rw [k₆.gpr _ (by decide), k₅.gpr _ (by decide), k₄.gpr _ (by decide), v₃, s₁]; rfl
+  obtain e5 : t₆.gpr .r5 = BitVec.ofNat 64 (P.v.H.B + P.v.H.D) := by
+    rw [v₆, k₅.gpr _ (by decide), v₄, v₅, m₄, m₃, m₁, hc.bl hT, hc.dl hT, BitVec.ofNat_add_ofNat]
+  obtain e11 : t₆.gpr .r11 = L.B + BitVec.ofNat 64 96 := by
+    rw [k₆.gpr _ (by decide), k₅.gpr _ (by decide), k₄.gpr _ (by decide), k₃.gpr _ (by decide), b₁]
+  -- The count, with the message's length if it is part of the text.
+  obtain tl : ∀ {t₇ : State}, Kp [.r5, .r6] t₆ t₇ → t₇.mem = t₆.mem →
+      t₇.gpr .r5 = BitVec.ofNat 64 (P.v.H.B + P.v.H.D + len) →
+      WP isa (.block [.addSp .r6 dst, .addi .r7 .r3 sWork]) t₇ fun t' => t'.syms = t.syms →
+        Ctx L g lr m₀ t' ∧ t'.mem = t.mem ∧ Kp argRegs t t' ∧
+        t'.gpr .r3 = L.scr + BitVec.ofNat 64 0 ∧ t'.gpr .r4 = L.scr + BitVec.ofNat 64 192 ∧
+        t'.gpr .r5 = BitVec.ofNat 64 (P.v.H.B + P.v.H.D + len) ∧ t'.gpr .r6 = L.B + BitVec.ofNat 64 (96 + dst) ∧
+        t'.gpr .r7 = L.scr + BitVec.ofNat 64 384 ∧ t'.gpr .r11 = L.B + BitVec.ofNat 64 96 := fun {t₇} k₇ m₇ h5 => by
+    refine stepAddSp hdst fun t₈ k₈ m₈ v₈ => ?_
+    refine stepAddi (by decide) (by decide) fun t₉ k₉ m₉ v₉ => wp_nil fun hsy => ?_
+    obtain K : Kp argRegs t t₉ := (((K₆.trans k₇.toA).trans k₈.toA).trans k₉.toA)
+    obtain hm : t₉.mem = t.mem := by rw [m₉, m₈, m₇, hm₆]
+    refine ⟨hc.kp hL K hm hsy, hm, K, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [k₉.gpr _ (by decide), k₈.gpr _ (by decide), k₇.gpr _ (by decide), e3]
+      exact (BitVec.add_zero _).symm
+    · rw [k₉.gpr _ (by decide), k₈.gpr _ (by decide), k₇.gpr _ (by decide), e4]
+    · rw [k₉.gpr _ (by decide), k₈.gpr _ (by decide), h5]
+    · rw [k₉.gpr _ (by decide), v₈, k₇.sp, K₆.sp, hc.sp, fr_add]
+    · rw [v₉, k₈.gpr _ (by decide), k₇.gpr _ (by decide), e3]; rfl
+    · rw [k₉.gpr _ (by decide), k₈.gpr _ (by decide), k₇.gpr _ (by decide), e11]
+  cases m
+  · exact tl (Kp.refl _ _) rfl (by rw [e5, show len = 0 from hlen, Nat.add_zero])
+  · refine stepLd (a := L.B + BitVec.ofNat 64 680) (by decide) (by decide) (by rw [e11, fr_add]; rfl)
+      (hc.inFrK K₆ (by omega_using []) (by omega_using [])) fun t₇ k₇ m₇ v₇ => ?_
+    refine stepAdd fun t₈ k₈ m₈ v₈ => tl (k₇.mono.trans k₈.mono) (by rw [m₈, m₇]) ?_
+    rw [v₈, k₇.gpr _ (by decide), e5, v₇, hm₆, show t.mem.readW (L.B + BitVec.ofNat 64 680) 64 = _ from hlen,
+      BitVec.ofNat_add_ofNat]
 
 /-- HMAC's `finalize`, for the key `K₀` and the text `text`, of `D + len`
 bytes: the MAC in the frame at `dst`. -/
 theorem fin_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State} (hu : St P L g lr m₀ k0 text u)
-    {len dst : Nat} (ht : text.length = P.v.H.D + len) (hlen : len < 2 ^ 14) (hdst : 32 ≤ dst ∧ dst + 64 ≤ 176) :
-    WP isa ((cfgOf P).fin len dst) u fun u' => Ctx L g lr m₀ u' ∧
+    {m : Bool} {len dst : Nat} (ht : text.length = P.v.H.D + len)
+    (hlen : if m then mlenOf L u.mem = BitVec.ofNat 64 len else len = 0) (hdst : 32 ≤ dst ∧ dst + 64 ≤ 176) :
+    WP isa ((cfgOf P).fin m dst) u fun u' => Ctx L g lr m₀ u' ∧
       Frame (W L ++ [⟨L.B + BitVec.ofNat 64 (96 + dst), P.v.H.D⟩]) u.mem u'.mem ∧
       Spec.Sha256.bytesAt u'.mem (L.B + BitVec.ofNat 64 (96 + dst)) P.v.H.D =
         Spec.Hmac.hmacBlockKey P.v.ok.SH.H k0 text := by
@@ -913,7 +925,7 @@ theorem fin_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State} (
   have eS : P.K.H.S = P.v.H.S := rfl
   have eD : P.K.H.D = P.v.H.D := rfl
   simp only [sWork, sMsg] at hSc
-  refine WP.seq (WP.mono (finArgs_ok hL hT hu.ctx (len := len) (dst := dst) (by omega_using [hlen]) (by omega_using [hdst]))
+  refine WP.seq (WP.mono (finArgs_ok hL hT hu.ctx (len := len) (dst := dst) hlen (by omega_using [hdst]))
     fun w ⟨hcw, hmw, _, h3, h4, h5, h6, h7, h11⟩ => ?_)
   have hok := hcw.tabOk
   have htm := hcw.tabMem
