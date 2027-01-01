@@ -7,6 +7,9 @@ target, `crates/verified-garbage-asm-<target>/`, as Rust naked functions. The
 library's public APIs are Rust that composes those
 primitives: this directory verifies the primitives, not the Rust around them.
 
+[`EXAMPLES.md`](EXAMPLES.md) has a worked example of using the ISA models in
+another project.
+
 ## Layout
 
 ```
